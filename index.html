@@ -240,13 +240,15 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <div id="gameOut"></div>
   <div class="card" id="parlayCard">
     <h3>Parlay builder</h3>
-    <div class="grid2" style="margin-bottom:8px">
-      <button class="ghost" data-auto="solid4">Safe 4 legs</button>
-      <button class="ghost" data-auto="mix6">6 legs mixed</button>
-      <button class="ghost" data-auto="mix10">10 legs</button>
-      <button class="ghost" data-auto="elev6">Elevated 6</button>
+    <div class="grid2">
+      <div><label class="up" style="font-weight:800">Solid legs</label><input id="nSolid" inputmode="numeric" value="4"></div>
+      <div><label class="purp" style="font-weight:800">Elevated legs</label><input id="nElev" inputmode="numeric" value="2"></div>
     </div>
-    <div class="grid2"><div><label>Custom legs (4–25)</label><input id="legN" inputmode="numeric" value="8"></div><div style="display:flex;align-items:flex-end;padding-bottom:10px"><button class="ghost" data-auto="custom" style="width:100%">Build it</button></div></div>
+    <button class="act" data-auto="build" style="margin-bottom:8px">Build my parlay</button>
+    <div class="grid2" style="margin-bottom:10px">
+      <button class="ghost" data-auto="addSolid" style="border-color:var(--up);color:var(--up)">+ Add a safe leg</button>
+      <button class="ghost" data-auto="addElev" style="border-color:var(--purple);color:var(--purple)">+ Add an elevated leg</button>
+    </div>
     <div id="slip" class="sm">Tap + Add on any player, or use the buttons above after scanning.</div>
   </div>
 </section>
@@ -316,7 +318,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '4.2';
+const VERSION = '4.3';
 // ================= helpers & storage =================
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -956,14 +958,21 @@ async function loadMore(btn) {
 function alertBox(m) { $('slip').insertAdjacentHTML('beforebegin', `<div class="warnbox">${esc(m)}</div>`); }
 function allLoadedPicks() { const out = []; const B = BOARDS[S.sport]; if (B && B.games) for (const g of B.games) if (g.stage !== 'done' && g.stage !== 'started') for (const kind of ['solid', 'elevated']) for (const p of g[kind] || []) out.push({ id: legId(p), player: p.player, target: p.target, prob: Math.min(0.97, Math.max(0.05, +p.hit_prob || 0.5)), game: g.short || g.name, kind }); for (const [k, v] of Object.entries(S.sp)) { if (!k.startsWith(S.sport + ':') || Date.now() - v.t > 6 * 3600000) continue; for (const kind of ['solid', 'elevated']) for (const p of v.data[kind] || []) out.push({ id: legId(p), player: p.player, target: p.target, prob: Math.min(0.97, Math.max(0.05, +p.hit_prob || 0.5)), game: p.game || v.data.gameName || '', kind }); } const m = new Map(); for (const p of out) if (!m.has(p.id)) m.set(p.id, p); return [...m.values()]; }
 function autoBuild(mode) {
-  const pool = allLoadedPicks(); let n = mode === 'solid4' ? 4 : mode === 'mix6' ? 6 : mode === 'mix10' ? 10 : mode === 'elev6' ? 6 : E.clamp(+$('legN').value || 8, 4, 25);
-  const byP = (a, b) => b.prob - a.prob; const sol = pool.filter(p => p.kind === 'solid').sort(byP), elv = pool.filter(p => p.kind === 'elevated').sort(byP);
-  let cand;
-  if (mode === 'solid4') cand = sol; else if (mode === 'elev6') cand = elv;
-  else { const nE = Math.round(n / 3); cand = [...elv.slice(0, nE), ...sol, ...elv.slice(nE)]; }
-  const used = new Set(); const legs = []; for (const p of cand) { const who = p.player.toLowerCase(); if (used.has(who)) continue; used.add(who); legs.push(p); if (legs.length >= n) break; }
-  if (legs.length < n) { $('slip').innerHTML = `<div class="warnbox">Only ${legs.length} usable players loaded. Tap "Scan all games" or open more games first.</div>`; if (!legs.length) return; }
+  const pool = allLoadedPicks(); const byP = (a, b) => b.prob - a.prob;
+  const used = new Set(S.slip.map(x => x.player.toLowerCase()));
+  const next = kind => pool.filter(p => p.kind === kind && !used.has(p.player.toLowerCase())).sort(byP)[0];
+  if (mode === 'addSolid' || mode === 'addElev') {
+    const p = next(mode === 'addSolid' ? 'solid' : 'elevated');
+    if (!p) { $('slip').insertAdjacentHTML('afterbegin', `<div class="warnbox">No more ${mode === 'addSolid' ? 'solid' : 'elevated'} players loaded. Open more games or tap "Find more players".</div>`); return; }
+    S.slip.push(p); save(); renderSlip(); return;
+  }
+  const nS = E.clamp(+$('nSolid').value || 0, 0, 25), nE = E.clamp(+$('nElev').value || 0, 0, 25);
+  const legs = []; const u = new Set();
+  const take = (kind, n) => { for (const p of pool.filter(x => x.kind === kind).sort(byP)) { if (legs.filter(l => l.kind === kind).length >= n) break; const who = p.player.toLowerCase(); if (u.has(who)) continue; u.add(who); legs.push(p); } };
+  take('solid', nS); take('elevated', nE);
+  const gotS = legs.filter(l => l.kind === 'solid').length, gotE = legs.filter(l => l.kind === 'elevated').length;
   S.slip = legs; save(); renderSlip();
+  if (gotS < nS || gotE < nE) $('slip').insertAdjacentHTML('afterbegin', `<div class="warnbox">Found ${gotS} of ${nS} solid and ${gotE} of ${nE} elevated players. Open more games or tap "Find more players" to load more.</div>`);
 }
 function renderSlip() {
   const L = S.slip; if (!L.length) { $('slip').innerHTML = 'Tap + Add on any player, or use the buttons above after scanning.'; $('slipBar').innerHTML = ''; return; }
@@ -971,7 +980,8 @@ function renderSlip() {
   $('slip').innerHTML = `${L.map((x, i) => `<div class="pk"><div class="t"><b>${esc(x.player)}</b> · <span class="${x.kind === 'elevated' ? 'purp' : 'up'}">${esc(x.target)}</span><br><span class="sm">${esc(x.game)} · ${Math.round(x.prob * 100)}%</span></div><button class="add" data-rm="${i}">Remove</button></div>`).join('')}
   <div class="row"><span>Legs</span><b>${L.length}</b></div><div class="row"><span>Chance all hit (est.)</span><b class="${p >= 0.15 ? 'up' : p >= 0.03 ? 'warnc' : 'down'}">${p >= 0.01 ? (p * 100).toFixed(1) + '%' : 'about 1 in ' + Math.round(1 / p).toLocaleString()}</b></div><div class="row"><span>Fair odds</span><b class="num">${amer}</b></div>
   <div class="note">If FanDuel pays more than ${amer}, the parlay has value. Each leg you add multiplies the risk.</div>
-  <div class="grid2" style="margin-top:10px"><button class="ghost" id="copySlip">Copy slip</button><button class="ghost" id="clearSlip">Clear</button></div>`;
+  <div class="grid2" style="margin-top:10px"><button class="ghost" id="copySlip">Copy slip</button><button class="ghost" id="clearSlip">Clear</button></div>
+  <details style="margin-top:10px"><summary class="sm" style="color:var(--cyan)">How to put this in FanDuel ›</summary><div class="sm" style="margin-top:6px">1. Tap <b>Copy slip</b>.<br>2. Open the FanDuel app and go to the game.<br>3. For each leg, tap the player's prop (Points, Rebounds, PRA…) and pick the line closest to the target.<br>4. Check FanDuel's odds against the fair odds above. If FanDuel pays more, the parlay has value.<br>FanDuel doesn't let other apps fill your bet slip, so the legs are added by hand.</div></details>`;
   $('slipBar').innerHTML = $('v-sports').classList.contains('on') ? `<div style="margin:0 12px"><button class="act" id="jumpSlip">Parlay: ${L.length} legs · ${p >= 0.01 ? (p * 100).toFixed(1) + '%' : '<1%'} to hit ›</button></div>` : '';
 }
 
@@ -993,7 +1003,7 @@ document.addEventListener('click', e => {
   const mo = e.target.closest('[data-more]'); if (mo) { loadMore(mo); return; }
   if (e.target.id === 'clearSlip') { S.slip = []; save(); renderSlip(); return; }
   if (e.target.id === 'jumpSlip') { $('parlayCard').scrollIntoView({ behavior: 'smooth' }); return; }
-  if (e.target.id === 'copySlip') { const txt = S.slip.map((x, i) => `${i + 1}. ${x.player} ${x.target}`).join('\n'); try { navigator.clipboard.writeText(txt).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; }); } catch (err) { e.target.textContent = 'Copy failed'; } }
+  if (e.target.id === 'copySlip') { const txt = 'Edge parlay (' + S.slip.length + ' legs)\n' + S.slip.map((x, i) => `${i + 1}. ${x.player} - ${x.target}${x.game ? ' (' + x.game + ')' : ''}${x.kind === 'elevated' ? ' [elevated]' : ''}`).join('\n'); try { navigator.clipboard.writeText(txt).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; }); } catch (err) { e.target.textContent = 'Copy failed'; } }
 });
 $('resetBtn').addEventListener('click', () => { if ($('resetBtn').dataset.c) { S.bets = { 5: [], 15: [], 60: [] }; S.scalps = []; S.trades = []; S.scalpOpen = null; S.locks = {}; S.cal = { 5: 0.6, 15: 0.6, 60: 0.6 }; save(); renderScore(); $('resetBtn').textContent = 'Reset live scores'; delete $('resetBtn').dataset.c; } else { $('resetBtn').dataset.c = 1; $('resetBtn').textContent = 'Tap again to confirm'; } });
 $('replayBtn').addEventListener('click', () => runReplay());
