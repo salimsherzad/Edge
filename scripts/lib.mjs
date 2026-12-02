@@ -1,0 +1,60 @@
+// Shared helpers for the Edge robots (run on GitHub Actions with Node 20+).
+import fs from 'node:fs';
+import path from 'node:path';
+
+export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+export const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+export function readJSON(rel, fallback) {
+  try { return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8')); } catch { return fallback; }
+}
+export function writeJSON(rel, data) {
+  const p = path.join(ROOT, rel); fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify(data, null, 1) + '\n');
+}
+
+export async function getJSON(url, tries = 3) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    try { const r = await fetch(url, { headers: { 'user-agent': 'edge-desk-robot' } }); if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url); return await r.json(); }
+    catch (e) { last = e; await sleep(800 * (i + 1)); }
+  }
+  throw last;
+}
+
+const nyDF = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+export const nyDate = (ms = Date.now()) => nyDF.format(new Date(ms));
+
+// ---------- Claude API ----------
+export async function claude({ system, user, model, search = true, maxUses = 6, maxTokens = 6000 }) {
+  const key = process.env.ANTHROPIC_API_KEY; if (!key) throw new Error('ANTHROPIC_API_KEY secret is missing');
+  let messages = [{ role: 'user', content: user }];
+  let tools = search ? [{ type: 'web_search_20250305', name: 'web_search', max_uses: maxUses }] : undefined;
+  for (let round = 0; round < 6; round++) {
+    const body = { model, max_tokens: maxTokens, system, messages }; if (tools) body.tools = tools;
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 429 || r.status === 529) { await sleep(15000); continue; }
+    if (!r.ok) { const m = (j.error && j.error.message) || 'HTTP ' + r.status; if (tools && /web.?search|tool/i.test(m)) { tools = undefined; continue; } throw new Error(m); }
+    if (j.stop_reason === 'pause_turn') { messages = [...messages, { role: 'assistant', content: j.content }]; continue; }
+    const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+    const srcs = [];
+    for (const b of j.content || []) if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) for (const x of b.content) if (x.url && srcs.length < 10 && !srcs.some(s => s.url === x.url)) srcs.push({ url: x.url, title: x.title });
+    return { text, srcs, usage: j.usage };
+  }
+  throw new Error('Claude did not finish');
+}
+export function parseJSON(t) { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('No JSON in reply'); return JSON.parse(t.slice(a, b + 1)); }
+
+// ---------- market candles (Coinbase, with Kraken fallback for 1m) ----------
+export async function candles(prod, g, need) {
+  let all = []; let end = Date.now(); const pages = Math.ceil(need / 300);
+  for (let p = 0; p < pages; p++) {
+    const start = end - g * 300 * 1000;
+    const j = await getJSON(`https://api.exchange.coinbase.com/products/${prod}-USD/candles?granularity=${g}&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`);
+    all = all.concat(j.map(r => ({ t: r[0], l: +r[1], h: +r[2], o: +r[3], c: +r[4], v: +r[5] })));
+    end = start; await sleep(150);
+  }
+  const m = new Map(); for (const b of all) m.set(b.t, b);
+  return [...m.values()].sort((a, b) => a.t - b.t);
+}

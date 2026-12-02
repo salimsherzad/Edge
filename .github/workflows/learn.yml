@@ -1,0 +1,38 @@
+name: Learning robot
+# Every day: replay the last 48h, log mistakes, re-weight the engine. Every week: AI review.
+on:
+  schedule:
+    - cron: '23 9 * * *'       # 4:23 AM Eastern (winter)
+  workflow_dispatch:
+    inputs:
+      review:
+        description: 'Also run the AI review now'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: edge-data
+  cancel-in-progress: false
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Learn from the last 48 hours
+        run: node scripts/learn.mjs ${{ inputs.review && '--review' || '' }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Save results
+        run: |
+          git config user.name "edge-robot"
+          git config user.email "edge-robot@users.noreply.github.com"
+          git add data
+          if ! git diff --cached --quiet; then
+            git commit -m "Daily learning update"
+            git pull --rebase origin main && git push origin HEAD:main
+          fi

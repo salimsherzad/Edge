@@ -1,0 +1,257 @@
+(function (root) {
+const E = (() => {
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  // ---- learning hooks (filled from data/learning.json) ----
+  let LW = { readW: {}, compW: {}, blocks: [] };
+  function setLearn(L) { LW = Object.assign({ readW: {}, compW: {}, blocks: [] }, L || {}); }
+  function blockFor(q) { return (LW.blocks || []).find(b => (!b.until || b.until > (q.now || Date.now())) && b.kind === q.kind && (b.dir == null || b.dir === q.dir) && (b.hour == null || b.hour === q.hour) && (b.grade == null || b.grade === q.grade) && (b.H == null || b.H === q.H) && (b.src == null || b.src === q.src)) || null; }
+  const last = (a, k = 1) => a[a.length - k];
+  const ema = (a, n) => { const k = 2 / (n + 1); const o = []; let p; for (let i = 0; i < a.length; i++) { p = i ? a[i] * k + p * (1 - k) : a[i]; o.push(p); } return o; };
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  const closes = c => c.map(b => b.c);
+  function atr(c, n = 14) { if (c.length < 2) return 0; const tr = []; for (let i = Math.max(1, c.length - n); i < c.length; i++) { const b = c[i], p = c[i - 1].c; tr.push(Math.max(b.h - b.l, Math.abs(b.h - p), Math.abs(b.l - p))); } return avg(tr); }
+  function rsi(c, n = 14) { const x = closes(c); if (x.length <= n) return 50; let g = 0, l = 0; for (let i = x.length - n; i < x.length; i++) { const d = x[i] - x[i - 1]; if (d > 0) g += d; else l -= d; } if (l === 0) return 100; return 100 - 100 / (1 + g / l); }
+  function sigma1(c, n = 120) { const x = closes(c).slice(-n - 1); if (x.length < 5) return 1; const d = []; for (let i = 1; i < x.length; i++) d.push(x[i] - x[i - 1]); const m = avg(d); return Math.sqrt(avg(d.map(v => (v - m) ** 2))) || 1; }
+  function cdf(x) { const t = 1 / (1 + 0.2316419 * Math.abs(x)); const d = 0.3989423 * Math.exp(-x * x / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; }
+  function pivots(c, len = 3) { const hi = [], lo = []; for (let i = len; i < c.length - len; i++) { let isH = true, isL = true; for (let j = i - len; j <= i + len; j++) { if (j === i) continue; if (c[j].h >= c[i].h) isH = false; if (c[j].l <= c[i].l) isL = false; } if (isH) hi.push({ i, p: c[i].h, t: c[i].t }); if (isL) lo.push({ i, p: c[i].l, t: c[i].t }); } return { hi, lo }; }
+  function structure(c, len = 3) { const { hi, lo } = pivots(c, len); if (hi.length < 2 || lo.length < 2) return 0; const h0 = last(hi).p, h1 = last(hi, 2).p, l0 = last(lo).p, l1 = last(lo, 2).p; if (h0 > h1 && l0 > l1) return 1; if (h0 < h1 && l0 < l1) return -1; return 0; }
+  function trend(c, f = 20, s = 50) { if (c.length < s) return 0; const x = closes(c); const a = last(ema(x, f)), b = last(ema(x, s)), p = last(x); if (p > a && a > b) return 1; if (p < a && a < b) return -1; return a > b ? 0.35 : -0.35; }
+  function zones(c, a, len = 3) {
+    const { hi, lo } = pivots(c, len); const sup = [], dem = [];
+    for (const h of hi) { const b = c[h.i]; const top = h.p, bot = Math.min(Math.max(b.o, b.c), top - 0.15 * a); let broken = false; for (let k = h.i + len + 1; k < c.length; k++) if (c[k].c > top) { broken = true; break; } if (!broken) sup.push({ top, bot, t: h.t, i: h.i }); }
+    for (const l of lo) { const b = c[l.i]; const bot = l.p, top = Math.max(Math.min(b.o, b.c), bot + 0.15 * a); let broken = false; for (let k = l.i + len + 1; k < c.length; k++) if (c[k].c < bot) { broken = true; break; } if (!broken) dem.push({ top, bot, t: l.t, i: l.i }); }
+    return { sup: sup.slice(-4), dem: dem.slice(-4) };
+  }
+  function rejects(c, z, look = 8) {
+    let rs = 99, rd = 99;
+    for (let k = Math.max(0, c.length - look); k < c.length; k++) {
+      const b = c[k], ago = c.length - 1 - k;
+      for (const s of z.sup) if (k > s.i && b.h >= s.bot && b.c < s.bot && b.c < b.o) rs = Math.min(rs, ago);
+      for (const d of z.dem) if (k > d.i && b.l <= d.top && b.c > d.top && b.c > b.o) rd = Math.min(rd, ago);
+    }
+    return { rs, rd };
+  }
+  function sweep(c, look = 3, range = 20) {
+    let bull = false, bear = false;
+    for (let k = c.length - look; k < c.length; k++) { if (k - range < 0) continue; const seg = c.slice(k - range, k); const lo = Math.min(...seg.map(b => b.l)), hi = Math.max(...seg.map(b => b.h)); if (c[k].l < lo && c[k].c > lo) bull = true; if (c[k].h > hi && c[k].c < hi) bear = true; }
+    return bull && !bear ? 1 : bear && !bull ? -1 : 0;
+  }
+  function vwap(c, n) { const s = c.slice(-n); let pv = 0, v = 0; for (const b of s) { pv += (b.h + b.l + b.c) / 3 * b.v; v += b.v; } return v ? pv / v : last(c).c; }
+  function shapeFlow(c, n) { let buy = 0, sell = 0; for (const b of c.slice(-n)) { const r = b.h > b.l ? (b.c - b.l) / (b.h - b.l) : 0.5; buy += b.v * r; sell += b.v * (1 - r); } return { buy, sell }; }
+  function nearest(levels, price, dir, minGap) { let best = null; for (const L of levels) { if (!isFinite(L)) continue; const d = (L - price) * dir; if (d >= minGap && (best === null || d < best)) best = d; } return best; }
+
+  function reads(ctx) {
+    const { c1, c5, c15, c60, eth5, flow, ai, now } = ctx;
+    const price = last(c1).c, a1 = atr(c1), a5 = atr(c5) || a1 * 2.2;
+    const out = [];
+    const add = (key, name, vote, w, why, fast = false) => out.push({ key, name, vote: clamp(vote, -1, 1), w: +(w * (LW.readW[key] ?? 1)).toFixed(2), why, fast });
+    { const x = closes(c1); const e9 = last(ema(x, 9)), e21 = last(ema(x, 21)); const v = e9 > e21 && price > e9 ? 1 : e9 < e21 && price < e9 ? -1 : e9 > e21 ? 0.4 : -0.4; add('t1', '1-min trend', v, 1, v > 0 ? 'Fast average above slow, price riding it' : 'Fast average below slow, price under it', true); }
+    { const v = trend(c5); add('t5', '5-min trend', v, 1.5, v >= 1 ? 'Price above both averages, rising' : v <= -1 ? 'Price below both averages, falling' : 'Mixed, averages crossing', true); }
+    { const v = trend(c15); add('t15', '15-min trend', v, 1.5, v >= 1 ? 'Up trend' : v <= -1 ? 'Down trend' : 'Mixed'); }
+    { const v = trend(c60); add('t60', '1-hour trend', v, 1.5, v >= 1 ? 'Up trend' : v <= -1 ? 'Down trend' : 'Mixed'); }
+    { const v = structure(c5, 3); add('st', 'Structure (5-min)', v, 1.5, v > 0 ? 'Higher highs and higher lows' : v < 0 ? 'Lower highs and lower lows' : 'No clean structure', true); }
+    if (flow && flow.live) {
+      const tot = flow.buy3 + flow.sell3; const r = tot ? (flow.buy3 - flow.sell3) / tot : 0;
+      add('of', 'Real buy vs sell (3 min)', Math.abs(r) < 0.05 ? 0 : r * 4, 2, `Buyers ${Math.round(50 + r * 50)}% of traded volume`, true);
+      const pc = flow.pChg10, cc = flow.cvdChg10;
+      const div = pc > 0.3 * a1 && cc < 0 ? -1 : pc < -0.3 * a1 && cc > 0 ? 1 : 0;
+      add('dv', 'Hidden divergence', div, 1.5, div < 0 ? 'Price rising but sellers winning the trades: weak move' : div > 0 ? 'Price falling but buyers winning the trades: weak drop' : 'Price and real trades agree', true);
+      const ab = r > 0.25 && flow.pChg3 <= 0.1 * a1 ? -1 : r < -0.25 && flow.pChg3 >= -0.1 * a1 ? 1 : 0;
+      add('ab', 'Absorption', ab, 1.5, ab < 0 ? 'Heavy buying but price not moving: sellers absorbing' : ab > 0 ? 'Heavy selling but price holding: buyers absorbing' : 'No absorption', true);
+    } else {
+      const f = shapeFlow(c1, 5); const r = (f.buy - f.sell) / ((f.buy + f.sell) || 1);
+      add('of', 'Buy vs sell (estimate)', r * 4, 0.75, 'No live trades yet, estimated from candles', true);
+    }
+    { const vw = vwap(c1, 600); const v = price > vw + 0.2 * a5 ? 1 : price < vw - 0.2 * a5 ? -1 : 0; add('vw', 'VWAP', v, 1, v > 0 ? 'Above the average traded price' : v < 0 ? 'Below the average traded price' : 'Sitting on VWAP', true); }
+    const z1 = zones(c1, a1, 3), z5 = zones(c5, a5, 3); const zAll = { sup: [...z1.sup, ...z5.sup], dem: [...z1.dem, ...z5.dem] };
+    const rj = rejects(c1, zAll, 8);
+    {
+      let v = 0, why = 'No zone pressure nearby';
+      const up = nearest(zAll.sup.map(s => s.bot), price, 1, 0), dn = nearest(zAll.dem.map(d => d.top), price, -1, 0);
+      if (rj.rs <= 8 && rj.rs <= rj.rd) { v = -1; why = `Rejected at supply ${rj.rs} min ago: likely to drift down toward demand`; }
+      else if (rj.rd <= 8) { v = 1; why = `Rejected at demand ${rj.rd} min ago: likely to bounce toward supply`; }
+      else if (up !== null && up < 0.8 * a5 && (dn === null || dn > 1.6 * a5)) { v = -0.6; why = 'Supply ceiling close above, room below'; }
+      else if (dn !== null && dn < 0.8 * a5 && (up === null || up > 1.6 * a5)) { v = 0.6; why = 'Demand floor close below, room above'; }
+      add('zn', 'Zones and rejects', v, 2.5, why, true);
+    }
+    { const v = sweep(c1); add('sw', 'Liquidity sweep', v, 1.5, v > 0 ? 'Swept the lows and snapped back up' : v < 0 ? 'Swept the highs and snapped back down' : 'No sweep', true); }
+    { const r = rsi(c1, 7); const v = r < 22 ? 0.7 : r > 78 ? -0.7 : 0; add('rs', 'Overstretched', v, 0.75, v > 0 ? 'Sold too hard, snap-back likely' : v < 0 ? 'Bought too hard, pullback likely' : 'Not stretched', true); }
+    if (eth5 && eth5.length > 20) { const ea = atr(eth5); const ch = last(eth5).c - eth5[eth5.length - 4].c; const v = ea ? clamp(ch / ea, -1, 1) : 0; add('eth', 'Ethereum confirms', Math.abs(v) < 0.3 ? 0 : v, 1, v > 0.3 ? 'ETH pushing up too' : v < -0.3 ? 'ETH pushing down too' : 'ETH flat'); }
+    { const ch = price - c5[Math.max(0, c5.length - 4)].c; const v = a5 ? clamp(ch / (1.5 * a5), -1, 1) : 0; add('mo', 'Momentum (15 min)', Math.abs(v) < 0.2 ? 0 : v, 1, v > 0.2 ? 'Strong push up' : v < -0.2 ? 'Strong push down' : 'No real push', true); }
+    { const s = c60.slice(-24); const hi = Math.max(...s.map(b => b.h)), lo = Math.min(...s.map(b => b.l)); const pos = hi > lo ? (price - lo) / (hi - lo) : 0.5; const v = pos > 0.9 ? -0.5 : pos < 0.1 ? 0.5 : 0; add('rg', 'Range position (24h)', v, 0.5, `${Math.round(pos * 100)}% of the day range${v ? (v < 0 ? ', near the top' : ', near the bottom') : ''}`); }
+    { const b = c1[c1.length - 2] || last(c1); const av = avg(c1.slice(-22, -2).map(x => x.v)); const v = av && b.v > 2.5 * av ? Math.sign(b.c - b.o) : 0; add('vs', 'Volume spike', v, 1, v > 0 ? 'Big buying volume candle' : v < 0 ? 'Big selling volume candle' : 'Normal volume', true); }
+    if (ai && ai.t && now - ai.t < 10 * 60000 && ai.dir) add('ai', 'AI read', ai.dir * ai.conf, 2.5, ai.short || 'AI call');
+    return { list: out, zones: zAll, z1, z5, rj, a1, a5, price };
+  }
+  function score(list, fastOnly = false) { let s = 0, w = 0; for (const r of list) { if (fastOnly && !r.fast) continue; s += r.vote * r.w; w += r.w; } return w ? s / w : 0; }
+
+  function windowFc(H, nowMs, c1, s, cal, strikeOverride) {
+    const nowMin = nowMs / 60000; const ws = Math.floor(nowMin / H) * H; const we = ws + H;
+    let line = null; const prev = c1.find(b => b.t / 60 === ws - 1); const first = c1.find(b => b.t / 60 === ws);
+    if (prev) line = (prev.o + prev.h + prev.l + prev.c) / 4; else if (first) line = first.o;
+    if (strikeOverride) line = strikeOverride;
+    const price = last(c1).c; const left = Math.max(we - nowMin, 0.3); const sg = sigma1(c1);
+    const drift = s * cal * sg * Math.sqrt(left); const sd = sg * Math.sqrt(left);
+    const pUp = line === null ? 0.5 : cdf((price - line + drift) / sd);
+    return { H, ws, we, line, left, pUp, side: pUp >= 0.5 ? 'UP' : 'DOWN', p: Math.max(pUp, 1 - pUp), proj: price + drift, sd, elapsed: (nowMin - ws) / H };
+  }
+  function betRule(f, s, rj, pMin, pMax) {
+    const minE = f.H === 5 ? 0.2 : 0.12, maxE = f.H === 5 ? 0.6 : 0.67;
+    const agree = (f.side === 'UP' && s >= 0.25) || (f.side === 'DOWN' && s <= -0.25);
+    const blocked = (f.side === 'UP' && rj.rs <= 5) || (f.side === 'DOWN' && rj.rd <= 5);
+    return !!f.line && f.elapsed >= minE && f.elapsed <= maxE && f.p >= pMin && f.p <= pMax && agree && !blocked;
+  }
+
+  function scalp(R, c1, prevWin) {
+    const sf = score(R.list, true); const price = R.price, a1 = R.a1, a5 = R.a5;
+    const dir = sf >= 0.42 ? 1 : sf <= -0.42 ? -1 : 0; if (!dir) return { dir: 0, sf };
+    if (dir === 1 && (R.rj.rs <= 5)) return { dir: 0, sf, blocked: 'Fresh supply reject blocks LONG' };
+    if (dir === -1 && (R.rj.rd <= 5)) return { dir: 0, sf, blocked: 'Fresh demand reject blocks SHORT' };
+    const ceil = nearest(R.zones.sup.map(z => z.bot), price, 1, 0), floor = nearest(R.zones.dem.map(z => z.top), price, -1, 0);
+    if (dir === 1 && ceil !== null && ceil < 0.35 * a5) return { dir: 0, sf, blocked: 'Supply right overhead' };
+    if (dir === -1 && floor !== null && floor < 0.35 * a5) return { dir: 0, sf, blocked: 'Demand right underneath' };
+    const pv = pivots(c1.slice(-120), 3);
+    const lv = dir === 1 ? [...R.zones.sup.map(z => z.bot), ...pv.hi.map(p => p.p), prevWin && prevWin.h] : [...R.zones.dem.map(z => z.top), ...pv.lo.map(p => p.p), prevWin && prevWin.l];
+    let dist = nearest(lv.filter(Boolean), price, dir, 0.3 * a5); if (dist === null) dist = 1.5 * a5; dist = Math.min(dist, 4 * a5);
+    const mv = avg(c1.slice(-6).map((b, i, a) => i ? Math.abs(b.c - a[i - 1].c) : 0).slice(1));
+    const pace = Math.max(mv, 0.35 * a1, 1);
+    const minutes = clamp(Math.round(dist / pace), 2, 60);
+    return { dir, sf, minutes, target: price + dir * dist, entry: price };
+  }
+
+  function tradeChecks(ctx) {
+    const { c15, c60, c6h, eth60, ai, now, price } = ctx; const out = [];
+    const add = (name, v, why) => out.push({ name, vote: v, why });
+    const a60 = atr(c60);
+    const t6 = trend(c6h, 20, 50); add('6-hour trend', t6 >= 1 ? 1 : t6 <= -1 ? -1 : 0, 'Big picture');
+    const t1 = trend(c60); add('1-hour trend', t1 >= 1 ? 1 : t1 <= -1 ? -1 : 0, 'Main trend');
+    add('1-hour structure', structure(c60, 3), 'Highs and lows');
+    const tq = trend(c15); add('15-min trend', tq >= 1 ? 1 : tq <= -1 ? -1 : 0, 'Entry timing');
+    { const r = rsi(c60); add('1-hour momentum', r > 55 && r < 72 ? 1 : r < 45 && r > 28 ? -1 : 0, `RSI ${Math.round(r)}`); }
+    { const vw = vwap(c60, 24); add('24h VWAP', price > vw ? 1 : -1, price > vw ? 'Above' : 'Below'); }
+    { const f = shapeFlow(c60, 12); const r = (f.buy - f.sell) / ((f.buy + f.sell) || 1); add('12h buy vs sell', r > 0.04 ? 1 : r < -0.04 ? -1 : 0, `${Math.round(50 + r * 50)}% buyers (est.)`); }
+    { const s = c60.slice(-48); const hi = Math.max(...s.map(b => b.h)), lo = Math.min(...s.map(b => b.l)); const pos = (price - lo) / ((hi - lo) || 1); add('2-day range spot', pos < 0.45 ? 1 : pos > 0.55 ? -1 : 0, pos < 0.45 ? 'Discount (cheap side)' : pos > 0.55 ? 'Premium (expensive side)' : 'Middle'); }
+    add('Ethereum 1-hour', eth60 && eth60.length > 50 ? (trend(eth60) >= 1 ? 1 : trend(eth60) <= -1 ? -1 : 0) : 0, 'Confirmation');
+    { const su = ctx.c15 && ctx.c15.length > 60 ? setup({ c1: c15, c5: c60, c60, c6h, eth1: null, btc15: c15, eth15: ctx.eth15, sol15: ctx.sol15, flowDir: 0, nowMs: now }) : null; const a15 = atr(c15); const z = zones(c15, a15, 3); const rj = rejects(c15, z, 3); const v = su && su.grade !== 'B' ? su.dir : rj.rd <= 3 ? 1 : rj.rs <= 3 ? -1 : 0; add('15-min setup', v, su && su.grade !== 'B' ? `${su.grade} ${su.dir > 0 ? 'long' : 'short'}: ${su.reasons[0]}` : v ? 'Zone reject' : 'No setup yet'); }
+    { const ch = price - c60[Math.max(0, c60.length - 4)].c; add('3-hour push', ch > 0.5 * a60 ? 1 : ch < -0.5 * a60 ? -1 : 0, `$${Math.round(ch)}`); }
+    add('AI trade view', ai && ai.t && now - ai.t < 30 * 60000 && ai.tradeDir ? ai.tradeDir : 0, ai && ai.tradeDir ? 'From the last AI read' : 'No fresh AI read');
+    return { list: out, a60 };
+  }
+  function tradePlan(ctx, chk, minMove, holdH) {
+    const { c60, price } = ctx; const a = chk.a60;
+    const L = chk.list.filter(x => x.vote > 0).length, S = chk.list.filter(x => x.vote < 0).length;
+    const dir = L >= 7 && S <= 2 ? 1 : S >= 7 && L <= 2 ? -1 : 0;
+    const expMove = a * Math.sqrt(holdH);
+    if (!dir) return { dir: 0, L, S, expMove, why: Math.max(L, S) >= 6 ? `Confirming ${L >= S ? 'BUY' : 'SELL'} (${Math.max(L, S)}/12)` : 'Not enough checks agree' };
+    if (expMove < minMove) return { dir: 0, L, S, expMove, why: `Market too quiet for a $${minMove} move` };
+    const entry = price - dir * 0.25 * a;
+    const sw = c60.slice(-10); const swing = dir === 1 ? Math.min(...sw.map(b => b.l)) - 0.1 * a : Math.max(...sw.map(b => b.h)) + 0.1 * a;
+    let sl = dir === 1 ? Math.min(entry - 1.5 * a, swing) : Math.max(entry + 1.5 * a, swing);
+    sl = dir === 1 ? Math.max(sl, entry - 2.0 * a) : Math.min(sl, entry + 2.0 * a);
+    const risk = Math.abs(entry - sl); const tpD = Math.max(minMove, 2 * risk);
+    if (tpD > expMove * 1.6) return { dir: 0, L, S, expMove, why: 'Target too far for today\'s movement' };
+    return { dir, L, S, expMove, entry, sl, tp: entry + dir * tpD, risk, rr: tpD / risk };
+  }
+  // ---------- SETUP ENGINE (ICT / smart-money sequence) ----------
+  const nyHF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hour12: false });
+  const nyDF = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const nyH = ms => +nyHF.format(new Date(ms)) % 24;
+  const nyD = ms => nyDF.format(new Date(ms));
+  function killzone(ms) { const h = nyH(ms); return h >= 2 && h < 5 ? 'London' : h >= 7 && h < 11 ? 'New York AM' : h >= 13 && h < 16 ? 'New York PM' : null; }
+  function htfBias(c60, c6h) {
+    if (!c60 || c60.length < 120) return 0;
+    const x = closes(c60); const e50 = last(ema(x, 50)), e200 = last(ema(x, Math.min(200, x.length - 1))), p = last(x);
+    const a = p > e50 && e50 > e200 ? 1 : p < e50 && e50 < e200 ? -1 : 0;
+    const b = c6h && c6h.length > 60 ? trend(c6h, 20, 50) : 0;
+    if (a && Math.sign(b) !== -a) return a;
+    return b >= 1 ? 1 : b <= -1 ? -1 : 0;
+  }
+  function pools(c1, c60, a5, nowMs) {
+    const out = []; const seg = c1.slice(-240);
+    const pv = pivots(seg, 3);
+    for (const h of pv.hi) out.push({ p: h.p, side: 'BSL', kind: 'swing high', t: h.t });
+    for (const l of pv.lo) out.push({ p: l.p, side: 'SSL', kind: 'swing low', t: l.t });
+    for (let i = 0; i < pv.hi.length; i++) for (let j = i + 1; j < pv.hi.length; j++) if (Math.abs(pv.hi[i].p - pv.hi[j].p) < 0.12 * a5) out.push({ p: Math.max(pv.hi[i].p, pv.hi[j].p), side: 'BSL', kind: 'equal highs', t: pv.hi[j].t, strong: 1 });
+    for (let i = 0; i < pv.lo.length; i++) for (let j = i + 1; j < pv.lo.length; j++) if (Math.abs(pv.lo[i].p - pv.lo[j].p) < 0.12 * a5) out.push({ p: Math.min(pv.lo[i].p, pv.lo[j].p), side: 'SSL', kind: 'equal lows', t: pv.lo[j].t, strong: 1 });
+    if (c60 && c60.length > 30) {
+      const today = nyD(nowMs); const prev = c60.filter(b => nyD(b.t * 1000) < today); const pday = prev.length ? nyD(prev[prev.length - 1].t * 1000) : null;
+      const pd = prev.filter(b => nyD(b.t * 1000) === pday);
+      if (pd.length) { out.push({ p: Math.max(...pd.map(b => b.h)), side: 'BSL', kind: 'yesterday high', t: pd[0].t, strong: 1 }); out.push({ p: Math.min(...pd.map(b => b.l)), side: 'SSL', kind: 'yesterday low', t: pd[0].t, strong: 1 }); }
+      const asia = c60.slice(-30).filter(b => { const h = nyH(b.t * 1000); return h >= 20 || h < 1; }).slice(-5);
+      if (asia.length >= 3 && nyH(nowMs) >= 1 && nyH(nowMs) < 17) { out.push({ p: Math.max(...asia.map(b => b.h)), side: 'BSL', kind: 'Asia high', t: asia[0].t, strong: 1 }); out.push({ p: Math.min(...asia.map(b => b.l)), side: 'SSL', kind: 'Asia low', t: asia[0].t, strong: 1 }); }
+      const ph = c60[c60.length - 1]; out.push({ p: ph.h, side: 'BSL', kind: 'last hour high', t: ph.t }); out.push({ p: ph.l, side: 'SSL', kind: 'last hour low', t: ph.t });
+    }
+    return out;
+  }
+  function trendSign(c) { if (!c || c.length < 50) return 0; const v = trend(c); return v > 0 ? 1 : v < 0 ? -1 : 0; }
+  function setup(ctx) {
+    const { c1, c5, c60, c6h, eth1, btc15, eth15, sol15, flowDir, nowMs } = ctx;
+    if (!c1 || c1.length < 60) return null;
+    const c = c1.slice(-120), n = c.length, a1 = atr(c), a5 = atr(c5) || a1 * 2.2, price = c[n - 1].c;
+    const P = pools(c1, c60, a5, nowMs); const bA = avg(c.slice(-30).map(b => Math.abs(b.c - b.o))) || 1;
+    let best = null;
+    for (let k = n - 2; k >= n - 15 && k >= 10; k--) {
+      const b = c[k];
+      for (const L of P) {
+        if (L.t >= b.t) continue;
+        let dir = 0;
+        if (L.side === 'SSL' && b.l < L.p && b.c > L.p && b.l > L.p - 1.5 * a5) dir = 1;
+        if (L.side === 'BSL' && b.h > L.p && b.c < L.p && b.h < L.p + 1.5 * a5) dir = -1;
+        if (!dir) continue;
+        // displacement + change of character
+        const ref = dir > 0 ? Math.max(...c.slice(Math.max(0, k - 8), k).map(x => x.h)) : Math.min(...c.slice(Math.max(0, k - 8), k).map(x => x.l));
+        let disp = -1;
+        for (let j = k; j < n; j++) { const body = (c[j].c - c[j].o) * dir; if (body > 1.4 * bA && (dir > 0 ? c[j].c > ref : c[j].c < ref)) { disp = j; break; } }
+        if (disp < 0) continue;
+        const ext = dir > 0 ? Math.min(...c.slice(k, n).map(x => x.l)) : Math.max(...c.slice(k, n).map(x => x.h));
+        if (dir > 0 ? ext < b.l - 0.05 * a1 : ext > b.h + 0.05 * a1) continue; // sweep low broken again: invalid
+        // fair value gap created by the move
+        let fvg = null;
+        for (let i = Math.max(k + 2, 2); i < n; i++) { if (dir > 0 && c[i].l > c[i - 2].h) fvg = { lo: c[i - 2].h, hi: c[i].l }; if (dir < 0 && c[i].h < c[i - 2].l) fvg = { lo: c[i].h, hi: c[i - 2].l }; }
+        const stop = dir > 0 ? b.l - 0.15 * a1 : b.h + 0.15 * a1;
+        const risk = Math.abs(price - stop); if (risk <= 0) continue;
+        const opp = P.filter(x => (dir > 0 ? x.side === 'BSL' && x.p > price + 1.2 * risk : x.side === 'SSL' && x.p < price - 1.2 * risk)).sort((x, y) => Math.abs(x.p - price) - Math.abs(y.p - price));
+        const target = opp.length ? opp[0].p : price + dir * 2 * risk;
+        if ((target - price) * dir <= 0) continue;
+        const legHi = Math.max(...c.slice(k, n).map(x => x.h)), legLo = Math.min(...c.slice(k, n).map(x => x.l));
+        const mid = (legHi + legLo) / 2; const inPD = dir > 0 ? price <= mid + 0.25 * (legHi - legLo) : price >= mid - 0.25 * (legHi - legLo);
+        const bias = htfBias(c60, c6h); const kz = killzone(nowMs);
+        let smt = false;
+        if (eth1 && eth1.length > 60) {
+          const at = t => eth1.find(e => e.t === t);
+          const eP = at(L.t); const near = eth1.filter(e => Math.abs(e.t - b.t) <= 120);
+          if (eP && near.length) smt = dir > 0 ? Math.min(...near.map(e => e.l)) > eP.l : Math.max(...near.map(e => e.h)) < eP.h;
+        }
+        const tri = [trendSign(btc15), trendSign(eth15), trendSign(sol15)]; const triad = tri.every(x => x === dir);
+        const reasons = [`Swept ${L.kind} at $${Math.round(L.p).toLocaleString('en-US')}`, `Strong ${dir > 0 ? 'up' : 'down'} candle broke structure`];
+        let pts = 0; const cw = k2 => LW.compW[k2] ?? 1;
+        const comp = { fvg: !!fvg, strong: !!L.strong, bias: bias === dir ? 1 : bias === -dir ? -1 : 0, kz: !!kz, smt: !!smt, triad: !!triad, pd: !!inPD, flow: flowDir === dir };
+        if (fvg) { pts += cw('fvg') - 1; pts++; reasons.push(`Left a fair value gap $${Math.round(fvg.lo).toLocaleString('en-US')}–$${Math.round(fvg.hi).toLocaleString('en-US')}`); }
+        if (L.strong) { pts += cw('strong'); reasons.push('Major liquidity level (' + L.kind + ')'); }
+        if (bias === dir) { pts += cw('bias'); reasons.push('With the daily bias'); } else if (bias === -dir) { pts -= 2; reasons.push('Against the daily bias'); }
+        if (kz) { pts += cw('kz'); reasons.push(kz + ' killzone'); }
+        if (smt) { pts += cw('smt'); reasons.push('SMT: ETH did not confirm the sweep'); }
+        if (triad) { pts += cw('triad'); reasons.push('BTC, ETH and SOL all agree'); }
+        if (inPD) { pts += cw('pd'); reasons.push(dir > 0 ? 'Still in the cheap half (discount)' : 'Still in the expensive half (premium)'); }
+        if (flowDir === dir) { pts += cw('flow'); reasons.push('Live buyers/sellers agree'); }
+        let grade = pts >= 5 ? 'A+' : pts >= 3 ? 'A' : 'B';
+        const blk = grade !== 'B' ? blockFor({ kind: 'setup', dir, grade, hour: nyH(nowMs), now: nowMs }) : null;
+        if (blk) { reasons.push('Auto-blocked by learning: ' + (blk.why || 'this kind keeps losing')); grade = 'B'; }
+        const mv = avg(c.slice(-6).map((x, i, a) => i ? Math.abs(x.c - a[i - 1].c) : 0).slice(1)); const pace = Math.max(mv, 0.35 * a1, 1);
+        const minutes = clamp(Math.round(Math.abs(target - price) / pace), 2, 60);
+        const cand = { dir, grade, pts: +pts.toFixed(2), comp, blocked: !!blk, reasons, price, stop, target, fvg, entry: fvg ? (fvg.lo + fvg.hi) / 2 : price, minutes, sweepT: b.t, level: L, rr: Math.abs(target - price) / risk };
+        if (!best || pts > best.pts || (pts === best.pts && b.t > best.sweepT)) best = cand;
+      }
+      if (best) break;
+    }
+    return best;
+  }
+  function lastIdx(arr, tMax) { let lo = 0, hi = arr.length - 1, ans = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t <= tMax) { ans = m; lo = m + 1; } else hi = m - 1; } return ans; }
+  function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
+  const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
+  const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
+  return { setLearn, blockFor, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+})();
+root.E = E;
+if (typeof module !== 'undefined' && module.exports) module.exports = E;
+})(typeof window !== 'undefined' ? window : globalThis);
