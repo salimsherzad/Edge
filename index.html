@@ -318,7 +318,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '4.5';
+const VERSION = '4.6';
 // ================= helpers & storage =================
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -531,10 +531,11 @@ async function runReplay() {
 }
 
 // ================= robot data (from GitHub) =================
-let LEARN = null, REVIEW = null; const BOARDS = {};
+let LEARN = null, REVIEW = null, CHANGELOG = null; const BOARDS = {};
 async function loadRobot() {
   try { LEARN = await getJSON('data/learning.json?t=' + Date.now()); E.setLearn(LEARN); } catch (e) { }
   try { REVIEW = await getJSON('data/review.json?t=' + Date.now()); } catch (e) { }
+  try { CHANGELOG = await getJSON('data/changelog.json?t=' + Date.now()); } catch (e) { }
   if ($('v-more').classList.contains('on')) renderBrain();
 }
 async function loadBoard(sport) {
@@ -766,6 +767,7 @@ function renderBrain() {
     ${(L.blocks || []).length ? `<div class="sec down" style="margin-top:12px">Auto-blocked (losing too often)</div>${L.blocks.map(b => `<span class="blk">⛔ ${esc(b.why)}</span>`).join('')}` : ''}
     ${hist.length > 1 ? `<div class="sec" style="color:var(--cyan);margin-top:12px">Progress by day (setup win rate)</div><div class="days" style="margin-bottom:22px">${hist.map(h => { const r = h.setups && h.setups.n ? h.setups.w / h.setups.n : 0; return `<div title="${esc(h.date)}" style="height:${Math.max(4, r * 100)}%;background:${r >= 0.55 ? 'var(--up)' : r < 0.45 ? 'var(--down)' : 'var(--gold)'}"><span>${esc(h.date.slice(5))}</span></div>`; }).join('')}</div>` : ''}
   </div>
+  ${CHANGELOG && CHANGELOG.length ? `<div class="card" style="border-color:rgba(31,209,139,.45)"><h3 class="up">${IC.bolt} What's new (daily upgrades)</h3>${CHANGELOG.slice(0, 5).map(c => `<div class="chg" style="border-left-color:var(--up)"><b>${esc(c.date)}</b> · ${esc(c.title)}<br><span class="sm">${esc((c.items || []).join(' · '))}</span></div>`).join('')}</div>` : ''}
   ${Rv && Rv.headline ? `<div class="card" style="border-color:rgba(180,140,255,.45)"><h3 class="purp">${IC.ai} Weekly AI review · ${new Date(Rv.t).toLocaleDateString([], { month: 'short', day: 'numeric' })}</h3><div class="mid">${esc(Rv.headline)}</div>
     ${(Rv.what_failed || []).length ? `<div class="sec down" style="margin-top:10px">What failed</div>${Rv.what_failed.map(x => `<div class="sm">✗ ${esc(x)}</div>`).join('')}` : ''}
     ${(Rv.what_worked || []).length ? `<div class="sec up" style="margin-top:10px">What worked</div>${Rv.what_worked.map(x => `<div class="sm">✓ ${esc(x)}</div>`).join('')}` : ''}
@@ -875,7 +877,7 @@ function renderBoard() {
   const stale = B.date !== new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const games = (B.games || []).filter(g => g.stage !== 'done').sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   const SL = { building: ['building', 'Building'], confirming: ['confirming', 'Confirming'], 'final check': ['final', '✓ Final check'], started: ['started', 'Live / started'], done: ['done', 'Final'] };
-  const pk = (p, kind) => { const inS = S.slip.some(l => l.id === legId(p)); const st = (p.status || 'expected').toLowerCase(); return `<div class="pk"><div class="t"><b>${esc(p.player)}</b> <span class="sm">${esc(p.team || '')}${p.position ? ' · ' + esc(p.position) : ''}</span><span class="st-badge ${esc(st)}">${st === 'confirmed' ? '✓ CONFIRMED' : st === 'questionable' ? '⚠ QUESTIONABLE' : '⏳ EXPECTED'}</span><br><span class="${kind === 'elevated' ? 'purp' : 'up'}" style="font-weight:800">${esc(p.target)}</span> <span class="sm">· ${Math.round((+p.hit_prob || 0) * 100)}% hit</span>${p.last10 ? `<br><span class="sm" style="color:var(--cyan)">📊 ${esc(p.last10)}${p.minutes ? ' · ⏱ ' + esc(p.minutes) + ' min' : ''}</span>` : ''}<br><span class="sm">${esc(p.why)}</span></div><button class="add ${inS ? 'in' : ''}" data-leg='${esc(JSON.stringify({ player: p.player, target: p.target, prob: +p.hit_prob || 0.5, game: p.game || '', kind }))}'>${inS ? '✓ Added' : '+ Add'}</button></div>`; };
+  const pk = (p, kind) => { const inS = S.slip.some(l => l.id === legId(p)); const st = (p.status || 'expected').toLowerCase(); return `<div class="pk"><div class="t"><b>${esc(p.player)}</b> <span class="sm">${esc(p.team || '')}${p.position ? ' · ' + esc(p.position) : ''}</span><span class="st-badge ${esc(st)}">${st === 'confirmed' ? '✓ CONFIRMED' : st === 'questionable' ? '⚠ QUESTIONABLE' : '⏳ EXPECTED'}</span><br><span class="${kind === 'elevated' ? 'purp' : 'up'}" style="font-weight:800">${esc(p.target)}</span> <span class="sm">· ${Math.round((+p.hit_prob || 0) * 100)}% hit</span>${p.lowered ? ' <span class="st-badge expected">⬇ safer line</span>' : ''}${p.last10 ? `<br><span class="sm" style="color:var(--cyan)">📊 ${esc(p.last10)}${p.minutes ? ' · ⏱ ' + esc(p.minutes) + ' min' : ''}</span>` : ''}<br><span class="sm">${esc(p.why)}</span></div><button class="add ${inS ? 'in' : ''}" data-leg='${esc(JSON.stringify({ player: p.player, target: p.target, prob: +p.hit_prob || 0.5, game: p.game || '', kind }))}'>${inS ? '✓ Added' : '+ Add'}</button></div>`; };
   el.innerHTML = `<div class="card" style="border-color:rgba(255,138,61,.5)"><h3 style="color:#ff8a3d">${IC.sports} Today's ${esc(S.sport)} board${stale ? ' (yesterday)' : ''}</h3><div class="sm">Built and re-checked by the robot through the day. Updated ${B.updated ? new Date(B.updated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—'}. ✓ CONFIRMED means the player is officially playing.</div></div>` +
     (games.length ? games.map((g, gi) => { const sl = SL[g.stage] || ['building', g.stage || '']; const n = (g.solid || []).length + (g.elevated || []).length;
       return `<details class="gcard" ${gi < 2 ? 'open' : ''}><summary class="gh"><span><b>${esc(g.away && g.away.name ? g.away.name + ' at ' + g.home.name : g.name)}</b><br><span class="sm">${new Date(g.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · ${n} picks${g.updated ? ' · checked ' + new Date(g.updated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</span></span><span class="stage ${sl[0]}">${esc(sl[1])}</span></summary><div class="gb">
@@ -921,7 +923,7 @@ async function researchGame(g) {
   $('gameOut').innerHTML = `<div class="card"><span class="spin"></span> Researching ${esc(g.short || g.name)}… (30–60 seconds)</div>`;
   try {
     const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"game":"","summary":"one sentence","injuries":["short"],"solid":[${PICK_FMT}],"elevated":[${PICK_FMT}]} Include as many as have a real edge.`, `Game: ${g.name}${g.date ? ' on ' + new Date(g.date).toLocaleString() : ''}.`, { search: true, maxUses: 8, maxTokens: 7000 });
-    const a = parseJSON(text); a.srcs = srcs; a.gameName = g.short || g.name; S.sp[spKey('g' + g.id)] = { t: Date.now(), data: a }; trimSp(); save(); renderPicks(a, $('gameOut'), a.gameName); renderGames();
+    const a = await lowerLines(parseJSON(text)); a.srcs = srcs; a.gameName = g.short || g.name; S.sp[spKey('g' + g.id)] = { t: Date.now(), data: a }; trimSp(); save(); renderPicks(a, $('gameOut'), a.gameName); renderGames();
   } catch (e) { $('gameOut').innerHTML = `<div class="warnbox">${esc(e.message)}</div>`; }
 }
 async function scanSlate() {
@@ -930,13 +932,22 @@ async function scanSlate() {
   try {
     const list = games.map(g => g.name).join('; ') || 'find today\'s games yourself';
     const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"summary":"one sentence","injuries":["short"],"solid":[${PICK_FMT}],"elevated":[${PICK_FMT}]} across all games, as many as have a real edge. Fill "game" for every pick.`, `Today's games: ${list}.`, { search: true, maxUses: 12, maxTokens: 9000 });
-    const a = parseJSON(text); a.srcs = srcs; S.sp[spKey('slate')] = { t: Date.now(), data: a }; trimSp(); save(); renderPicks(a, $('slateOut'), 'Best across all games');
+    const a = await lowerLines(parseJSON(text)); a.srcs = srcs; S.sp[spKey('slate')] = { t: Date.now(), data: a }; trimSp(); save(); renderPicks(a, $('slateOut'), 'Best across all games');
   } catch (e) { $('slateOut').innerHTML = `<div class="warnbox">${esc(e.message)}</div>`; }
   $('slateBtn').disabled = false; $('slateBtn').textContent = 'Scan all games: best players';
 }
+async function lowerLines(a) {
+  const weak = [...(a.solid || []).filter(p => (+p.hit_prob || 0) < SAFE_MIN).map(p => ({ ...p, list: 'solid', need: SAFE_MIN })), ...(a.elevated || []).filter(p => (+p.hit_prob || 0) < ELEV_MIN).map(p => ({ ...p, list: 'elevated', need: ELEV_MIN }))];
+  if (!weak.length) return a;
+  try {
+    const { text } = await claude('You adjust player-prop targets to safer lines. For each pick, LOWER the number (points, rebounds, assists, PRA, threes, yards...) until the player clears it with at least the required probability, based on his recent game logs, minutes and role tonight. Keep the same stat type unless another stat in his role is clearly safer. Give an honest hit_prob. If no realistic line reaches the level, drop the pick. Reply ONLY JSON: {"picks":[{"player":"","list":"solid|elevated","target":"","last10":"","hit_prob":0.0,"why":"short"}]}', JSON.stringify(weak), { search: true, maxUses: 4, maxTokens: 4000 });
+    for (const f of parseJSON(text).picks || []) { const L = f.list === 'elevated' ? a.elevated : a.solid; const o = (L || []).find(x => x.player === f.player); if (o) Object.assign(o, { target: f.target, hit_prob: f.hit_prob, last10: f.last10 || o.last10, why: f.why || o.why, lowered: true }); }
+  } catch (e) { }
+  return a;
+}
 function trimSp() { const ks = Object.keys(S.sp).sort((a, b) => S.sp[b].t - S.sp[a].t); for (const k of ks.slice(14)) delete S.sp[k]; }
 const legId = p => (p.player + '|' + p.target).toLowerCase();
-function pickRow(p, kind) { const inS = S.slip.some(l => l.id === legId(p)); return `<div class="pk"><div class="t"><b>${esc(p.player)}</b> <span class="sm">${esc(p.team || '')}${p.position ? ' · ' + esc(p.position) : ''}</span><br><span class="${kind === 'elevated' ? 'purp' : 'up'}" style="font-weight:700">${esc(p.target)}</span> <span class="sm">· ${Math.round((+p.hit_prob || 0) * 100)}% hit</span>${p.last10 ? `<br><span class="sm" style="color:var(--cyan)">📊 ${esc(p.last10)}${p.minutes ? ' · ⏱ ' + esc(p.minutes) + ' min' : ''}</span>` : ''}<br><span class="sm">${esc(p.why)}</span></div><button class="add ${inS ? 'in' : ''}" data-leg='${esc(JSON.stringify({ player: p.player, target: p.target, prob: +p.hit_prob || 0.5, game: p.game || '', kind }))}'>${inS ? '✓ Added' : '+ Add'}</button></div>`; }
+function pickRow(p, kind) { const inS = S.slip.some(l => l.id === legId(p)); return `<div class="pk"><div class="t"><b>${esc(p.player)}</b> <span class="sm">${esc(p.team || '')}${p.position ? ' · ' + esc(p.position) : ''}</span><br><span class="${kind === 'elevated' ? 'purp' : 'up'}" style="font-weight:700">${esc(p.target)}</span> <span class="sm">· ${Math.round((+p.hit_prob || 0) * 100)}% hit</span>${p.lowered ? ' <span class="st-badge expected">⬇ safer line</span>' : ''}${p.last10 ? `<br><span class="sm" style="color:var(--cyan)">📊 ${esc(p.last10)}${p.minutes ? ' · ⏱ ' + esc(p.minutes) + ' min' : ''}</span>` : ''}<br><span class="sm">${esc(p.why)}</span></div><button class="add ${inS ? 'in' : ''}" data-leg='${esc(JSON.stringify({ player: p.player, target: p.target, prob: +p.hit_prob || 0.5, game: p.game || '', kind }))}'>${inS ? '✓ Added' : '+ Add'}</button></div>`; }
 function renderPicks(a, el, title) {
   el.innerHTML = `<div class="card"><h3>${esc(title)}</h3><div class="mid">${esc(a.summary || '')}</div>${(a.injuries || []).length ? '<p class="sm">Injuries: ' + a.injuries.map(esc).join(' · ') + '</p>' : ''}</div>
   <div class="sig up"><h3 class="up" style="margin:0 0 4px;font-size:14px">SOLID · 80%+ to hit</h3>${(a.solid || []).filter(p => okPick(p, 'solid')).map(p => pickRow(p, 'solid')).join('') || '<p class="sm">No solid edges found.</p>'}</div>
@@ -951,7 +962,7 @@ async function loadMore(btn) {
   try {
     const ctx = isSlate ? `Today's games: ${games.map(g => g.name).join('; ')}.` : `Game: ${curGame.name}.`;
     const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"solid":[${PICK_FMT}],"elevated":[${PICK_FMT}]}. Give NEW picks only: different players or different props than these already listed: ${have}`, ctx, { search: true, maxUses: 8, maxTokens: 7000 });
-    const m = parseJSON(text); const seen = new Set([...(a.solid || []), ...(a.elevated || [])].map(legId)); const fresh2 = l => (l || []).filter(p => { const k2 = legId(p); if (seen.has(k2)) return false; seen.add(k2); return true; }); a.solid = [...(a.solid || []), ...fresh2(m.solid)]; a.elevated = [...(a.elevated || []), ...fresh2(m.elevated)]; a.srcs = [...(a.srcs || []), ...srcs].slice(0, 12); S.sp[spKey(k)].t = Date.now(); save();
+    const m = await lowerLines(parseJSON(text)); const seen = new Set([...(a.solid || []), ...(a.elevated || [])].map(legId)); const fresh2 = l => (l || []).filter(p => { const k2 = legId(p); if (seen.has(k2)) return false; seen.add(k2); return true; }); a.solid = [...(a.solid || []), ...fresh2(m.solid)]; a.elevated = [...(a.elevated || []), ...fresh2(m.elevated)]; a.srcs = [...(a.srcs || []), ...srcs].slice(0, 12); S.sp[spKey(k)].t = Date.now(); save();
     renderPicks(a, $(btn.dataset.more), isSlate ? 'Best across all games' : a.gameName);
   } catch (e) { btn.disabled = false; btn.textContent = 'Find more players'; alertBox(e.message); }
 }

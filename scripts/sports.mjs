@@ -64,6 +64,16 @@ async function runSport(sport) {
       usage.calls++;
       const { text, srcs } = await claude({ system: SYS(sport, g.stage), user: `Game: ${g.name}, starts ${new Date(g.start).toLocaleString('en-US', { timeZone: 'America/New_York' })} ET.${prev}`, model, search: true, maxUses: 8, maxTokens: 7000 });
       const a = parseJSON(text);
+      // second pass: anything under the safety level gets its line lowered instead of being dropped
+      const weak = [...(a.solid || []).filter(p => (+p.hit_prob || 0) < 0.8).map(p => ({ ...p, list: 'solid', need: 0.8 })), ...(a.elevated || []).filter(p => (+p.hit_prob || 0) < 0.6).map(p => ({ ...p, list: 'elevated', need: 0.6 }))];
+      if (weak.length && usage.calls < MAX_CALLS) {
+        try {
+          usage.calls++;
+          const r2 = await claude({ system: 'You adjust player-prop targets to safer lines. For each pick, LOWER the number (points, rebounds, assists, PRA, threes, yards...) until the player clears it with at least the required probability, based on his recent game logs, minutes and role tonight. Keep the same stat type unless another stat in his role is clearly safer. Give an honest hit_prob. If no realistic line reaches the level, drop the pick. Reply ONLY JSON: {"picks":[{"player":"","list":"solid|elevated","target":"","last10":"","hit_prob":0.0,"why":"short"}]}', user: JSON.stringify(weak), model: cfg.model_check || 'claude-sonnet-5-5', search: true, maxUses: 4, maxTokens: 4000 });
+          const fixed = parseJSON(r2.text).picks || [];
+          for (const f of fixed) { const L = f.list === 'elevated' ? a.elevated : a.solid; const o = (L || []).find(x => x.player === f.player); if (o) Object.assign(o, { target: f.target, hit_prob: f.hit_prob, last10: f.last10 || o.last10, why: f.why || o.why, lowered: true }); }
+        } catch (e) { console.log('lower-line pass error', e.message); }
+      }
       const clean = (l, min) => (l || []).filter(p => p && p.player && p.target && !/out/i.test(p.status || '') && (+p.hit_prob || 0) >= min).map(p => ({ ...p, hit_prob: Math.max(0.03, Math.min(0.97, +p.hit_prob || 0.5)) }));
       Object.assign(g, { summary: a.summary || '', injuries: a.injuries || [], teams: a.teams || [], solid: clean(a.solid, 0.8), elevated: clean(a.elevated, 0.6), srcs: srcs.slice(0, 8), updated: new Date().toISOString(), lastStage: g.stage, checks: (g.checks || 0) + 1, model });
       changed = true; console.log(sport, g.short, g.stage, 'solid', g.solid.length, 'elevated', g.elevated.length);
