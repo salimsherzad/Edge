@@ -52,6 +52,9 @@ nav button.on{color:var(--ink);box-shadow:inset 0 2px 0 var(--cyan)}
 .chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
 .chip{flex:none;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:8px 14px;font:600 13px inherit;min-height:38px}
 .chip.on{background:var(--cyan);color:#001018;border-color:var(--cyan)}
+.chip.has{border-color:var(--up);box-shadow:0 0 0 1px var(--up) inset}
+.chip .cnt{display:inline-block;margin-left:6px;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--up);color:#04140c;font-size:11px;font-weight:900}
+.chip.on .cnt{background:#04140c;color:var(--up)}
 .sig{border-radius:14px;padding:14px;margin-bottom:12px;border:2px solid var(--line);background:var(--panel)}
 .sig.up{border-color:var(--up);background:linear-gradient(180deg,rgba(31,209,139,.16),var(--panel))}
 .sig.down{border-color:var(--down);background:linear-gradient(180deg,rgba(255,77,94,.16),var(--panel))}
@@ -227,28 +230,31 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 
 <!-- ============ SPORTS ============ -->
 <section class="view" id="v-sports">
-  <div class="hero"><div class="ic" data-i="sports"></div><div><b>Sports picks</b><span>Solid and Elevated players, parlay builder</span></div></div>
+  <div class="hero"><div class="ic" data-i="sports"></div><div><b>Sports picks</b><span>Safest, Safe and Elevated players, parlay builder</span></div></div>
   <div class="chips" id="spChips"></div>
+  <div class="sm" style="margin:-4px 2px 10px">Green = picks are ready today (number = how many). ★ = best-performing sport.</div>
   <div id="resultsBox"></div>
   <div id="boardBox"></div>
   <div class="card">
     <h3 id="spTitle">Tonight</h3><div class="sm" style="margin:-4px 0 8px">Research right now (AI only, not box-score checked: prefer Today's board above)</div>
     <button class="act" id="slateBtn">Scan all games: best players</button>
-    <div class="note">Searches injury reports, lineups, recent games, matchups, news and posts from official team and league accounts. Picks go in two lists: Solid (reliable) and Elevated (expected to go off, riskier). No limit: tap "Find more players" for more.</div>
+    <div class="note">Searches injury reports, lineups, recent games, matchups, news and posts from official team and league accounts. Picks go in three lists: Safest (80%+), Safe (60–79%) and Elevated (50–60%, big upside). No limit: tap "Find more players" for more.</div>
   </div>
   <div id="slateOut"></div>
   <div class="card"><h3>Games</h3><div id="gameList" class="sm">Loading games…</div></div>
   <div id="gameOut"></div>
   <div class="card" id="parlayCard">
     <h3>Parlay builder</h3>
-    <div class="grid2">
-      <div><label class="up" style="font-weight:800">Solid legs</label><input id="nSolid" inputmode="numeric" value="4"></div>
-      <div><label class="purp" style="font-weight:800">Elevated legs</label><input id="nElev" inputmode="numeric" value="2"></div>
+    <div class="grid3">
+      <div><label class="up" style="font-weight:800">Safest legs</label><input id="nSolid" inputmode="numeric" value="3"></div>
+      <div><label class="gold" style="font-weight:800">Safe legs</label><input id="nSafe" inputmode="numeric" value="2"></div>
+      <div><label class="purp" style="font-weight:800">Elevated legs</label><input id="nElev" inputmode="numeric" value="1"></div>
     </div>
     <button class="act" data-auto="build" style="margin-bottom:8px">Build my parlay</button>
-    <div class="grid2" style="margin-bottom:10px">
-      <button class="ghost" data-auto="addSolid" style="border-color:var(--up);color:var(--up)">+ Add a safe leg</button>
-      <button class="ghost" data-auto="addElev" style="border-color:var(--purple);color:var(--purple)">+ Add an elevated leg</button>
+    <div class="grid3" style="margin-bottom:10px">
+      <button class="ghost" data-auto="addSolid" style="border-color:var(--up);color:var(--up);padding:8px 4px">+ Safest</button>
+      <button class="ghost" data-auto="addSafe" style="border-color:var(--gold);color:var(--gold);padding:8px 4px">+ Safe</button>
+      <button class="ghost" data-auto="addElev" style="border-color:var(--purple);color:var(--purple);padding:8px 4px">+ Elevated</button>
     </div>
     <div id="slip" class="sm">Tap + Add on any player, or use the buttons above after scanning.</div>
   </div>
@@ -319,7 +325,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '4.8';
+const VERSION = '4.9';
 // ================= helpers & storage =================
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -541,6 +547,7 @@ async function loadRobot() {
   if ($('v-sports').classList.contains('on')) renderResults();
   if ($('v-more').classList.contains('on')) renderBrain();
 }
+async function loadAllBoards() { await Promise.all(Object.keys(SPORTS).map(sp => getJSON(`data/sports/${sp}.json?t=` + Date.now()).then(b => { BOARDS[sp] = b; }, () => { if (BOARDS[sp] === undefined) BOARDS[sp] = null; }))); if ($('v-sports').classList.contains('on')) { renderSportChips(); renderBoard(); } }
 async function loadBoard(sport) {
   try { BOARDS[sport] = await getJSON(`data/sports/${sport}.json?t=` + Date.now()); } catch (e) { BOARDS[sport] = null; }
   if (sport === S.sport) renderBoard();
@@ -878,15 +885,15 @@ function renderResults() {
   const sm = R2.summary; const col = (r, need) => r >= need ? 'var(--up)' : r >= need - 0.08 ? 'var(--gold)' : 'var(--down)';
   const sports = Object.entries(sm.bySport || {}).sort((a, b) => b[1].rate - a[1].rate);
   const best = sports.find(([, v]) => v.n >= 10);
-  const kindRow = (k, need) => { const v = (sm.byKind || {})[S.sport + ' ' + k]; return v ? `<div class="wbar" style="grid-template-columns:minmax(0,1fr) 110px 70px"><span><b class="${k === 'solid' ? 'up' : 'purp'}">${k === 'solid' ? 'Solid' : 'Elevated'}</b> <span class="sm">promise ${Math.round(need * 100)}%</span></span><div class="meter" style="margin:0"><i style="width:${v.rate * 100}%;background:${col(v.rate, need)}"></i></div><b class="num" style="text-align:right;color:${col(v.rate, need)}">${pct(v.rate)} <span class="sm">${v.hit}/${v.n}</span></b></div>` : ''; };
+  const kindRow = (k, need) => { const v = (sm.byKind || {})[S.sport + ' ' + k]; return v ? `<div class="wbar" style="grid-template-columns:minmax(0,1fr) 110px 70px"><span><b class="${k === 'solid' ? 'up' : k === 'safe' ? 'gold' : 'purp'}">${k === 'solid' ? 'Safest' : k === 'safe' ? 'Safe' : 'Elevated'}</b> <span class="sm">promise ${Math.round(need * 100)}%</span></span><div class="meter" style="margin:0"><i style="width:${v.rate * 100}%;background:${col(v.rate, need)}"></i></div><b class="num" style="text-align:right;color:${col(v.rate, need)}">${pct(v.rate)} <span class="sm">${v.hit}/${v.n}</span></b></div>` : ''; };
   const stats = Object.entries(sm.byStat || {}).filter(([k, v]) => k.startsWith(S.sport + ' ') && v.n >= 5).map(([k, v]) => ({ k: k.slice(S.sport.length + 1), ...v })).sort((a, b) => b.rate - a.rate);
   const misses = (R2.picks || []).filter(p => p.sport === S.sport && p.result === 'miss').slice(-6).reverse();
   el.innerHTML = `<div class="card" style="border-color:rgba(31,209,139,.45)"><h3 class="up">${IC.score} How our ${esc(S.sport)} picks actually did</h3>
     ${best ? `<div class="sm" style="margin-bottom:8px">Best sport so far: <span class="pill gold">${esc(best[0])} · ${pct(best[1].rate)} hit</span></div>` : ''}
-    ${kindRow('solid', 0.8)}${kindRow('elevated', 0.6) || ''}${!(sm.byKind || {})[S.sport + ' solid'] ? `<div class="sm">No graded ${esc(S.sport)} picks yet. Games get graded from the box score after they end.</div>` : ''}
-    ${stats.length ? `<div class="sec" style="color:var(--cyan);margin-top:10px">By prop type</div>${stats.map(x => `<div class="row"><span>${esc(x.k)}</span><b class="num" style="color:${col(x.rate, x.k.startsWith('solid') ? 0.8 : 0.6)}">${pct(x.rate)} <span class="sm">${x.hit}/${x.n}</span></b></div>`).join('')}` : ''}
+    ${kindRow('solid', 0.8)}${kindRow('safe', 0.6)}${kindRow('elevated', 0.5)}${!(sm.byKind || {})[S.sport + ' solid'] ? `<div class="sm">No graded ${esc(S.sport)} picks yet. Games get graded from the box score after they end.</div>` : ''}
+    ${stats.length ? `<div class="sec" style="color:var(--cyan);margin-top:10px">By prop type</div>${stats.map(x => `<div class="row"><span>${esc(x.k)}</span><b class="num" style="color:${col(x.rate, x.k.startsWith('solid') ? 0.8 : x.k.startsWith('safe') ? 0.6 : 0.5)}">${pct(x.rate)} <span class="sm">${x.hit}/${x.n}</span></b></div>`).join('')}` : ''}
     ${misses.length ? `<details style="margin-top:8px"><summary class="sm" style="color:var(--down)">Recent misses (${misses.length}) ›</summary>${misses.map(p => `<div class="row"><span class="sm">${esc(p.date.slice(5))} · ${esc(p.game)}</span><span style="text-align:right"><b>${esc(p.player)}</b> ${esc(p.target)}<br><span class="sm down">got ${esc(p.actual)}</span></span></div>`).join('')}</details>` : ''}
-    ${R2.tighten ? '<div class="warnbox" style="margin-top:8px">Solid picks missed their 80% promise, so the robot now demands 9 of the last 10 games.</div>' : ''}
+    ${R2.tighten ? '<div class="warnbox" style="margin-top:8px">Safest picks missed their 80% promise, so the robot now demands 9 of the last 10 games for them.</div>' : ''}
     <div class="note">Every pick is checked against the final box score. Misses go back to the robot as lessons before the next board is built.</div></div>`;
 }
 function renderBoard() {
@@ -896,16 +903,16 @@ function renderBoard() {
   const stale = B.date !== new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const games = (B.games || []).filter(g => g.stage !== 'done').sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   const SL = { building: ['building', 'Building'], confirming: ['confirming', 'Confirming'], 'final check': ['final', '✓ Final check'], started: ['started', 'Live / started'], done: ['done', 'Final'] };
-  const pk = (p, kind) => { const inS = S.slip.some(l => l.id === legId(p)); const st = (p.status || 'expected').toLowerCase(); return `<div class="pk"><div class="t"><b>${esc(p.player)}</b> <span class="sm">${esc(p.team || '')}${p.position ? ' · ' + esc(p.position) : ''}</span><span class="st-badge ${esc(st)}">${st === 'confirmed' ? '✓ CONFIRMED' : st === 'questionable' ? '⚠ QUESTIONABLE' : '⏳ EXPECTED'}</span>${p.verified ? '<span class="st-badge confirmed" style="background:rgba(57,198,244,.16);color:var(--cyan)">📊 BOX SCORES</span>' : ''}<br><span class="${kind === 'elevated' ? 'purp' : 'up'}" style="font-weight:800">${esc(p.target)}</span> <span class="sm">· ${Math.round((+p.hit_prob || 0) * 100)}% hit</span>${p.lowered ? ' <span class="st-badge expected">⬇ safer line</span>' : ''}${p.last10 ? `<br><span class="sm" style="color:var(--cyan)">📊 ${esc(p.last10)}${p.minutes ? ' · ⏱ ' + esc(p.minutes) + ' min' : ''}</span>` : ''}<br><span class="sm">${esc(p.why)}</span></div><button class="add ${inS ? 'in' : ''}" data-leg='${esc(JSON.stringify({ player: p.player, target: p.target, prob: +p.hit_prob || 0.5, game: p.game || '', kind }))}'>${inS ? '✓ Added' : '+ Add'}</button></div>`; };
-  el.innerHTML = `<div class="card" style="border-color:rgba(255,138,61,.5)"><h3 style="color:#ff8a3d">${IC.sports} Today's ${esc(S.sport)} board${stale ? ' (yesterday)' : ''}</h3><div class="sm">Built and re-checked by the robot through the day. NBA picks are checked against real box scores (📊 BOX SCORES): the target must have hit in at least 8 of the last 10 and 4 of the last 5 games for Solid. Updated ${B.updated ? new Date(B.updated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—'}. ✓ CONFIRMED means the player is officially playing.</div></div>` +
-    (games.length ? games.map((g, gi) => { const sl = SL[g.stage] || ['building', g.stage || '']; const n = (g.solid || []).length + (g.elevated || []).length;
+  const pk = (p, kind) => { const inS = S.slip.some(l => l.id === legId(p)); const st = (p.status || 'expected').toLowerCase(); return `<div class="pk"><div class="t"><b>${esc(p.player)}</b> <span class="sm">${esc(p.team || '')}${p.position ? ' · ' + esc(p.position) : ''}</span><span class="st-badge ${esc(st)}">${st === 'confirmed' ? '✓ CONFIRMED' : st === 'questionable' ? '⚠ QUESTIONABLE' : '⏳ EXPECTED'}</span>${p.verified ? '<span class="st-badge confirmed" style="background:rgba(57,198,244,.16);color:var(--cyan)">📊 BOX SCORES</span>' : ''}<br><span class="${kind === 'elevated' ? 'purp' : kind === 'safe' ? 'gold' : 'up'}" style="font-weight:800">${esc(p.target)}</span> <span class="sm">· ${Math.round((+p.hit_prob || 0) * 100)}% hit</span>${p.lowered ? ' <span class="st-badge expected">⬇ safer line</span>' : ''}${p.last10 ? `<br><span class="sm" style="color:var(--cyan)">📊 ${esc(p.last10)}${p.minutes ? ' · ⏱ ' + esc(p.minutes) + ' min' : ''}</span>` : ''}<br><span class="sm">${esc(p.why)}</span></div><button class="add ${inS ? 'in' : ''}" data-leg='${esc(JSON.stringify({ player: p.player, target: p.target, prob: +p.hit_prob || 0.5, game: p.game || '', kind }))}'>${inS ? '✓ Added' : '+ Add'}</button></div>`; };
+  el.innerHTML = `<div class="card" style="border-color:rgba(255,138,61,.5)"><h3 style="color:#ff8a3d">${IC.sports} Today's ${esc(S.sport)} board${stale ? ' (yesterday)' : ''}</h3><div class="sm">Built and re-checked by the robot through the day. NBA picks are checked against real box scores (📊 BOX SCORES): the target must have hit in at least 8 of the last 10 and 4 of the last 5 games for Safest, 6 of 10 for Safe, 5 of 10 for Elevated. Updated ${B.updated ? new Date(B.updated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—'}. ✓ CONFIRMED means the player is officially playing.</div></div>` +
+    (games.length ? games.map((g, gi) => { const sl = SL[g.stage] || ['building', g.stage || '']; const n = (g.solid || []).length + (g.safe || []).length + (g.elevated || []).length;
       return `<details class="gcard" ${gi < 2 ? 'open' : ''}><summary class="gh"><span><b>${esc(g.away && g.away.name ? g.away.name + ' at ' + g.home.name : g.name)}</b><br><span class="sm">${new Date(g.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · ${n} picks${g.updated ? ' · checked ' + new Date(g.updated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</span></span><span class="stage ${sl[0]}">${esc(sl[1])}</span></summary><div class="gb">
       ${g.summary ? `<div class="sm" style="margin:8px 0">${esc(g.summary)}</div>` : ''}${(g.injuries || []).length ? `<div class="sm warnc" style="margin-bottom:6px">Injuries: ${g.injuries.map(esc).join(' · ')}</div>` : ''}
-      <div class="sec up">${IC.shield} Solid · 80%+ to hit</div>${(g.solid || []).filter(p => okPick(p, 'solid')).map(p => pk(p, 'solid')).join('') || '<div class="sm">No solid edges yet.</div>'}
-      <div class="sec purp">${IC.fire} Elevated · 60%+ to hit</div>${(g.elevated || []).filter(p => okPick(p, 'elevated')).map(p => pk(p, 'elevated')).join('') || '<div class="sm">No elevated spots yet.</div>'}
+      ${TIERS.map(([k, nm, sub, cls, ic]) => `<div class="sec ${cls}">${IC[ic]} ${nm} · ${sub}</div>${(g[k] || []).filter(p => okPick(p, k)).map(p => pk(p, k)).join('') || '<div class="sm">None yet.</div>'}`).join('')}
       ${(g.srcs || []).length ? `<div class="note">Sources: ${srcLinks(g.srcs)}</div>` : ''}</div></details>`; }).join('') : `<div class="card sm">No upcoming ${esc(S.sport)} games on today's board.</div>`);
 }
-function renderSportChips() { $('spChips').innerHTML = Object.keys(SPORTS).map(k => `<button class="chip ${k === S.sport ? 'on' : ''}" data-sp="${k}">${k}</button>`).join(''); $('spTitle').textContent = S.sport + ' · ' + new Date().toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }); }
+function boardCount(sp) { const B = BOARDS[sp]; if (!B || !B.games || B.date !== new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())) return 0; let n = 0; for (const g of B.games) if (g.stage !== 'done' && g.stage !== 'started') for (const [k] of TIERS) n += (g[k] || []).filter(p => okPick(p, k)).length; return n; }
+function renderSportChips() { const bestSp = SPRES && SPRES.summary ? Object.entries(SPRES.summary.bySport || {}).filter(([, v]) => v.n >= 10).sort((a, b) => b[1].rate - a[1].rate)[0] : null; $('spChips').innerHTML = Object.keys(SPORTS).sort((a, b) => boardCount(b) - boardCount(a)).map(k => { const n = boardCount(k); return `<button class="chip ${k === S.sport ? 'on' : ''} ${n ? 'has' : ''}" data-sp="${k}">${bestSp && bestSp[0] === k ? '★ ' : ''}${k}${n ? `<span class="cnt">${n}</span>` : ''}</button>`; }).join(''); $('spTitle').textContent = S.sport + ' · ' + new Date().toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }); }
 async function loadGames() {
   $('gameList').innerHTML = '<span class="spin"></span> Loading games…'; games = [];
   try {
@@ -931,17 +938,18 @@ function renderGames() {
   $('gameList').innerHTML = games.map(g => `<button class="game ${curGame && curGame.id === g.id ? 'on' : ''}" data-g="${esc(g.id)}"><span><b>${esc(g.away.name ? g.away.name + ' at ' + g.home.name : g.name)}</b><br><span class="sm" style="color:${g.state === 'in' ? 'var(--up)' : 'var(--dim)'}">${g.state === 'in' ? 'LIVE · ' : ''}${esc(g.status || '')}</span></span><span class="sm">${fresh('g' + g.id) ? '✓ picks' : 'Tap for picks ›'}</span></button>`).join('');
 }
 const SPORT_SYS = sp => `You are a sharp, disciplined ${sp} player-prop analyst. Today is ${new Date().toDateString()}. Use web search to verify CURRENT facts: today's injury report and who is OUT/questionable, confirmed starters, minutes and usage trends, last 5-10 games, matchup and defense vs position, pace, rest/back-to-back, and line news. Also check recent posts on X/Twitter from official team and league accounts and trusted insiders/beat reporters for late scratches. Never state a fact you did not verify.
-How the pros pick props (follow every step): 1) MINUTES FIRST: project tonight's minutes from the last 5/10/20 games and season, then adjust for back-to-backs, rest, minutes limits, foul trouble and coach rotation habits. No minutes, no pick. 2) BLOWOUT RISK: check the spread and total. A big spread (about 10+) means starters can sit the 4th quarter, so avoid overs on stars in likely blowouts; a high total with a close spread is the best spot for overs. 3) ROLE AND POSITION: every target must fit what the player actually does in his role (guards: points, assists, threes, PRA; wings: points, rebounds, threes; bigs: rebounds, points, blocks, double-doubles). Never give a stat he does not regularly produce (no assists for non-passers, no threes for non-shooters). 4) INJURY CASCADE: when a teammate is out, decide who absorbs it. If a scorer sits, the next shooter's points rise; if a playmaker sits, the next ball-handler's assists rise. These are often the best spots (use them for Elevated). 5) HIT RATES: check how often he cleared the target over the last 5 and last 10 games, the season, and against this opponent. Around 60%+ over the last 10 is a solid signal, 70%+ is strong; he does not need to hit every game, but the target must be something he reaches regularly. 6) MATCHUP: use the opponent's defense against his position (not just team defense), the pace of both teams, and home/away splits. 7) Set the target at a level he realistically reaches tonight, not his best game. Unders are allowed when the evidence points down (e.g. 'Under 6.5 assists'). SAFETY LEVELS (strict): every SOLID pick must have at least an 80% chance to hit, and every ELEVATED pick at least 60%. Reach those levels by LOWERING THE TARGET, not by dropping the player: if a player has a 68% chance at 25+ points but an 80% chance at 18+ points, the solid pick is '18+ points'. Use his floor (what he clears in about 8 of 10 games with tonight's minutes) for solid picks, and a realistic upside number he clears in about 6 of 10 for elevated picks. hit_prob must be your honest estimate after lowering the line; never inflate it to pass the level. Apply the same logic to football (snap share, targets, routes, red-zone role), hockey (ice time, power-play role) and other sports.
-Split picks into two lists:
-- "solid": reliable players likely to clear a realistic target (higher hit chance).
-- "elevated": players with a reason to go off tonight (role boost from injuries, great matchup, hot streak) — riskier, higher upside.
+How the pros pick props (follow every step): 1) MINUTES FIRST: project tonight's minutes from the last 5/10/20 games and season, then adjust for back-to-backs, rest, minutes limits, foul trouble and coach rotation habits. No minutes, no pick. 2) BLOWOUT RISK: check the spread and total. A big spread (about 10+) means starters can sit the 4th quarter, so avoid overs on stars in likely blowouts; a high total with a close spread is the best spot for overs. 3) ROLE AND POSITION: every target must fit what the player actually does in his role (guards: points, assists, threes, PRA; wings: points, rebounds, threes; bigs: rebounds, points, blocks, double-doubles). Never give a stat he does not regularly produce (no assists for non-passers, no threes for non-shooters). 4) INJURY CASCADE: when a teammate is out, decide who absorbs it. If a scorer sits, the next shooter's points rise; if a playmaker sits, the next ball-handler's assists rise. These are often the best spots (use them for Elevated). 5) HIT RATES: check how often he cleared the target over the last 5 and last 10 games, the season, and against this opponent. Around 60%+ over the last 10 is a solid signal, 70%+ is strong; he does not need to hit every game, but the target must be something he reaches regularly. 6) MATCHUP: use the opponent's defense against his position (not just team defense), the pace of both teams, and home/away splits. 7) Set the target at a level he realistically reaches tonight, not his best game. Unders are allowed when the evidence points down (e.g. 'Under 6.5 assists'). SAFETY LEVELS (strict): SAFEST (solid) picks need 80%+, SAFE picks 60-79%, ELEVATED picks 50-60%. Reach those levels by LOWERING THE TARGET, not by dropping the player: if a player has a 68% chance at 25+ points but an 80% chance at 18+ points, the solid pick is '18+ points'. Use his floor (what he clears in about 8 of 10 games with tonight's minutes) for solid picks, and a realistic upside number he clears in about 6 of 10 for elevated picks. hit_prob must be your honest estimate after lowering the line; never inflate it to pass the level. Apply the same logic to football (snap share, targets, routes, red-zone role), hockey (ice time, power-play role) and other sports.
+Split picks into three lists:
+- "solid" = SAFEST: at least 80% to hit (use his floor; lower the number as needed).
+- "safe" = SAFE: 60-79% to hit, a normal realistic line.
+- "elevated" = ELEVATED: 50-60% to hit with real upside tonight (role boost from injuries, great matchup, hot streak).
 For each pick give a concrete target like "25+ points", "Over 8.5 rebounds", "40+ PRA", "2+ threes", and an honest hit_prob between 0 and 1. There is NO fixed number of picks: include every player you can verify has a real edge, from stars to role players, across points, rebounds, assists, threes, PRA and other common props. Skip anyone with no edge.`;
 const PICK_FMT = '{"player":"","team":"","position":"","game":"","target":"","last10":"e.g. hit 7 of last 10, avg 27.4","minutes":"projected minutes, e.g. 34","hit_prob":0.0,"why":"short"}';
 async function researchGame(g) {
   curGame = g; renderGames(); const cached = fresh('g' + g.id); if (cached) return renderPicks(cached, $('gameOut'), g.short || g.name);
   $('gameOut').innerHTML = `<div class="card"><span class="spin"></span> Researching ${esc(g.short || g.name)}… (30–60 seconds)</div>`;
   try {
-    const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"game":"","summary":"one sentence","injuries":["short"],"solid":[${PICK_FMT}],"elevated":[${PICK_FMT}]} Include as many as have a real edge.`, `Game: ${g.name}${g.date ? ' on ' + new Date(g.date).toLocaleString() : ''}.`, { search: true, maxUses: 8, maxTokens: 7000 });
+    const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"game":"","summary":"one sentence","injuries":["short"],"solid":[${PICK_FMT}],"safe":[${PICK_FMT}],"elevated":[${PICK_FMT}]} Include as many as have a real edge.`, `Game: ${g.name}${g.date ? ' on ' + new Date(g.date).toLocaleString() : ''}.`, { search: true, maxUses: 8, maxTokens: 7000 });
     const a = await lowerLines(parseJSON(text)); a.srcs = srcs; a.gameName = g.short || g.name; S.sp[spKey('g' + g.id)] = { t: Date.now(), data: a }; trimSp(); save(); renderPicks(a, $('gameOut'), a.gameName); renderGames();
   } catch (e) { $('gameOut').innerHTML = `<div class="warnbox">${esc(e.message)}</div>`; }
 }
@@ -950,65 +958,65 @@ async function scanSlate() {
   $('slateBtn').disabled = true; $('slateBtn').innerHTML = '<span class="spin"></span> Scanning every game… (up to 90 seconds)';
   try {
     const list = games.map(g => g.name).join('; ') || 'find today\'s games yourself';
-    const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"summary":"one sentence","injuries":["short"],"solid":[${PICK_FMT}],"elevated":[${PICK_FMT}]} across all games, as many as have a real edge. Fill "game" for every pick.`, `Today's games: ${list}.`, { search: true, maxUses: 12, maxTokens: 9000 });
+    const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"summary":"one sentence","injuries":["short"],"solid":[${PICK_FMT}],"safe":[${PICK_FMT}],"elevated":[${PICK_FMT}]} across all games, as many as have a real edge. Fill "game" for every pick.`, `Today's games: ${list}.`, { search: true, maxUses: 12, maxTokens: 9000 });
     const a = await lowerLines(parseJSON(text)); a.srcs = srcs; S.sp[spKey('slate')] = { t: Date.now(), data: a }; trimSp(); save(); renderPicks(a, $('slateOut'), 'Best across all games');
   } catch (e) { $('slateOut').innerHTML = `<div class="warnbox">${esc(e.message)}</div>`; }
   $('slateBtn').disabled = false; $('slateBtn').textContent = 'Scan all games: best players';
 }
 async function lowerLines(a) {
-  const weak = [...(a.solid || []).filter(p => (+p.hit_prob || 0) < SAFE_MIN).map(p => ({ ...p, list: 'solid', need: SAFE_MIN })), ...(a.elevated || []).filter(p => (+p.hit_prob || 0) < ELEV_MIN).map(p => ({ ...p, list: 'elevated', need: ELEV_MIN }))];
+  const weak = [...(a.solid || []).filter(p => (+p.hit_prob || 0) < SAFE_MIN).map(p => ({ ...p, list: 'solid', need: SAFE_MIN })), ...(a.safe || []).filter(p => (+p.hit_prob || 0) < MID_MIN).map(p => ({ ...p, list: 'safe', need: MID_MIN })), ...(a.elevated || []).filter(p => (+p.hit_prob || 0) < ELEV_MIN).map(p => ({ ...p, list: 'elevated', need: ELEV_MIN }))];
   if (!weak.length) return a;
   try {
-    const { text } = await claude('You adjust player-prop targets to safer lines. For each pick, LOWER the number (points, rebounds, assists, PRA, threes, yards...) until the player clears it with at least the required probability, based on his recent game logs, minutes and role tonight. Keep the same stat type unless another stat in his role is clearly safer. Give an honest hit_prob. If no realistic line reaches the level, drop the pick. Reply ONLY JSON: {"picks":[{"player":"","list":"solid|elevated","target":"","last10":"","hit_prob":0.0,"why":"short"}]}', JSON.stringify(weak), { search: true, maxUses: 4, maxTokens: 4000 });
-    for (const f of parseJSON(text).picks || []) { const L = f.list === 'elevated' ? a.elevated : a.solid; const o = (L || []).find(x => x.player === f.player); if (o) Object.assign(o, { target: f.target, hit_prob: f.hit_prob, last10: f.last10 || o.last10, why: f.why || o.why, lowered: true }); }
+    const { text } = await claude('You adjust player-prop targets to safer lines. For each pick, LOWER the number (points, rebounds, assists, PRA, threes, yards...) until the player clears it with at least the required probability, based on his recent game logs, minutes and role tonight. Keep the same stat type unless another stat in his role is clearly safer. Give an honest hit_prob. If no realistic line reaches the level, drop the pick. Reply ONLY JSON: {"picks":[{"player":"","list":"solid|safe|elevated","target":"","last10":"","hit_prob":0.0,"why":"short"}]}', JSON.stringify(weak), { search: true, maxUses: 4, maxTokens: 4000 });
+    for (const f of parseJSON(text).picks || []) { const L = f.list === 'elevated' ? a.elevated : f.list === 'safe' ? a.safe : a.solid; const o = (L || []).find(x => x.player === f.player); if (o) Object.assign(o, { target: f.target, hit_prob: f.hit_prob, last10: f.last10 || o.last10, why: f.why || o.why, lowered: true }); }
   } catch (e) { }
   return a;
 }
 function trimSp() { const ks = Object.keys(S.sp).sort((a, b) => S.sp[b].t - S.sp[a].t); for (const k of ks.slice(14)) delete S.sp[k]; }
 const legId = p => (p.player + '|' + p.target).toLowerCase();
-function pickRow(p, kind) { const inS = S.slip.some(l => l.id === legId(p)); return `<div class="pk"><div class="t"><b>${esc(p.player)}</b> <span class="sm">${esc(p.team || '')}${p.position ? ' · ' + esc(p.position) : ''}</span><br><span class="${kind === 'elevated' ? 'purp' : 'up'}" style="font-weight:700">${esc(p.target)}</span> <span class="sm">· ${Math.round((+p.hit_prob || 0) * 100)}% hit</span>${p.lowered ? ' <span class="st-badge expected">⬇ safer line</span>' : ''}${p.last10 ? `<br><span class="sm" style="color:var(--cyan)">📊 ${esc(p.last10)}${p.minutes ? ' · ⏱ ' + esc(p.minutes) + ' min' : ''}</span>` : ''}<br><span class="sm">${esc(p.why)}</span></div><button class="add ${inS ? 'in' : ''}" data-leg='${esc(JSON.stringify({ player: p.player, target: p.target, prob: +p.hit_prob || 0.5, game: p.game || '', kind }))}'>${inS ? '✓ Added' : '+ Add'}</button></div>`; }
+function pickRow(p, kind) { const inS = S.slip.some(l => l.id === legId(p)); return `<div class="pk"><div class="t"><b>${esc(p.player)}</b> <span class="sm">${esc(p.team || '')}${p.position ? ' · ' + esc(p.position) : ''}</span><br><span class="${kind === 'elevated' ? 'purp' : kind === 'safe' ? 'gold' : 'up'}" style="font-weight:700">${esc(p.target)}</span> <span class="sm">· ${Math.round((+p.hit_prob || 0) * 100)}% hit</span>${p.lowered ? ' <span class="st-badge expected">⬇ safer line</span>' : ''}${p.last10 ? `<br><span class="sm" style="color:var(--cyan)">📊 ${esc(p.last10)}${p.minutes ? ' · ⏱ ' + esc(p.minutes) + ' min' : ''}</span>` : ''}<br><span class="sm">${esc(p.why)}</span></div><button class="add ${inS ? 'in' : ''}" data-leg='${esc(JSON.stringify({ player: p.player, target: p.target, prob: +p.hit_prob || 0.5, game: p.game || '', kind }))}'>${inS ? '✓ Added' : '+ Add'}</button></div>`; }
 function renderPicks(a, el, title) {
   el.innerHTML = `<div class="card"><h3>${esc(title)}</h3><div class="mid">${esc(a.summary || '')}</div>${(a.injuries || []).length ? '<p class="sm">Injuries: ' + a.injuries.map(esc).join(' · ') + '</p>' : ''}</div>
-  <div class="sig up"><h3 class="up" style="margin:0 0 4px;font-size:14px">SOLID · 80%+ to hit</h3>${(a.solid || []).filter(p => okPick(p, 'solid')).map(p => pickRow(p, 'solid')).join('') || '<p class="sm">No solid edges found.</p>'}</div>
-  <div class="sig purp"><h3 class="purp" style="margin:0 0 4px;font-size:14px">ELEVATED · 60%+ to hit, more upside</h3>${(a.elevated || []).filter(p => okPick(p, 'elevated')).map(p => pickRow(p, 'elevated')).join('') || '<p class="sm">No elevated spots found.</p>'}</div>
+  ${TIERS.map(([k, nm, sub, cls]) => `<div class="sig ${cls === 'up' ? 'up' : cls === 'purp' ? 'purp' : ''}" ${cls === 'gold' ? 'style="border-color:var(--gold)"' : ''}><h3 class="${cls}" style="margin:0 0 4px;font-size:14px">${nm.toUpperCase()} · ${sub}</h3>${(a[k] || []).filter(p => okPick(p, k)).map(p => pickRow(p, k)).join('') || '<p class="sm">None found.</p>'}</div>`).join('')}
   <button class="ghost" style="width:100%;margin-bottom:12px" data-more="${esc(el.id)}">Find more players</button>
   ${(a.srcs || []).length ? `<div class="note" style="margin-bottom:12px">Sources: ${srcLinks(a.srcs)}</div>` : ''}`;
 }
 async function loadMore(btn) {
   const isSlate = btn.dataset.more === 'slateOut'; const k = isSlate ? 'slate' : curGame ? 'g' + curGame.id : null; if (!k || !S.sp[spKey(k)]) return; const a = S.sp[spKey(k)].data;
-  const have = [...(a.solid || []), ...(a.elevated || [])].map(p => p.player + ' ' + p.target).join('; ');
+  const have = [...(a.solid || []), ...(a.safe || []), ...(a.elevated || [])].map(p => p.player + ' ' + p.target).join('; ');
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Finding more players…';
   try {
     const ctx = isSlate ? `Today's games: ${games.map(g => g.name).join('; ')}.` : `Game: ${curGame.name}.`;
-    const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"solid":[${PICK_FMT}],"elevated":[${PICK_FMT}]}. Give NEW picks only: different players or different props than these already listed: ${have}`, ctx, { search: true, maxUses: 8, maxTokens: 7000 });
-    const m = await lowerLines(parseJSON(text)); const seen = new Set([...(a.solid || []), ...(a.elevated || [])].map(legId)); const fresh2 = l => (l || []).filter(p => { const k2 = legId(p); if (seen.has(k2)) return false; seen.add(k2); return true; }); a.solid = [...(a.solid || []), ...fresh2(m.solid)]; a.elevated = [...(a.elevated || []), ...fresh2(m.elevated)]; a.srcs = [...(a.srcs || []), ...srcs].slice(0, 12); S.sp[spKey(k)].t = Date.now(); save();
+    const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"solid":[${PICK_FMT}],"safe":[${PICK_FMT}],"elevated":[${PICK_FMT}]}. Give NEW picks only: different players or different props than these already listed: ${have}`, ctx, { search: true, maxUses: 8, maxTokens: 7000 });
+    const m = await lowerLines(parseJSON(text)); const seen = new Set([...(a.solid || []), ...(a.safe || []), ...(a.elevated || [])].map(legId)); const fresh2 = l => (l || []).filter(p => { const k2 = legId(p); if (seen.has(k2)) return false; seen.add(k2); return true; }); a.solid = [...(a.solid || []), ...fresh2(m.solid)]; a.safe = [...(a.safe || []), ...fresh2(m.safe)]; a.elevated = [...(a.elevated || []), ...fresh2(m.elevated)]; a.srcs = [...(a.srcs || []), ...srcs].slice(0, 12); S.sp[spKey(k)].t = Date.now(); save();
     renderPicks(a, $(btn.dataset.more), isSlate ? 'Best across all games' : a.gameName);
   } catch (e) { btn.disabled = false; btn.textContent = 'Find more players'; alertBox(e.message); }
 }
 function alertBox(m) { $('slip').insertAdjacentHTML('beforebegin', `<div class="warnbox">${esc(m)}</div>`); }
-const SAFE_MIN = 0.8, ELEV_MIN = 0.6; const okPick = (p, kind) => (+p.hit_prob || +p.prob || 0) >= (kind === 'elevated' ? ELEV_MIN : SAFE_MIN);
-function allLoadedPicks() { const out = []; const B = BOARDS[S.sport]; if (B && B.games) for (const g of B.games) if (g.stage !== 'done' && g.stage !== 'started') for (const kind of ['solid', 'elevated']) for (const p of g[kind] || []) out.push({ id: legId(p), player: p.player, target: p.target, prob: Math.min(0.97, Math.max(0.05, +p.hit_prob || 0.5)), game: g.short || g.name, kind }); for (const [k, v] of Object.entries(S.sp)) { if (!k.startsWith(S.sport + ':v44:') || Date.now() - v.t > 6 * 3600000) continue; for (const kind of ['solid', 'elevated']) for (const p of v.data[kind] || []) out.push({ id: legId(p), player: p.player, target: p.target, prob: Math.min(0.97, Math.max(0.05, +p.hit_prob || 0.5)), game: p.game || v.data.gameName || '', kind }); } const m = new Map(); for (const p of out) if (!m.has(p.id) && okPick(p, p.kind)) m.set(p.id, p); return [...m.values()]; }
+const SAFE_MIN = 0.8, MID_MIN = 0.6, ELEV_MIN = 0.5; const okPick = (p, kind) => (+p.hit_prob || +p.prob || 0) >= (kind === 'elevated' ? ELEV_MIN : kind === 'safe' ? MID_MIN : SAFE_MIN);
+const TIERS = [['solid', 'Safest', '80%+ to hit', 'up', 'shield'], ['safe', 'Safe', '60–79% to hit', 'gold', 'bolt'], ['elevated', 'Elevated', '50–60% to hit, big upside', 'purp', 'fire']];
+function allLoadedPicks() { const out = []; const B = BOARDS[S.sport]; if (B && B.games) for (const g of B.games) if (g.stage !== 'done' && g.stage !== 'started') for (const kind of ['solid', 'safe', 'elevated']) for (const p of g[kind] || []) out.push({ id: legId(p), player: p.player, target: p.target, prob: Math.min(0.97, Math.max(0.05, +p.hit_prob || 0.5)), game: g.short || g.name, kind }); for (const [k, v] of Object.entries(S.sp)) { if (!k.startsWith(S.sport + ':v44:') || Date.now() - v.t > 6 * 3600000) continue; for (const kind of ['solid', 'safe', 'elevated']) for (const p of v.data[kind] || []) out.push({ id: legId(p), player: p.player, target: p.target, prob: Math.min(0.97, Math.max(0.05, +p.hit_prob || 0.5)), game: p.game || v.data.gameName || '', kind }); } const m = new Map(); for (const p of out) if (!m.has(p.id) && okPick(p, p.kind)) m.set(p.id, p); return [...m.values()]; }
 function autoBuild(mode) {
   const pool = allLoadedPicks(); const byP = (a, b) => b.prob - a.prob;
   const used = new Set(S.slip.map(x => x.player.toLowerCase()));
   const next = kind => pool.filter(p => p.kind === kind && !used.has(p.player.toLowerCase())).sort(byP)[0];
-  if (mode === 'addSolid' || mode === 'addElev') {
-    const p = next(mode === 'addSolid' ? 'solid' : 'elevated');
-    if (!p) { $('slip').insertAdjacentHTML('afterbegin', `<div class="warnbox">No more ${mode === 'addSolid' ? 'solid' : 'elevated'} players loaded. Open more games or tap "Find more players".</div>`); return; }
+  if (mode === 'addSolid' || mode === 'addSafe' || mode === 'addElev') {
+    const kk = mode === 'addSolid' ? 'solid' : mode === 'addSafe' ? 'safe' : 'elevated'; const p = next(kk);
+    if (!p) { $('slip').insertAdjacentHTML('afterbegin', `<div class="warnbox">No more ${kk === 'solid' ? 'safest' : kk} players loaded. Open more games or tap "Find more players".</div>`); return; }
     S.slip.push(p); save(); renderSlip(); return;
   }
-  const nS = E.clamp(+$('nSolid').value || 0, 0, 25), nE = E.clamp(+$('nElev').value || 0, 0, 25);
+  const nS = E.clamp(+$('nSolid').value || 0, 0, 25), nM = E.clamp(+$('nSafe').value || 0, 0, 25), nE = E.clamp(+$('nElev').value || 0, 0, 25);
   const legs = []; const u = new Set();
   const take = (kind, n) => { for (const p of pool.filter(x => x.kind === kind).sort(byP)) { if (legs.filter(l => l.kind === kind).length >= n) break; const who = p.player.toLowerCase(); if (u.has(who)) continue; u.add(who); legs.push(p); } };
-  take('solid', nS); take('elevated', nE);
-  const gotS = legs.filter(l => l.kind === 'solid').length, gotE = legs.filter(l => l.kind === 'elevated').length;
+  take('solid', nS); take('safe', nM); take('elevated', nE);
+  const gotS = legs.filter(l => l.kind === 'solid').length, gotM = legs.filter(l => l.kind === 'safe').length, gotE = legs.filter(l => l.kind === 'elevated').length;
   S.slip = legs; save(); renderSlip();
-  if (gotS < nS || gotE < nE) $('slip').insertAdjacentHTML('afterbegin', `<div class="warnbox">Found ${gotS} of ${nS} solid and ${gotE} of ${nE} elevated players. Open more games or tap "Find more players" to load more.</div>`);
+  if (gotS < nS || gotM < nM || gotE < nE) $('slip').insertAdjacentHTML('afterbegin', `<div class="warnbox">Found ${gotS} of ${nS} safest, ${gotM} of ${nM} safe and ${gotE} of ${nE} elevated players. Open more games or tap "Find more players" to load more.</div>`);
 }
 function renderSlip() {
   const L = S.slip; if (!L.length) { $('slip').innerHTML = 'Tap + Add on any player, or use the buttons above after scanning.'; $('slipBar').innerHTML = ''; return; }
   const p = L.reduce((a, x) => a * x.prob, 1); const dec = 1 / p; const amer = dec >= 2 ? '+' + Math.round((dec - 1) * 100) : '-' + Math.round(100 / (dec - 1));
-  $('slip').innerHTML = `${L.map((x, i) => `<div class="pk"><div class="t"><b>${esc(x.player)}</b> · <span class="${x.kind === 'elevated' ? 'purp' : 'up'}">${esc(x.target)}</span><br><span class="sm">${esc(x.game)} · ${Math.round(x.prob * 100)}%</span></div><button class="add" data-rm="${i}">Remove</button></div>`).join('')}
+  $('slip').innerHTML = `${L.map((x, i) => `<div class="pk"><div class="t"><b>${esc(x.player)}</b> · <span class="${x.kind === 'elevated' ? 'purp' : x.kind === 'safe' ? 'gold' : 'up'}">${esc(x.target)}</span><br><span class="sm">${esc(x.game)} · ${Math.round(x.prob * 100)}%</span></div><button class="add" data-rm="${i}">Remove</button></div>`).join('')}
   <div class="row"><span>Legs</span><b>${L.length}</b></div><div class="row"><span>Chance all hit (est.)</span><b class="${p >= 0.15 ? 'up' : p >= 0.03 ? 'warnc' : 'down'}">${p >= 0.01 ? (p * 100).toFixed(1) + '%' : 'about 1 in ' + Math.round(1 / p).toLocaleString()}</b></div><div class="row"><span>Fair odds</span><b class="num">${amer}</b></div>
   <div class="note">If FanDuel pays more than ${amer}, the parlay has value. Each leg you add multiplies the risk.</div>
   <div class="grid2" style="margin-top:10px"><button class="ghost" id="copySlip">Copy slip</button><button class="ghost" id="clearSlip">Clear</button></div>
@@ -1017,7 +1025,7 @@ function renderSlip() {
 }
 
 // ================= wiring =================
-$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v)); if (b.dataset.v === 'more') renderScore(); if (b.dataset.v === 'sports') { renderSportChips(); renderResults(); renderBoard(); loadBoard(S.sport); if (!games.length) loadGames(); } renderSlip(); if (b.dataset.v === 'chart' && chart) chart.applyOptions({ width: $('chart').clientWidth, height: $('chart').clientHeight }); try { window.scrollTo(0, 0); } catch (e) { } });
+$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v)); if (b.dataset.v === 'more') renderScore(); if (b.dataset.v === 'sports') { renderSportChips(); renderResults(); renderBoard(); loadAllBoards(); if (!games.length) loadGames(); } renderSlip(); if (b.dataset.v === 'chart' && chart) chart.applyOptions({ width: $('chart').clientWidth, height: $('chart').clientHeight }); try { window.scrollTo(0, 0); } catch (e) { } });
 document.addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (!t) return; const b = document.querySelector(`nav button[data-v=${t.dataset.go}]`); if (b) b.click(); });
 $('hzChips').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b) return; HZ = +b.dataset.h; render(); });
 $('aiBtn').addEventListener('click', () => runAI(false));
@@ -1034,7 +1042,7 @@ document.addEventListener('click', e => {
   const mo = e.target.closest('[data-more]'); if (mo) { loadMore(mo); return; }
   if (e.target.id === 'clearSlip') { S.slip = []; save(); renderSlip(); return; }
   if (e.target.id === 'jumpSlip') { $('parlayCard').scrollIntoView({ behavior: 'smooth' }); return; }
-  if (e.target.id === 'copySlip') { const txt = 'Edge parlay (' + S.slip.length + ' legs)\n' + S.slip.map((x, i) => `${i + 1}. ${x.player} - ${x.target}${x.game ? ' (' + x.game + ')' : ''}${x.kind === 'elevated' ? ' [elevated]' : ''}`).join('\n'); try { navigator.clipboard.writeText(txt).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; }); } catch (err) { e.target.textContent = 'Copy failed'; } }
+  if (e.target.id === 'copySlip') { const txt = 'Edge parlay (' + S.slip.length + ' legs)\n' + S.slip.map((x, i) => `${i + 1}. ${x.player} - ${x.target}${x.game ? ' (' + x.game + ')' : ''}${x.kind === 'elevated' ? ' [elevated]' : x.kind === 'safe' ? ' [safe]' : ' [safest]'}`).join('\n'); try { navigator.clipboard.writeText(txt).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; }); } catch (err) { e.target.textContent = 'Copy failed'; } }
 });
 $('resetBtn').addEventListener('click', () => { if ($('resetBtn').dataset.c) { S.bets = { 5: [], 15: [], 60: [] }; S.scalps = []; S.trades = []; S.scalpOpen = null; S.locks = {}; S.cal = { 5: 0.6, 15: 0.6, 60: 0.6 }; save(); renderScore(); $('resetBtn').textContent = 'Reset live scores'; delete $('resetBtn').dataset.c; } else { $('resetBtn').dataset.c = 1; $('resetBtn').textContent = 'Tap again to confirm'; } });
 $('replayBtn').addEventListener('click', () => runReplay());
@@ -1046,7 +1054,7 @@ sndUI(); if (S.ai) renderAI(); renderSlip();
 initChart();
 (async () => {
   await loadRobot(); await loadAll(true); connectWS(); tick(); runReplay(); kalshi();
-  setInterval(loadRobot, 30 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadBoard(S.sport); }, 10 * 60000);
+  setInterval(loadRobot, 30 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadAllBoards(); }, 10 * 60000);
   setInterval(tick, 2000);
   setInterval(() => loadAll(false), 60000);
   setInterval(kalshi, 15000);

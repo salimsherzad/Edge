@@ -81,8 +81,8 @@ export async function factSheet(game, solidBar = 0.8) {
       const lines = [];
       for (const s of STATS) {
         const vals = g.map(s.f); const avg10 = vals.reduce((a, b) => a + b, 0) / vals.length;
-        const solid = bestLine(vals, s, solidBar), elev = bestLine(vals, s, 0.6);
-        if (solid || elev) lines.push({ stat: s.name, last5: vals.slice(0, 5), vals10: vals, avg10: +avg10.toFixed(1), solid: solid && { target: `${solid.t}+ ${s.name}`, l10: `${solid.h10}/10`, l5: `${solid.h5}/5`, rate: +solid.r10.toFixed(2) }, elevated: elev && elev.t !== (solid && solid.t) ? { target: `${elev.t}+ ${s.name}`, l10: `${elev.h10}/10`, l5: `${elev.h5}/5`, rate: +elev.r10.toFixed(2) } : null });
+        const solid = bestLine(vals, s, solidBar), safe = bestLine(vals, s, 0.6), elev = bestLine(vals, s, 0.5);
+        if (solid || safe || elev) lines.push({ stat: s.name, last5: vals.slice(0, 5), vals10: vals, avg10: +avg10.toFixed(1), solid: solid && { target: `${solid.t}+ ${s.name}`, l10: `${solid.h10}/10`, l5: `${solid.h5}/5`, rate: +solid.r10.toFixed(2) }, safe: safe ? { target: `${safe.t}+ ${s.name}`, l10: `${safe.h10}/10`, l5: `${safe.h5}/5`, rate: +safe.r10.toFixed(2) } : null, elevated: elev ? { target: `${elev.t}+ ${s.name}`, l10: `${elev.h10}/10`, l5: `${elev.h5}/5`, rate: +elev.r10.toFixed(2) } : null });
       }
       if (lines.length) out.players.push({ player: p.name, team: tm.name, teamAbbr: tm.abbr, position: p.pos, status: status || 'no injury listed', min5: +min5.toFixed(1), lines });
     }
@@ -100,7 +100,7 @@ export function verifyPicks(list, facts, kind) {
     const want = parseFloat(m[1]); const statTxt = m[2].toLowerCase().replace('over', '').trim();
     const ln = fp.lines.find(l => statTxt.includes(l.stat.toLowerCase()) || (l.stat === 'threes' && /3|three/.test(statTxt)) || (l.stat === 'PRA' && /pra|pts\s*\+\s*reb\s*\+\s*ast/.test(statTxt)));
     if (!ln) continue;
-    const ref = kind === 'solid' ? ln.solid : (ln.elevated || ln.solid); if (!ref) continue;
+    const ref = kind === 'solid' ? ln.solid : kind === 'safe' ? (ln.safe || ln.solid) : (ln.elevated || ln.safe || ln.solid); if (!ref) continue;
     const refT = parseFloat(ref.target); if (want > refT) continue; // never above what the box scores support
     const v10 = ln.vals10 || ln.last5, v5 = v10.slice(0, 5);
     const h10 = v10.filter(v => v >= want).length, h5 = v5.filter(v => v >= want).length, r10 = h10 / v10.length;
