@@ -16,7 +16,9 @@
 :root{--bg:#0b0f14;--panel:#121923;--panel2:#18212d;--line:#243041;--ink:#e8eef5;--dim:#8a99ab;--up:#1fd18b;--down:#ff4d5e;--gold:#ffd23f;--cyan:#39c6f4;--warn:#ff9f2e;--purple:#b48cff}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
-body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#scroller{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 14px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
 header .px{font-size:24px;font-weight:800}
@@ -27,7 +29,7 @@ header .st div{display:flex;align-items:center;gap:6px}
 #sndBtn.on{color:#001018;background:var(--gold);border-color:var(--gold)}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--warn);flex:none}
 .dot.ok{background:var(--up)}.dot.bad{background:var(--down)}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:#0e141c;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav{position:relative;flex:none;z-index:6;background:#0e141c;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav button{background:none;border:0;color:var(--dim);font:600 12px/1 inherit;padding:12px 2px 14px;min-height:52px}
 nav button.on{color:var(--ink);box-shadow:inset 0 2px 0 var(--cyan)}
 .view{display:none;padding:12px}
@@ -91,7 +93,7 @@ td.r,th.r{text-align:right}
 .msg{padding:10px 12px;border-radius:12px;margin:6px 0;white-space:pre-wrap;font-size:14px}
 .msg.me{background:var(--panel2);margin-left:18%}
 .msg.ai{background:rgba(57,198,244,.1);border:1px solid rgba(57,198,244,.3);margin-right:6%}
-.slipbar{position:sticky;bottom:calc(60px + env(safe-area-inset-bottom));z-index:4}
+.slipbar{position:sticky;bottom:8px;z-index:4}
 
 .view{--acc:var(--cyan)}
 #v-chart{--acc:#39c6f4}#v-bets{--acc:#ffd23f}#v-trade{--acc:#5b8cff}#v-ai{--acc:#b48cff}#v-sports{--acc:#ff8a3d}#v-more{--acc:#1fd18b}
@@ -169,6 +171,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 </style>
 </head>
 <body>
+<div id="scroller">
 <header>
   <div><div class="px num" id="hPx">—</div><div class="chg num" id="hChg">Bitcoin · loading…</div></div>
   <div class="st"><div><span id="hSt">connecting</span><span class="dot" id="hDot"></span></div><button id="sndBtn">Sound off</button></div>
@@ -299,6 +302,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 </section>
 
 <div class="slipbar" id="slipBar"></div>
+</div>
 
 <nav id="nav">
   <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button>
@@ -659,7 +663,8 @@ function tick() {
 }
 function recal(H) { const b = S.bets[H].filter(x => x.won != null && !x.void).slice(-60); if (b.length < 20) { S.cal[H] = 0.6; return; } const wr = b.filter(x => x.won).length / b.length, ap = b.reduce((a, x) => a + x.p, 0) / b.length; S.cal[H] = E.clamp(0.6 + 3 * (wr - ap), 0, 1.5); save(); }
 function manageTrade(now) {
-  const ot = S.openTrade; const px = R.price; const lb = D.c1[D.c1.length - 1];
+  let ot = S.openTrade; const px = R.price; const lb = D.c1[D.c1.length - 1];
+  if (ot && PLAN.dir && PLAN.dir === -ot.dir) { endTrade('CLOSED: opposite setup confirmed ' + (ot.state === 'in' ? ((px - ot.entry) * ot.dir > 0 ? 'in profit' : 'at a loss') : '(never filled)'), ot.state === 'in' ? (px - ot.entry) * ot.dir > 0 : null); ot = null; }
   if (ot) {
     const hi = Math.max(px, lb.h), lo = Math.min(px, lb.l);
     if (ot.state === 'wait') { if ((ot.dir === 1 && lo <= ot.entry) || (ot.dir === -1 && hi >= ot.entry)) { ot.state = 'in'; ot.fillT = now; beep('trade'); } else if (now > ot.fillBy) return endTrade('EXPIRED, never filled', null); }

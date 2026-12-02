@@ -143,13 +143,11 @@ const E = (() => {
     const dir = L >= 7 && S <= 2 ? 1 : S >= 7 && L <= 2 ? -1 : 0;
     const expMove = a * Math.sqrt(holdH);
     if (!dir) return { dir: 0, L, S, expMove, why: Math.max(L, S) >= 6 ? `Confirming ${L >= S ? 'BUY' : 'SELL'} (${Math.max(L, S)}/12)` : 'Not enough checks agree' };
-    if (expMove < minMove) return { dir: 0, L, S, expMove, why: `Market too quiet for a $${minMove} move` };
     const entry = price - dir * 0.25 * a;
     const sw = c60.slice(-10); const swing = dir === 1 ? Math.min(...sw.map(b => b.l)) - 0.1 * a : Math.max(...sw.map(b => b.h)) + 0.1 * a;
     let sl = dir === 1 ? Math.min(entry - 1.5 * a, swing) : Math.max(entry + 1.5 * a, swing);
     sl = dir === 1 ? Math.max(sl, entry - 2.0 * a) : Math.min(sl, entry + 2.0 * a);
     const risk = Math.abs(entry - sl); const tpD = Math.max(minMove, 2 * risk);
-    if (tpD > expMove * 1.6) return { dir: 0, L, S, expMove, why: 'Target too far for today\'s movement' };
     return { dir, L, S, expMove, entry, sl, tp: entry + dir * tpD, risk, rr: tpD / risk };
   }
   // ---------- SETUP ENGINE (ICT / smart-money sequence) ----------
