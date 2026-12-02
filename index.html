@@ -207,7 +207,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <div class="card">
     <h3 id="spTitle">Tonight</h3>
     <button class="act" id="slateBtn">Scan all games: best players</button>
-    <div class="note">Searches injury reports, lineups, recent games, matchups, news and posts from official team and league accounts. Picks go in two lists: Solid (reliable) and Elevated (expected to go off, riskier).</div>
+    <div class="note">Searches injury reports, lineups, recent games, matchups, news and posts from official team and league accounts. Picks go in two lists: Solid (reliable) and Elevated (expected to go off, riskier). No limit: tap "Find more players" for more.</div>
   </div>
   <div id="slateOut"></div>
   <div class="card"><h3>Games</h3><div id="gameList" class="sm">Loading games…</div></div>
@@ -400,7 +400,7 @@ const E = (() => {
     { const f = shapeFlow(c60, 12); const r = (f.buy - f.sell) / ((f.buy + f.sell) || 1); add('12h buy vs sell', r > 0.04 ? 1 : r < -0.04 ? -1 : 0, `${Math.round(50 + r * 50)}% buyers (est.)`); }
     { const s = c60.slice(-48); const hi = Math.max(...s.map(b => b.h)), lo = Math.min(...s.map(b => b.l)); const pos = (price - lo) / ((hi - lo) || 1); add('2-day range spot', pos < 0.45 ? 1 : pos > 0.55 ? -1 : 0, pos < 0.45 ? 'Discount (cheap side)' : pos > 0.55 ? 'Premium (expensive side)' : 'Middle'); }
     add('Ethereum 1-hour', eth60 && eth60.length > 50 ? (trend(eth60) >= 1 ? 1 : trend(eth60) <= -1 ? -1 : 0) : 0, 'Confirmation');
-    { const a15 = atr(c15); const z = zones(c15, a15, 3); const rj = rejects(c15, z, 3); const sw = sweep(c15, 3, 20); const v = rj.rd <= 3 || sw > 0 ? 1 : rj.rs <= 3 || sw < 0 ? -1 : 0; add('15-min trigger', v, v > 0 ? 'Demand reject or low sweep' : v < 0 ? 'Supply reject or high sweep' : 'No trigger yet'); }
+    { const su = ctx.c15 && ctx.c15.length > 60 ? setup({ c1: c15, c5: c60, c60, c6h, eth1: null, btc15: c15, eth15: ctx.eth15, sol15: ctx.sol15, flowDir: 0, nowMs: now }) : null; const a15 = atr(c15); const z = zones(c15, a15, 3); const rj = rejects(c15, z, 3); const v = su && su.grade !== 'B' ? su.dir : rj.rd <= 3 ? 1 : rj.rs <= 3 ? -1 : 0; add('15-min setup', v, su && su.grade !== 'B' ? `${su.grade} ${su.dir > 0 ? 'long' : 'short'}: ${su.reasons[0]}` : v ? 'Zone reject' : 'No setup yet'); }
     { const ch = price - c60[Math.max(0, c60.length - 4)].c; add('3-hour push', ch > 0.5 * a60 ? 1 : ch < -0.5 * a60 ? -1 : 0, `$${Math.round(ch)}`); }
     add('AI trade view', ai && ai.t && now - ai.t < 30 * 60000 && ai.tradeDir ? ai.tradeDir : 0, ai && ai.tradeDir ? 'From the last AI read' : 'No fresh AI read');
     return { list: out, a60 };
@@ -420,11 +420,102 @@ const E = (() => {
     if (tpD > expMove * 1.6) return { dir: 0, L, S, expMove, why: 'Target too far for today\'s movement' };
     return { dir, L, S, expMove, entry, sl, tp: entry + dir * tpD, risk, rr: tpD / risk };
   }
+  // ---------- SETUP ENGINE (ICT / smart-money sequence) ----------
+  const nyHF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hour12: false });
+  const nyDF = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const nyH = ms => +nyHF.format(new Date(ms)) % 24;
+  const nyD = ms => nyDF.format(new Date(ms));
+  function killzone(ms) { const h = nyH(ms); return h >= 2 && h < 5 ? 'London' : h >= 7 && h < 11 ? 'New York AM' : h >= 13 && h < 16 ? 'New York PM' : null; }
+  function htfBias(c60, c6h) {
+    if (!c60 || c60.length < 120) return 0;
+    const x = closes(c60); const e50 = last(ema(x, 50)), e200 = last(ema(x, Math.min(200, x.length - 1))), p = last(x);
+    const a = p > e50 && e50 > e200 ? 1 : p < e50 && e50 < e200 ? -1 : 0;
+    const b = c6h && c6h.length > 60 ? trend(c6h, 20, 50) : 0;
+    if (a && Math.sign(b) !== -a) return a;
+    return b >= 1 ? 1 : b <= -1 ? -1 : 0;
+  }
+  function pools(c1, c60, a5, nowMs) {
+    const out = []; const seg = c1.slice(-240);
+    const pv = pivots(seg, 3);
+    for (const h of pv.hi) out.push({ p: h.p, side: 'BSL', kind: 'swing high', t: h.t });
+    for (const l of pv.lo) out.push({ p: l.p, side: 'SSL', kind: 'swing low', t: l.t });
+    for (let i = 0; i < pv.hi.length; i++) for (let j = i + 1; j < pv.hi.length; j++) if (Math.abs(pv.hi[i].p - pv.hi[j].p) < 0.12 * a5) out.push({ p: Math.max(pv.hi[i].p, pv.hi[j].p), side: 'BSL', kind: 'equal highs', t: pv.hi[j].t, strong: 1 });
+    for (let i = 0; i < pv.lo.length; i++) for (let j = i + 1; j < pv.lo.length; j++) if (Math.abs(pv.lo[i].p - pv.lo[j].p) < 0.12 * a5) out.push({ p: Math.min(pv.lo[i].p, pv.lo[j].p), side: 'SSL', kind: 'equal lows', t: pv.lo[j].t, strong: 1 });
+    if (c60 && c60.length > 30) {
+      const today = nyD(nowMs); const prev = c60.filter(b => nyD(b.t * 1000) < today); const pday = prev.length ? nyD(prev[prev.length - 1].t * 1000) : null;
+      const pd = prev.filter(b => nyD(b.t * 1000) === pday);
+      if (pd.length) { out.push({ p: Math.max(...pd.map(b => b.h)), side: 'BSL', kind: 'yesterday high', t: pd[0].t, strong: 1 }); out.push({ p: Math.min(...pd.map(b => b.l)), side: 'SSL', kind: 'yesterday low', t: pd[0].t, strong: 1 }); }
+      const asia = c60.slice(-30).filter(b => { const h = nyH(b.t * 1000); return h >= 20 || h < 1; }).slice(-5);
+      if (asia.length >= 3 && nyH(nowMs) >= 1 && nyH(nowMs) < 17) { out.push({ p: Math.max(...asia.map(b => b.h)), side: 'BSL', kind: 'Asia high', t: asia[0].t, strong: 1 }); out.push({ p: Math.min(...asia.map(b => b.l)), side: 'SSL', kind: 'Asia low', t: asia[0].t, strong: 1 }); }
+      const ph = c60[c60.length - 1]; out.push({ p: ph.h, side: 'BSL', kind: 'last hour high', t: ph.t }); out.push({ p: ph.l, side: 'SSL', kind: 'last hour low', t: ph.t });
+    }
+    return out;
+  }
+  function trendSign(c) { if (!c || c.length < 50) return 0; const v = trend(c); return v > 0 ? 1 : v < 0 ? -1 : 0; }
+  function setup(ctx) {
+    const { c1, c5, c60, c6h, eth1, btc15, eth15, sol15, flowDir, nowMs } = ctx;
+    if (!c1 || c1.length < 60) return null;
+    const c = c1.slice(-120), n = c.length, a1 = atr(c), a5 = atr(c5) || a1 * 2.2, price = c[n - 1].c;
+    const P = pools(c1, c60, a5, nowMs); const bA = avg(c.slice(-30).map(b => Math.abs(b.c - b.o))) || 1;
+    let best = null;
+    for (let k = n - 2; k >= n - 15 && k >= 10; k--) {
+      const b = c[k];
+      for (const L of P) {
+        if (L.t >= b.t) continue;
+        let dir = 0;
+        if (L.side === 'SSL' && b.l < L.p && b.c > L.p && b.l > L.p - 1.5 * a5) dir = 1;
+        if (L.side === 'BSL' && b.h > L.p && b.c < L.p && b.h < L.p + 1.5 * a5) dir = -1;
+        if (!dir) continue;
+        // displacement + change of character
+        const ref = dir > 0 ? Math.max(...c.slice(Math.max(0, k - 8), k).map(x => x.h)) : Math.min(...c.slice(Math.max(0, k - 8), k).map(x => x.l));
+        let disp = -1;
+        for (let j = k; j < n; j++) { const body = (c[j].c - c[j].o) * dir; if (body > 1.4 * bA && (dir > 0 ? c[j].c > ref : c[j].c < ref)) { disp = j; break; } }
+        if (disp < 0) continue;
+        const ext = dir > 0 ? Math.min(...c.slice(k, n).map(x => x.l)) : Math.max(...c.slice(k, n).map(x => x.h));
+        if (dir > 0 ? ext < b.l - 0.05 * a1 : ext > b.h + 0.05 * a1) continue; // sweep low broken again: invalid
+        // fair value gap created by the move
+        let fvg = null;
+        for (let i = Math.max(k + 2, 2); i < n; i++) { if (dir > 0 && c[i].l > c[i - 2].h) fvg = { lo: c[i - 2].h, hi: c[i].l }; if (dir < 0 && c[i].h < c[i - 2].l) fvg = { lo: c[i].h, hi: c[i - 2].l }; }
+        const stop = dir > 0 ? b.l - 0.15 * a1 : b.h + 0.15 * a1;
+        const risk = Math.abs(price - stop); if (risk <= 0) continue;
+        const opp = P.filter(x => (dir > 0 ? x.side === 'BSL' && x.p > price + 1.2 * risk : x.side === 'SSL' && x.p < price - 1.2 * risk)).sort((x, y) => Math.abs(x.p - price) - Math.abs(y.p - price));
+        const target = opp.length ? opp[0].p : price + dir * 2 * risk;
+        if ((target - price) * dir <= 0) continue;
+        const legHi = Math.max(...c.slice(k, n).map(x => x.h)), legLo = Math.min(...c.slice(k, n).map(x => x.l));
+        const mid = (legHi + legLo) / 2; const inPD = dir > 0 ? price <= mid + 0.25 * (legHi - legLo) : price >= mid - 0.25 * (legHi - legLo);
+        const bias = htfBias(c60, c6h); const kz = killzone(nowMs);
+        let smt = false;
+        if (eth1 && eth1.length > 60) {
+          const at = t => eth1.find(e => e.t === t);
+          const eP = at(L.t); const near = eth1.filter(e => Math.abs(e.t - b.t) <= 120);
+          if (eP && near.length) smt = dir > 0 ? Math.min(...near.map(e => e.l)) > eP.l : Math.max(...near.map(e => e.h)) < eP.h;
+        }
+        const tri = [trendSign(btc15), trendSign(eth15), trendSign(sol15)]; const triad = tri.every(x => x === dir);
+        const reasons = [`Swept ${L.kind} at $${Math.round(L.p).toLocaleString('en-US')}`, `Strong ${dir > 0 ? 'up' : 'down'} candle broke structure`];
+        let pts = 0;
+        if (fvg) { pts++; reasons.push(`Left a fair value gap $${Math.round(fvg.lo).toLocaleString('en-US')}–$${Math.round(fvg.hi).toLocaleString('en-US')}`); }
+        if (L.strong) { pts++; reasons.push('Major liquidity level (' + L.kind + ')'); }
+        if (bias === dir) { pts++; reasons.push('With the daily bias'); } else if (bias === -dir) { pts -= 2; reasons.push('Against the daily bias'); }
+        if (kz) { pts++; reasons.push(kz + ' killzone'); }
+        if (smt) { pts++; reasons.push('SMT: ETH did not confirm the sweep'); }
+        if (triad) { pts++; reasons.push('BTC, ETH and SOL all agree'); }
+        if (inPD) { pts++; reasons.push(dir > 0 ? 'Still in the cheap half (discount)' : 'Still in the expensive half (premium)'); }
+        if (flowDir === dir) { pts++; reasons.push('Live buyers/sellers agree'); }
+        const grade = pts >= 5 ? 'A+' : pts >= 3 ? 'A' : 'B';
+        const mv = avg(c.slice(-6).map((x, i, a) => i ? Math.abs(x.c - a[i - 1].c) : 0).slice(1)); const pace = Math.max(mv, 0.35 * a1, 1);
+        const minutes = clamp(Math.round(Math.abs(target - price) / pace), 2, 60);
+        const cand = { dir, grade, pts, reasons, price, stop, target, fvg, entry: fvg ? (fvg.lo + fvg.hi) / 2 : price, minutes, sweepT: b.t, level: L, rr: Math.abs(target - price) / risk };
+        if (!best || pts > best.pts || (pts === best.pts && b.t > best.sweepT)) best = cand;
+      }
+      if (best) break;
+    }
+    return best;
+  }
   function lastIdx(arr, tMax) { let lo = 0, hi = arr.length - 1, ans = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t <= tMax) { ans = m; lo = m + 1; } else hi = m - 1; } return ans; }
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 /*ENGINE_END*/
 </script>
@@ -447,7 +538,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '2.4';
+const VERSION = '3.0';
 // ================= helpers & storage =================
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -461,9 +552,9 @@ const nyHour = ms => +nyHourF.format(new Date(ms)) % 24;
 const hourName = h => { const a = h % 12 || 12; return a + (h < 12 ? ' AM' : ' PM'); };
 const clone = x => JSON.parse(JSON.stringify(x));
 const KEY = 'edgeDesk_v1';
-const DEF = { settings: { key: '', model: 'claude-opus-5-5', auto: 0, minMove: 500, maxTrades: 2, pMin: 55, pMax: 75, edge: 5, hide: 1, sound: 0 }, bets: { 5: [], 15: [], 60: [] }, locks: {}, scalps: [], scalpOpen: null, trades: [], openTrade: null, ai: null, cal: { 5: 0.6, 15: 0.6, 60: 0.6 }, rep: null, sp: {}, slip: [], sport: 'NBA' };
+const DEF = { settings: { key: '', model: 'claude-opus-5-5', auto: 0, minMove: 500, maxTrades: 2, pMin: 55, pMax: 75, edge: 5, hide: 1, sound: 0 }, bets: { 5: [], 15: [], 60: [] }, locks: {}, scalps: [], scalpOpen: null, trades: [], openTrade: null, ai: null, cal: { 5: 0.6, 15: 0.6, 60: 0.6 }, rep: null, sp: {}, slip: [], sport: 'NBA', setups: [], setupOpen: null };
 let S;
-try { S = Object.assign(clone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); S.settings = Object.assign({}, DEF.settings, S.settings || {}); S.bets = Object.assign({ 5: [], 15: [], 60: [] }, S.bets || {}); S.cal = Object.assign({}, DEF.cal, S.cal || {}); S.sp = S.sp || {}; S.slip = S.slip || []; if (!S.settings.m22) { S.settings.model = 'claude-opus-5-5'; S.settings.m22 = 1; } if (!/sonnet|opus|haiku/.test(S.settings.model)) S.settings.model = 'claude-opus-5-5'; } catch (e) { S = clone(DEF); }
+try { S = Object.assign(clone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); S.settings = Object.assign({}, DEF.settings, S.settings || {}); S.bets = Object.assign({ 5: [], 15: [], 60: [] }, S.bets || {}); S.cal = Object.assign({}, DEF.cal, S.cal || {}); S.sp = S.sp || {}; S.slip = S.slip || []; S.setups = S.setups || []; if (!S.settings.m22) { S.settings.model = 'claude-opus-5-5'; S.settings.m22 = 1; } if (!/sonnet|opus|haiku/.test(S.settings.model)) S.settings.model = 'claude-opus-5-5'; } catch (e) { S = clone(DEF); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { try { S.sp = {}; localStorage.setItem(KEY, JSON.stringify(S)); } catch (e2) { } } };
 
 // ================= sound =================
@@ -477,7 +568,7 @@ function sndUI() { $('sndBtn').textContent = S.settings.sound ? 'Sound on' : 'So
 $('sndBtn').addEventListener('click', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) { } S.settings.sound = S.settings.sound ? 0 : 1; save(); sndUI(); beep('scalp'); });
 
 // ================= market data =================
-const D = { c1: [], c5: [], c15: [], c60: [], c6h: [], eth5: [], eth60: [], src: null, ws: false, lastTick: 0, flowMin: new Map(), price: null };
+const D = { c1: [], c5: [], c15: [], c60: [], c6h: [], eth5: [], eth60: [], eth1: [], eth15: [], sol15: [], src: null, ws: false, lastTick: 0, flowMin: new Map(), price: null };
 const CB = 'https://api.exchange.coinbase.com/products/';
 const BU = 'https://api.binance.us/api/v3/klines';
 const BU_INT = { 60: '1m', 300: '5m', 900: '15m', 3600: '1h', 21600: '6h' };
@@ -510,10 +601,12 @@ async function candles(prod, g, need = 300) {
 async function loadAll(full) {
   try {
     D.c1 = mergeBars(D.c1, await candles('BTC', 60, full ? 1800 : 300));
+    try { D.eth1 = mergeBars(D.eth1, await candles('ETH', 60, full ? 1800 : 300)); } catch (e) { }
     if (full || Date.now() - (D.slowAt || 0) > 4 * 60000) {
       D.slowAt = Date.now();
       const [c5, c15, c60, c6h, e5, e60] = await Promise.all([candles('BTC', 300), candles('BTC', 900), candles('BTC', 3600), candles('BTC', 21600), candles('ETH', 300), candles('ETH', 3600)]);
       Object.assign(D, { c5, c15, c60, c6h, eth5: e5, eth60: e60 });
+      try { const [e15, s15] = await Promise.all([candles('ETH', 900), candles('SOL', 900)]); D.eth15 = e15; D.sol15 = s15; } catch (e) { }
     }
     setStatus(true);
   } catch (e) { setStatus(false, 'price data blocked: ' + e.message); }
@@ -557,19 +650,30 @@ function setStatus(ok, msg) { $('hDot').className = 'dot ' + (ok ? (D.ws ? 'ok' 
 
 // ================= stats =================
 function stat(list) { const b = list.filter(x => x.won != null && !x.void); const n = b.length, w = b.filter(x => x.won).length, ap = n ? b.reduce((a, x) => a + x.p, 0) / n : 0; return { n, w, wr: n ? w / n : 0, ap, edge: n ? (w / n - ap) * 100 : 0 }; }
-function allBets(H) { return [...((S.rep && S.rep.bets[H]) || []), ...S.bets[H]]; }
+function allBets(H, src) { const a = [...((S.rep && S.rep.bets[H]) || []), ...S.bets[H]]; return src ? a.filter(b => (b.src || 'classic') === src) : a; }
+function allSetups() { return [...((S.rep && S.rep.setups) || []), ...S.setups.filter(x => x.res != null)]; }
+function gradeStat(g, dir) { const x = allSetups().filter(s => s.grade === g && (!dir || s.dir === dir)); const w = x.filter(s => s.res).length; return { n: x.length, w, wr: x.length ? w / x.length : 0 }; }
 function allScalps() { return [...((S.rep && S.rep.scalps) || []), ...S.scalps.filter(s => s.res != null)]; }
 function scalpType(dir, min) { return (dir > 0 ? 'L' : 'S') + E.bucket(min); }
 function typeStat(key) { const x = allScalps().filter(s => s.res != null && scalpType(s.dir, s.min) === key); const w = x.filter(s => s.res).length; return { n: x.length, w, wr: x.length ? w / x.length : 0 }; }
 function typeLosing(key) { const t = typeStat(key); return t.n >= 15 && t.wr < 0.5; }
-function windowLosing(H) { const s = stat(allBets(H)); return s.n >= 15 && s.edge < -2; }
-function bestWindow() { const c = [5, 15, 60].map(h => ({ h, ...stat(allBets(h)) })).filter(x => x.n >= 8).sort((a, b) => b.edge - a.edge); return c[0] || null; }
+function windowLosing(H, src) { const s = stat(allBets(H, src || 'setup')); return s.n >= 10 && s.edge < -2; }
+function bestWindow() { const c = []; for (const h of [5, 15, 60]) for (const src of ['setup', 'classic']) c.push({ h, src, ...stat(allBets(h, src)) }); const ok = c.filter(x => x.n >= 6).sort((a, b) => b.edge - a.edge); return ok[0] || null; }
 function hourStats() {
   const H = Array.from({ length: 24 }, () => ({ n: 0, w: 0 }));
   for (const h of [5, 15, 60]) for (const b of allBets(h)) if (b.won != null && !b.void) { const k = nyHour(b.t); H[k].n++; if (b.won) H[k].w++; }
-  for (const s of allScalps()) if (s.res != null) { const k = nyHour(s.t); H[k].n++; if (s.res) H[k].w++; }
+  for (const s of allSetups()) if (s.res != null && s.grade !== 'B') { const k = nyHour(s.t); H[k].n++; if (s.res) H[k].w++; }
   return H;
 }
+
+// ================= setup context =================
+function setupCtx(T, c1slice, live) {
+  if (live) return { c1: c1slice, c5: D.c5.slice(-150), c60: D.c60.slice(-250), c6h: D.c6h.slice(-120), eth1: D.eth1.slice(-300), btc15: D.c15.slice(-120), eth15: D.eth15.slice(-120), sol15: D.sol15.slice(-120), flowDir: live.flowDir || 0, nowMs: T * 1000 };
+  return { c1: c1slice, c5: E.closedSlice(D.c5, T, 300, 150), c60: E.closedSlice(D.c60, T, 3600, 250), c6h: E.closedSlice(D.c6h, T, 21600, 120), eth1: E.closedSlice(D.eth1, T, 60, 300), btc15: E.closedSlice(D.c15, T, 900, 120), eth15: E.closedSlice(D.eth15, T, 900, 120), sol15: E.closedSlice(D.sol15, T, 900, 120), flowDir: 0, nowMs: T * 1000 };
+}
+function newSetupRec(su, nowMs) { return { t: nowMs, dir: su.dir, grade: su.grade, pts: su.pts, reasons: su.reasons, entry: su.price, fvgEntry: su.entry, stop: su.stop, target: su.target, min: su.minutes, exp: nowMs + su.minutes * 60000, sweepT: su.sweepT, rr: su.rr, res: null }; }
+function judgeSetup(o, hi, lo, close, nowMs) { if ((o.dir > 0 && lo <= o.stop) || (o.dir < 0 && hi >= o.stop)) { o.res = false; o.how = 'stop'; } else if ((o.dir > 0 && hi >= o.target) || (o.dir < 0 && lo <= o.target)) { o.res = true; o.how = 'target'; } else if (nowMs >= o.exp) { o.res = (close - o.entry) * o.dir > 0; o.how = 'time'; } return o.res != null; }
+function setupBetP(f, dir) { return dir > 0 ? f.pUp : 1 - f.pUp; }
 
 // ================= 16h replay =================
 let replaying = false;
@@ -578,7 +682,7 @@ async function runReplay() {
   const c1 = D.c1; const iEnd = c1.length - 2; const iStart = Math.max(300, iEnd - 960);
   const idxByT = new Map(c1.map((b, k) => [b.t, k]));
   const out = { bets: { 5: [], 15: [], 60: [] }, scalps: [], trades: [], t: Date.now(), from: c1[iStart].t * 1000, to: c1[iEnd].t * 1000 };
-  const locks = new Set(); let open = null, cool = 0, rt = null; const dayN = {};
+  const locks = new Set(); let open = null, cool = 0, rt = null; const dayN = {}; out.setups = []; let sOpen = null, lastSweep = 0;
   const st = S.settings;
   for (let i = iStart; i <= iEnd; i++) {
     const T = c1[i].t + 60, nowMs = T * 1000;
@@ -586,6 +690,21 @@ async function runReplay() {
     const c5 = E.closedSlice(D.c5, T, 300, 150), c15 = E.closedSlice(D.c15, T, 900, 120), c60 = E.closedSlice(D.c60, T, 3600, 120), e5 = E.closedSlice(D.eth5, T, 300, 60);
     if (c5.length < 60 || c60.length < 60 || c15.length < 60) continue;
     const R = E.reads({ c1: s1, c5, c15, c60, eth5: e5, flow: null, ai: null, now: nowMs }); const s = E.score(R.list);
+    // setups (main signal)
+    if (sOpen) { const b = c1[i]; if (judgeSetup(sOpen, b.h, b.l, b.c, nowMs)) { out.setups.push(sOpen); sOpen = null; } }
+    if (!sOpen) {
+      const su = E.setup(setupCtx(T, s1, null));
+      if (su && su.sweepT !== lastSweep) {
+        lastSweep = su.sweepT; sOpen = Object.assign(newSetupRec(su, nowMs), { rep: 1 });
+        if (su.grade !== 'B') for (const H of [5, 15, 60]) {
+          const f = E.windowFc(H, nowMs, s1, s, 0.6, null); const key = H + ':' + f.ws + ':setup'; const p = setupBetP(f, su.dir);
+          if (!locks.has(key) && f.line && f.elapsed >= 0.05 && f.elapsed <= 0.75 && p >= 0.3 && p <= st.pMax / 100) {
+            locks.add(key); const fi = idxByT.get((f.we - 1) * 60);
+            if (fi != null && fi <= iEnd) { const fb = c1[fi]; const v = (fb.o + fb.h + fb.l + fb.c) / 4; out.bets[H].push({ t: nowMs, ws: f.ws, we: f.we, line: f.line, side: su.dir > 0 ? 'UP' : 'DOWN', p, s, won: (v >= f.line) === (su.dir > 0), final: v, rep: 1, src: 'setup', grade: su.grade }); }
+          }
+        }
+      }
+    }
     // scalps
     if (open && i >= open.endI) { open.res = (c1[open.endI].c - open.entry) * open.dir > 0; open.exitPx = c1[open.endI].c; out.scalps.push(open); cool = i + 1; open = null; }
     if (open && !open.hit) { const b = c1[i]; if ((open.dir > 0 && b.h >= open.target) || (open.dir < 0 && b.l <= open.target)) open.hit = true; }
@@ -599,7 +718,7 @@ async function runReplay() {
       const f = E.windowFc(H, nowMs, s1, s, 0.6, null); const key = H + ':' + f.ws;
       if (!locks.has(key) && E.betRule(f, s, R.rj, st.pMin / 100, st.pMax / 100)) {
         locks.add(key); const fi = idxByT.get((f.we - 1) * 60);
-        const bet = { t: nowMs, ws: f.ws, we: f.we, line: f.line, side: f.side, p: f.p, s, won: null, rep: 1 };
+        const bet = { t: nowMs, ws: f.ws, we: f.we, line: f.line, side: f.side, p: f.p, s, won: null, rep: 1, src: 'classic' };
         if (fi != null && fi <= iEnd) { const fb = c1[fi]; const v = (fb.o + fb.h + fb.l + fb.c) / 4; bet.final = v; bet.won = (v >= f.line) === (f.side === 'UP'); out.bets[H].push(bet); }
       }
     }
@@ -617,7 +736,7 @@ async function runReplay() {
       const day = new Date(nowMs).toDateString();
       if ((dayN[day] || 0) < st.maxTrades) {
         const c6h = E.closedSlice(D.c6h, T, 21600, 120), e60 = E.closedSlice(D.eth60, T, 3600, 120);
-        const chk = E.tradeChecks({ c15, c60, c6h, eth60: e60, ai: null, now: nowMs, price: c1[i].c });
+        const chk = E.tradeChecks({ c15, c60, c6h, eth60: e60, eth15: E.closedSlice(D.eth15, T, 900, 120), sol15: E.closedSlice(D.sol15, T, 900, 120), ai: null, now: nowMs, price: c1[i].c });
         const plan = E.tradePlan({ c60, price: c1[i].c }, chk, st.minMove, 8);
         if (plan.dir) { rt = { t: nowMs, dir: plan.dir, entry: plan.entry, tp: plan.tp, sl: plan.sl, rr: plan.rr, state: 'wait', fillByI: i + 120, untilI: i + 480, checks: plan.dir > 0 ? plan.L : plan.S, rep: 1 }; dayN[day] = (dayN[day] || 0) + 1; }
       }
@@ -625,6 +744,7 @@ async function runReplay() {
     if (i % 40 === 0) { $('replayBox').innerHTML = `<div class="warnbox"><span class="spin"></span> Replaying the last 16 hours… ${Math.round((i - iStart) / (iEnd - iStart) * 100)}%</div>`; await new Promise(r => setTimeout(r, 0)); }
   }
   if (rt) { rt.result = 'still open at replay end'; rt.won = null; out.trades.push(rt); }
+  if (sOpen) { /* unfinished, not scored */ }
   S.rep = out; save(); replaying = false;
   $('replayBox').innerHTML = '';
   render();
@@ -670,16 +790,16 @@ function drawChart(R, fc) {
   dem.slice(0, 1).forEach(z => pl(z.top, 'rgba(31,209,139,.95)', 'DEMAND', 2, 2));
   const ot = S.openTrade; if (ot) { pl(ot.entry, '#39c6f4', 'ENTRY', 0, 2); pl(ot.tp, '#1fd18b', 'TARGET', 0, 2); pl(ot.sl, '#ff4d5e', 'STOP', 0, 2); }
   const t0 = bars[0].t; const mk = [];
-  const scs = [...((S.rep && S.rep.scalps) || []), ...S.scalps.filter(s => !s.hidden)];
-  for (const s of scs) { const t = Math.floor(s.t / 60000) * 60; if (t < t0) continue; mk.push({ time: t, position: s.dir > 0 ? 'belowBar' : 'aboveBar', color: s.res == null ? (s.dir > 0 ? '#1fd18b' : '#ff4d5e') : s.res ? '#1fd18b' : '#6b7a8c', shape: s.dir > 0 ? 'arrowUp' : 'arrowDown', text: (s.dir > 0 ? 'L ' : 'S ') + s.min + 'm' + (s.res == null ? '' : s.res ? ' ✓' : ' ✗') }); }
-  for (const b of allBets(HZ)) { const t = Math.floor(b.t / 60000) * 60; if (t < t0) continue; mk.push({ time: t, position: b.side === 'UP' ? 'belowBar' : 'aboveBar', color: '#ffd23f', shape: 'circle', text: 'BET ' + b.side + (b.won == null ? '' : b.won ? ' ✓' : ' ✗') }); }
+  const scs = [...((S.rep && S.rep.setups) || []), ...S.setups].filter(x => x.grade !== 'B');
+  for (const s of scs) { const t = Math.floor(s.t / 60000) * 60; if (t < t0) continue; mk.push({ time: t, position: s.dir > 0 ? 'belowBar' : 'aboveBar', color: s.res == null ? (s.dir > 0 ? '#1fd18b' : '#ff4d5e') : s.res ? '#1fd18b' : '#6b7a8c', shape: s.dir > 0 ? 'arrowUp' : 'arrowDown', text: s.grade + ' ' + (s.dir > 0 ? 'L ' : 'S ') + s.min + 'm' + (s.res == null ? '' : s.res ? ' ✓' : ' ✗') }); }
+  for (const b of allBets(HZ, 'setup')) { const t = Math.floor(b.t / 60000) * 60; if (t < t0) continue; mk.push({ time: t, position: b.side === 'UP' ? 'belowBar' : 'aboveBar', color: '#ffd23f', shape: 'circle', text: 'BET ' + b.side + (b.won == null ? '' : b.won ? ' ✓' : ' ✗') }); }
   for (const tr of [...((S.rep && S.rep.trades) || []), ...S.trades, ...(S.openTrade ? [S.openTrade] : [])]) { const t = Math.floor(tr.t / 60000) * 60; if (t < t0) continue; mk.push({ time: t, position: tr.dir > 0 ? 'belowBar' : 'aboveBar', color: '#39c6f4', shape: 'square', text: (tr.dir > 0 ? 'BUY' : 'SELL') + ' plan' + (tr.won == null ? '' : tr.won ? ' ✓' : ' ✗') }); }
   mk.sort((a, b) => a.time - b.time); cs.setMarkers(mk);
   if (!chartInit) { chart.timeScale().setVisibleLogicalRange({ from: bars.length - 90, to: bars.length + 10 }); chartInit = true; }
 }
 
 // ================= engine loop =================
-let R = null, FC = {}, SC = null, CHK = null, PLAN = null, lastAuto = 0;
+let R = null, FC = {}, SC = null, SU = null, CHK = null, PLAN = null, lastAuto = 0;
 function aiCtx() { const a = S.ai; return a ? { t: a.t, dir: a.dir15 || 0, conf: (a.conf15 || 50) / 100, short: a.headline, tradeDir: a.tradeDir || 0 } : null; }
 function trendDir() { if (!R) return 0; const t = R.list.find(v => v.key === 't60'); return t ? (t.vote >= 1 ? 1 : t.vote <= -1 ? -1 : 0) : 0; }
 function tick() {
@@ -694,7 +814,7 @@ function tick() {
   for (const H of [5, 15, 60]) {
     const f = FC[H]; const key = H + ':' + f.ws;
     if (!S.locks[key] && E.betRule(f, s, R.rj, S.settings.pMin / 100, S.settings.pMax / 100)) {
-      S.locks[key] = 1; const losing = windowLosing(H); S.bets[H].push({ t: now, ws: f.ws, we: f.we, line: f.line, side: f.side, p: f.p, s, won: null, skip: losing }); save(); if (!losing) beep('bet');
+      S.locks[key] = 1; const losing = windowLosing(H, 'classic'); S.bets[H].push({ t: now, ws: f.ws, we: f.we, line: f.line, side: f.side, p: f.p, s, won: null, skip: losing, src: 'classic' }); save();
     }
     for (const b of S.bets[H]) if (b.won == null && now / 60000 >= b.we + 1) {
       const fin = D.c1.find(x => x.t / 60 === b.we - 1); if (!fin) { if (now / 60000 > b.we + 30) { b.won = false; b.void = true; } continue; }
@@ -705,16 +825,31 @@ function tick() {
   for (const k of Object.keys(S.locks)) { const [h, ws] = k.split(':').map(Number); if (ws + h < now / 60000 - 120) delete S.locks[k]; }
   const pw = (() => { const ws = FC[15].ws; const seg = c1.filter(b => b.t / 60 >= ws - 15 && b.t / 60 < ws); return seg.length ? { h: Math.max(...seg.map(b => b.h)), l: Math.min(...seg.map(b => b.l)) } : null; })();
   SC = E.scalp(R, c1, pw);
+  // ---- setup engine (main signal) ----
+  { const flowDir = flow.live ? (flow.buy3 - flow.sell3) / ((flow.buy3 + flow.sell3) || 1) > 0.1 ? 1 : (flow.buy3 - flow.sell3) / ((flow.buy3 + flow.sell3) || 1) < -0.1 ? -1 : 0 : 0;
+    SU = E.setup(setupCtx(Math.floor(now / 1000), c1, { flowDir }));
+    const lb = c1[c1.length - 1];
+    if (S.setupOpen && judgeSetup(S.setupOpen, Math.max(lb.h, R.price), Math.min(lb.l, R.price), R.price, now)) { const o = S.setupOpen; const i = S.setups.findIndex(x => x.t === o.t); if (i >= 0) S.setups[i] = o; S.setupOpen = null; save(); }
+    if (!S.setupOpen && SU && SU.sweepT !== S.lastSweep) {
+      S.lastSweep = SU.sweepT; const rec = newSetupRec(SU, now); S.setupOpen = rec; S.setups.push(rec); S.setups = S.setups.slice(-400);
+      if (SU.grade !== 'B') {
+        beep('scalp');
+        for (const H of [5, 15, 60]) { const f = FC[H]; const key = H + ':' + f.ws + ':setup'; const p = setupBetP(f, SU.dir);
+          if (!S.locks[key] && f.line && f.elapsed >= 0.05 && f.elapsed <= 0.75 && p >= 0.3 && p <= S.settings.pMax / 100) { S.locks[key] = 1; const losing = windowLosing(H, 'setup'); S.bets[H].push({ t: now, ws: f.ws, we: f.we, line: f.line, side: SU.dir > 0 ? 'UP' : 'DOWN', p, s, won: null, src: 'setup', grade: SU.grade, skip: losing }); if (!losing) beep('bet'); } }
+      }
+      save();
+    }
+  }
   const so = S.scalpOpen;
   if (so && now >= so.exp) { so.res = (R.price - so.entry) * so.dir > 0; so.exitPx = R.price; const i = S.scalps.findIndex(x => x.t === so.t); if (i >= 0) S.scalps[i] = so; S.scalpOpen = null; save(); }
-  if (!S.scalpOpen && SC.dir && (!S.scalps.length || now - (S.scalps[S.scalps.length - 1].exp || 0) > 60000)) {
+  if (false && !S.scalpOpen && SC.dir && (!S.scalps.length || now - (S.scalps[S.scalps.length - 1].exp || 0) > 60000)) {
     const hidden = !!S.settings.hide && typeLosing(scalpType(SC.dir, SC.minutes));
     const td = trendDir(); const against = (td && SC.dir === -td) || (S.openTrade && SC.dir === -S.openTrade.dir);
     const n = { t: now, dir: SC.dir, min: SC.minutes, entry: R.price, target: SC.target, exp: now + SC.minutes * 60000, res: null, sf: SC.sf, hidden, against: !!against };
     S.scalpOpen = n; S.scalps.push(n); S.scalps = S.scalps.slice(-500); save(); if (!hidden) beep('scalp');
   }
   if (S.scalpOpen) { const so2 = S.scalpOpen; if (!so2.hit && (R.price - so2.target) * so2.dir >= 0) { so2.hit = true; save(); } }
-  CHK = E.tradeChecks({ c15: D.c15.slice(-120), c60: D.c60.slice(-120), c6h: D.c6h.slice(-120), eth60: D.eth60.slice(-120), ai: aiCtx(), now, price: R.price });
+  CHK = E.tradeChecks({ c15: D.c15.slice(-120), c60: D.c60.slice(-120), c6h: D.c6h.slice(-120), eth60: D.eth60.slice(-120), eth15: D.eth15.slice(-120), sol15: D.sol15.slice(-120), ai: aiCtx(), now, price: R.price });
   PLAN = E.tradePlan({ c60: D.c60.slice(-120), price: R.price }, CHK, S.settings.minMove, 8);
   manageTrade(now);
   if (S.settings.auto > 0 && S.settings.key && now - lastAuto > S.settings.auto * 60000 && !aiBusy) { lastAuto = now; runAI(true); }
@@ -742,6 +877,8 @@ function manageTrade(now) {
 function endTrade(msg, won) { const ot = S.openTrade; ot.result = msg; ot.won = won; ot.end = Date.now(); S.trades.push(ot); S.trades = S.trades.slice(-200); S.openTrade = null; save(); }
 
 // ================= render =================
+function betFor(H, ws) { const L = S.bets[H].filter(b => b.ws === ws); return L.find(b => b.src === 'setup') || L.find(b => (b.src || 'classic') === 'classic') || null; }
+const GC = g => g === 'A+' ? '#ffd23f' : g === 'A' ? '#39c6f4' : '#8a99ab';
 function arrow(v) { return v > 0.15 ? '<span class="up">▲</span>' : v < -0.15 ? '<span class="down">▼</span>' : '<span class="sm">●</span>'; }
 function wName(h) { return h === 60 ? '1-hour' : h + '-min'; }
 function render() {
@@ -753,8 +890,8 @@ function render() {
   $('hzChips').innerHTML = [5, 15, 60].map(h => `<button class="chip ${h === HZ ? 'on' : ''}" data-h="${h}">${h === 60 ? '1 hour' : h + ' min'}${bw && bw.h === h && bw.edge > 0 ? ' ★' : ''}</button>`).join('');
   drawChart(R, FC[HZ]);
   // now strip
-  { const so2 = S.scalpOpen && !S.scalpOpen.hidden ? S.scalpOpen : null; const f15 = FC[15]; const lk15 = S.bets[15].find(b => b.ws === f15.ws); const ot2 = S.openTrade;
-    const sigT = so2 ? `<button class="tile c-sig ${so2.dir > 0 ? 'up' : 'down'}" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v ${so2.dir > 0 ? 'up' : 'down'}">${so2.dir > 0 ? '▲ LONG' : '▼ SHORT'}</span><span class="s">${so2.min} min · ${cd(so2.exp - now)} left</span></button>` : `<button class="tile c-sig wait" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v">WAIT</span><span class="s">no clean move</span></button>`;
+  { const so2 = S.setupOpen && S.setupOpen.grade !== 'B' ? S.setupOpen : null; const f15 = FC[15]; const lk15 = betFor(15, f15.ws); const ot2 = S.openTrade;
+    const sigT = so2 ? `<button class="tile c-sig ${so2.dir > 0 ? 'up' : 'down'}" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v ${so2.dir > 0 ? 'up' : 'down'}">${so2.dir > 0 ? '▲ LONG' : '▼ SHORT'}</span><span class="s"><b style="color:${GC(so2.grade)}">${so2.grade}</b> · ${so2.min}m · ${cd(so2.exp - now)}</span></button>` : `<button class="tile c-sig wait" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v">WAIT</span><span class="s">no A setup</span></button>`;
     const betT = lk15 && !lk15.skip ? `<button class="tile c-bet ${lk15.side === 'UP' ? 'up' : 'down'}" data-go="bets"><span class="k">${IC.bet}15m bet</span><span class="v ${lk15.side === 'UP' ? 'up' : 'down'}">${lk15.side === 'UP' ? '▲ UP' : '▼ DOWN'}</span><span class="s">at ${pct(lk15.p)} · ${cd(f15.we * 60000 - now)}</span></button>` : `<button class="tile c-bet wait" data-go="bets"><span class="k">${IC.bet}15m bet</span><span class="v">${lk15 && lk15.skip ? 'SKIP' : 'WAIT'}</span><span class="s">leaning ${f15.side.toLowerCase()} ${pct(f15.p)}</span></button>`;
     const trT = ot2 ? `<button class="tile c-tr ${ot2.dir > 0 ? 'up' : 'down'}" data-go="trade"><span class="k">${IC.trade}Trade</span><span class="v ${ot2.dir > 0 ? 'up' : 'down'}">${ot2.dir > 0 ? 'BUY' : 'SELL'}</span><span class="s">${fmt(ot2.entry)} limit</span></button>` : `<button class="tile c-tr wait" data-go="trade"><span class="k">${IC.trade}Trade</span><span class="v">NONE</span><span class="s">${PLAN.dir ? 'limit reached' : (Math.max(PLAN.L, PLAN.S) >= 6 ? 'confirming ' + (PLAN.L >= PLAN.S ? 'buy' : 'sell') : 'no setup')}</span></button>`;
     $('nowStrip').innerHTML = sigT + betT + trT; }
@@ -762,13 +899,19 @@ function render() {
   const hs = hourStats(); const ch = nyHour(now); const cur = hs[ch];
   $('hourBox').innerHTML = cur.n >= 8 ? (cur.w / cur.n >= 0.55 ? `<div class="goodbox">Good hour: signals won ${pct(cur.w / cur.n)} at ${hourName(ch)} (${cur.n} results)</div>` : cur.w / cur.n <= 0.45 ? `<div class="warnbox">Bad hour: signals only won ${pct(cur.w / cur.n)} at ${hourName(ch)}. Be careful.</div>` : '') : '';
   // scalp card
-  const so = S.scalpOpen;
-  if (so && !so.hidden) {
-    $('scalpCard').innerHTML = `<div class="sig ${so.dir > 0 ? 'up' : 'down'}"><div class="sm">Short-term signal · given ${tStr(so.t)}</div><div class="big ${so.dir > 0 ? 'up' : 'down'}">${so.dir > 0 ? 'LONG' : 'SHORT'} ${so.min} min</div>${so.against ? '<div style="margin-top:6px"><span class="pill warn">Against the bigger trend: quick move only</span></div>' : ''}<div class="row"><span>Target</span><b class="num">${fmt(so.target)}${so.hit ? ' ✓ reached' : ''}</b></div><div class="row"><span>Time left</span><b class="num">${cd(so.exp - now)}</b></div><div class="row"><span>Track record (this type)</span><b>${(() => { const t = typeStat(scalpType(so.dir, so.min)); return t.n ? `${t.w}/${t.n} · ${pct(t.wr)}` : 'new'; })()}</b></div></div>`;
+  const so = S.setupOpen && S.setupOpen.grade !== 'B' ? S.setupOpen : null;
+  if (so) {
+    const gs = gradeStat(so.grade, so.dir);
+    $('scalpCard').innerHTML = `<div class="sig ${so.dir > 0 ? 'up' : 'down'}"><div class="whead"><span class="badge ${so.dir > 0 ? 'up' : 'down'}">${so.dir > 0 ? '▲' : '▼'}</span><div class="wt"><div class="sm">Setup · given ${tStr(so.t)}</div><div class="big ${so.dir > 0 ? 'up' : 'down'}">${so.dir > 0 ? 'LONG' : 'SHORT'} ${so.min} min</div></div><span class="pill" style="background:${GC(so.grade)};color:#071018;border-color:${GC(so.grade)};font-size:15px">${so.grade}</span></div>
+    <div class="lvl"><div class="e"><small>Now</small><b class="num">${fmt(so.entry)}</b></div><div class="t"><small>Target</small><b class="num">${fmt(so.target)}</b></div><div class="x"><small>Stop</small><b class="num">${fmt(so.stop)}</b></div></div>
+    ${so.fvgEntry && Math.abs(so.fvgEntry - so.entry) > 5 ? `<div class="sm" style="margin-bottom:6px">Better entry if price pulls back into the gap: <b class="num">${fmt(so.fvgEntry)}</b></div>` : ''}
+    <div class="row"><span>Time left</span><b class="num">${cd(so.exp - now)}</b></div><div class="row"><span>Reward to risk</span><b class="num">${so.rr.toFixed(1)} to 1</b></div><div class="row"><span>${so.grade} ${so.dir > 0 ? 'longs' : 'shorts'} so far</span><b class="${gs.n >= 10 ? (gs.wr >= 0.55 ? 'up' : gs.wr < 0.5 ? 'down' : '') : ''}">${gs.n ? `${gs.w}/${gs.n} · ${pct(gs.wr)}` : 'new'}</b></div>
+    <div style="margin-top:8px">${so.reasons.map(r => `<div class="sm">✓ ${esc(r)}</div>`).join('')}</div></div>`;
   } else {
-    $('scalpCard').innerHTML = `<div class="sig"><div class="sm">Short-term signal</div><div class="mid">${so && so.hidden ? 'HIDDEN · this signal type keeps losing' : SC && SC.blocked ? 'HOLD · ' + esc(SC.blocked) : 'No clean LONG or SHORT right now'}</div><div class="sm">Fast reads: ${Math.round((SC ? SC.sf : 0) * 100)}% (needs ±42%)</div></div>`;
+    const b = S.setupOpen && S.setupOpen.grade === 'B' ? S.setupOpen : null;
+    $('scalpCard').innerHTML = `<div class="sig"><div class="whead"><span class="badge wait">•</span><div class="wt"><div class="sm">Setup scanner · ${E.killzone(now) ? esc(E.killzone(now)) + ' killzone' : 'outside killzones'}</div><div class="mid">${b ? 'Only a weak B setup (' + (b.dir > 0 ? 'long' : 'short') + '): skip' : 'Waiting for an A setup'}</div></div></div><div class="sm" style="margin-top:6px">Looks for: liquidity sweep → strong candle that breaks structure → fair value gap, graded by daily bias, killzone, BTC/ETH/SOL agreement and SMT.</div></div>`;
   }
-  const f = FC[HZ]; const lk = S.bets[HZ].find(b => b.ws === f.ws); const ot = S.openTrade;
+  const f = FC[HZ]; const lk = betFor(HZ, f.ws); const ot = S.openTrade;
   $('miniCards').innerHTML = `<div class="card"><h3>${wName(HZ)} bet</h3>${lk ? `<div class="mid ${lk.skip ? '' : lk.side === 'UP' ? 'up' : 'down'}">${lk.skip ? 'SKIP' : 'BET ' + lk.side}</div><div class="sm">${lk.skip ? 'window is losing' : pct(lk.p) + ' · ' + tStr(lk.t)}</div>` : `<div class="mid">${f.line ? 'Leaning ' + f.side : '—'}</div><div class="sm">${f.line ? pct(f.p) + ' · ends ' + fmt(f.proj) : ''}</div>`}</div>
   <div class="card"><h3>Day trade</h3>${ot ? `<div class="mid ${ot.dir > 0 ? 'up' : 'down'}">${ot.dir > 0 ? 'BUY' : 'SELL'} ${fmt(ot.entry)}</div><div class="sm">${ot.state === 'wait' ? 'waiting for fill' : 'in trade'}</div>` : `<div class="mid">NO TRADE</div><div class="sm">${esc(PLAN.why || 'Setup found, but the daily limit or cooldown is active')}</div>`}</div>`;
   const fl = flowStats();
@@ -778,10 +921,12 @@ function render() {
   renderBets(now); renderTrade(now); if ($('v-more').classList.contains('on')) renderScore();
 }
 function renderBets(now) {
-  const rows = [5, 15, 60].map(h => ({ h, ...stat(allBets(h)) }));
   const bw = bestWindow();
-  const ranked = [...rows].sort((a, b) => (b.n ? b.edge : -999) - (a.n ? a.edge : -999));
-  $('bestBox').innerHTML = `<div class="card"><h3>${IC.score} Which window is winning${S.rep ? ' · last 16h + live' : ''}</h3>${ranked.map((r, k) => { const col = r.edge > 0 ? 'var(--up)' : r.edge < 0 ? 'var(--down)' : 'var(--dim)'; return `<div class="rank"><div class="md ${r.n ? ['g', 's', 'b'][k] : ''}">${k + 1}</div><div><b>${wName(r.h)} window</b>${bw && bw.h === r.h && r.edge > 0 ? ' <span class="pill gold">BEST</span>' : ''}${windowLosing(r.h) ? ' <span class="pill down">LOSING</span>' : ''}<div class="sm">${r.n ? `Won ${r.w} of ${r.n} · ${pct(r.wr)}` : 'No results yet'}</div><div class="meter"><i style="width:${Math.round(r.wr * 100)}%;background:${col}"></i></div></div><div class="num" style="font-weight:900;color:${col}">${r.n ? (r.edge > 0 ? '+' : '') + r.edge.toFixed(1) + '¢' : '—'}</div></div>`; }).join('')}<div class="note">Ranked by edge: win rate minus the price paid. Green = beating the odds, red = losing.</div></div>`;
+  const rows = [5, 15, 60].map(h => ({ h, su: stat(allBets(h, 'setup')), cl: stat(allBets(h, 'classic')) }));
+  const key = r => r.su.n >= 4 ? r.su.edge : r.cl.n ? r.cl.edge - 50 : -999;
+  const ranked = [...rows].sort((a, b) => key(b) - key(a));
+  const line = (nm, x, col) => `<div class="sm" style="display:flex;justify-content:space-between;gap:8px"><span>${nm}: ${x.n ? `won ${x.w}/${x.n} · ${pct(x.wr)}` : 'no results yet'}</span><b class="num" style="color:${x.edge > 0 ? 'var(--up)' : x.edge < 0 ? 'var(--down)' : 'var(--dim)'}">${x.n ? (x.edge > 0 ? '+' : '') + x.edge.toFixed(1) + '¢' : ''}</b></div><div class="meter"><i style="width:${Math.round(x.wr * 100)}%;background:${col}"></i></div>`;
+  $('bestBox').innerHTML = `<div class="card"><h3>${IC.score} Which window is winning${S.rep ? ' · last 16h + live' : ''}</h3>${ranked.map((r, k) => `<div class="rank"><div class="md ${r.su.n || r.cl.n ? ['g', 's', 'b'][k] : ''}">${k + 1}</div><div><b>${wName(r.h)} window</b>${bw && bw.h === r.h && bw.edge > 0 ? ` <span class="pill gold">BEST · ${bw.src === 'setup' ? 'setups' : 'classic'}</span>` : ''}${windowLosing(r.h, 'setup') ? ' <span class="pill down">LOSING</span>' : ''}${line('Setup bets', r.su, '#ffd23f')}${line('Classic bets', r.cl, '#5b8cff')}</div><div></div></div>`).join('')}<div class="note">Setup bets come from A and A+ setups. Classic bets come from the 16 reads. Edge = win rate minus the price paid; green means it beat the odds.</div></div>`;
   // kalshi
   const f15 = FC[15];
   if (K && !K.err && f15) {
@@ -789,10 +934,10 @@ function renderBets(now) {
     $('kalshiBox').innerHTML = `<div class="sig ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}"><div class="sm">Kalshi live · ${esc(K.ticker || '')}</div><div class="big ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}">${ok ? 'BET ' + f15.side : 'SKIP'}</div><div class="row"><span>Kalshi asks (${f15.side === 'UP' ? 'YES / up' : 'NO / down'})</span><b class="num">${ask ?? '—'}¢</b></div><div class="row"><span>App's fair price</span><b class="num">${fair}¢</b></div><div class="row"><span>Price to beat</span><b class="num gold">${fmt2(K.strike)}</b></div><div class="note">BET only when Kalshi's price is at least ${S.settings.edge}¢ under fair. Odds refresh every 15 seconds.</div></div>`;
   } else $('kalshiBox').innerHTML = K && K.err ? `<div class="note" style="margin-bottom:10px">Kalshi live odds couldn't load from here (${esc(K.err)}). Type the price below instead.</div>` : '';
   $('betCards').innerHTML = [5, 15, 60].map(H => {
-    const f = FC[H]; const lk = S.bets[H].find(b => b.ws === f.ws); const st = stat(allBets(H)); const losing = windowLosing(H); const pay = Math.round((lk ? lk.p : f.p) * 100) - S.settings.edge;
+    const f = FC[H]; const lk = betFor(H, f.ws); const src = lk ? (lk.src || 'classic') : 'setup'; const st = stat(allBets(H, src)); const losing = lk ? windowLosing(H, src) : false; const pay = Math.round((lk ? lk.p : f.p) * 100) - S.settings.edge;
     let head;
     if (lk && (lk.skip || losing)) head = `<div class="big">SKIP</div><div class="sm">Signal said ${lk.side} at ${pct(lk.p)}, but this window has been losing (edge ${st.edge.toFixed(1)}¢).</div>`;
-    else if (lk) { const track = lk.side === 'UP' ? f.pUp : 1 - f.pUp; head = `<div class="big ${lk.side === 'UP' ? 'up' : 'down'}">BET ${lk.side === 'UP' ? '▲ UP' : '▼ DOWN'}</div><div class="sm">Given ${tStr(lk.t)} at ${pct(lk.p)}. Buy only under <b>${pay}¢</b></div><div class="row"><span>Now</span><b class="${track >= 0.5 ? 'up' : 'down'}">${track >= 0.5 ? 'On track' : 'Going against'} · ${pct(track)}</b></div>`; }
+    else if (lk) { const track = lk.side === 'UP' ? f.pUp : 1 - f.pUp; head = `<div class="sm" style="font-weight:800;color:${lk.src === 'setup' ? GC(lk.grade) : '#8fb0ff'}">${lk.src === 'setup' ? 'SETUP ' + esc(lk.grade) : 'CLASSIC'}</div><div class="big ${lk.side === 'UP' ? 'up' : 'down'}">BET ${lk.side === 'UP' ? '▲ UP' : '▼ DOWN'}</div><div class="sm">Given ${tStr(lk.t)} at ${pct(lk.p)}. Buy only under <b>${pay}¢</b></div><div class="row"><span>Now</span><b class="${track >= 0.5 ? 'up' : 'down'}">${track >= 0.5 ? 'On track' : 'Going against'} · ${pct(track)}</b></div>`; }
     else if (!f.line) head = `<div class="mid">Waiting for data</div>`;
     else if (f.elapsed < (H === 5 ? 0.2 : 0.12)) head = `<div class="mid">WATCHING</div><div class="sm">The call comes after the first ${Math.ceil(H * (H === 5 ? 0.2 : 0.12))} min</div>`;
     else if (f.elapsed > (H === 5 ? 0.6 : 0.67)) head = `<div class="mid">NO BET THIS WINDOW</div><div class="sm">Too late, the price is too expensive now</div>`;
@@ -817,14 +962,15 @@ function renderTrade(now) {
   $('tradeHist').innerHTML = hist.length ? `<table><tr><th>Time</th><th>Side</th><th class="r">Entry</th><th>Result</th></tr>${hist.map(t => `<tr><td class="num">${tStr(t.t)}${t.rep ? ' <span class="sm">(replay)</span>' : ''}</td><td class="${t.dir > 0 ? 'up' : 'down'}">${t.dir > 0 ? 'BUY' : 'SELL'}</td><td class="r num">${fmt(t.entry)}</td><td class="${t.won ? 'up' : t.won === false ? 'down' : ''}">${esc(t.result)}</td></tr>`).join('')}</table>` : 'None yet.';
 }
 function renderScore() {
-  const rows = [5, 15, 60].map(h => { const s = stat(allBets(h)); return `<tr><td>${wName(h)} bets</td><td class="r num">${s.w}/${s.n}</td><td class="r num">${s.n ? pct(s.wr) : '—'}</td><td class="r num ${s.edge > 0 ? 'up' : s.edge < 0 ? 'down' : ''}">${s.n ? (s.edge > 0 ? '+' : '') + s.edge.toFixed(1) + '¢' : '—'}</td></tr>`; });
+  const rows = [5, 15, 60].flatMap(h => ['setup', 'classic'].map(src => [h, src])).map(([h, src]) => { const s = stat(allBets(h, src)); return `<tr><td>${wName(h)} ${src} bets</td><td class="r num">${s.w}/${s.n}</td><td class="r num">${s.n ? pct(s.wr) : '—'}</td><td class="r num ${s.edge > 0 ? 'up' : s.edge < 0 ? 'down' : ''}">${s.n ? (s.edge > 0 ? '+' : '') + s.edge.toFixed(1) + '¢' : '—'}</td></tr>`; });
+  for (const g of ['A+', 'A', 'B']) for (const d of [1, -1]) { const t = gradeStat(g, d); if (t.n) rows.push(`<tr><td><b style="color:${GC(g)}">${g}</b> ${d > 0 ? 'LONG' : 'SHORT'} setups</td><td class="r num">${t.w}/${t.n}</td><td class="r num">${pct(t.wr)}</td><td class="r">${t.n >= 10 ? (t.wr >= 0.55 ? '<span class="up">working</span>' : t.wr < 0.5 ? '<span class="down">losing</span>' : 'coin flip') : 'need 10'}</td></tr>`); }
   for (const d of [1, -1]) for (let b = 0; b < 4; b++) { const key = (d > 0 ? 'L' : 'S') + b; const t = typeStat(key); if (t.n) rows.push(`<tr><td>${d > 0 ? 'LONG' : 'SHORT'} ${E.BUCKETS[b]}</td><td class="r num">${t.w}/${t.n}</td><td class="r num">${pct(t.wr)}</td><td class="r">${t.n >= 15 ? (t.wr >= 0.55 ? '<span class="up">working</span>' : t.wr < 0.5 ? '<span class="down">hidden</span>' : 'coin flip') : 'need 15'}</td></tr>`); }
   const tr = [...((S.rep && S.rep.trades) || []), ...S.trades].filter(t => t.won != null); const tw = tr.filter(t => t.won).length;
   rows.push(`<tr><td>Day trades</td><td class="r num">${tw}/${tr.length}</td><td class="r num">${tr.length ? pct(tw / tr.length) : '—'}</td><td class="r">${tr.length ? 'wins pay 2×' : '—'}</td></tr>`);
   $('scoreBox').innerHTML = `<table><tr><th>Signal</th><th class="r">Won</th><th class="r">Rate</th><th class="r">Status</th></tr>${rows.join('')}</table>`.replace(/<td class="r num">(\d+)%<\/td>/g, (m, p) => `<td class="r num" style="color:${+p >= 55 ? 'var(--up)' : +p < 50 ? 'var(--down)' : 'var(--gold)'};font-weight:800">${p}%</td>`) + `<div class="note">${S.rep ? `Includes the replay from ${tStr(S.rep.from)} to ${tStr(S.rep.to)} plus everything live since.` : 'Replay loading…'} A bet at 60% needs to win more than 60% of the time to profit.</div>`;
   const hs = hourStats().map((x, h) => ({ h, ...x, wr: x.n ? x.w / x.n : 0 })).filter(x => x.n >= 6);
-  const best = [...hs].sort((a, b) => b.wr - a.wr).slice(0, 4), worst = [...hs].filter(x => !best.includes(x)).sort((a, b) => a.wr - b.wr).slice(0, 4);
-  $('hoursBox').innerHTML = hs.length ? `<div class="grid2"><div><b class="up">Best</b>${best.map(x => `<div class="row"><span>${hourName(x.h)}</span><b class="num">${pct(x.wr)} <span class="sm">(${x.n})</span></b></div>`).join('')}</div><div><b class="down">Worst</b>${worst.length ? '' : '<div class="sm">None bad yet</div>'}${worst.map(x => `<div class="row"><span>${hourName(x.h)}</span><b class="num">${pct(x.wr)} <span class="sm">(${x.n})</span></b></div>`).join('')}</div></div><div class="note">Bets and short-term signals combined. Hours need 6+ results to show. This gets sharper every day you leave the app running.</div>` : 'Not enough results yet.';
+  const best = hs.filter(x => x.wr >= 0.5).sort((a, b) => b.wr - a.wr).slice(0, 4), worst = hs.filter(x => x.wr < 0.5).sort((a, b) => a.wr - b.wr).slice(0, 4);
+  $('hoursBox').innerHTML = hs.length ? `<div class="grid2"><div><b class="up">Best</b>${best.map(x => `<div class="row"><span>${hourName(x.h)}</span><b class="num">${pct(x.wr)} <span class="sm">(${x.n})</span></b></div>`).join('')}</div><div><b class="down">Worst</b>${worst.length ? '' : '<div class="sm">None bad yet</div>'}${worst.map(x => `<div class="row"><span>${hourName(x.h)}</span><b class="num">${pct(x.wr)} <span class="sm">(${x.n})</span></b></div>`).join('')}</div></div><div class="note">Bets and A/A+ setups combined. Hours need 6+ results to show. This gets sharper every day you leave the app running.</div>` : 'Not enough results yet.';
   $('verLine').textContent = 'Edge Desk v' + VERSION;
 }
 
@@ -853,12 +999,12 @@ function snapshot() {
   const c = D.c1.slice(-45).map(b => [new Date(b.t * 1000).toISOString().slice(11, 16), Math.round(b.o), Math.round(b.h), Math.round(b.l), Math.round(b.c), +b.v.toFixed(2)]);
   const c5 = D.c5.slice(-36).map(b => [new Date(b.t * 1000).toISOString().slice(11, 16), Math.round(b.o), Math.round(b.h), Math.round(b.l), Math.round(b.c)]);
   const c60 = D.c60.slice(-24).map(b => [new Date(b.t * 1000).toISOString().slice(5, 13), Math.round(b.o), Math.round(b.h), Math.round(b.l), Math.round(b.c)]);
-  return { time_utc: new Date().toISOString(), price: Math.round(R.price), engine_score: +s.toFixed(2), reads: R.list.filter(v => v.key !== 'ai').map(v => ({ read: v.name, vote: +v.vote.toFixed(2), weight: v.w, why: v.why })), supply_zones: R.zones.sup.map(z => [Math.round(z.bot), Math.round(z.top)]), demand_zones: R.zones.dem.map(z => [Math.round(z.bot), Math.round(z.top)]), minutes_since_supply_reject: R.rj.rs, minutes_since_demand_reject: R.rj.rd, live_flow_15min: fl.live ? { buy_btc: +fl.buy15.toFixed(2), sell_btc: +fl.sell15.toFixed(2), big_trades_net_btc: +fl.big15.toFixed(2) } : 'not available', windows: [5, 15, 60].map(h => ({ minutes: h, line_to_beat: FC[h].line && Math.round(FC[h].line), minutes_left: +FC[h].left.toFixed(1), engine_prob_up: +FC[h].pUp.toFixed(2), engine_forecast_end: Math.round(FC[h].proj), track_record: stat(allBets(h)) })), kalshi_live: K && !K.err ? { yes_ask_cents: K.yes, no_ask_cents: K.no, strike: K.strike } : null, day_trade_checks: CHK.list.map(c => [c.name, c.vote]), open_day_trade: S.openTrade, atr_1m: Math.round(R.a1), atr_5m: Math.round(R.a5), candles_1m_utc: c, candles_5m_utc: c5, candles_1h_utc: c60 };
+  return { time_utc: new Date().toISOString(), price: Math.round(R.price), engine_score: +s.toFixed(2), reads: R.list.filter(v => v.key !== 'ai').map(v => ({ read: v.name, vote: +v.vote.toFixed(2), weight: v.w, why: v.why })), supply_zones: R.zones.sup.map(z => [Math.round(z.bot), Math.round(z.top)]), demand_zones: R.zones.dem.map(z => [Math.round(z.bot), Math.round(z.top)]), minutes_since_supply_reject: R.rj.rs, minutes_since_demand_reject: R.rj.rd, live_flow_15min: fl.live ? { buy_btc: +fl.buy15.toFixed(2), sell_btc: +fl.sell15.toFixed(2), big_trades_net_btc: +fl.big15.toFixed(2) } : 'not available', windows: [5, 15, 60].map(h => ({ minutes: h, line_to_beat: FC[h].line && Math.round(FC[h].line), minutes_left: +FC[h].left.toFixed(1), engine_prob_up: +FC[h].pUp.toFixed(2), engine_forecast_end: Math.round(FC[h].proj), track_record: stat(allBets(h)) })), killzone_now: E.killzone(Date.now()), daily_bias: E.htfBias(D.c60.slice(-250), D.c6h.slice(-120)), active_setup: S.setupOpen ? { dir: S.setupOpen.dir > 0 ? 'LONG' : 'SHORT', grade: S.setupOpen.grade, reasons: S.setupOpen.reasons, target: Math.round(S.setupOpen.target), stop: Math.round(S.setupOpen.stop) } : null, setup_track_record: ['A+', 'A', 'B'].map(g => ({ grade: g, ...gradeStat(g) })), kalshi_live: K && !K.err ? { yes_ask_cents: K.yes, no_ask_cents: K.no, strike: K.strike } : null, day_trade_checks: CHK.list.map(c => [c.name, c.vote]), open_day_trade: S.openTrade, atr_1m: Math.round(R.a1), atr_5m: Math.round(R.a5), candles_1m_utc: c, candles_5m_utc: c5, candles_1h_utc: c60 };
 }
 const NEWS_HINT = 'For news, search recent headlines and posts on X/Twitter from official and well-known accounts (exchanges, ETF issuers, Fed and economic calendars, major crypto news accounts, whale and liquidation trackers). Prefer the last few hours. Never invent a post you did not find.';
 async function runAI(auto) {
   if (aiBusy || !R) return; aiBusy = true; $('aiBtn').disabled = true; $('aiBtn').innerHTML = '<span class="spin"></span> Reading the market and searching news…';
-  const sys = `You are an elite short-term Bitcoin market analyst. You read market structure (swings, supply and demand zones, rejections, liquidity sweeps, breaks of structure), real order flow (aggressive buyers vs sellers, absorption, divergence), multi-timeframe trend, and live news. You predict where price will be at the END of each window, not where it is now: e.g. a rejection at supply with sellers in control usually rotates down toward the nearest demand before the window ends.
+  const sys = `You are an elite short-term Bitcoin market analyst. You trade the ICT / smart-money model: daily bias, liquidity pools (equal highs/lows, Asia and yesterday's highs/lows), liquidity sweeps, displacement and change of character, fair value gaps, premium/discount, killzones (London 2-5 AM, New York 7-11 AM ET), SMT divergence between BTC and ETH. You also read market structure (swings, supply and demand zones, rejections), real order flow (aggressive buyers vs sellers, absorption, divergence), multi-timeframe trend, and live news. You predict where price will be at the END of each window, not where it is now: e.g. a rejection at supply with sellers in control usually rotates down toward the nearest demand before the window ends.
 First use web search (1-3 searches). ${NEWS_HINT} Then combine the news with the data snapshot, including each window's track record.
 Be honest: if signals conflict, say NO BET. Never invent numbers. Prices in USD.
 Reply with ONLY one JSON object, no other text:
@@ -936,13 +1082,13 @@ const SPORT_SYS = sp => `You are a sharp, disciplined ${sp} player-prop analyst.
 Split picks into two lists:
 - "solid": reliable players likely to clear a realistic target (higher hit chance).
 - "elevated": players with a reason to go off tonight (role boost from injuries, great matchup, hot streak) — riskier, higher upside.
-For each pick give a concrete target like "25+ points", "Over 8.5 rebounds", "40+ PRA", and an honest hit_prob between 0 and 1. Skip anyone with no edge.`;
+For each pick give a concrete target like "25+ points", "Over 8.5 rebounds", "40+ PRA", "2+ threes", and an honest hit_prob between 0 and 1. There is NO fixed number of picks: include every player you can verify has a real edge, from stars to role players, across points, rebounds, assists, threes, PRA and other common props. Skip anyone with no edge.`;
 const PICK_FMT = '{"player":"","team":"","game":"","target":"","hit_prob":0.0,"why":"short"}';
 async function researchGame(g) {
   curGame = g; renderGames(); const cached = fresh('g' + g.id); if (cached) return renderPicks(cached, $('gameOut'), g.short || g.name);
   $('gameOut').innerHTML = `<div class="card"><span class="spin"></span> Researching ${esc(g.short || g.name)}… (30–60 seconds)</div>`;
   try {
-    const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"game":"","summary":"one sentence","injuries":["short"],"solid":[${PICK_FMT}],"elevated":[${PICK_FMT}]} with 4-8 solid and 3-6 elevated.`, `Game: ${g.name}${g.date ? ' on ' + new Date(g.date).toLocaleString() : ''}.`, { search: true, maxUses: 6, maxTokens: 3500 });
+    const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"game":"","summary":"one sentence","injuries":["short"],"solid":[${PICK_FMT}],"elevated":[${PICK_FMT}]} Include as many as have a real edge.`, `Game: ${g.name}${g.date ? ' on ' + new Date(g.date).toLocaleString() : ''}.`, { search: true, maxUses: 8, maxTokens: 7000 });
     const a = parseJSON(text); a.srcs = srcs; a.gameName = g.short || g.name; S.sp[spKey('g' + g.id)] = { t: Date.now(), data: a }; trimSp(); save(); renderPicks(a, $('gameOut'), a.gameName); renderGames();
   } catch (e) { $('gameOut').innerHTML = `<div class="warnbox">${esc(e.message)}</div>`; }
 }
@@ -951,7 +1097,7 @@ async function scanSlate() {
   $('slateBtn').disabled = true; $('slateBtn').innerHTML = '<span class="spin"></span> Scanning every game… (up to 90 seconds)';
   try {
     const list = games.map(g => g.name).join('; ') || 'find today\'s games yourself';
-    const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"summary":"one sentence","injuries":["short"],"solid":[${PICK_FMT}],"elevated":[${PICK_FMT}]} with up to 10 solid and up to 8 elevated, across all games. Fill "game" for every pick.`, `Today's games: ${list}.`, { search: true, maxUses: 8, maxTokens: 4000 });
+    const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"summary":"one sentence","injuries":["short"],"solid":[${PICK_FMT}],"elevated":[${PICK_FMT}]} across all games, as many as have a real edge. Fill "game" for every pick.`, `Today's games: ${list}.`, { search: true, maxUses: 12, maxTokens: 9000 });
     const a = parseJSON(text); a.srcs = srcs; S.sp[spKey('slate')] = { t: Date.now(), data: a }; trimSp(); save(); renderPicks(a, $('slateOut'), 'Best across all games');
   } catch (e) { $('slateOut').innerHTML = `<div class="warnbox">${esc(e.message)}</div>`; }
   $('slateBtn').disabled = false; $('slateBtn').textContent = 'Scan all games: best players';
@@ -963,8 +1109,21 @@ function renderPicks(a, el, title) {
   el.innerHTML = `<div class="card"><h3>${esc(title)}</h3><div class="mid">${esc(a.summary || '')}</div>${(a.injuries || []).length ? '<p class="sm">Injuries: ' + a.injuries.map(esc).join(' · ') + '</p>' : ''}</div>
   <div class="sig up"><h3 class="up" style="margin:0 0 4px;font-size:14px">SOLID · reliable</h3>${(a.solid || []).map(p => pickRow(p, 'solid')).join('') || '<p class="sm">No solid edges found.</p>'}</div>
   <div class="sig purp"><h3 class="purp" style="margin:0 0 4px;font-size:14px">ELEVATED · expected to go off (riskier)</h3>${(a.elevated || []).map(p => pickRow(p, 'elevated')).join('') || '<p class="sm">No elevated spots found.</p>'}</div>
+  <button class="ghost" style="width:100%;margin-bottom:12px" data-more="${esc(el.id)}">Find more players</button>
   ${(a.srcs || []).length ? `<div class="note" style="margin-bottom:12px">Sources: ${srcLinks(a.srcs)}</div>` : ''}`;
 }
+async function loadMore(btn) {
+  const isSlate = btn.dataset.more === 'slateOut'; const k = isSlate ? 'slate' : curGame ? 'g' + curGame.id : null; if (!k || !S.sp[spKey(k)]) return; const a = S.sp[spKey(k)].data;
+  const have = [...(a.solid || []), ...(a.elevated || [])].map(p => p.player + ' ' + p.target).join('; ');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Finding more players…';
+  try {
+    const ctx = isSlate ? `Today's games: ${games.map(g => g.name).join('; ')}.` : `Game: ${curGame.name}.`;
+    const { text, srcs } = await claude(SPORT_SYS(S.sport) + `\nReply ONLY JSON: {"solid":[${PICK_FMT}],"elevated":[${PICK_FMT}]}. Give NEW picks only: different players or different props than these already listed: ${have}`, ctx, { search: true, maxUses: 8, maxTokens: 7000 });
+    const m = parseJSON(text); const seen = new Set([...(a.solid || []), ...(a.elevated || [])].map(legId)); const fresh2 = l => (l || []).filter(p => { const k2 = legId(p); if (seen.has(k2)) return false; seen.add(k2); return true; }); a.solid = [...(a.solid || []), ...fresh2(m.solid)]; a.elevated = [...(a.elevated || []), ...fresh2(m.elevated)]; a.srcs = [...(a.srcs || []), ...srcs].slice(0, 12); S.sp[spKey(k)].t = Date.now(); save();
+    renderPicks(a, $(btn.dataset.more), isSlate ? 'Best across all games' : a.gameName);
+  } catch (e) { btn.disabled = false; btn.textContent = 'Find more players'; alertBox(e.message); }
+}
+function alertBox(m) { $('slip').insertAdjacentHTML('beforebegin', `<div class="warnbox">${esc(m)}</div>`); }
 function allLoadedPicks() { const out = []; for (const [k, v] of Object.entries(S.sp)) { if (!k.startsWith(S.sport + ':') || Date.now() - v.t > 6 * 3600000) continue; for (const kind of ['solid', 'elevated']) for (const p of v.data[kind] || []) out.push({ id: legId(p), player: p.player, target: p.target, prob: Math.min(0.97, Math.max(0.05, +p.hit_prob || 0.5)), game: p.game || v.data.gameName || '', kind }); } const m = new Map(); for (const p of out) if (!m.has(p.id)) m.set(p.id, p); return [...m.values()]; }
 function autoBuild(mode) {
   const pool = allLoadedPicks(); let n = mode === 'solid4' ? 4 : mode === 'mix6' ? 6 : mode === 'mix10' ? 10 : mode === 'elev6' ? 6 : E.clamp(+$('legN').value || 8, 4, 25);
@@ -1001,6 +1160,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-leg]'); if (a) { const p = JSON.parse(a.dataset.leg); const id = legId(p); const i = S.slip.findIndex(x => x.id === id); if (i >= 0) S.slip.splice(i, 1); else S.slip.push({ id, player: p.player, target: p.target, prob: Math.min(0.97, Math.max(0.05, p.prob)), game: p.game, kind: p.kind }); save(); a.classList.toggle('in', i < 0); a.textContent = i < 0 ? '✓ Added' : '+ Add'; renderSlip(); return; }
   const r = e.target.closest('[data-rm]'); if (r) { S.slip.splice(+r.dataset.rm, 1); save(); renderSlip(); return; }
   const au = e.target.closest('[data-auto]'); if (au) { autoBuild(au.dataset.auto); return; }
+  const mo = e.target.closest('[data-more]'); if (mo) { loadMore(mo); return; }
   if (e.target.id === 'clearSlip') { S.slip = []; save(); renderSlip(); return; }
   if (e.target.id === 'jumpSlip') { $('parlayCard').scrollIntoView({ behavior: 'smooth' }); return; }
   if (e.target.id === 'copySlip') { const txt = S.slip.map((x, i) => `${i + 1}. ${x.player} ${x.target}`).join('\n'); try { navigator.clipboard.writeText(txt).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; }); } catch (err) { e.target.textContent = 'Copy failed'; } }
