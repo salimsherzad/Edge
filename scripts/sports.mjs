@@ -98,6 +98,18 @@ async function runSport(sport) {
   });
   for (const g of board.games) { const st = stageFor(g, now); if (g.stage !== st) { g.stage = st; changed = true; } }
   if (await gradeBoard(board)) changed = true;
+  if (sport === 'NBA') {
+    const factsFile = `data/sports/facts/${sport}.json`; const factsOld = readJSON(factsFile, {});
+    const fx = { sport, date: today, updated: new Date().toISOString(), tighten: !!results.tighten, lessons: lessons(sport), games: [] };
+    for (const g of board.games.filter(x => x.stage !== 'done' && x.stage !== 'started')) {
+      const old = factsOld.date === today && (factsOld.games || []).find(x => x.id === g.id);
+      if (old && Date.now() - Date.parse(old.updated) < 50 * 60000) { fx.games.push(old); continue; }
+      try { const f = await factSheet(g, results.tighten ? 0.9 : 0.8); fx.games.push({ id: g.id, name: g.name, short: g.short, start: g.start, stage: g.stage, away: g.away, home: g.home, updated: new Date().toISOString(), injuries: f.injuries, news: (await teamNews(sport, g)).trim(), players: f.players }); console.log(sport, g.short, 'facts for', f.players.length, 'players'); }
+      catch (e) { console.log(sport, g.short, 'facts error', e.message); }
+    }
+    writeJSON(factsFile, fx); changed = true;
+  }
+  if (cfg.ai_picks === 'scheduled' || !process.env.ANTHROPIC_API_KEY) { if (changed) { board.updated = board.updated || null; writeJSON(file, board); } return changed; }
   const due = board.games.filter(g => REFRESH_MIN[g.stage] && (!g.updated || now - Date.parse(g.updated) > REFRESH_MIN[g.stage] * 60000 || (g.stage === 'final check' && g.lastStage !== 'final check')))
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start)).slice(0, MAX_GAMES);
   for (const g of due) {
