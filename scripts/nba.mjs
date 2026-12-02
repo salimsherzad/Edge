@@ -1,0 +1,110 @@
+// Real box scores for NBA picks: rosters + last-10 game logs from ESPN, hit rates computed in code.
+// The AI is only allowed to choose targets these numbers support (it can go lower, never higher).
+import { getJSON, sleep } from './lib.mjs';
+
+const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
+const WEB = 'https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba';
+const cache = new Map();
+async function cached(url) { if (!cache.has(url)) { cache.set(url, await getJSON(url)); await sleep(120); } return cache.get(url); }
+
+export async function roster(teamId) {
+  const j = await cached(`${SITE}/teams/${teamId}/roster`);
+  const raw = Array.isArray(j.athletes) ? j.athletes.flatMap(a => Array.isArray(a.items) ? a.items : [a]) : [];
+  return raw.map(a => ({ id: String(a.id), name: a.displayName || a.fullName, pos: a.position && (a.position.abbreviation || a.position.name) || '', inj: (a.injuries || []).map(x => x.status || x.type && x.type.description || '').join(', ') }));
+}
+
+export async function injuries(eventId) {
+  try {
+    const j = await cached(`${SITE}/summary?event=${eventId}`);
+    const out = {};
+    for (const t of j.injuries || []) for (const x of t.injuries || []) { const n = x.athlete && x.athlete.displayName; if (n) out[n] = x.status || (x.type && x.type.description) || 'injured'; }
+    return out;
+  } catch { return {}; }
+}
+
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const made = v => typeof v === 'string' && v.includes('-') ? num(v.split('-')[0]) : num(v);
+
+export async function lastGames(athleteId, n = 10) {
+  const j = await cached(`${WEB}/athletes/${athleteId}/gamelog`);
+  const labels = (j.labels || []).map(x => String(x).toUpperCase());
+  const ix = k => labels.indexOf(k);
+  const meta = j.events || {};
+  const rows = [];
+  for (const st of j.seasonTypes || []) {
+    if (/preseason/i.test(st.displayName || '')) continue;
+    for (const cat of st.categories || []) for (const ev of cat.events || []) {
+      const s = ev.stats || []; const m = meta[ev.eventId] || {};
+      rows.push({ id: ev.eventId, date: m.gameDate || '', opp: m.opponent && (m.opponent.abbreviation || m.opponent.displayName) || '', min: num(s[ix('MIN')]), pts: num(s[ix('PTS')]), reb: num(s[ix('REB')]), ast: num(s[ix('AST')]), tpm: made(s[ix('3PT')]), blk: num(s[ix('BLK')]), stl: num(s[ix('STL')]) });
+    }
+  }
+  const seen = new Set();
+  return rows.filter(r => r.date && !seen.has(r.id) && seen.add(r.id)).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, n);
+}
+
+const STATS = [
+  { key: 'pts', name: 'points', f: g => g.pts, min: 8, step: 1 },
+  { key: 'reb', name: 'rebounds', f: g => g.reb, min: 4, step: 1 },
+  { key: 'ast', name: 'assists', f: g => g.ast, min: 3, step: 1 },
+  { key: 'tpm', name: 'threes', f: g => g.tpm, min: 1, step: 1 },
+  { key: 'pra', name: 'PRA', f: g => g.pts + g.reb + g.ast, min: 15, step: 1 },
+  { key: 'pr', name: 'pts+reb', f: g => g.pts + g.reb, min: 12, step: 1 },
+  { key: 'pa', name: 'pts+ast', f: g => g.pts + g.ast, min: 12, step: 1 },
+  { key: 'ra', name: 'reb+ast', f: g => g.reb + g.ast, min: 6, step: 1 }
+];
+const rate = (vals, t) => vals.length ? vals.filter(v => v >= t).length / vals.length : 0;
+
+// Highest "N+" line that clears both the last-10 and last-5 bar.
+function bestLine(vals10, s, bar) {
+  const v5 = vals10.slice(0, 5); let best = null;
+  for (let t = s.min; t <= Math.max(...vals10, s.min); t += s.step) {
+    const r10 = rate(vals10, t), r5 = rate(v5, t);
+    if (r10 >= bar && r5 >= bar) best = { t, r10, r5, h10: vals10.filter(v => v >= t).length, h5: v5.filter(v => v >= t).length };
+  }
+  return best;
+}
+
+// Build the verified fact sheet for one game.
+export async function factSheet(game) {
+  const out = { players: [], injuries: {} };
+  out.injuries = await injuries(game.id);
+  for (const side of ['away', 'home']) {
+    const tm = game[side]; if (!tm || !tm.id) continue;
+    let ro = []; try { ro = await roster(tm.id); } catch (e) { console.log('roster error', tm.name, e.message); continue; }
+    for (const p of ro) {
+      const status = out.injuries[p.name] || p.inj || '';
+      if (/out|suspend/i.test(status)) continue;
+      let g; try { g = await lastGames(p.id, 10); } catch { continue; }
+      if (g.length < 5) continue;
+      const min5 = g.slice(0, 5).reduce((a, x) => a + x.min, 0) / 5;
+      if (min5 < 18) continue;
+      const lines = [];
+      for (const s of STATS) {
+        const vals = g.map(s.f); const avg10 = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const solid = bestLine(vals, s, 0.8), elev = bestLine(vals, s, 0.6);
+        if (solid || elev) lines.push({ stat: s.name, last5: vals.slice(0, 5), vals10: vals, avg10: +avg10.toFixed(1), solid: solid && { target: `${solid.t}+ ${s.name}`, l10: `${solid.h10}/10`, l5: `${solid.h5}/5`, rate: +solid.r10.toFixed(2) }, elevated: elev && elev.t !== (solid && solid.t) ? { target: `${elev.t}+ ${s.name}`, l10: `${elev.h10}/10`, l5: `${elev.h5}/5`, rate: +elev.r10.toFixed(2) } : null });
+      }
+      if (lines.length) out.players.push({ player: p.name, team: tm.name, teamAbbr: tm.abbr, position: p.pos, status: status || 'no injury listed', min5: +min5.toFixed(1), lines });
+    }
+  }
+  return out;
+}
+
+// Keep only AI picks that match the fact sheet (right team, target at or below a verified line).
+export function verifyPicks(list, facts, kind) {
+  const byName = new Map(facts.players.map(p => [p.player.toLowerCase(), p]));
+  const res = [];
+  for (const pk of list || []) {
+    const fp = byName.get(String(pk.player || '').toLowerCase()); if (!fp) continue;
+    const m = String(pk.target || '').match(/(\d+(?:\.\d+)?)\s*\+?\s*(.*)$/); if (!m) continue;
+    const want = parseFloat(m[1]); const statTxt = m[2].toLowerCase().replace('over', '').trim();
+    const ln = fp.lines.find(l => statTxt.includes(l.stat.toLowerCase()) || (l.stat === 'threes' && /3|three/.test(statTxt)) || (l.stat === 'PRA' && /pra|pts\s*\+\s*reb\s*\+\s*ast/.test(statTxt)));
+    if (!ln) continue;
+    const ref = kind === 'solid' ? ln.solid : (ln.elevated || ln.solid); if (!ref) continue;
+    const refT = parseFloat(ref.target); if (want > refT) continue; // never above what the box scores support
+    const v10 = ln.vals10 || ln.last5, v5 = v10.slice(0, 5);
+    const h10 = v10.filter(v => v >= want).length, h5 = v5.filter(v => v >= want).length, r10 = h10 / v10.length;
+    res.push({ ...pk, team: fp.team, position: fp.position, last10: `Hit ${h10}/${v10.length} last 10 · ${h5}/5 last 5 · last 5: ${v5.join(', ')} · avg ${ln.avg10}`, minutes: fp.min5, hit_prob: +Math.min(+pk.hit_prob || r10, r10 + 0.05).toFixed(2), verified: true });
+  }
+  return res;
+}

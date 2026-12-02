@@ -1,6 +1,7 @@
 // Sports robot: builds each day's board, keeps confirming players through the day, resets daily.
 // Runs on GitHub Actions (see .github/workflows/robots.yml). Writes data/sports/<SPORT>.json
 import { readJSON, writeJSON, getJSON, claude, parseJSON, nyDate, sleep } from './lib.mjs';
+import { factSheet, verifyPicks } from './nba.mjs';
 
 const PATHS = { NBA: 'basketball/nba', NFL: 'football/nfl', NHL: 'hockey/nhl', MLB: 'baseball/mlb', NCAAB: 'basketball/mens-college-basketball', NCAAF: 'football/college-football', WNBA: 'basketball/wnba', Soccer: 'soccer/eng.1' };
 const cfg = readJSON('data/config.json', {});
@@ -45,7 +46,7 @@ async function runSport(sport) {
   const now = Date.now(); let changed = false;
   const byId = new Map(board.games.map(g => [g.id, g]));
   board.games = events.map(e => {
-    const c = (e.competitions || [])[0] || {}; const tm = (c.competitors || []).map(x => ({ ha: x.homeAway, name: x.team && (x.team.shortDisplayName || x.team.displayName), abbr: x.team && x.team.abbreviation }));
+    const c = (e.competitions || [])[0] || {}; const tm = (c.competitors || []).map(x => ({ ha: x.homeAway, id: x.team && x.team.id, name: x.team && (x.team.shortDisplayName || x.team.displayName), abbr: x.team && x.team.abbreviation }));
     const old = byId.get(e.id) || {};
     return Object.assign({ solid: [], elevated: [], injuries: [], teams: [], checks: 0 }, old, {
       id: e.id, name: e.name, short: e.shortName, start: e.date,
@@ -60,13 +61,17 @@ async function runSport(sport) {
     if (usage.calls >= MAX_CALLS) { console.log('daily call budget reached'); break; }
     const model = g.checks ? (cfg.model_check || 'claude-sonnet-5-5') : (cfg.model_build || 'claude-opus-5-5');
     const prev = g.checks ? `\nPrevious board for this game (re-verify, keep what still holds, drop what changed): ${JSON.stringify({ solid: g.solid, elevated: g.elevated, injuries: g.injuries })}` : '';
+    let facts = null;
+    if (sport === 'NBA') { try { facts = await factSheet(g); console.log(sport, g.short, 'verified players', facts.players.length); if (!facts.players.length) facts = null; } catch (e) { console.log('box score error', e.message); facts = null; } }
+    const factTxt = facts ? `\n\nVERIFIED BOX-SCORE FACTS (from official game logs, computed in code - trust these over anything you read):\n${JSON.stringify(facts)}\nHARD RULES: pick ONLY players listed above, ONLY from their listed lines. For a solid pick use that player's "solid" target or a LOWER number of the same stat; for an elevated pick use the "elevated" (or solid) target or lower. Never go above the listed target. Use web search only for news: injuries, lineup changes, minutes, blowout risk, role changes since the last game. Drop a player if the news hurts his minutes or role.` : '';
     try {
       usage.calls++;
-      const { text, srcs } = await claude({ system: SYS(sport, g.stage), user: `Game: ${g.name}, starts ${new Date(g.start).toLocaleString('en-US', { timeZone: 'America/New_York' })} ET.${prev}`, model, search: true, maxUses: 8, maxTokens: 7000 });
+      const { text, srcs } = await claude({ system: SYS(sport, g.stage), user: `Game: ${g.name}, starts ${new Date(g.start).toLocaleString('en-US', { timeZone: 'America/New_York' })} ET.${prev}${factTxt}`, model, search: true, maxUses: 8, maxTokens: 7000 });
       const a = parseJSON(text);
+      if (facts) { a.solid = verifyPicks(a.solid, facts, 'solid'); a.elevated = verifyPicks(a.elevated, facts, 'elevated'); }
       // second pass: anything under the safety level gets its line lowered instead of being dropped
       const weak = [...(a.solid || []).filter(p => (+p.hit_prob || 0) < 0.8).map(p => ({ ...p, list: 'solid', need: 0.8 })), ...(a.elevated || []).filter(p => (+p.hit_prob || 0) < 0.6).map(p => ({ ...p, list: 'elevated', need: 0.6 }))];
-      if (weak.length && usage.calls < MAX_CALLS) {
+      if (!facts && weak.length && usage.calls < MAX_CALLS) {
         try {
           usage.calls++;
           const r2 = await claude({ system: 'You adjust player-prop targets to safer lines. For each pick, LOWER the number (points, rebounds, assists, PRA, threes, yards...) until the player clears it with at least the required probability, based on his recent game logs, minutes and role tonight. Keep the same stat type unless another stat in his role is clearly safer. Give an honest hit_prob. If no realistic line reaches the level, drop the pick. Reply ONLY JSON: {"picks":[{"player":"","list":"solid|elevated","target":"","last10":"","hit_prob":0.0,"why":"short"}]}', user: JSON.stringify(weak), model: cfg.model_check || 'claude-sonnet-5-5', search: true, maxUses: 4, maxTokens: 4000 });
@@ -75,7 +80,7 @@ async function runSport(sport) {
         } catch (e) { console.log('lower-line pass error', e.message); }
       }
       const clean = (l, min) => (l || []).filter(p => p && p.player && p.target && !/out/i.test(p.status || '') && (+p.hit_prob || 0) >= min).map(p => ({ ...p, hit_prob: Math.max(0.03, Math.min(0.97, +p.hit_prob || 0.5)) }));
-      Object.assign(g, { summary: a.summary || '', injuries: a.injuries || [], teams: a.teams || [], solid: clean(a.solid, 0.8), elevated: clean(a.elevated, 0.6), srcs: srcs.slice(0, 8), updated: new Date().toISOString(), lastStage: g.stage, checks: (g.checks || 0) + 1, model });
+      Object.assign(g, { verified: !!facts, summary: a.summary || '', injuries: a.injuries || [], teams: a.teams || [], solid: clean(a.solid, 0.8), elevated: clean(a.elevated, 0.6), srcs: srcs.slice(0, 8), updated: new Date().toISOString(), lastStage: g.stage, checks: (g.checks || 0) + 1, model });
       changed = true; console.log(sport, g.short, g.stage, 'solid', g.solid.length, 'elevated', g.elevated.length);
     } catch (e) { console.log(sport, g.short, 'research error', e.message); }
     await sleep(1500);
