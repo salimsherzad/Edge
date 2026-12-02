@@ -229,6 +229,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 <section class="view" id="v-sports">
   <div class="hero"><div class="ic" data-i="sports"></div><div><b>Sports picks</b><span>Solid and Elevated players, parlay builder</span></div></div>
   <div class="chips" id="spChips"></div>
+  <div id="resultsBox"></div>
   <div id="boardBox"></div>
   <div class="card">
     <h3 id="spTitle">Tonight</h3><div class="sm" style="margin:-4px 0 8px">Research right now (AI only, not box-score checked: prefer Today's board above)</div>
@@ -318,7 +319,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '4.7';
+const VERSION = '4.8';
 // ================= helpers & storage =================
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -531,11 +532,13 @@ async function runReplay() {
 }
 
 // ================= robot data (from GitHub) =================
-let LEARN = null, REVIEW = null, CHANGELOG = null; const BOARDS = {};
+let LEARN = null, REVIEW = null, CHANGELOG = null, SPRES = null; const BOARDS = {};
 async function loadRobot() {
   try { LEARN = await getJSON('data/learning.json?t=' + Date.now()); E.setLearn(LEARN); } catch (e) { }
   try { REVIEW = await getJSON('data/review.json?t=' + Date.now()); } catch (e) { }
   try { CHANGELOG = await getJSON('data/changelog.json?t=' + Date.now()); } catch (e) { }
+  try { SPRES = await getJSON('data/sports/results.json?t=' + Date.now()); } catch (e) { }
+  if ($('v-sports').classList.contains('on')) renderResults();
   if ($('v-more').classList.contains('on')) renderBrain();
 }
 async function loadBoard(sport) {
@@ -870,6 +873,22 @@ const SPORTS = { NBA: 'basketball/nba', NFL: 'football/nfl', NHL: 'hockey/nhl', 
 let games = [], curGame = null;
 const spKey = k => S.sport + ':v44:' + k;
 const fresh = k => S.sp[spKey(k)] && Date.now() - S.sp[spKey(k)].t < 45 * 60000 ? S.sp[spKey(k)].data : null;
+function renderResults() {
+  const R2 = SPRES; const el = $('resultsBox'); if (!R2 || !R2.summary) { el.innerHTML = ''; return; }
+  const sm = R2.summary; const col = (r, need) => r >= need ? 'var(--up)' : r >= need - 0.08 ? 'var(--gold)' : 'var(--down)';
+  const sports = Object.entries(sm.bySport || {}).sort((a, b) => b[1].rate - a[1].rate);
+  const best = sports.find(([, v]) => v.n >= 10);
+  const kindRow = (k, need) => { const v = (sm.byKind || {})[S.sport + ' ' + k]; return v ? `<div class="wbar" style="grid-template-columns:minmax(0,1fr) 110px 70px"><span><b class="${k === 'solid' ? 'up' : 'purp'}">${k === 'solid' ? 'Solid' : 'Elevated'}</b> <span class="sm">promise ${Math.round(need * 100)}%</span></span><div class="meter" style="margin:0"><i style="width:${v.rate * 100}%;background:${col(v.rate, need)}"></i></div><b class="num" style="text-align:right;color:${col(v.rate, need)}">${pct(v.rate)} <span class="sm">${v.hit}/${v.n}</span></b></div>` : ''; };
+  const stats = Object.entries(sm.byStat || {}).filter(([k, v]) => k.startsWith(S.sport + ' ') && v.n >= 5).map(([k, v]) => ({ k: k.slice(S.sport.length + 1), ...v })).sort((a, b) => b.rate - a.rate);
+  const misses = (R2.picks || []).filter(p => p.sport === S.sport && p.result === 'miss').slice(-6).reverse();
+  el.innerHTML = `<div class="card" style="border-color:rgba(31,209,139,.45)"><h3 class="up">${IC.score} How our ${esc(S.sport)} picks actually did</h3>
+    ${best ? `<div class="sm" style="margin-bottom:8px">Best sport so far: <span class="pill gold">${esc(best[0])} · ${pct(best[1].rate)} hit</span></div>` : ''}
+    ${kindRow('solid', 0.8)}${kindRow('elevated', 0.6) || ''}${!(sm.byKind || {})[S.sport + ' solid'] ? `<div class="sm">No graded ${esc(S.sport)} picks yet. Games get graded from the box score after they end.</div>` : ''}
+    ${stats.length ? `<div class="sec" style="color:var(--cyan);margin-top:10px">By prop type</div>${stats.map(x => `<div class="row"><span>${esc(x.k)}</span><b class="num" style="color:${col(x.rate, x.k.startsWith('solid') ? 0.8 : 0.6)}">${pct(x.rate)} <span class="sm">${x.hit}/${x.n}</span></b></div>`).join('')}` : ''}
+    ${misses.length ? `<details style="margin-top:8px"><summary class="sm" style="color:var(--down)">Recent misses (${misses.length}) ›</summary>${misses.map(p => `<div class="row"><span class="sm">${esc(p.date.slice(5))} · ${esc(p.game)}</span><span style="text-align:right"><b>${esc(p.player)}</b> ${esc(p.target)}<br><span class="sm down">got ${esc(p.actual)}</span></span></div>`).join('')}</details>` : ''}
+    ${R2.tighten ? '<div class="warnbox" style="margin-top:8px">Solid picks missed their 80% promise, so the robot now demands 9 of the last 10 games.</div>' : ''}
+    <div class="note">Every pick is checked against the final box score. Misses go back to the robot as lessons before the next board is built.</div></div>`;
+}
 function renderBoard() {
   const B = BOARDS[S.sport]; const el = $('boardBox');
   if (B === undefined) { el.innerHTML = `<div class="card"><span class="spin"></span> Loading today's ${esc(S.sport)} board…</div>`; return; }
@@ -998,14 +1017,14 @@ function renderSlip() {
 }
 
 // ================= wiring =================
-$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v)); if (b.dataset.v === 'more') renderScore(); if (b.dataset.v === 'sports') { renderSportChips(); renderBoard(); loadBoard(S.sport); if (!games.length) loadGames(); } renderSlip(); if (b.dataset.v === 'chart' && chart) chart.applyOptions({ width: $('chart').clientWidth, height: $('chart').clientHeight }); try { window.scrollTo(0, 0); } catch (e) { } });
+$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v)); if (b.dataset.v === 'more') renderScore(); if (b.dataset.v === 'sports') { renderSportChips(); renderResults(); renderBoard(); loadBoard(S.sport); if (!games.length) loadGames(); } renderSlip(); if (b.dataset.v === 'chart' && chart) chart.applyOptions({ width: $('chart').clientWidth, height: $('chart').clientHeight }); try { window.scrollTo(0, 0); } catch (e) { } });
 document.addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (!t) return; const b = document.querySelector(`nav button[data-v=${t.dataset.go}]`); if (b) b.click(); });
 $('hzChips').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b) return; HZ = +b.dataset.h; render(); });
 $('aiBtn').addEventListener('click', () => runAI(false));
 $('chatBtn').addEventListener('click', sendChat);
 $('kPrice').addEventListener('input', () => R && renderBets(Date.now()));
 $('kStrike').addEventListener('input', () => tick());
-$('spChips').addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; S.sport = b.dataset.sp; save(); curGame = null; $('gameOut').innerHTML = ''; $('slateOut').innerHTML = ''; renderSportChips(); BOARDS[S.sport] = BOARDS[S.sport]; renderBoard(); loadBoard(S.sport); loadGames(); const c = fresh('slate'); if (c) renderPicks(c, $('slateOut'), 'Best across all games'); });
+$('spChips').addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; S.sport = b.dataset.sp; save(); curGame = null; $('gameOut').innerHTML = ''; $('slateOut').innerHTML = ''; renderSportChips(); renderResults(); renderBoard(); loadBoard(S.sport); loadGames(); const c = fresh('slate'); if (c) renderPicks(c, $('slateOut'), 'Best across all games'); });
 $('gameList').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; const g = games.find(x => String(x.id) === b.dataset.g); if (g) researchGame(g); });
 $('slateBtn').addEventListener('click', scanSlate);
 document.addEventListener('click', e => {

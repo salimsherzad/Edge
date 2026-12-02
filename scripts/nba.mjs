@@ -65,7 +65,7 @@ function bestLine(vals10, s, bar) {
 }
 
 // Build the verified fact sheet for one game.
-export async function factSheet(game) {
+export async function factSheet(game, solidBar = 0.8) {
   const out = { players: [], injuries: {} };
   out.injuries = await injuries(game.id);
   for (const side of ['away', 'home']) {
@@ -81,7 +81,7 @@ export async function factSheet(game) {
       const lines = [];
       for (const s of STATS) {
         const vals = g.map(s.f); const avg10 = vals.reduce((a, b) => a + b, 0) / vals.length;
-        const solid = bestLine(vals, s, 0.8), elev = bestLine(vals, s, 0.6);
+        const solid = bestLine(vals, s, solidBar), elev = bestLine(vals, s, 0.6);
         if (solid || elev) lines.push({ stat: s.name, last5: vals.slice(0, 5), vals10: vals, avg10: +avg10.toFixed(1), solid: solid && { target: `${solid.t}+ ${s.name}`, l10: `${solid.h10}/10`, l5: `${solid.h5}/5`, rate: +solid.r10.toFixed(2) }, elevated: elev && elev.t !== (solid && solid.t) ? { target: `${elev.t}+ ${s.name}`, l10: `${elev.h10}/10`, l5: `${elev.h5}/5`, rate: +elev.r10.toFixed(2) } : null });
       }
       if (lines.length) out.players.push({ player: p.name, team: tm.name, teamAbbr: tm.abbr, position: p.pos, status: status || 'no injury listed', min5: +min5.toFixed(1), lines });
@@ -107,4 +107,36 @@ export function verifyPicks(list, facts, kind) {
     res.push({ ...pk, team: fp.team, position: fp.position, last10: `Hit ${h10}/${v10.length} last 10 · ${h5}/5 last 5 · last 5: ${v5.join(', ')} · avg ${ln.avg10}`, minutes: fp.min5, hit_prob: +Math.min(+pk.hit_prob || r10, r10 + 0.05).toFixed(2), verified: true });
   }
   return res;
+}
+
+// ---------- grading finished games ----------
+export async function boxScore(eventId) {
+  const j = await cached(`${SITE}/summary?event=${eventId}`);
+  const out = {};
+  for (const team of (j.boxscore && j.boxscore.players) || []) for (const st of team.statistics || []) {
+    const labels = (st.labels || st.names || st.keys || []).map(x => String(x).toUpperCase());
+    const ix = k => labels.indexOf(k);
+    for (const a of st.athletes || []) {
+      const n = a.athlete && a.athlete.displayName; const s = a.stats || []; if (!n) continue;
+      if (a.didNotPlay || !s.length) { out[n] = { dnp: true }; continue; }
+      out[n] = { pts: num(s[ix('PTS')]), reb: num(s[ix('REB')]), ast: num(s[ix('AST')]), tpm: made(s[ix('3PT')]), blk: num(s[ix('BLK')]), stl: num(s[ix('STL')]), min: num(s[ix('MIN')]) };
+    }
+  }
+  return out;
+}
+const STAT_OF = t => { t = t.toLowerCase();
+  if (/pra|pts\s*\+\s*reb\s*\+\s*ast|points\s*\+\s*rebounds\s*\+\s*assists/.test(t)) return g => g.pts + g.reb + g.ast;
+  if (/pts\s*\+\s*reb|points\s*\+\s*rebounds/.test(t)) return g => g.pts + g.reb;
+  if (/pts\s*\+\s*ast|points\s*\+\s*assists/.test(t)) return g => g.pts + g.ast;
+  if (/reb\s*\+\s*ast|rebounds\s*\+\s*assists/.test(t)) return g => g.reb + g.ast;
+  if (/three|3pm|3-point|3pt/.test(t)) return g => g.tpm;
+  if (/rebound/.test(t)) return g => g.reb; if (/assist/.test(t)) return g => g.ast; if (/block/.test(t)) return g => g.blk; if (/steal/.test(t)) return g => g.stl;
+  if (/point/.test(t)) return g => g.pts; return null; };
+export function statType(target) { const t = String(target).toLowerCase(); return /pra/.test(t) ? 'PRA' : /\+/.test(t.replace(/^\s*\d+(\.\d+)?\s*\+/, '')) ? 'combo' : /three/.test(t) ? 'threes' : /rebound/.test(t) ? 'rebounds' : /assist/.test(t) ? 'assists' : /point/.test(t) ? 'points' : 'other'; }
+export function grade(pick, box) {
+  const b = box[pick.player]; if (!b) return { result: 'void', why: 'no box score' }; if (b.dnp) return { result: 'void', why: 'did not play' };
+  const t = String(pick.target); const under = /under/i.test(t); const m = t.match(/(\d+(?:\.\d+)?)/); const f = STAT_OF(t); if (!m || !f) return { result: 'void', why: 'unreadable target' };
+  const line = parseFloat(m[1]), actual = f(b); const plus = /\+/.test(t.slice(m.index, m.index + m[0].length + 2));
+  const hit = under ? actual < line : plus ? actual >= line : actual > line;
+  return { result: hit ? 'hit' : 'miss', actual, min: b.min };
 }

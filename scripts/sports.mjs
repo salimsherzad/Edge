@@ -1,7 +1,7 @@
 // Sports robot: builds each day's board, keeps confirming players through the day, resets daily.
 // Runs on GitHub Actions (see .github/workflows/robots.yml). Writes data/sports/<SPORT>.json
 import { readJSON, writeJSON, getJSON, claude, parseJSON, nyDate, sleep } from './lib.mjs';
-import { factSheet, verifyPicks } from './nba.mjs';
+import { factSheet, verifyPicks, boxScore, grade, statType } from './nba.mjs';
 
 const PATHS = { NBA: 'basketball/nba', NFL: 'football/nfl', NHL: 'hockey/nhl', MLB: 'baseball/mlb', NCAAB: 'basketball/mens-college-basketball', NCAAF: 'football/college-football', WNBA: 'basketball/wnba', Soccer: 'soccer/eng.1' };
 const cfg = readJSON('data/config.json', {});
@@ -14,7 +14,7 @@ if (usage.date !== today) { usage.date = today; usage.calls = 0; }
 
 const PICK = '{"player":"","team":"","position":"","target":"","last10":"e.g. hit 7 of last 10, avg 27.4","minutes":"projected minutes, e.g. 34","hit_prob":0.0,"status":"confirmed|expected|questionable","why":"short"}';
 const SYS = (sport, stage) => `You are a disciplined, sharp ${sport} player-prop analyst working a full day's board. Today is ${new Date().toDateString()} (US Eastern).
-Use web search to VERIFY current facts before every pick: the official injury report, who is OUT / doubtful / questionable / probable, confirmed or projected starting lineups and positions, minutes and usage trends, last 5-10 games, matchup and defense vs position, pace, rest and back-to-backs, and late news from official team and league accounts and trusted beat reporters/insiders on X/Twitter.
+Use web search to VERIFY current facts before every pick: the official injury report, who is OUT / doubtful / questionable / probable, confirmed or projected starting lineups and positions, minutes and usage trends, last 5-10 games, matchup and defense vs position, pace, rest and back-to-backs, and late news from official team and league accounts and trusted beat reporters/insiders on X/Twitter (search x.com posts by the league's official injury-report accounts, each team's official account and its beat reporters), the official league injury report, and ESPN.
 Stage of this check: ${stage}. ${stage === 'final check' ? 'Lineups should be close to final: confirm who is actually active and starting, and drop anyone ruled out.' : stage === 'confirming' ? 'Re-check injury and status news since the last check; update targets if roles changed.' : 'Build the first version of the board.'}
 Rules:
 - How the pros pick props (follow every step): 1) MINUTES FIRST: project tonight's minutes from the last 5/10/20 games and season, then adjust for back-to-backs, rest, minutes limits, foul trouble and coach rotation habits. No minutes, no pick. 2) BLOWOUT RISK: check the spread and total. A big spread (about 10+) means starters can sit the 4th quarter, so avoid overs on stars in likely blowouts; a high total with a close spread is the best spot for overs. 3) ROLE AND POSITION: every target must fit what the player actually does in his role (guards: points, assists, threes, PRA; wings: points, rebounds, threes; bigs: rebounds, points, blocks, double-doubles). Never give a stat he does not regularly produce (no assists for non-passers, no threes for non-shooters). 4) INJURY CASCADE: when a teammate is out, decide who absorbs it. If a scorer sits, the next shooter's points rise; if a playmaker sits, the next ball-handler's assists rise. These are often the best spots (use them for Elevated). 5) HIT RATES: check how often he cleared the target over the last 5 and last 10 games, the season, and against this opponent. Around 60%+ over the last 10 is a solid signal, 70%+ is strong; he does not need to hit every game, but the target must be something he reaches regularly. 6) MATCHUP: use the opponent's defense against his position (not just team defense), the pace of both teams, and home/away splits. 7) Set the target at a level he realistically reaches tonight, not his best game. Unders are allowed when the evidence points down (e.g. 'Under 6.5 assists'). SAFETY LEVELS (strict): every SOLID pick must have at least an 80% chance to hit, and every ELEVATED pick at least 60%. Reach those levels by LOWERING THE TARGET, not by dropping the player: if a player has a 68% chance at 25+ points but an 80% chance at 18+ points, the solid pick is '18+ points'. Use his floor (what he clears in about 8 of 10 games with tonight's minutes) for solid picks, and a realistic upside number he clears in about 6 of 10 for elevated picks. hit_prob must be your honest estimate after lowering the line; never inflate it to pass the level. Apply the same logic to football (snap share, targets, routes, red-zone role), hockey (ice time, power-play role) and other sports.
@@ -24,6 +24,47 @@ Rules:
 - target: concrete, like "25+ points", "Over 8.5 rebounds", "40+ PRA", "3+ threes". hit_prob: honest probability 0-1.
 - Never state a fact you did not verify. If there is no edge, return empty lists.
 Reply with ONLY one JSON object: {"summary":"one sentence","injuries":["Player (team) - status"],"teams":[{"team":"","note":"short: form, pace, motivation"}],"solid":[${PICK}],"elevated":[${PICK}]}`;
+
+// ---------- results: grade finished games, learn from misses ----------
+const results = readJSON('data/sports/results.json', { picks: [] });
+const gradedIds = new Set(results.picks.map(p => p.key));
+async function gradeBoard(board) {
+  if (board.sport !== 'NBA') return 0; let n = 0;
+  for (const g of board.games || []) {
+    if (g.state !== 'post' || g.graded || !((g.solid || []).length + (g.elevated || []).length)) continue;
+    let box; try { box = await boxScore(g.id); } catch (e) { console.log('box score fetch failed', g.short, e.message); continue; }
+    if (!Object.keys(box).length) continue;
+    for (const kind of ['solid', 'elevated']) for (const p of g[kind] || []) {
+      const key = board.date + '|' + g.id + '|' + p.player + '|' + p.target; if (gradedIds.has(key)) continue;
+      const r = grade(p, box); gradedIds.add(key);
+      results.picks.push({ key, date: board.date, sport: board.sport, game: g.short, player: p.player, target: p.target, kind, stat: statType(p.target), prob: p.hit_prob, verified: !!p.verified, ...r }); n++;
+    }
+    g.graded = true;
+  }
+  return n;
+}
+function summarize() {
+  const pk = results.picks.filter(p => p.result !== 'void');
+  const grp = f => { const m = {}; for (const p of pk) { const k = f(p); (m[k] ||= { n: 0, hit: 0 }); m[k].n++; if (p.result === 'hit') m[k].hit++; } for (const v of Object.values(m)) v.rate = +(v.hit / v.n).toFixed(3); return m; };
+  results.summary = { bySport: grp(p => p.sport), byKind: grp(p => p.sport + ' ' + p.kind), byStat: grp(p => p.sport + ' ' + p.kind + ' ' + p.stat), last7: grp(p => Date.now() - Date.parse(p.date) < 7 * 864e5 ? p.sport + ' ' + p.kind : 'older') };
+  // auto-tighten: if Solid misses its 80% promise, demand 9 of 10 next time
+  const sol = results.summary.byKind['NBA solid']; results.tighten = !!(sol && sol.n >= 20 && sol.rate < 0.75);
+  results.updated = new Date().toISOString(); results.picks = results.picks.slice(-1500);
+}
+function lessons(sport) {
+  const s = results.summary && results.summary.byStat || {}; const out = [];
+  for (const [k, v] of Object.entries(s)) if (k.startsWith(sport + ' ') && v.n >= 8) { const pct = Math.round(v.rate * 100); const need = k.includes('solid') ? 80 : 60; if (pct < need - 5) out.push(`${k.slice(sport.length + 1)} picks hit only ${pct}% (${v.hit}/${v.n}) - be stricter, lower those lines or skip them`); else if (pct >= need + 5) out.push(`${k.slice(sport.length + 1)} picks hit ${pct}% (${v.hit}/${v.n}) - working well`); }
+  const recentMiss = results.picks.filter(p => p.sport === sport && p.result === 'miss').slice(-12).map(p => `${p.player} ${p.target} (got ${p.actual})`);
+  if (recentMiss.length) out.push('Recent misses to learn from: ' + recentMiss.join('; '));
+  return out.length ? '\nLESSONS FROM OUR OWN GRADED RESULTS (apply them):\n- ' + out.join('\n- ') : '';
+}
+async function teamNews(sport, g) {
+  if (sport !== 'NBA') return '';
+  const items = [];
+  for (const side of ['away', 'home']) { const t = g[side]; if (!t || !t.id) continue;
+    try { const j = await getJSON(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?team=${t.id}&limit=5`); for (const a of (j.articles || []).slice(0, 5)) items.push(`[${t.abbr}] ${a.headline}${a.published ? ' (' + a.published.slice(0, 10) + ')' : ''}`); } catch { } }
+  return items.length ? '\nLATEST ESPN TEAM NEWS:\n- ' + items.join('\n- ') : '';
+}
 
 function stageFor(g, now) {
   if (g.state === 'post') return 'done';
@@ -38,6 +79,7 @@ const REFRESH_MIN = { 'building': 360, 'confirming': 120, 'final check': 45 };
 async function runSport(sport) {
   const file = `data/sports/${sport}.json`;
   let board = readJSON(file, null);
+  if (board && board.date !== today) { await gradeBoard(board); writeJSON(`data/sports/history/${sport}-${board.date}.json`, board); }
   if (!board || board.date !== today) board = { sport, date: today, updated: null, games: [] };
   const ymd = today.replace(/-/g, '');
   let events = [];
@@ -55,6 +97,7 @@ async function runSport(sport) {
     });
   });
   for (const g of board.games) { const st = stageFor(g, now); if (g.stage !== st) { g.stage = st; changed = true; } }
+  if (await gradeBoard(board)) changed = true;
   const due = board.games.filter(g => REFRESH_MIN[g.stage] && (!g.updated || now - Date.parse(g.updated) > REFRESH_MIN[g.stage] * 60000 || (g.stage === 'final check' && g.lastStage !== 'final check')))
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start)).slice(0, MAX_GAMES);
   for (const g of due) {
@@ -62,11 +105,12 @@ async function runSport(sport) {
     const model = g.checks ? (cfg.model_check || 'claude-sonnet-5-5') : (cfg.model_build || 'claude-opus-5-5');
     const prev = g.checks ? `\nPrevious board for this game (re-verify, keep what still holds, drop what changed): ${JSON.stringify({ solid: g.solid, elevated: g.elevated, injuries: g.injuries })}` : '';
     let facts = null;
-    if (sport === 'NBA') { try { facts = await factSheet(g); console.log(sport, g.short, 'verified players', facts.players.length); if (!facts.players.length) facts = null; } catch (e) { console.log('box score error', e.message); facts = null; } }
+    if (sport === 'NBA') { try { facts = await factSheet(g, results.tighten ? 0.9 : 0.8); console.log(sport, g.short, 'verified players', facts.players.length); if (!facts.players.length) facts = null; } catch (e) { console.log('box score error', e.message); facts = null; } }
     const factTxt = facts ? `\n\nVERIFIED BOX-SCORE FACTS (from official game logs, computed in code - trust these over anything you read):\n${JSON.stringify(facts)}\nHARD RULES: pick ONLY players listed above, ONLY from their listed lines. For a solid pick use that player's "solid" target or a LOWER number of the same stat; for an elevated pick use the "elevated" (or solid) target or lower. Never go above the listed target. Use web search only for news: injuries, lineup changes, minutes, blowout risk, role changes since the last game. Drop a player if the news hurts his minutes or role.` : '';
     try {
       usage.calls++;
-      const { text, srcs } = await claude({ system: SYS(sport, g.stage), user: `Game: ${g.name}, starts ${new Date(g.start).toLocaleString('en-US', { timeZone: 'America/New_York' })} ET.${prev}${factTxt}`, model, search: true, maxUses: 8, maxTokens: 7000 });
+      const news = await teamNews(sport, g);
+      const { text, srcs } = await claude({ system: SYS(sport, g.stage) + lessons(sport), user: `Game: ${g.name}, starts ${new Date(g.start).toLocaleString('en-US', { timeZone: 'America/New_York' })} ET.${prev}${news}${factTxt}`, model, search: true, maxUses: 8, maxTokens: 7000 });
       const a = parseJSON(text);
       if (facts) { a.solid = verifyPicks(a.solid, facts, 'solid'); a.elevated = verifyPicks(a.elevated, facts, 'elevated'); }
       // second pass: anything under the safety level gets its line lowered instead of being dropped
@@ -90,5 +134,6 @@ async function runSport(sport) {
 }
 
 for (const sp of sports) await runSport(sp);
+summarize(); writeJSON('data/sports/results.json', results);
 writeJSON('data/sports/_usage.json', usage);
 console.log('sports robot done; calls today', usage.calls);
