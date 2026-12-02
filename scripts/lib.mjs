@@ -16,7 +16,7 @@ export function writeJSON(rel, data) {
 export async function getJSON(url, tries = 3) {
   let last;
   for (let i = 0; i < tries; i++) {
-    try { const r = await fetch(url, { headers: { 'user-agent': 'edge-desk-robot' } }); if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url); return await r.json(); }
+    try { const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15', accept: 'application/json, text/plain, */*' } }); if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url); return await r.json(); }
     catch (e) { last = e; await sleep(800 * (i + 1)); }
   }
   throw last;
