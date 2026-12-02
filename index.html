@@ -616,7 +616,7 @@ function tick() {
   for (const H of [5, 15, 60]) {
     const f = FC[H]; const key = H + ':' + f.ws;
     if (!S.locks[key] && E.betRule(f, s, R.rj, S.settings.pMin / 100, S.settings.pMax / 100)) {
-      S.locks[key] = 1; const losing = windowLosing(H, 'classic') || !!E.blockFor({ kind: 'bet', H, src: 'classic', now }); S.bets[H].push({ t: now, ws: f.ws, we: f.we, line: f.line, side: f.side, p: f.p, s, won: null, skip: losing, src: 'classic' }); save();
+      S.locks[key] = 1; S.bets[H].push({ t: now, ws: f.ws, we: f.we, line: f.line, side: f.side, p: f.p, s, won: null, skip: false, src: 'classic' }); save(); beep('bet');
     }
     for (const b of S.bets[H]) if (b.won == null && now / 60000 >= b.we + 1) {
       const fin = D.c1.find(x => x.t / 60 === b.we - 1); if (!fin) { if (now / 60000 > b.we + 30) { b.won = false; b.void = true; } continue; }
@@ -637,7 +637,7 @@ function tick() {
       if (SU.grade !== 'B') {
         beep('scalp');
         for (const H of [5, 15, 60]) { const f = FC[H]; const key = H + ':' + f.ws + ':setup'; const p = setupBetP(f, SU.dir);
-          if (!S.locks[key] && f.line && f.elapsed >= 0.05 && f.elapsed <= 0.75 && p >= 0.3 && p <= S.settings.pMax / 100) { S.locks[key] = 1; const losing = windowLosing(H, 'setup') || !!E.blockFor({ kind: 'bet', H, src: 'setup', now }); S.bets[H].push({ t: now, ws: f.ws, we: f.we, line: f.line, side: SU.dir > 0 ? 'UP' : 'DOWN', p, s, won: null, src: 'setup', grade: SU.grade, skip: losing }); if (!losing) beep('bet'); } }
+          if (!S.locks[key] && f.line && f.elapsed >= 0.05 && f.elapsed <= 0.75 && p >= 0.3 && p <= S.settings.pMax / 100) { S.locks[key] = 1; S.bets[H].push({ t: now, ws: f.ws, we: f.we, line: f.line, side: SU.dir > 0 ? 'UP' : 'DOWN', p, s, won: null, src: 'setup', grade: SU.grade, skip: false }); beep('bet'); } }
       }
       save();
     }
@@ -735,15 +735,15 @@ function renderBets(now) {
     $('kalshiBox').innerHTML = `<div class="sig ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}"><div class="sm">Kalshi live · ${esc(K.ticker || '')}</div><div class="big ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}">${ok ? 'BET ' + f15.side : 'SKIP'}</div><div class="row"><span>Kalshi asks (${f15.side === 'UP' ? 'YES / up' : 'NO / down'})</span><b class="num">${ask ?? '—'}¢</b></div><div class="row"><span>App's fair price</span><b class="num">${fair}¢</b></div><div class="row"><span>Price to beat</span><b class="num gold">${fmt2(K.strike)}</b></div><div class="note">BET only when Kalshi's price is at least ${S.settings.edge}¢ under fair. Odds refresh every 15 seconds.</div></div>`;
   } else $('kalshiBox').innerHTML = K && K.err ? `<div class="note" style="margin-bottom:10px">Kalshi live odds couldn't load from here (${esc(K.err)}). Type the price below instead.</div>` : '';
   $('betCards').innerHTML = [5, 15, 60].map(H => {
-    const f = FC[H]; const lk = betFor(H, f.ws); const src = lk ? (lk.src || 'classic') : 'setup'; const st = stat(allBets(H, src)); const losing = lk ? windowLosing(H, src) : false; const pay = Math.round((lk ? lk.p : f.p) * 100) - S.settings.edge;
+    const f = FC[H]; const lk = betFor(H, f.ws); const src = lk ? (lk.src || 'classic') : 'setup'; const st = stat(allBets(H, src)); const pay = Math.round((lk ? lk.p : f.p) * 100) - S.settings.edge;
     let head;
-    if (lk && (lk.skip || losing)) head = `<div class="big">SKIP</div><div class="sm">Signal said ${lk.side} at ${pct(lk.p)}, but this window has been losing (edge ${st.edge.toFixed(1)}¢).</div>`;
+    if (lk && lk.skip) head = `<div class="big">SKIP</div><div class="sm">Signal said ${lk.side} at ${pct(lk.p)}, but this window has been losing (edge ${st.edge.toFixed(1)}¢).</div>`;
     else if (lk) { const track = lk.side === 'UP' ? f.pUp : 1 - f.pUp; head = `<div class="sm" style="font-weight:800;color:${lk.src === 'setup' ? GC(lk.grade) : '#8fb0ff'}">${lk.src === 'setup' ? 'SETUP ' + esc(lk.grade) : 'CLASSIC'}</div><div class="big ${lk.side === 'UP' ? 'up' : 'down'}">BET ${lk.side === 'UP' ? '▲ UP' : '▼ DOWN'}</div><div class="sm">Given ${tStr(lk.t)} at ${pct(lk.p)}. Buy only under <b>${pay}¢</b></div><div class="row"><span>Now</span><b class="${track >= 0.5 ? 'up' : 'down'}">${track >= 0.5 ? 'On track' : 'Going against'} · ${pct(track)}</b></div>`; }
     else if (!f.line) head = `<div class="mid">Waiting for data</div>`;
     else if (f.elapsed < (H === 5 ? 0.2 : 0.12)) head = `<div class="mid">WATCHING</div><div class="sm">The call comes after the first ${Math.ceil(H * (H === 5 ? 0.2 : 0.12))} min</div>`;
     else if (f.elapsed > (H === 5 ? 0.6 : 0.67)) head = `<div class="mid">NO BET THIS WINDOW</div><div class="sm">Too late, the price is too expensive now</div>`;
     else head = `<div class="mid">LOOKING · leaning ${f.side}</div><div class="sm">${pct(f.p)} now. Needs ${S.settings.pMin}–${S.settings.pMax}% with the reads agreeing</div>`;
-    const bc = lk && !lk.skip && !losing ? (lk.side === 'UP' ? 'up' : 'down') : 'wait';
+    const bc = lk && !lk.skip ? (lk.side === 'UP' ? 'up' : 'down') : 'wait';
     return `<div class="sig ${bc === 'wait' ? '' : bc}"><div class="whead"><span class="badge ${bc}">${bc === 'up' ? '▲' : bc === 'down' ? '▼' : '•'}</span><div class="wt"><b style="font-size:16px">${wName(H)} window</b><div class="sm">${IC.clock.replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} ${cd((f.we * 60000) - now)} left</div></div>${bw && bw.h === H && bw.edge > 0 ? '<span class="pill gold">BEST</span>' : ''}</div><div style="margin-top:8px">${head}</div>
     <div class="row"><span>Line to beat</span><b class="num gold">${fmt2(f.line)}</b></div><div class="row"><span>Forecast end price</span><b class="num">${fmt(f.proj)}</b></div><div class="row"><span>Track record</span><b class="num ${st.edge > 0 ? 'up' : st.edge < 0 ? 'down' : ''}">${st.n ? `${st.w}/${st.n} · edge ${st.edge > 0 ? '+' : ''}${st.edge.toFixed(1)}¢` : 'no results yet'}</b></div></div>`;
   }).join('');
