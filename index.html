@@ -280,7 +280,6 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
     <select id="sHide"><option value="1">Yes, only show what's working</option><option value="0">No, show everything</option></select>
     <div class="grid2">
       <div><label>Smallest trade target ($)</label><input id="sMin" inputmode="numeric"></div>
-      <div><label>Trades per day (max)</label><input id="sMax" inputmode="numeric"></div>
     </div>
     <div class="grid2">
       <div><label>Bet only from (% odds)</label><input id="sPmin" inputmode="numeric"></div>
@@ -521,7 +520,7 @@ async function runReplay() {
       }
     } else if (i % 15 === 0) {
       const day = new Date(nowMs).toDateString();
-      if ((dayN[day] || 0) < st.maxTrades) {
+      {
         const c6h = E.closedSlice(D.c6h, T, 21600, 120), e60 = E.closedSlice(D.eth60, T, 3600, 120);
         const chk = E.tradeChecks({ c15, c60, c6h, eth60: e60, eth15: E.closedSlice(D.eth15, T, 900, 120), sol15: E.closedSlice(D.sol15, T, 900, 120), ai: null, now: nowMs, price: c1[i].c });
         const plan = E.tradePlan({ c60, price: c1[i].c }, chk, st.minMove, 8);
@@ -671,8 +670,7 @@ function manageTrade(now) {
     }
     save(); return;
   }
-  const today = new Date().toDateString(); const nToday = S.trades.filter(t => new Date(t.t).toDateString() === today).length;
-  if (PLAN.dir && nToday < S.settings.maxTrades && !(S.trades.length && now - S.trades[S.trades.length - 1].end < 45 * 60000)) {
+  if (PLAN.dir) {
     S.openTrade = { t: now, dir: PLAN.dir, entry: PLAN.entry, tp: PLAN.tp, sl: PLAN.sl, rr: PLAN.rr, state: 'wait', fillBy: now + 2 * 3600000, until: now + 8 * 3600000, checks: PLAN.dir > 0 ? PLAN.L : PLAN.S };
     save(); beep('trade');
   }
@@ -696,7 +694,7 @@ function render() {
   { const so2 = S.setupOpen && S.setupOpen.grade !== 'B' ? S.setupOpen : null; const f15 = FC[15]; const lk15 = betFor(15, f15.ws); const ot2 = S.openTrade;
     const sigT = so2 ? `<button class="tile c-sig ${so2.dir > 0 ? 'up' : 'down'}" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v ${so2.dir > 0 ? 'up' : 'down'}">${so2.dir > 0 ? '▲ LONG' : '▼ SHORT'}</span><span class="s"><b style="color:${GC(so2.grade)}">${so2.grade}</b> · ${so2.min}m · ${cd(so2.exp - now)}</span></button>` : `<button class="tile c-sig wait" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v">WAIT</span><span class="s">no A setup</span></button>`;
     const betT = lk15 && !lk15.skip ? `<button class="tile c-bet ${lk15.side === 'UP' ? 'up' : 'down'}" data-go="bets"><span class="k">${IC.bet}15m bet</span><span class="v ${lk15.side === 'UP' ? 'up' : 'down'}">${lk15.side === 'UP' ? '▲ UP' : '▼ DOWN'}</span><span class="s">at ${pct(lk15.p)} · ${cd(f15.we * 60000 - now)}</span></button>` : `<button class="tile c-bet wait" data-go="bets"><span class="k">${IC.bet}15m bet</span><span class="v">${lk15 && lk15.skip ? 'SKIP' : 'WAIT'}</span><span class="s">leaning ${f15.side.toLowerCase()} ${pct(f15.p)}</span></button>`;
-    const trT = ot2 ? `<button class="tile c-tr ${ot2.dir > 0 ? 'up' : 'down'}" data-go="trade"><span class="k">${IC.trade}Trade</span><span class="v ${ot2.dir > 0 ? 'up' : 'down'}">${ot2.dir > 0 ? 'BUY' : 'SELL'}</span><span class="s">${fmt(ot2.entry)} limit</span></button>` : `<button class="tile c-tr wait" data-go="trade"><span class="k">${IC.trade}Trade</span><span class="v">NONE</span><span class="s">${PLAN.dir ? 'limit reached' : (Math.max(PLAN.L, PLAN.S) >= 6 ? 'confirming ' + (PLAN.L >= PLAN.S ? 'buy' : 'sell') : 'no setup')}</span></button>`;
+    const trT = ot2 ? `<button class="tile c-tr ${ot2.dir > 0 ? 'up' : 'down'}" data-go="trade"><span class="k">${IC.trade}Trade</span><span class="v ${ot2.dir > 0 ? 'up' : 'down'}">${ot2.dir > 0 ? 'BUY' : 'SELL'}</span><span class="s">${fmt(ot2.entry)} limit</span></button>` : `<button class="tile c-tr wait" data-go="trade"><span class="k">${IC.trade}Trade</span><span class="v">NONE</span><span class="s">${PLAN.dir ? 'opening trade' : (Math.max(PLAN.L, PLAN.S) >= 6 ? 'confirming ' + (PLAN.L >= PLAN.S ? 'buy' : 'sell') : 'no setup')}</span></button>`;
     $('nowStrip').innerHTML = sigT + betT + trT; }
   // hour status
   const hs = hourStats(); const ch = nyHour(now); const cur = hs[ch];
@@ -716,7 +714,7 @@ function render() {
   }
   const f = FC[HZ]; const lk = betFor(HZ, f.ws); const ot = S.openTrade;
   $('miniCards').innerHTML = `<div class="card"><h3>${wName(HZ)} bet</h3>${lk ? `<div class="mid ${lk.skip ? '' : lk.side === 'UP' ? 'up' : 'down'}">${lk.skip ? 'SKIP' : 'BET ' + lk.side}</div><div class="sm">${lk.skip ? 'window is losing' : pct(lk.p) + ' · ' + tStr(lk.t)}</div>` : `<div class="mid">${f.line ? 'Leaning ' + f.side : '—'}</div><div class="sm">${f.line ? pct(f.p) + ' · ends ' + fmt(f.proj) : ''}</div>`}</div>
-  <div class="card"><h3>Day trade</h3>${ot ? `<div class="mid ${ot.dir > 0 ? 'up' : 'down'}">${ot.dir > 0 ? 'BUY' : 'SELL'} ${fmt(ot.entry)}</div><div class="sm">${ot.state === 'wait' ? 'waiting for fill' : 'in trade'}</div>` : `<div class="mid">NO TRADE</div><div class="sm">${esc(PLAN.why || 'Setup found, but the daily limit or cooldown is active')}</div>`}</div>`;
+  <div class="card"><h3>Day trade</h3>${ot ? `<div class="mid ${ot.dir > 0 ? 'up' : 'down'}">${ot.dir > 0 ? 'BUY' : 'SELL'} ${fmt(ot.entry)}</div><div class="sm">${ot.state === 'wait' ? 'waiting for fill' : 'in trade'}</div>` : `<div class="mid">NO TRADE</div><div class="sm">${esc(PLAN.why || 'No setup yet')}</div>`}</div>`;
   const fl = flowStats();
   if (fl.live) { const t15 = fl.buy15 + fl.sell15 || 1, b = fl.buy15 / t15; $('flowBox').innerHTML = `<div class="row"><span class="up">Buyers ${fl.buy15.toFixed(1)} BTC</span><span class="down">Sellers ${fl.sell15.toFixed(1)} BTC</span></div><div class="bar"><i style="width:${b * 100}%;background:var(--up)"></i><i style="width:${(1 - b) * 100}%;background:var(--down)"></i></div><div class="row"><span>In control (15 min)</span><b class="${b > 0.55 ? 'up' : b < 0.45 ? 'down' : ''}">${b > 0.55 ? 'BUYERS' : b < 0.45 ? 'SELLERS' : 'Balanced'}</b></div><div class="row"><span>Big trades (2+ BTC) net</span><b class="num ${fl.big15 > 0 ? 'up' : fl.big15 < 0 ? 'down' : ''}">${fl.big15 > 0 ? '+' : ''}${fl.big15.toFixed(1)} BTC</b></div><div class="note">Real trades from ${esc(D.ws)}, every buy and sell as it happens.</div>`; }
   $('scorePill').textContent = Math.abs(s) < 0.05 ? 'Balanced' : (s > 0 ? 'UP ' : 'DOWN ') + Math.round(Math.abs(s) * 100) + '%'; $('scorePill').className = 'pill ' + (s > 0.1 ? 'up' : s < -0.1 ? 'down' : '');
@@ -758,7 +756,7 @@ function renderTrade(now) {
     const dl = ot.state === 'wait' ? ot.fillBy : ot.until;
     $('tradeCard').innerHTML = `<div class="sig ${ot.dir > 0 ? 'up' : 'down'}"><div class="sm">Day trade · issued ${tStr(ot.t)} · ${ot.checks}/12 checks</div><div class="big ${ot.dir > 0 ? 'up' : 'down'}">${ot.dir > 0 ? 'BUY LIMIT' : 'SELL LIMIT'}</div><div class="lvl"><div class="e"><small>Entry limit</small><b class="num">${fmt(ot.entry)}</b></div><div class="t"><small>Take profit</small><b class="num">${fmt(ot.tp)}</b></div><div class="x"><small>Stop loss</small><b class="num">${fmt(ot.sl)}</b></div></div><div class="row"><span>Move</span><b class="num">${fmt(Math.abs(ot.tp - ot.entry))} target · ${ot.rr.toFixed(1)} to 1</b></div><div class="row"><span>Status</span><b>${ot.state === 'wait' ? 'Waiting for fill' : 'IN TRADE'}</b></div><div class="row"><span>${ot.state === 'wait' ? 'Order valid until' : 'Hold until'}</span><b class="num">${tStr(dl)} · ${cd(dl - now)}</b></div><div class="note">1 micro contract = 0.1 BTC, so a $500 move = $50. Holding past the daily close needs the bigger overnight margin on Plus500.</div></div>`;
   } else {
-    $('tradeCard').innerHTML = `<div class="sig"><div class="sm">Day trade</div><div class="big">NO TRADE</div><div class="sm">${esc(PLAN.why || 'Setup found, but the daily limit or cooldown is active')} · BUY ${PLAN.L}/12 · SELL ${PLAN.S}/12</div><div class="row"><span>Normal 8-hour move</span><b class="num">${fmt(PLAN.expMove)}</b></div></div>`;
+    $('tradeCard').innerHTML = `<div class="sig"><div class="sm">Day trade</div><div class="big">NO TRADE</div><div class="sm">${esc(PLAN.why || 'No setup yet')} · BUY ${PLAN.L}/12 · SELL ${PLAN.S}/12</div><div class="row"><span>Normal 8-hour move</span><b class="num">${fmt(PLAN.expMove)}</b></div></div>`;
   }
   $('tradeChecks').innerHTML = CHK.list.map(c => `<div class="v"><div>${arrow(c.vote)}</div><div><b>${esc(c.name)}</b><div class="w">${esc(c.why)}</div></div><div></div></div>`).join('');
   const hist = [...((S.rep && S.rep.trades) || []), ...S.trades].sort((a, b) => b.t - a.t).slice(0, 10);
@@ -1046,8 +1044,8 @@ document.addEventListener('click', e => {
 });
 $('resetBtn').addEventListener('click', () => { if ($('resetBtn').dataset.c) { S.bets = { 5: [], 15: [], 60: [] }; S.scalps = []; S.trades = []; S.scalpOpen = null; S.locks = {}; S.cal = { 5: 0.6, 15: 0.6, 60: 0.6 }; save(); renderScore(); $('resetBtn').textContent = 'Reset live scores'; delete $('resetBtn').dataset.c; } else { $('resetBtn').dataset.c = 1; $('resetBtn').textContent = 'Tap again to confirm'; } });
 $('replayBtn').addEventListener('click', () => runReplay());
-const st = S.settings; $('sKey').value = st.key; $('sModel').value = st.model; $('sAuto').value = String(st.auto); $('sHide').value = String(st.hide); $('sMin').value = st.minMove; $('sMax').value = st.maxTrades; $('sPmin').value = st.pMin; $('sPmax').value = st.pMax; $('sEdge').value = st.edge;
-$('saveBtn').addEventListener('click', () => { Object.assign(S.settings, { key: $('sKey').value.trim(), model: $('sModel').value, auto: +$('sAuto').value, hide: +$('sHide').value, minMove: +$('sMin').value || 500, maxTrades: +$('sMax').value || 2, pMin: +$('sPmin').value || 55, pMax: +$('sPmax').value || 75, edge: +$('sEdge').value || 0 }); save(); $('saveMsg').textContent = 'Saved on this phone.' + (S.settings.key ? '' : ' Add your API key to use the AI and Sports tabs.'); });
+const st = S.settings; $('sKey').value = st.key; $('sModel').value = st.model; $('sAuto').value = String(st.auto); $('sHide').value = String(st.hide); $('sMin').value = st.minMove; $('sPmin').value = st.pMin; $('sPmax').value = st.pMax; $('sEdge').value = st.edge;
+$('saveBtn').addEventListener('click', () => { Object.assign(S.settings, { key: $('sKey').value.trim(), model: $('sModel').value, auto: +$('sAuto').value, hide: +$('sHide').value, minMove: +$('sMin').value || 500, pMin: +$('sPmin').value || 55, pMax: +$('sPmax').value || 75, edge: +$('sEdge').value || 0 }); save(); $('saveMsg').textContent = 'Saved on this phone.' + (S.settings.key ? '' : ' Add your API key to use the AI and Sports tabs.'); });
 sndUI(); if (S.ai) renderAI(); renderSlip();
 
 // ================= start =================
