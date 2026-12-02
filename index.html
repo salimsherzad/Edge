@@ -318,7 +318,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '4.4';
+const VERSION = '4.5';
 // ================= helpers & storage =================
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -866,7 +866,7 @@ Live market snapshot (JSON): ${R ? JSON.stringify(snapshot()) : 'not loaded yet'
 // ================= sports =================
 const SPORTS = { NBA: 'basketball/nba', NFL: 'football/nfl', NHL: 'hockey/nhl', MLB: 'baseball/mlb', NCAAB: 'basketball/mens-college-basketball', NCAAF: 'football/college-football', WNBA: 'basketball/wnba', Soccer: 'soccer/eng.1' };
 let games = [], curGame = null;
-const spKey = k => S.sport + ':' + k;
+const spKey = k => S.sport + ':v44:' + k;
 const fresh = k => S.sp[spKey(k)] && Date.now() - S.sp[spKey(k)].t < 45 * 60000 ? S.sp[spKey(k)].data : null;
 function renderBoard() {
   const B = BOARDS[S.sport]; const el = $('boardBox');
@@ -957,7 +957,7 @@ async function loadMore(btn) {
 }
 function alertBox(m) { $('slip').insertAdjacentHTML('beforebegin', `<div class="warnbox">${esc(m)}</div>`); }
 const SAFE_MIN = 0.8, ELEV_MIN = 0.6; const okPick = (p, kind) => (+p.hit_prob || +p.prob || 0) >= (kind === 'elevated' ? ELEV_MIN : SAFE_MIN);
-function allLoadedPicks() { const out = []; const B = BOARDS[S.sport]; if (B && B.games) for (const g of B.games) if (g.stage !== 'done' && g.stage !== 'started') for (const kind of ['solid', 'elevated']) for (const p of g[kind] || []) out.push({ id: legId(p), player: p.player, target: p.target, prob: Math.min(0.97, Math.max(0.05, +p.hit_prob || 0.5)), game: g.short || g.name, kind }); for (const [k, v] of Object.entries(S.sp)) { if (!k.startsWith(S.sport + ':') || Date.now() - v.t > 6 * 3600000) continue; for (const kind of ['solid', 'elevated']) for (const p of v.data[kind] || []) out.push({ id: legId(p), player: p.player, target: p.target, prob: Math.min(0.97, Math.max(0.05, +p.hit_prob || 0.5)), game: p.game || v.data.gameName || '', kind }); } const m = new Map(); for (const p of out) if (!m.has(p.id) && okPick(p, p.kind)) m.set(p.id, p); return [...m.values()]; }
+function allLoadedPicks() { const out = []; const B = BOARDS[S.sport]; if (B && B.games) for (const g of B.games) if (g.stage !== 'done' && g.stage !== 'started') for (const kind of ['solid', 'elevated']) for (const p of g[kind] || []) out.push({ id: legId(p), player: p.player, target: p.target, prob: Math.min(0.97, Math.max(0.05, +p.hit_prob || 0.5)), game: g.short || g.name, kind }); for (const [k, v] of Object.entries(S.sp)) { if (!k.startsWith(S.sport + ':v44:') || Date.now() - v.t > 6 * 3600000) continue; for (const kind of ['solid', 'elevated']) for (const p of v.data[kind] || []) out.push({ id: legId(p), player: p.player, target: p.target, prob: Math.min(0.97, Math.max(0.05, +p.hit_prob || 0.5)), game: p.game || v.data.gameName || '', kind }); } const m = new Map(); for (const p of out) if (!m.has(p.id) && okPick(p, p.kind)) m.set(p.id, p); return [...m.values()]; }
 function autoBuild(mode) {
   const pool = allLoadedPicks(); const byP = (a, b) => b.prob - a.prob;
   const used = new Set(S.slip.map(x => x.player.toLowerCase()));
