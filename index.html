@@ -308,7 +308,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button>
 </nav>
 
-<script src="engine.js?v=14"></script>
+<script src="engine.js?v=17"></script>
 
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 
@@ -328,7 +328,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '7.6';
+const VERSION = '7.7';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -772,25 +772,25 @@ function render() {
   { const L = [...((S.rep && S.rep.setups) || []), ...S.setups].filter(x => x.grade !== 'B' && x.res != null && now - x.t < 864e5); const w = L.filter(x => x.res).length;
     const pnl = L.reduce((a, x) => a + (x.how === 'target' ? Math.abs(x.target - x.entry) : x.how === 'stop' ? -Math.abs(x.entry - x.stop) : 0), 0);
     const el = $('sigScore'); if (el) el.style.display = 'none'; if (el) el.innerHTML = L.length ? `<div class="row" style="margin:0"><span>Scalp signals, last 24h <span class="sm">(watch only: in a 7-day test they lost ~$30 a trade after the spread)</span></span><b class="${w / L.length >= 0.5 ? 'up' : 'down'}">${w}/${L.length} won · ${pnl >= 0 ? '+' : ''}${fmt(pnl)} BTC move</b></div>` : ''; }
-  // SIGNAL CARD: follows the newest big LONG/SHORT on the chart, with a tight stop fixed when the signal fires
-  if (SIG.length) { const T = SIG.at(-1), live = !T.how, d = T.dir; const ago = now / 1000 - T.t;
+  // SIGNAL CARD (simple): direction, open price, stop, P&L, when to close. Details are folded under "More info".
+  if (SIG.length) { const T = SIG.at(-1), live = !T.how, d = T.dir;
     const day = SIG.filter(x => x.how && now / 1000 - x.t < 86400); const pnlOf = x => (x.exitPx - x.entry) * x.dir - 30;
     const n = day.length, w = day.filter(x => pnlOf(x) > 0).length, pnl = day.reduce((q, x) => q + pnlOf(x), 0);
     const open = live ? (R.price - T.entry) * d : 0, toStop = live ? (R.price - T.stop) * d : 0, a = (CHK && CHK.a60) || 0;
-    const late = live && a && open > 0.5 * a;
-    const head = live ? (d > 0 ? 'LONG' : 'SHORT') : 'WAIT';
-    $('scalpCard').innerHTML = `<div class="sig ${live ? (d > 0 ? 'up' : 'down') : ''}"><div class="whead"><span class="badge ${live ? (d > 0 ? 'up' : 'down') : 'wait'}">${live ? (d > 0 ? '▲' : '▼') : '•'}</span><div class="wt"><div class="sm">Signal · same LONG / SHORT as on the chart${live ? ' · given ' + tStr(T.t * 1000) : ''}</div><div class="big ${live ? (d > 0 ? 'up' : 'down') : ''}">${head}</div></div></div>
-      ${live ? `<div class="lvl"><div class="e"><small>Entry</small><b class="num">${fmt(T.entry)}</b></div><div class="x"><small>Stop loss</small><b class="num">${fmt(T.stop)}</b></div><div class="t"><small>Now</small><b class="num ${open >= 0 ? 'up' : 'down'}">${open >= 0 ? '+' : ''}${fmt(open)}</b></div></div>
-        <div class="row"><span>Risk from entry</span><b class="num">${fmt(T.risk)}</b></div>
-        <div class="row"><span>Price to the stop now</span><b class="num ${toStop > 0 ? '' : 'down'}">${fmt(Math.max(0, toStop))}</b></div>
-        <div class="row"><span>Exit</span><b class="num">at the stop, or ${d > 0 ? 'SHORT' : 'LONG'} ${d > 0 ? 'below' : 'above'} ${TF15 ? fmt(TF15.lvl) : '—'}</b></div>
-        ${late ? `<div class="warnbox" style="margin:6px 0">Joining late? Price already moved ${fmt(open)} from the entry, so your stop is ${fmt(toStop)} away. Use small size or wait for the next signal.</div>` : ''}`
-      : `<div class="row"><span>Last signal</span><b class="num">${d > 0 ? 'LONG' : 'SHORT'} ${fmt(T.entry)} at ${tStr(T.t * 1000)}</b></div><div class="row"><span>Stopped out</span><b class="num down">${fmt(T.exitPx)} at ${tStr(T.exitT * 1000)} (${fmt(pnlOf(T))})</b></div>
-        <div class="row"><span>Next signal</span><b class="num">${TF15 ? (TF15.d > 0 ? 'SHORT if a 15-min candle closes below ' : 'LONG if a 15-min candle closes above ') + fmt(TF15.lvl) : 'waiting'}</b></div><div class="sm" style="margin:-2px 0 6px">The trend is still ${TF15 && TF15.d > 0 ? 'up' : 'down'}, but the tight stop was hit, so stay out until the next LONG / SHORT appears on the chart.</div>`}
-      ${LEAN ? `<div class="row"><span>Short-term (minutes)</span><b class="${LEAN.d > 0 ? 'up' : 'down'}">${LEAN.d > 0 ? '▲ UP' : '▼ DOWN'} since ${tStr(LEAN.since * 1000)}</b></div>` : ''}
-      ${PEND.map(p => `<div class="warnbox" style="margin:6px 0">${p.d > 0 ? '▲ LONG' : '▼ SHORT'} forming: confirms if this ${p.tf}-min candle closes ${p.d > 0 ? 'above' : 'below'} ${fmt(p.lvl)}</div>`).join('')}
-      <div class="row"><span>Last 24h</span><b class="${pnl >= 0 ? 'up' : 'down'}">${n} closed · ${w} won · ${pnl >= 0 ? '+' : ''}${fmt(pnl)} after spread</b></div>
-      <div class="note">This card changes the moment a big LONG or SHORT appears on the candles. The stop is set when the signal fires: just past the last 3 five-min candles, between 0.3 and 0.8 of a normal hourly move from the entry, and it doesn't move. 60-day test (Dec 3, after a $30 spread): about +$141 a trade, profit in both halves, average risk about $260. Only 1 in 4 wins: most trades are small stop-outs and a few winners run until the opposite signal. Tighter stops and fixed targets tested worse.</div></div>`;
+    const late = live && a && open > 0.5 * a; const cls = live ? (d > 0 ? 'up' : 'down') : '';
+    const opp = TF15 ? `${TF15.d > 0 ? 'SHORT' : 'LONG'} if a 15-min candle closes ${TF15.d > 0 ? 'below' : 'above'} ${fmt(TF15.lvl)}` : '';
+    $('scalpCard').innerHTML = `<div class="sig ${cls}"><div class="whead"><span class="badge ${live ? cls : 'wait'}">${live ? (d > 0 ? '▲' : '▼') : '•'}</span><div class="wt"><div class="big ${cls}">${live ? (d > 0 ? 'LONG' : 'SHORT') : 'WAIT'}</div><div class="sm">${live ? 'since ' + tStr(T.t * 1000) + ' · same as the chart' : 'last ' + (d > 0 ? 'LONG' : 'SHORT') + ' hit its stop at ' + tStr(T.exitT * 1000)}</div></div></div>
+      ${live ? `<div class="lvl"><div class="e"><small>Open</small><b class="num">${fmt(T.entry)}</b></div><div class="x"><small>Stop</small><b class="num">${fmt(T.stop)}</b></div><div class="t"><small>Now</small><b class="num ${open >= 0 ? 'up' : 'down'}">${open >= 0 ? '+' : ''}${fmt(open)}</b></div></div>
+        <div class="row" style="margin:0"><span>Close</span><b class="num">at the stop, or when ${d > 0 ? 'SHORT' : 'LONG'} appears</b></div>
+        ${late ? `<div class="warnbox" style="margin:8px 0 0">Late: the stop is ${fmt(toStop)} away now. Small size or wait.</div>` : ''}`
+      : `<div class="row" style="margin:0"><span>Next</span><b class="num">${opp.replace(/ if a 15-min candle closes /, ' ').replace(/^(LONG|SHORT) (above|below)/, '$1 $2') || 'waiting'}</b></div>`}
+      ${PEND.map(p => `<div class="warnbox" style="margin:8px 0 0">${p.d > 0 ? '▲ LONG' : '▼ SHORT'} forming: confirms if this candle closes ${p.d > 0 ? 'above' : 'below'} ${fmt(p.lvl)}</div>`).join('')}
+      <details style="margin-top:8px"><summary class="sm" style="cursor:pointer">More info</summary>
+        ${live ? `<div class="row"><span>Risk from the open</span><b class="num">${fmt(T.risk)}</b></div><div class="row"><span>Price to the stop now</span><b class="num">${fmt(Math.max(0, toStop))}</b></div>` : `<div class="row"><span>Last signal</span><b class="num">${d > 0 ? 'LONG' : 'SHORT'} ${fmt(T.entry)} → stop ${fmt(T.exitPx)} (${fmt(pnlOf(T))})</b></div>`}
+        ${opp ? `<div class="row"><span>Opposite signal</span><b class="num">${opp.replace(' if a 15-min candle closes ', ' if 15m closes ')}</b></div>` : ''}
+        ${LEAN ? `<div class="row"><span>Short-term (minutes)</span><b class="${LEAN.d > 0 ? 'up' : 'down'}">${LEAN.d > 0 ? '▲ UP' : '▼ DOWN'} since ${tStr(LEAN.since * 1000)}</b></div>` : ''}
+        <div class="row"><span>Last 24h</span><b class="${pnl >= 0 ? 'up' : 'down'}">${n} closed · ${w} won · ${pnl >= 0 ? '+' : ''}${fmt(pnl)}</b></div>
+        <div class="note">The card changes the moment a big LONG or SHORT appears on the candles. The stop is set when the signal fires (just past the last 3 five-min candles, 0.3-0.8 of a normal hourly move away) and doesn't move. 60-day test after a $30 spread: about +$141 a trade, profit in both halves, average risk about $260. Only 1 in 4 wins: most trades are small stop-outs and a few winners run until the opposite signal. Size small.</div></details></div>`;
   } else if (false) {
     const gs = gradeStat(so.grade, so.dir);
     $('scalpCard').innerHTML = `<div class="sig ${so.dir > 0 ? 'up' : 'down'}"><div class="whead"><span class="badge ${so.dir > 0 ? 'up' : 'down'}">${so.dir > 0 ? '▲' : '▼'}</span><div class="wt"><div class="sm">Scalp (short term) · WATCH ONLY · given ${tStr(so.t)}</div><div class="big ${so.dir > 0 ? 'up' : 'down'}">${so.dir > 0 ? 'LONG' : 'SHORT'} ${so.min} min</div></div><span class="pill" style="background:${GC(so.grade)};color:#071018;border-color:${GC(so.grade)};font-size:15px">${so.grade}</span></div>
@@ -1150,6 +1150,11 @@ sndUI(); if (S.ai) renderAI(); renderSlip();
 initChart();
 (async () => {
   if ($('hVer')) $('hVer').textContent = 'v' + VERSION;
+// AUTO-UPDATE: phones keep the old page cached. Every 2 min (and when the app is reopened) look at the live page; if its
+// version is newer, reload with a fresh URL so the new page and engine load right away.
+async function checkUpdate() { try { const t = await (await fetch('index.html?u=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const VERSION = '([\d.]+)'/);
+  const nv = v => v.split('.').map(Number).reduce((q, x) => q * 1000 + x, 0); if (m && nv(m[1]) > nv(VERSION)) location.replace(location.pathname + '?v=' + m[1]); } catch (e) { } }
+setInterval(checkUpdate, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); }); setTimeout(checkUpdate, 5000);
   await loadRobot(); await loadAll(true); connectWS(); tick(); runReplay(); kalshi();
   setInterval(loadRobot, 30 * 60000); setInterval(async () => { try { NEWS = await getJSON('data/news.json?t=' + Date.now()); } catch (e) { } }, 10 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadAllBoards(); }, 10 * 60000);
   setInterval(tick, 2000);
