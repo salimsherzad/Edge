@@ -328,7 +328,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '5.0';
+const VERSION = '5.1';
 // ================= helpers & storage =================
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -620,7 +620,7 @@ function tick() {
   for (const H of [5, 15, 60]) {
     const f = FC[H]; const key = H + ':' + f.ws;
     if (!S.locks[key] && E.betRule(f, s, R.rj, S.settings.pMin / 100, S.settings.pMax / 100)) {
-      S.locks[key] = 1; S.bets[H].push({ t: now, ws: f.ws, we: f.we, line: f.line, side: f.side, p: f.p, s, won: null, skip: false, src: 'classic' }); save(); beep('bet');
+      S.locks[key] = 1; const blk = E.blockFor({ kind: 'bet', H, src: 'classic', dir: f.side === 'UP' ? 1 : -1, now }); S.bets[H].push({ t: now, ws: f.ws, we: f.we, line: f.line, side: f.side, p: f.p, s, won: null, skip: !!blk, src: 'classic' }); save(); if (!blk) beep('bet');
     }
     for (const b of S.bets[H]) if (b.won == null && now / 60000 >= b.we + 1) {
       const fin = D.c1.find(x => x.t / 60 === b.we - 1); if (!fin) { if (now / 60000 > b.we + 30) { b.won = false; b.void = true; } continue; }
@@ -718,7 +718,7 @@ function render() {
     $('scalpCard').innerHTML = `<div class="sig"><div class="whead"><span class="badge wait">•</span><div class="wt"><div class="sm">Setup scanner · ${E.killzone(now) ? esc(E.killzone(now)) + ' killzone' : 'outside killzones'}</div><div class="mid">${b ? 'Only a weak B setup (' + (b.dir > 0 ? 'long' : 'short') + '): skip' : 'Waiting for an A setup'}</div></div></div><div class="sm" style="margin-top:6px">Looks for: liquidity sweep → strong candle that breaks structure → fair value gap, graded by daily bias, killzone, BTC/ETH/SOL agreement and SMT.</div></div>`;
   }
   const f = FC[HZ]; const lk = betFor(HZ, f.ws); const ot = S.openTrade;
-  $('miniCards').innerHTML = `<div class="card"><h3>${wName(HZ)} bet</h3>${lk ? `<div class="mid ${lk.skip ? '' : lk.side === 'UP' ? 'up' : 'down'}">${lk.skip ? 'SKIP' : 'BET ' + lk.side}</div><div class="sm">${lk.skip ? 'window is losing' : pct(lk.p) + ' · ' + tStr(lk.t)}</div>` : `<div class="mid">${f.line ? 'Leaning ' + f.side : '—'}</div><div class="sm">${f.line ? pct(f.p) + ' · ends ' + fmt(f.proj) : ''}</div>`}</div>
+  $('miniCards').innerHTML = `<div class="card"><h3>${wName(HZ)} bet</h3>${lk ? `<div class="mid ${lk.skip ? '' : lk.side === 'UP' ? 'up' : 'down'}">${lk.skip ? 'PASS' : 'BET ' + lk.side}</div><div class="sm">${lk.skip ? 'window is losing' : pct(lk.p) + ' · ' + tStr(lk.t)}</div>` : `<div class="mid">${f.line ? 'Leaning ' + f.side : '—'}</div><div class="sm">${f.line ? pct(f.p) + ' · ends ' + fmt(f.proj) : ''}</div>`}</div>
   <div class="card"><h3>Day trade</h3>${ot ? `<div class="mid ${ot.dir > 0 ? 'up' : 'down'}">${ot.dir > 0 ? 'BUY' : 'SELL'} ${fmt(ot.entry)}</div><div class="sm">${ot.state === 'wait' ? 'waiting for fill' : 'in trade'}</div>` : `<div class="mid">NO TRADE</div><div class="sm">${esc(PLAN.why || 'No setup yet')}</div>`}</div>`;
   const fl = flowStats();
   if (fl.live) { const t15 = fl.buy15 + fl.sell15 || 1, b = fl.buy15 / t15; $('flowBox').innerHTML = `<div class="row"><span class="up">Buyers ${fl.buy15.toFixed(1)} BTC</span><span class="down">Sellers ${fl.sell15.toFixed(1)} BTC</span></div><div class="bar"><i style="width:${b * 100}%;background:var(--up)"></i><i style="width:${(1 - b) * 100}%;background:var(--down)"></i></div><div class="row"><span>In control (15 min)</span><b class="${b > 0.55 ? 'up' : b < 0.45 ? 'down' : ''}">${b > 0.55 ? 'BUYERS' : b < 0.45 ? 'SELLERS' : 'Balanced'}</b></div><div class="row"><span>Big trades (2+ BTC) net</span><b class="num ${fl.big15 > 0 ? 'up' : fl.big15 < 0 ? 'down' : ''}">${fl.big15 > 0 ? '+' : ''}${fl.big15.toFixed(1)} BTC</b></div><div class="note">Real trades from ${esc(D.ws)}, every buy and sell as it happens.</div>`; }
@@ -742,14 +742,14 @@ function renderBets(now) {
   $('betCards').innerHTML = [5, 15, 60].map(H => {
     const f = FC[H]; const lk = betFor(H, f.ws); const src = lk ? (lk.src || 'classic') : 'setup'; const st = stat(allBets(H, src)); const pay = Math.round((lk ? lk.p : f.p) * 100) - S.settings.edge;
     let head;
-    if (lk && lk.skip) head = `<div class="big">SKIP</div><div class="sm">Signal said ${lk.side} at ${pct(lk.p)}, but this window has been losing (edge ${st.edge.toFixed(1)}¢).</div>`;
+    if (lk && lk.skip) head = `<div class="big">PASS</div><div class="sm">Signal said ${lk.side} at ${pct(lk.p)}, but this window has been losing (edge ${st.edge.toFixed(1)}¢). Don't bet it.</div>`;
     else if (lk) { const track = lk.side === 'UP' ? f.pUp : 1 - f.pUp; head = `<div class="sm" style="font-weight:800;color:${lk.src === 'setup' ? GC(lk.grade) : '#8fb0ff'}">${lk.src === 'setup' ? 'SETUP ' + esc(lk.grade) : 'CLASSIC'}</div><div class="big ${lk.side === 'UP' ? 'up' : 'down'}">BET ${lk.side === 'UP' ? '▲ UP' : '▼ DOWN'}</div><div class="sm">Given ${tStr(lk.t)} at ${pct(lk.p)}. Buy only under <b>${pay}¢</b></div><div class="row"><span>Now</span><b class="${track >= 0.5 ? 'up' : 'down'}">${track >= 0.5 ? 'On track' : 'Going against'} · ${pct(track)}</b></div>`; }
-    else if (!f.line) head = `<div class="mid">Waiting for data</div>`;
-    else if (f.elapsed < (H === 5 ? 0.2 : 0.12)) head = `<div class="mid">WATCHING</div><div class="sm">The call comes after the first ${Math.ceil(H * (H === 5 ? 0.2 : 0.12))} min</div>`;
-    else if (f.elapsed > (H === 5 ? 0.6 : 0.67)) head = `<div class="mid">NO BET THIS WINDOW</div><div class="sm">Too late, the price is too expensive now</div>`;
-    else head = `<div class="mid">LOOKING · leaning ${f.side}</div><div class="sm">${pct(f.p)} now. Needs ${S.settings.pMin}–${S.settings.pMax}% with the reads agreeing</div>`;
+    else if (!f.line) head = `<div class="big">PASS</div><div class="sm">Waiting for price data</div>`;
+    else if (f.elapsed < (H === 5 ? 0.2 : 0.12)) head = `<div class="big gold">CONFIRMING</div><div class="sm">Leaning ${f.side === 'UP' ? '▲ UP' : '▼ DOWN'} (${pct(f.p)}). The call comes after the first ${Math.ceil(H * (H === 5 ? 0.2 : 0.12))} min. Don't bet yet.</div>`;
+    else if (f.elapsed > (H === 5 ? 0.6 : 0.67)) head = `<div class="big">PASS</div><div class="sm">No bet this window: too late, the price is too expensive now</div>`;
+    else head = `<div class="big gold">CONFIRMING</div><div class="sm">Leaning ${f.side === 'UP' ? '▲ UP' : '▼ DOWN'} at ${pct(f.p)}. Becomes BET when it's ${S.settings.pMin}–${S.settings.pMax}% with the reads agreeing. Don't bet yet.</div>`;
     const bc = lk && !lk.skip ? (lk.side === 'UP' ? 'up' : 'down') : 'wait';
-    return `<div class="sig ${bc === 'wait' ? '' : bc}"><div class="whead"><span class="badge ${bc}">${bc === 'up' ? '▲' : bc === 'down' ? '▼' : '•'}</span><div class="wt"><b style="font-size:16px">${wName(H)} window</b><div class="sm">${IC.clock.replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} ${cd((f.we * 60000) - now)} left</div></div>${bw && bw.h === H && bw.edge > 0 ? '<span class="pill gold">BEST</span>' : ''}</div><div style="margin-top:8px">${head}</div>
+    return `<div class="sig ${bc === 'wait' ? '' : bc}"><div class="whead"><span class="badge ${bc}">${bc === 'up' ? '▲' : bc === 'down' ? '▼' : '•'}</span><div class="wt"><b style="font-size:16px">${wName(H)} window</b><div class="sm">${IC.clock.replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} ${cd((f.we * 60000) - now)} left</div></div>${bw && bw.h === H && bw.edge > 0 ? '<span class="pill gold">BEST</span>' : ''}<span class="pill ${bc === 'up' ? 'up' : bc === 'down' ? 'down' : /CONFIRMING/.test(head) ? 'gold' : ''}" style="margin-left:6px">${bc === 'up' ? 'BET UP' : bc === 'down' ? 'BET DOWN' : /CONFIRMING/.test(head) ? 'CONFIRMING' : 'PASS'}</span></div><div style="margin-top:8px">${head}</div>
     <div class="row"><span>Line to beat</span><b class="num gold">${fmt2(f.line)}</b></div><div class="row"><span>Forecast end price</span><b class="num">${fmt(f.proj)}</b></div><div class="row"><span>Track record</span><b class="num ${st.edge > 0 ? 'up' : st.edge < 0 ? 'down' : ''}">${st.n ? `${st.w}/${st.n} · edge ${st.edge > 0 ? '+' : ''}${st.edge.toFixed(1)}¢` : 'no results yet'}</b></div></div>`;
   }).join('');
   const kp = +$('kPrice').value; const f = FC[15];
