@@ -149,20 +149,37 @@ const E = (() => {
   }
   // KEY ZONES for day trades: on each side one NEAR zone (closest to price) and one STRONG zone
   // (biggest score: 1-hour beats 15-min, sharp move away, rejections, still unbroken). Built from 15m + 1h candles.
-  function keyZones(c15, c60, price, c6h) {
-    const a15 = atr(c15), a60 = atr(c60), a6 = c6h && c6h.length > 20 ? atr(c6h) : 0; const all = [];
+  function keyZones(c15, c60, price, c6h, c1d) {
+    const a15 = atr(c15), a60 = atr(c60), a6 = c6h && c6h.length > 20 ? atr(c6h) : 0, aD = c1d && c1d.length > 20 ? atr(c1d) : 0; const all = [];
     const build = (c, a, tf) => {
       if (!c || c.length < 20 || !a) return; const { hi, lo } = pivots(c, 3);
       for (const h of hi) { const b = c[h.i]; const top = h.p, bot = Math.max(Math.min(Math.max(b.o, b.c), top - 0.15 * a), top - 0.6 * a); let broken = false, touch = 0;
         for (let k = h.i + 4; k < c.length; k++) { if (c[k].c > top) { broken = true; break; } if (c[k].h >= bot && c[k].c < bot) touch++; }
         if (broken) continue; const af = c.slice(h.i + 1, h.i + 7); const dep = af.length ? (top - Math.min(...af.map(x => x.l))) / a : 0;
-        all.push({ side: 'sup', top, bot, tf, touch, dep: +dep.toFixed(1), score: (tf === 360 ? 2.2 : tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: h.t }); }
+        all.push({ side: 'sup', top, bot, tf, touch, dep: +dep.toFixed(1), score: (tf >= 360 ? 2.2 : tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: h.t }); }
       for (const l of lo) { const b = c[l.i]; const bot = l.p, top = Math.min(Math.max(Math.min(b.o, b.c), bot + 0.15 * a), bot + 0.6 * a); let broken = false, touch = 0;
         for (let k = l.i + 4; k < c.length; k++) { if (c[k].c < bot) { broken = true; break; } if (c[k].l <= top && c[k].c > top) touch++; }
         if (broken) continue; const af = c.slice(l.i + 1, l.i + 7); const dep = af.length ? (Math.max(...af.map(x => x.h)) - bot) / a : 0;
-        all.push({ side: 'dem', top, bot, tf, touch, dep: +dep.toFixed(1), score: (tf === 360 ? 2.2 : tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: l.t }); }
+        all.push({ side: 'dem', top, bot, tf, touch, dep: +dep.toFixed(1), score: (tf >= 360 ? 2.2 : tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: l.t }); }
     };
-    build(c15, a15, 15); build(c60, a60, 60); if (a6) build(c6h, a6, 360); // 6-hour candles reach back ~30 days
+    // BASE zones (rally-base-drop / drop-base-rally): the small candle(s) right before a strong move away.
+    // Catches the lower highs / higher lows that swing pivots miss in a fast trend.
+    const bases = (c, a, tf) => {
+      if (!c || c.length < 20 || !a) return;
+      for (let i = 2; i < c.length - 2; i++) { const b = c[i]; const body = Math.abs(b.c - b.o); if (body > 0.8 * a) continue; // base = small candle
+        const nx = c.slice(i + 1, i + 4); const lowN = Math.min(...nx.map(x => x.l)), highN = Math.max(...nx.map(x => x.h));
+        if (b.l - lowN >= 1.2 * a && nx[0].c < b.l + 0.3 * a) { // strong drop after it -> SUPPLY
+          const top = b.h, bot = Math.max(Math.min(b.o, b.c), top - 0.6 * a); let broken = false, touch = 0;
+          for (let k = i + 2; k < c.length; k++) { if (c[k].c > top) { broken = true; break; } if (c[k].h >= bot && c[k].c < bot) touch++; }
+          if (!broken) { const dep = (b.l - lowN) / a; all.push({ side: 'sup', top, bot, tf, touch, dep: +dep.toFixed(1), base: 1, score: (tf >= 360 ? 2.2 : tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: b.t }); } }
+        if (highN - b.h >= 1.2 * a && nx[0].c > b.h - 0.3 * a) { // strong rally after it -> DEMAND
+          const bot = b.l, top = Math.min(Math.max(b.o, b.c), bot + 0.6 * a); let broken = false, touch = 0;
+          for (let k = i + 2; k < c.length; k++) { if (c[k].c < bot) { broken = true; break; } if (c[k].l <= top && c[k].c > top) touch++; }
+          if (!broken) { const dep = (highN - b.h) / a; all.push({ side: 'dem', top, bot, tf, touch, dep: +dep.toFixed(1), base: 1, score: (tf >= 360 ? 2.2 : tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: b.t }); } }
+      }
+    };
+    build(c15, a15, 15); build(c60, a60, 60); if (a6) build(c6h, a6, 360); if (aD) build(c1d, aD, 1440); // 6h ~30 days, daily ~10 months
+    if (!keyZones.noBase) { bases(c15, a15, 15); bases(c60, a60, 60); }
     // overlapping zones: keep the stronger one
     const merged = [];
     for (const z of all.sort((x, y) => y.score - x.score)) { const o = merged.find(m => m.side === z.side && z.bot <= m.top && z.top >= m.bot); if (o) { o.touch = Math.max(o.touch, z.touch); } else merged.push({ ...z }); }
@@ -171,7 +188,7 @@ const E = (() => {
       const near = list[0]; const STRONG = 6; // strong = closest zone past the nearest one that scores high (1h/6h, sharp move, held)
       let strong = list.slice(1).find(z => z.score >= Math.max(STRONG, near.score)) || null; if (!strong && near.score >= STRONG) strong = near; return { near, strong }; };
     const sup = pick(merged.filter(z => z.side === 'sup'), z => z.bot - price), dem = pick(merged.filter(z => z.side === 'dem'), z => price - z.top);
-    for (const z of [sup.near, sup.strong, dem.near, dem.strong]) if (z) z.label = (z.tf === 360 ? '6-hour' : z.tf === 60 ? '1-hour' : '15-min') + (z.touch ? `, held ${z.touch}x` : '') + (z.dep >= 2 ? ', sharp move away' : '');
+    for (const z of [sup.near, sup.strong, dem.near, dem.strong]) if (z) z.label = (z.tf === 1440 ? 'daily' : z.tf === 360 ? '6-hour' : z.tf === 60 ? '1-hour' : '15-min') + (z.base ? ' base before a strong move' : '') + (z.touch ? `, held ${z.touch}x` : '') + (z.dep >= 2 ? ', sharp move away' : '');
     return { sup, dem, a60 };
   }
   // TREND FLIP (Supertrend 10 x 3 ATR on closed 15-min candles): always LONG or SHORT, flips when price closes through the line.
@@ -183,6 +200,20 @@ const E = (() => {
       const mid = (b.h + b.l) / 2, bu = mid + m * a, bl = mid - m * a; up = p && p.c <= up ? Math.min(bu, up) : bu; dn = p && p.c >= dn ? Math.max(bl, dn) : bl;
       if (d === 1 && b.c < dn) d = -1; else if (d === -1 && b.c > up) d = 1; dir.push(d); line.push(d === 1 ? dn : up); }
     return { dir, line };
+  }
+  // LIVE SCALP SIGNALS: 5-min breakout (close above the last 20 five-min highs = LONG, below the lows = SHORT),
+  // only taken in the direction of the 15-min trend flip; otherwise FLAT (out). Uses closed candles only.
+  // 30-day test Dec 3 after $30 spread: +$3,953 and +$4,574 (BTC move) in the two halves, ~4 signals a day, 30-40% wins
+  // with bigger wins than losses. Without the 15m trend filter it was weaker; 1-min versions lost.
+  function scalpSignals(c5, c15, n = 20) {
+    if (!c5 || !c15 || c5.length < n + 5 || c15.length < 30) return null;
+    const st = supertrend(c15).dir; const tr = new Map(c15.map((b, i) => [b.t, st[i]]));
+    const trendAt = t => { let k = Math.floor((t + 300) / 900) * 900 - 900; for (let j = 0; j < 4; j++, k -= 900) if (tr.has(k)) return tr.get(k); return 0; };
+    let d = 0, pos = 0; const ev = [];
+    for (let i = n; i < c5.length; i++) { let hh = -Infinity, ll = Infinity; for (let j = i - n; j < i; j++) { if (c5[j].h > hh) hh = c5[j].h; if (c5[j].l < ll) ll = c5[j].l; }
+      if (c5[i].c > hh) d = 1; else if (c5[i].c < ll) d = -1; const t = trendAt(c5[i].t); const np = d && d === t ? d : 0;
+      if (np !== pos) { ev.push({ t: c5[i].t + 300, pos: np, prev: pos, price: c5[i].c }); pos = np; } }
+    const L = c5.slice(-n); return { pos, ev, hi: Math.max(...L.map(b => b.h)), lo: Math.min(...L.map(b => b.l)), trend: trendAt(c5.at(-1).t) };
   }
   // Zone rejection odds (30-day test Dec 3, first touch -> moved 1 hourly ATR back before closing 0.25 ATR through):
   const ZONE_ODDS = { strong: 71, normal: 54 };
@@ -207,7 +238,7 @@ const E = (() => {
         .map(p => ({ p, d: Math.abs(entry - p) })).filter(x => x.d >= (ctx.swMin ?? 0.6) * a && x.d <= (ctx.swMax ?? 1.3) * a).sort((x, y) => x.d - y.d);
       if (pts.length) { sl = pts[0].p - dir * (ctx.swBuf ?? 0.3) * a; stopBy = `just past the 15-min swing ${dir === 1 ? 'low' : 'high'} at ${Math.round(pts[0].p).toLocaleString('en-US')}`; } }
     // ZONE STOP (optional): just past the demand (long) / supply (short) zone behind the entry
-    const KZ = ctx.c15 ? keyZones(ctx.c15, c60, entry, ctx.c6h) : null; const buf = (ctx.zbuf ?? 0.12) * a;
+    const KZ = ctx.c15 ? keyZones(ctx.c15, c60, entry, ctx.c6h, ctx.c1d) : null; const buf = (ctx.zbuf ?? 0.12) * a;
     if (KZ && ctx.zstop === true) { // tested Dec 3: stops just past a zone got hunted more (+$69 vs +$101 a trade), so off by default
       const back = dir === 1 ? KZ.dem : KZ.sup;
       for (const z of [back.near, back.strong]) { if (!z) continue; const st = dir === 1 ? z.bot - buf : z.top + buf; const d = Math.abs(entry - st);
@@ -320,7 +351,7 @@ const E = (() => {
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { setLearn, blockFor, betOK, keyZones, trend, trendSign, supertrend, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { setLearn, blockFor, betOK, keyZones, trend, trendSign, supertrend, scalpSignals, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
