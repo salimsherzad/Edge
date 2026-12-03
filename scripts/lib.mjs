@@ -28,7 +28,8 @@ export async function getJSON(url, tries = 3) {
 const normName = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z ]/g, '').replace(/\s+(jr|sr|ii|iii|iv)$/, '').trim();
 const STAT_RX = { points: /point|pts|pra|p\+r|p\+a/i, rebounds: /reb|pra|r\+a|p\+r/i, assists: /assist|ast|pra|r\+a|p\+a/i, threes: /three|3pm|3-pt/i };
 export function banFilter(list, banned) {
-  const B = (banned && banned.players) || [];
+  const today = new Date().toISOString().slice(0, 10);
+  const B = ((banned && banned.players) || []).filter(b => !b.until || b.until >= today); // rumor entries expire
   const out = [], dropped = [];
   for (const p of list || []) {
     const hit = B.find(b => normName(b.player) === normName(p.player) && (!b.stats || !b.stats.length || b.stats.some(s => (STAT_RX[s] || new RegExp(s, 'i')).test(p.target || ''))));
