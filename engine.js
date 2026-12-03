@@ -174,6 +174,18 @@ const E = (() => {
     for (const z of [sup.near, sup.strong, dem.near, dem.strong]) if (z) z.label = (z.tf === 360 ? '6-hour' : z.tf === 60 ? '1-hour' : '15-min') + (z.touch ? `, held ${z.touch}x` : '') + (z.dep >= 2 ? ', sharp move away' : '');
     return { sup, dem, a60 };
   }
+  // TREND FLIP (Supertrend 10 x 3 ATR on closed 15-min candles): always LONG or SHORT, flips when price closes through the line.
+  // 30-day test Dec 3 (after $30 spread a flip): 15m +$16k BTC move, positive in both halves (~2 flips a day), but the profit came
+  // from shorts in a falling month. 1-min / 5-min flips lost money after the spread, so they are not used.
+  function supertrend(c, n = 10, m = 3) {
+    const dir = [], line = []; let a = 0, up = 0, dn = 0, d = 1;
+    for (let i = 0; i < c.length; i++) { const b = c[i], p = i ? c[i - 1] : null; const tr = p ? Math.max(b.h - b.l, Math.abs(b.h - p.c), Math.abs(b.l - p.c)) : b.h - b.l; a = i ? (a * (n - 1) + tr) / n : tr;
+      const mid = (b.h + b.l) / 2, bu = mid + m * a, bl = mid - m * a; up = p && p.c <= up ? Math.min(bu, up) : bu; dn = p && p.c >= dn ? Math.max(bl, dn) : bl;
+      if (d === 1 && b.c < dn) d = -1; else if (d === -1 && b.c > up) d = 1; dir.push(d); line.push(d === 1 ? dn : up); }
+    return { dir, line };
+  }
+  // Zone rejection odds (30-day test Dec 3, first touch -> moved 1 hourly ATR back before closing 0.25 ATR through):
+  const ZONE_ODDS = { strong: 71, normal: 54 };
   function tradePlan(ctx, chk, minMove, holdH) {
     const { c60, price } = ctx; const a = chk.a60;
     const L = chk.list.filter(x => x.vote > 0).length, S = chk.list.filter(x => x.vote < 0).length;
@@ -302,7 +314,7 @@ const E = (() => {
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { setLearn, blockFor, betOK, keyZones, trend, trendSign, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { setLearn, blockFor, betOK, keyZones, trend, trendSign, supertrend, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
