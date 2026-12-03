@@ -147,6 +147,32 @@ const E = (() => {
     add('AI trade view', ai && ai.t && now - ai.t < 30 * 60000 && ai.tradeDir ? ai.tradeDir : 0, ai && ai.tradeDir ? 'From the last AI read' : 'No fresh AI read');
     return { list: out, a60 };
   }
+  // KEY ZONES for day trades: on each side one NEAR zone (closest to price) and one STRONG zone
+  // (biggest score: 1-hour beats 15-min, sharp move away, rejections, still unbroken). Built from 15m + 1h candles.
+  function keyZones(c15, c60, price) {
+    const a15 = atr(c15), a60 = atr(c60); const all = [];
+    const build = (c, a, tf) => {
+      if (!c || c.length < 20 || !a) return; const { hi, lo } = pivots(c, 3);
+      for (const h of hi) { const b = c[h.i]; const top = h.p, bot = Math.min(Math.max(b.o, b.c), top - 0.15 * a); let broken = false, touch = 0;
+        for (let k = h.i + 4; k < c.length; k++) { if (c[k].c > top) { broken = true; break; } if (c[k].h >= bot && c[k].c < bot) touch++; }
+        if (broken) continue; const af = c.slice(h.i + 1, h.i + 7); const dep = af.length ? (top - Math.min(...af.map(x => x.l))) / a : 0;
+        all.push({ side: 'sup', top, bot, tf, touch, dep: +dep.toFixed(1), score: (tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: h.t }); }
+      for (const l of lo) { const b = c[l.i]; const bot = l.p, top = Math.max(Math.min(b.o, b.c), bot + 0.15 * a); let broken = false, touch = 0;
+        for (let k = l.i + 4; k < c.length; k++) { if (c[k].c < bot) { broken = true; break; } if (c[k].l <= top && c[k].c > top) touch++; }
+        if (broken) continue; const af = c.slice(l.i + 1, l.i + 7); const dep = af.length ? (Math.max(...af.map(x => x.h)) - bot) / a : 0;
+        all.push({ side: 'dem', top, bot, tf, touch, dep: +dep.toFixed(1), score: (tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: l.t }); }
+    };
+    build(c15, a15, 15); build(c60, a60, 60);
+    // merge overlapping zones (keep the stronger one, widen it)
+    const merged = [];
+    for (const z of all.sort((x, y) => y.score - x.score)) { const o = merged.find(m => m.side === z.side && z.bot <= m.top && z.top >= m.bot); if (o) { o.top = Math.max(o.top, z.top); o.bot = Math.min(o.bot, z.bot); o.touch = Math.max(o.touch, z.touch); } else merged.push({ ...z }); }
+    const range = 6 * a60;
+    const pick = (list, dist) => { list = list.filter(z => dist(z) > 0 && dist(z) <= range).sort((x, y) => dist(x) - dist(y)); if (!list.length) return { near: null, strong: null };
+      const near = list[0]; const rest = list.slice(1).sort((x, y) => y.score - x.score); let strong = rest.find(z => z.score >= near.score) || null; if (!strong && rest.length && near.tf === 15) strong = rest[0]; return { near, strong }; };
+    const sup = pick(merged.filter(z => z.side === 'sup'), z => z.bot - price), dem = pick(merged.filter(z => z.side === 'dem'), z => price - z.top);
+    for (const z of [sup.near, sup.strong, dem.near, dem.strong]) if (z) z.label = (z.tf === 60 ? '1-hour' : '15-min') + (z.touch ? `, held ${z.touch}x` : '') + (z.dep >= 2 ? ', sharp move away' : '');
+    return { sup, dem, a60 };
+  }
   function tradePlan(ctx, chk, minMove, holdH) {
     const { c60, price } = ctx; const a = chk.a60;
     const L = chk.list.filter(x => x.vote > 0).length, S = chk.list.filter(x => x.vote < 0).length;
@@ -160,8 +186,21 @@ const E = (() => {
     // past that (within 0.3 ATR), the stop goes beyond the swing so a quick test of it doesn't stop us out.
     let sl = entry - dir * a; const dSw = Math.abs(entry - swing);
     if ((swing - entry) * dir < 0 && dSw > a && dSw <= 1.3 * a) sl = swing;
-    const risk = Math.abs(entry - sl); const tpD = Math.max(minMove, 2 * risk);
-    return { dir, L, S, expMove, entry, sl, tp: entry + dir * tpD, risk, rr: tpD / risk };
+    let stopBy = 'normal 1-hour move', tpBy = '2x the stop';
+    // ZONE STOP (optional): just past the demand (long) / supply (short) zone behind the entry
+    const KZ = ctx.c15 ? keyZones(ctx.c15, c60, entry) : null; const buf = (ctx.zbuf ?? 0.12) * a;
+    if (KZ && ctx.zstop === true) { // tested Dec 3: stops just past a zone got hunted more (+$69 vs +$101 a trade), so off by default
+      const back = dir === 1 ? KZ.dem : KZ.sup;
+      for (const z of [back.near, back.strong]) { if (!z) continue; const st = dir === 1 ? z.bot - buf : z.top + buf; const d = Math.abs(entry - st);
+        if (d >= 0.4 * a && d <= 1.6 * a) { sl = st; stopBy = 'past the ' + (z === back.strong ? 'strong ' : '') + (dir === 1 ? 'demand' : 'supply') + ' zone'; break; } }
+    }
+    const risk = Math.abs(entry - sl); let tpD = Math.max(minMove, 2 * risk);
+    // ZONE TARGET: a little before the next supply (long) / demand (short) zone, if it still pays enough.
+    // 45-day test Dec 3: 1-hour-move stop + zone target = +$101 a trade ($0.20 per $1 risked) vs +$80 without.
+    if (KZ && ctx.ztp !== false) { const fwd = dir === 1 ? KZ.sup : KZ.dem;
+      for (const z of [fwd.near, fwd.strong]) { if (!z) continue; const t = dir === 1 ? z.bot - buf : z.top + buf; const d = (t - entry) * dir;
+        if (d >= Math.max(minMove, 1.5 * risk)) { tpD = d; tpBy = 'just before the ' + (z === fwd.strong ? 'strong ' : '') + (dir === 1 ? 'supply' : 'demand') + ' zone'; break; } } }
+    return { dir, L, S, expMove, entry, sl, tp: entry + dir * tpD, risk, rr: tpD / risk, stopBy, tpBy, zones: KZ };
   }
   // ---------- SETUP ENGINE (ICT / smart-money sequence) ----------
   const nyHF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hour12: false });
@@ -262,7 +301,7 @@ const E = (() => {
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { setLearn, blockFor, betOK, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { setLearn, blockFor, betOK, keyZones, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
