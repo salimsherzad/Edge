@@ -182,7 +182,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <div id="replayBox"></div>
   <div class="now" id="nowStrip"></div>
   <div class="chips" id="hzChips"></div>
-  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:800;font-size:18px;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b style="color:#39c6f4">BUY / SELL plan</b> = day trade signal · <b class="up">LONG</b> / <b class="down">SHORT</b> (big arrows) = the signal, same as the Signal card below · red <b>STOP</b> line = its tight stop loss · grey <b>stop</b> dot = a signal that got stopped out · <b>LONG? / SHORT?</b> = about to confirm when this candle closes · small <b>up / down</b> dots = short-term direction (info) · yellow dotted = normal pull-up zone in a downtrend (or pull-back zone in an uptrend): bounces usually stop there and the trend continues · SUP / DEM % = how often that kind of zone rejected price in a 30-day test</div>
+  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b style="color:#39c6f4">BUY / SELL plan</b> = day trade signal · <b class="up">LONG</b> / <b class="down">SHORT</b> (big arrows) = the signal, same as the Signal card below · red <b>STOP</b> line = its tight stop loss · grey <b>stop</b> dot = a signal that got stopped out · <b>LONG? / SHORT?</b> = about to confirm when this candle closes · small <b>up / down</b> dots = short-term direction (info) · yellow dotted = normal pull-up zone in a downtrend (or pull-back zone in an uptrend): bounces usually stop there and the trend continues · SUP / DEM % = how often that kind of zone rejected price in a 30-day test</div>
   <div id="hourBox"></div>
   <div id="newsBox"></div><div id="alignBox"></div><div id="scalpCard"></div><div class="card" id="sigScore" style="padding:10px 12px"></div>
   <div class="grid2" id="miniCards"></div>
@@ -328,7 +328,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '8.2';
+const VERSION = '8.3';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -480,7 +480,7 @@ async function runReplay() {
   const c1 = D.c1; const iEnd = c1.length - 2; const iStart = Math.max(300, iEnd - 960);
   const idxByT = new Map(c1.map((b, k) => [b.t, k]));
   const out = { bets: { 5: [], 15: [], 60: [] }, scalps: [], trades: [], t: Date.now(), from: c1[iStart].t * 1000, to: c1[iEnd].t * 1000 };
-  const locks = new Set(); let open = null, cool = 0, rt = null; const dayN = {}; out.setups = []; let sOpen = null, lastSweep = 0;
+  const locks = new Set(); let open = null, cool = 0, rt = null, repCool = null; const dayN = {}; out.setups = []; let sOpen = null, lastSweep = 0;
   const st = S.settings;
   for (let i = iStart; i <= iEnd; i++) {
     const T = c1[i].t + 60, nowMs = T * 1000;
@@ -520,7 +520,9 @@ async function runReplay() {
         if (fi != null && fi <= iEnd) { const fb = c1[fi]; const v = (fb.o + fb.h + fb.l + fb.c) / 4; bet.final = v; bet.won = (v >= f.line) === (f.side === 'UP'); out.bets[H].push(bet); }
       }
     }
-    // day trades (simulated)
+    // day trades (simulated): same rules as live — decided only at a 15-min candle close, on closed candles
+    const at15 = T % 900 === 0; let tr15 = 0, lgx = null; if (at15 && c15.length > 30) { const sd = E.supertrend(c15).dir; tr15 = sd.at(-1); let k = sd.length - 1; while (k > 0 && sd[k - 1] === tr15) k--; const lg = c15.slice(k); lgx = tr15 > 0 ? Math.max(...lg.map(b => b.h)) : Math.min(...lg.map(b => b.l)); }
+    if (rt && at15 && tr15 === -rt.dir) { const b = c1[i]; if (rt.state === 'in') { rt.won = (b.c - rt.entry) * rt.dir > 0; rt.result = 'CLOSED: the 15-min trend flipped ' + (tr15 > 0 ? 'UP' : 'DOWN') + (rt.won ? ' in profit' : ' at a small loss, before the stop'); } else { rt.result = 'EXPIRED, never filled'; rt.won = null; } rt.end = nowMs; out.trades.push(rt); if (rt.won === false) repCool = { dir: rt.dir, until: nowMs + 4 * 3600e3 }; rt = null; }
     if (rt) {
       const b = c1[i];
       if (rt.state === 'wait') { if ((rt.dir === 1 && b.l <= rt.entry) || (rt.dir === -1 && b.h >= rt.entry)) rt.state = 'in'; else if (i > rt.fillByI) { rt.result = 'EXPIRED, never filled'; rt.won = null; rt.end = nowMs; out.trades.push(rt); rt = null; } }
@@ -528,15 +530,16 @@ async function runReplay() {
         if ((rt.dir === 1 && b.l <= rt.sl) || (rt.dir === -1 && b.h >= rt.sl)) { rt.result = 'STOP hit'; rt.won = false; }
         else if ((rt.dir === 1 && b.h >= rt.tp) || (rt.dir === -1 && b.l <= rt.tp)) { rt.result = 'TARGET hit'; rt.won = true; }
         else if (i >= rt.untilI) { rt.won = (b.c - rt.entry) * rt.dir > 0; rt.result = 'TIME UP ' + (rt.won ? 'in profit' : 'at a loss'); }
-        if (rt.result) { rt.end = nowMs; out.trades.push(rt); rt = null; }
+        if (rt.result) { rt.end = nowMs; out.trades.push(rt); if (rt.won === false) repCool = { dir: rt.dir, until: nowMs + 4 * 3600e3 }; rt = null; }
       }
-    } else if (i % 15 === 0) {
+    } else if (at15) {
       const day = new Date(nowMs).toDateString();
       {
         const c6h = E.closedSlice(D.c6h, T, 21600, 120), e60 = E.closedSlice(D.eth60, T, 3600, 120);
         const chk = E.tradeChecks({ c15, c60, c6h, eth60: e60, eth15: E.closedSlice(D.eth15, T, 900, 120), sol15: E.closedSlice(D.sol15, T, 900, 120), ai: null, now: nowMs, price: c1[i].c });
-        const plan = E.tradePlan({ c60, c15, c6h, price: c1[i].c, trend: c15.length > 30 ? E.supertrend(c15.slice(0, -1)).dir.at(-1) : 0 }, chk, st.minMove, 8);
-        if (plan.dir) { rt = { t: nowMs, dir: plan.dir, entry: plan.entry, tp: plan.tp, sl: plan.sl, rr: plan.rr, state: 'wait', fillByI: i + 120, untilI: i + 480, checks: plan.dir > 0 ? plan.L : plan.S, rep: 1 }; dayN[day] = (dayN[day] || 0) + 1; }
+        const rg = c60.slice(-120), nrm = rg.length ? rg.reduce((x, b) => x + b.h - b.l, 0) / rg.length : 0;
+        const plan = E.tradePlan({ c60, c15, c6h, price: c1[i].c, trend: tr15, legExt: lgx, norm: nrm }, chk, st.minMove, 8);
+        if (plan.dir && !(repCool && repCool.dir === plan.dir && nowMs < repCool.until)) { rt = { t: nowMs, dir: plan.dir, entry: plan.entry, tp: plan.tp, sl: plan.sl, rr: plan.rr, state: 'wait', fillByI: i + 120, untilI: i + 480, checks: plan.dir > 0 ? plan.L : plan.S, rep: 1 }; dayN[day] = (dayN[day] || 0) + 1; }
       }
     }
     if (i % 40 === 0) { $('replayBox').innerHTML = `<div class="warnbox"><span class="spin"></span> Replaying the last 16 hours… ${Math.round((i - iStart) / (iEnd - iStart) * 100)}%</div>`; await new Promise(r => setTimeout(r, 0)); }
@@ -694,10 +697,18 @@ function tick() {
     S.scalpOpen = n; S.scalps.push(n); S.scalps = S.scalps.slice(-500); save(); if (!hidden) beep('scalp');
   }
   if (S.scalpOpen) { const so2 = S.scalpOpen; if (!so2.hit && (R.price - so2.target) * so2.dir >= 0) { so2.hit = true; save(); } }
-  CHK = E.tradeChecks({ c15: D.c15.slice(-120), c60: D.c60.slice(-120), c6h: D.c6h.slice(-120), eth60: D.eth60.slice(-120), eth15: D.eth15.slice(-120), sol15: D.sol15.slice(-120), ai: aiCtx(), now, price: R.price });
+  // DAY-TRADE CHECKS + PLAN USE CLOSED CANDLES ONLY (fix Dec 3): the app used the still-forming candle, so the 12 checks
+  // flickered past 7/12 mid-candle and fired SELLs the tested system never takes (6 losing SELLs on Dec 3).
+  // 120-day replay: forming candles +$54 a trade, worst losing streak 15, drawdown $6,976; closed candles +$103, streak 9, drawdown $3,933.
+  const Tn = Math.floor(now / 1000), cc15 = E.closedSlice(D.c15, Tn, 900, 120), cc60 = E.closedSlice(D.c60, Tn, 3600, 120), cc6 = E.closedSlice(D.c6h, Tn, 21600, 120), px15 = cc15.length ? cc15.at(-1).c : R.price;
+  CHK = E.tradeChecks({ c15: cc15, c60: cc60, c6h: cc6, eth60: E.closedSlice(D.eth60, Tn, 3600, 120), eth15: E.closedSlice(D.eth15, Tn, 900, 120), sol15: E.closedSlice(D.sol15, Tn, 900, 120), ai: aiCtx(), now, price: px15 });
   let LEGX = null, NORM = 0; { const cl15 = tfBars(15).slice(0, -1); if (cl15.length > 30) { const st = E.supertrend(cl15).dir; TREND = st.at(-1); let k = st.length - 1; while (k > 0 && st[k - 1] === TREND) k--; const lg = cl15.slice(k); LEGX = TREND > 0 ? Math.max(...lg.map(b => b.h)) : Math.min(...lg.map(b => b.l)); } else TREND = 0;
     const rng = D.c60.slice(-121, -1); NORM = rng.length ? rng.reduce((x, b) => x + b.h - b.l, 0) / rng.length : 0; }
-  PLAN = E.tradePlan({ c60: D.c60.slice(-120), c15: D.c15.slice(-120), c6h: D.c6h.slice(-120), c1d: D.c1d, price: R.price, trend: TREND, legExt: LEGX, norm: NORM }, CHK, S.settings.minMove, 8); KZ = E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, D.c6h.slice(-120), D.c1d);
+  PLAN = E.tradePlan({ c60: cc60, c15: cc15, c6h: cc6, c1d: D.c1d, price: px15, trend: TREND, legExt: LEGX, norm: NORM }, CHK, S.settings.minMove, 8); PLAN.raw = PLAN.dir;
+  // COOL-DOWN (fix Dec 3): after a losing trade, no new trade in the SAME direction for 4 hours. Stops the app re-selling every
+  // bounce after being proven wrong. 120-day replay: +$127 a trade vs +$103, 53 stops vs 63, worst losing streak 7 vs 9, drawdown $3,587 vs $3,933;
+  // 3, 5 and 6 hours all beat no cool-down too.
+  if (PLAN.dir && S.lossCool && S.lossCool.dir === PLAN.dir && now < S.lossCool.until) PLAN = Object.assign({}, PLAN, { dir: 0, skip: 'cool-down', why: `Checks say ${PLAN.dir > 0 ? 'BUY' : 'SELL'}, but the last ${PLAN.dir > 0 ? 'BUY' : 'SELL'} lost at ${tStr(S.lossCool.t)}. No new ${PLAN.dir > 0 ? 'BUY' : 'SELL'} until ${tStr(S.lossCool.until)} (4-hour cool-down after a loss)` }); KZ = E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, D.c6h.slice(-120), D.c1d);
   manageTrade(now);
   if (S.settings.auto > 0 && S.settings.key && now - lastAuto > S.settings.auto * 60000 && !aiBusy) { lastAuto = now; runAI(true); }
   render();
@@ -705,7 +716,7 @@ function tick() {
 function recal(H) { const b = S.bets[H].filter(x => x.won != null && !x.void).slice(-60); if (b.length < 20) { S.cal[H] = 0.6; return; } const wr = b.filter(x => x.won).length / b.length, ap = b.reduce((a, x) => a + x.p, 0) / b.length; S.cal[H] = E.clamp(0.6 + 3 * (wr - ap), 0, 1.5); save(); }
 function manageTrade(now) {
   let ot = S.openTrade; const px = R.price; const lb = D.c1[D.c1.length - 1];
-  if (ot && PLAN.dir && PLAN.dir === -ot.dir) { endTrade('CLOSED: opposite setup confirmed ' + (ot.state === 'in' ? ((px - ot.entry) * ot.dir > 0 ? 'in profit' : 'at a loss') : '(never filled)'), ot.state === 'in' ? (px - ot.entry) * ot.dir > 0 : null); ot = null; }
+  if (ot && PLAN.raw && PLAN.raw === -ot.dir) { endTrade('CLOSED: opposite setup confirmed ' + (ot.state === 'in' ? ((px - ot.entry) * ot.dir > 0 ? 'in profit' : 'at a loss') : '(never filled)'), ot.state === 'in' ? (px - ot.entry) * ot.dir > 0 : null); ot = null; }
   // TREND FLIP EXIT: when the confirmed 15-min trend flips against the trade, close it (or cancel the unfilled limit).
   // 60-day replay Dec 3 (163 trades, $30 spread): +$89 a trade and profit in both halves (+$1,031 / +$13,542) vs
   // +$81 and a losing first half (-$321 / +$13,404) when the flip was ignored and the stop was left to do it.
@@ -725,12 +736,12 @@ function manageTrade(now) {
     }
     save(); return;
   }
-  if (PLAN.dir) {
+  const k15 = Math.floor(now / 900000); if (PLAN.dir && S.openK !== k15 && now - k15 * 900000 < 300000) { S.openK = k15;
     S.openTrade = { t: now, dir: PLAN.dir, entry: PLAN.entry, tp: PLAN.tp, sl: PLAN.sl, rr: PLAN.rr, state: 'wait', fillBy: now + 2 * 3600000, until: now + 8 * 3600000, checks: PLAN.dir > 0 ? PLAN.L : PLAN.S, stopBy: PLAN.stopBy, tpBy: PLAN.tpBy };
     save(); beep('trade');
   }
 }
-function endTrade(msg, won) { const ot = S.openTrade; ot.result = msg; ot.won = won; ot.end = Date.now(); S.trades.push(ot); S.trades = S.trades.slice(-200); S.openTrade = null; save(); }
+function endTrade(msg, won) { const ot = S.openTrade; ot.result = msg; ot.won = won; ot.end = Date.now(); if (won === false) S.lossCool = { dir: ot.dir, t: ot.end, until: ot.end + 4 * 3600e3 }; S.trades.push(ot); S.trades = S.trades.slice(-200); S.openTrade = null; save(); }
 
 // ================= render =================
 function betFor(H, ws) { const L = S.bets[H].filter(b => b.ws === ws); return L.find(b => !b.skip) || L.find(b => b.src === 'setup') || L.find(b => (b.src || 'classic') === 'classic') || null; }
@@ -755,9 +766,9 @@ function render() {
   drawChart(R, FC[HZ]);
   // ALERT: new LONG/SHORT signal (trend flip or scalp) -> sound + banner
   { const seen = S.sigSeen || (S.sigSeen = {}); const sg = SIG.at(-1), tk = sg ? sg.t : null, st_ = SIG.filter(x => x.how === 'stop').at(-1), so_ = st_ ? st_.exitT : null; const msgs = [];
-    if (tk && seen.sig && tk > seen.sig && !sg.how) msgs.push(`${sg.dir > 0 ? '▲ LONG' : '▼ SHORT'} ${sg.src === 'quick' ? 'scalp' : 'signal'} at ${fmt(sg.entry)} · stop ${fmt(sg.stop)}`); if (window.sigWhy) msgs.push(sigWhy(sg)[0]);
+    if (tk && seen.sig && tk > seen.sig && !sg.how) { msgs.push(`${sg.dir > 0 ? '▲ LONG' : '▼ SHORT'} ${sg.src === 'quick' ? 'scalp' : 'signal'} at ${fmt(sg.entry)} · stop ${fmt(sg.stop)}`); if (window.sigWhy) msgs.push(sigWhy(sg)[0]); }
     if (so_ && seen.stop && so_ > seen.stop) msgs.push(`STOPPED OUT ${st_.dir > 0 ? 'LONG' : 'SHORT'} at ${fmt(st_.stop)}`);
-    if (tk) seen.sig = Math.max(seen.sig || 0, tk); if (so_) seen.stop = Math.max(seen.stop || 0, so_); if (tk && !seen.stop) seen.stop = tk; if (msgs.length) { save(); beep('trade'); const t = $('sigToast'); if (t) { t.innerHTML = msgs.map(m => `<div>${esc(m)}</div>`).join('') + '<div class="sm">tap to close</div>'; t.style.display = 'block'; t.className = /SHORT/.test(msgs[0]) ? 'down' : /LONG/.test(msgs[0]) ? 'up' : ''; clearTimeout(t.__h); t.__h = setTimeout(() => t.style.display = 'none', 90000); } } }
+    if (tk) seen.sig = Math.max(seen.sig || 0, tk); if (so_) seen.stop = Math.max(seen.stop || 0, so_); if (tk && !seen.stop) seen.stop = tk; if (msgs.length) { save(); beep('trade'); const t = $('sigToast'); if (t) { t.innerHTML = msgs.map(m => `<div>${esc(m)}</div>`).join('') + '<div class="sm">tap to close</div>'; t.style.display = 'block'; t.className = /SHORT/.test(msgs[0]) ? 'down' : /LONG/.test(msgs[0]) ? 'up' : ''; clearTimeout(t.__h); t.__h = setTimeout(() => t.style.display = 'none', 20000); } } }
   // now strip
   { const so2 = S.setupOpen && S.setupOpen.grade !== 'B' ? S.setupOpen : null; const f15 = FC[15]; const lk15 = betFor(15, f15.ws); const ot2 = S.openTrade;
     const SG_ = SIGT; const sigT = SG_ ? `<button class="tile c-sig ${SG_.how ? 'wait' : SG_.dir > 0 ? 'up' : 'down'}" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v ${SG_.how ? '' : SG_.dir > 0 ? 'up' : 'down'}">${SG_.how ? 'STOPPED' : SG_.dir > 0 ? '▲ LONG' : '▼ SHORT'}</span><span class="s">${SG_.how ? 'wait for next' : 'stop ' + fmt(SG_.stop)}</span></button>` : so2 ? `<button class="tile c-sig ${so2.dir > 0 ? 'up' : 'down'}" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v ${so2.dir > 0 ? 'up' : 'down'}">${so2.dir > 0 ? '▲ LONG' : '▼ SHORT'}</span><span class="s"><b style="color:${GC(so2.grade)}">${so2.grade}</b> · ${so2.min}m · ${cd(so2.exp - now)}</span></button>` : `<button class="tile c-sig wait" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v">WAIT</span><span class="s">no A setup</span></button>`;
