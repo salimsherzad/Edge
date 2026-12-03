@@ -65,29 +65,23 @@ function bestLine(vals10, s, bar) {
 }
 
 // Build the verified fact sheet for one game.
-// Player rhythm (tested Dec 2 on 377 player lines, vs. the same games in random order):
-// after 2 low games in a row the next game hit the line 86% (random order: 78%) -> real bounce-back.
-// after 3 good games in a row: 59% (random: 58%) -> no sign of a planned "dip"; one bad game alone: tiny effect.
+// Player patterns. Walk-forward test Dec 3 (120 regular players, 3,586 games; line set only from earlier games):
+//   all games 61% hit a ~60% line; after 1 bad game 64% (small bounce-back); after 2 low games 62% (nothing);
+//   after 3 good games in a row only 54% (the line is pumped up by the hot run) -> lower the line or skip;
+//   a player's own good/bad rhythm (e.g. "3 good then 1 bad") did NOT predict the next game (same as random order);
+//   lowering the line ~15% under the usual level raised hits to 78%. Results are tracked by tag to keep checking.
 export function pattern(vals, mins) {
   const n = vals.length; if (n < 6) return null;
   const avg = vals.reduce((a, b) => a + b, 0) / n; if (avg < 2) return null;
-  const sd = Math.sqrt(vals.reduce((a, v) => a + (v - avg) ** 2, 0) / n); const cv = sd / avg;
   const mAvg = mins.reduce((a, b) => a + b, 0) / mins.length;
-  const low = (i) => vals[i] < 0.85 * avg, high = (i) => vals[i] >= avg;
-  const normalMin = (i) => mins[i] >= 0.8 * mAvg; // low game not caused by short minutes (injury/blowout)
-  let afterLow = 0, afterLowN = 0, flips = 0;
-  for (let i = 0; i < n - 1; i++) { if (low(i + 1)) { afterLowN++; if (high(i)) afterLow++; } } // vals[0] = most recent
-  for (let i = 0; i < n - 1; i++) if (high(i) !== high(i + 1)) flips++;
+  const low = (i) => vals[i] < 0.85 * avg, high = (i) => vals[i] >= avg, normalMin = (i) => mins[i] >= 0.8 * mAvg;
+  let flips = 0; for (let i = 0; i < n - 1; i++) if (high(i) !== high(i + 1)) flips++;
   let tag = 'NORMAL', note = '';
-  if (low(0) && low(1) && normalMin(0) && normalMin(1)) { tag = 'BOUNCE-BACK'; note = `2 low games in a row on normal minutes (${vals[1]}, ${vals[0]} vs avg ${avg.toFixed(1)}): due to bounce back`; }
-  else if (low(0) && !normalMin(0)) { tag = 'LOW MINUTES'; note = `last game only ${mins[0]} min (check why: injury, blowout, foul trouble)`; }
-  else if (vals[0] < 0.75 * avg && normalMin(0)) { tag = 'ONE BAD GAME'; note = `bad last game (${vals[0]} vs avg ${avg.toFixed(1)}), likely back to normal`; }
-  else if (flips >= 7 && high(0)) { tag = 'UP-AND-DOWN'; note = `swaps good/bad games (${flips} swaps in ${n}); last one was good, so next may be low: be careful`; }
-  else if (flips >= 7 && low(0)) { tag = 'BOUNCE-BACK'; note = `swaps good/bad games (${flips} swaps in ${n}); last one was low, so next should be good`; }
-  else if (high(0) && high(1) && high(2)) { tag = 'HOT'; note = '3 good games in a row'; }
-  if (cv < 0.18) note = (note ? note + '; ' : '') + 'very steady player';
-  
-  return { tag, note, steady: +(1 - Math.min(cv, 1)).toFixed(2), flips, afterLow: afterLowN ? `${afterLow}/${afterLowN}` : null };
+  if (high(0) && high(1) && high(2)) { tag = 'HOT'; note = `3 good games in a row (${vals[2]}, ${vals[1]}, ${vals[0]}): next game hits less often (54% in tests), use a lower line`; }
+  else if (low(0) && !normalMin(0)) { tag = 'LOW MINUTES'; note = `last game only ${mins[0]} min: check why (injury, blowout, fouls) before picking`; }
+  else if (vals[0] < 0.75 * avg && normalMin(0)) { tag = 'BOUNCE-BACK'; note = `bad last game (${vals[0]} vs avg ${avg.toFixed(1)}) on normal minutes: small bounce-back edge (64% in tests)`; }
+  if (flips >= 7) note = (note ? note + '; ' : '') + 'up-and-down player (good and bad games swap)';
+  return { tag, note, flips };
 }
 
 export async function factSheet(game, solidBar = 0.8) {
