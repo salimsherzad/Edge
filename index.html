@@ -182,7 +182,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <div id="replayBox"></div>
   <div class="now" id="nowStrip"></div>
   <div class="chips" id="hzChips"></div>
-  <div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b style="color:#39c6f4">BUY / SELL plan</b> = day trade signal · <b>TREND LONG / SHORT</b> = 15m trend flip (hours) · <b>LONG / SHORT / EXIT</b> = scalp signal (5-min breakout with the 15-min trend) · small <b>up / down</b> dots = short-term direction (info) · yellow dotted = normal pull-up zone in a downtrend (or pull-back zone in an uptrend): bounces usually stop there and the trend continues · SUP / DEM % = how often that kind of zone rejected price in a 30-day test</div>
+  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:800;font-size:18px;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b style="color:#39c6f4">BUY / SELL plan</b> = day trade signal · <b>LONG / SHORT · trend</b> = 15-min trend flip (lasts hours) · <b>LONG / SHORT · scalp</b> = 5-min breakout with the trend (lasts 15 min to a few hours) · <b>LONG? / SHORT? forming</b> = about to confirm when the candle closes · small <b>up / down</b> dots = short-term direction (info) · yellow dotted = normal pull-up zone in a downtrend (or pull-back zone in an uptrend): bounces usually stop there and the trend continues · SUP / DEM % = how often that kind of zone rejected price in a 30-day test</div>
   <div id="hourBox"></div>
   <div id="newsBox"></div><div id="alignBox"></div><div id="scalpCard"></div><div class="card" id="sigScore" style="padding:10px 12px"></div>
   <div class="grid2" id="miniCards"></div>
@@ -328,7 +328,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '7.1';
+const VERSION = '7.2';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -589,7 +589,7 @@ function initChart() {
   projS = chart.addLineSeries({ color: '#ffd23f', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: true, title: 'forecast' });
   new ResizeObserver(() => chart.applyOptions({ width: el.clientWidth, height: el.clientHeight })).observe(el);
 }
-let chartInit = false, stS = null, TF15 = null, SCALP = null, LEAN = null, PB = null;
+let chartInit = false, stS = null, TF15 = null, SCALP = null, LEAN = null, PB = null, PEND = [];
 // chart candles: 1m from the live feed; 15m / 1h from history plus the live 1m bars rolled up (so the last candle moves)
 function tfBars(tf) {
   if (tf === 1) return D.c1.slice(-480);
@@ -624,15 +624,20 @@ function drawChart(R, fc) {
   const ot = S.openTrade; if (ot) { pl(ot.entry, '#39c6f4', 'ENTRY', 0, 2); pl(ot.tp, '#1fd18b', 'TARGET', 0, 2); pl(ot.sl, '#ff4d5e', 'STOP', 0, 2); }
   const t0 = bars[0].t; const mk = []; const bk = ms => Math.floor(ms / 1000 / G) * G;
   const scs = [...((S.rep && S.rep.setups) || []), ...S.setups].filter(x => x.grade !== 'B');
-  if (SCALP && TF !== 60) for (const e of SCALP.ev) { const t = bk(e.t * 1000); if (t < t0) continue; mk.push({ time: t, position: e.pos > 0 ? 'belowBar' : e.pos < 0 ? 'aboveBar' : (e.prev > 0 ? 'aboveBar' : 'belowBar'), color: e.pos > 0 ? '#1fd18b' : e.pos < 0 ? '#ff4d5e' : '#8a99ab', shape: e.pos > 0 ? 'arrowUp' : e.pos < 0 ? 'arrowDown' : 'circle', text: e.pos > 0 ? 'LONG' : e.pos < 0 ? 'SHORT' : 'EXIT' }); }
+  if (SCALP) for (const e of SCALP.ev) { const t = bk(e.t * 1000); if (t < t0) continue; mk.push({ time: t, position: e.pos > 0 ? 'belowBar' : e.pos < 0 ? 'aboveBar' : (e.prev > 0 ? 'aboveBar' : 'belowBar'), color: e.pos > 0 ? '#1fd18b' : e.pos < 0 ? '#ff4d5e' : '#8a99ab', shape: e.pos > 0 ? 'arrowUp' : e.pos < 0 ? 'arrowDown' : 'circle', text: e.pos > 0 ? 'LONG · scalp' : e.pos < 0 ? 'SHORT · scalp' : 'EXIT scalp' }); }
   if (LEAN && TF === 1) for (const f of LEAN.flips) { if (f.t < t0) continue; mk.push({ time: f.t, position: f.d > 0 ? 'belowBar' : 'aboveBar', color: f.d > 0 ? 'rgba(31,209,139,.6)' : 'rgba(255,77,94,.6)', shape: 'circle', text: f.d > 0 ? 'up' : 'down' }); }
   for (const s of scs) { break; const t = bk(s.t); if (t < t0) continue; mk.push({ time: t, position: s.dir > 0 ? 'belowBar' : 'aboveBar', color: s.res == null ? (s.dir > 0 ? '#1fd18b' : '#ff4d5e') : s.res ? '#1fd18b' : '#6b7a8c', shape: s.dir > 0 ? 'arrowUp' : 'arrowDown', text: (s.dir > 0 ? 'LONG' : 'SHORT') + (s.res == null ? '' : s.res ? ' ✓' : ' ✗') }); }
   for (const b of allBets(HZ, 'setup')) { if (TF !== 1) break; const t = bk(b.t); if (t < t0) continue; mk.push({ time: t, position: b.side === 'UP' ? 'belowBar' : 'aboveBar', color: '#ffd23f', shape: 'circle', text: 'BET ' + b.side + (b.won == null ? '' : b.won ? ' ✓' : ' ✗') }); }
   for (const tr of [...((S.rep && S.rep.trades) || []), ...S.trades, ...(S.openTrade ? [S.openTrade] : [])].slice(-6)) { const t = bk(tr.t); if (t < t0) continue; mk.push({ time: t, position: tr.dir > 0 ? 'belowBar' : 'aboveBar', color: '#39c6f4', shape: 'square', text: (tr.dir > 0 ? 'BUY plan' : 'SELL plan') + (tr.won == null ? '' : tr.won ? ' ✓' : ' ✗') }); }
   { const cl = tfBars(15).slice(0, -1); const ST = cl.length > 30 ? E.supertrend(cl) : null; TF15 = ST ? { d: ST.dir.at(-1), lvl: ST.line.at(-1), since: (() => { let k = ST.dir.length - 1; while (k > 0 && ST.dir[k - 1] === ST.dir.at(-1)) k--; return cl[k].t; })() } : null;
+    if (ST) for (let k = Math.max(1, cl.length - 150); k < cl.length; k++) if (ST.dir[k] !== ST.dir[k - 1]) { const t = bk((cl[k].t + 840) * 1000); if (t >= t0) mk.push({ time: t, position: ST.dir[k] > 0 ? 'belowBar' : 'aboveBar', color: ST.dir[k] > 0 ? '#1fd18b' : '#ff4d5e', shape: ST.dir[k] > 0 ? 'arrowUp' : 'arrowDown', text: (ST.dir[k] > 0 ? 'LONG' : 'SHORT') + ' · trend' }); }
     if (TF === 15 && ST) { stS.setData(cl.slice(-150).map((b, k) => ({ time: b.t, value: ST.line[cl.length - 150 + k] ?? ST.line[k], color: ST.dir[cl.length - 150 + k] > 0 ? '#1fd18b' : '#ff4d5e' })).filter(x => x.value));
-      for (let k = Math.max(1, cl.length - 150); k < cl.length; k++) if (ST.dir[k] !== ST.dir[k - 1]) mk.push({ time: cl[k].t, position: ST.dir[k] > 0 ? 'belowBar' : 'aboveBar', color: ST.dir[k] > 0 ? '#1fd18b' : '#ff4d5e', shape: ST.dir[k] > 0 ? 'arrowUp' : 'arrowDown', text: ST.dir[k] > 0 ? 'TREND LONG' : 'TREND SHORT' }); }
+    }
     else stS.setData([]); }
+  { const lt = bars.at(-1).t; PEND = [];
+    if (TF15 && (TF15.d < 0 ? R.price > TF15.lvl : R.price < TF15.lvl)) PEND.push({ d: -TF15.d, kind: 'trend', lvl: TF15.lvl, tf: 15 });
+    if (SCALP) { if (!SCALP.pos && SCALP.trend > 0 && R.price > SCALP.hi) PEND.push({ d: 1, kind: 'scalp', lvl: SCALP.hi, tf: 5 }); else if (!SCALP.pos && SCALP.trend < 0 && R.price < SCALP.lo) PEND.push({ d: -1, kind: 'scalp', lvl: SCALP.lo, tf: 5 }); }
+    for (const p of PEND) mk.push({ time: lt, position: p.d > 0 ? 'belowBar' : 'aboveBar', color: p.d > 0 ? '#b6f5d8' : '#ffc2c8', shape: p.d > 0 ? 'arrowUp' : 'arrowDown', text: (p.d > 0 ? 'LONG?' : 'SHORT?') + ' ' + p.kind + ' forming' }); }
   mk.sort((a, b) => a.time - b.time); cs.setMarkers(mk);
   if (!chartInit) { chart.timeScale().setVisibleLogicalRange({ from: bars.length - 90, to: bars.length + 10 }); chartInit = true; }
 }
@@ -735,6 +740,11 @@ function render() {
   { const b5 = tfBars(5).slice(0, -1), b15 = tfBars(15).slice(0, -1); SCALP = E.scalpSignals(b5, b15); }
   { const c = D.c1.slice(-400, -1); if (c.length > 60) { const st = E.supertrend(c, 10, 3).dir; let k = st.length - 1; while (k > 0 && st[k - 1] === st.at(-1)) k--; LEAN = { d: st.at(-1), since: c[k].t, flips: c.map((b, i) => i && st[i] !== st[i - 1] ? { t: b.t, d: st[i] } : null).filter(Boolean) }; } }
   drawChart(R, FC[HZ]);
+  // ALERT: new LONG/SHORT signal (trend flip or scalp) -> sound + banner
+  { const seen = S.sigSeen || (S.sigSeen = {}); const tk = TF15 ? TF15.since : null, se = SCALP && SCALP.ev.length ? SCALP.ev.at(-1) : null; const msgs = [];
+    if (tk && seen.trend && tk !== seen.trend) msgs.push(`${TF15.d > 0 ? '▲ LONG' : '▼ SHORT'} · trend flip (hours) at ${fmt(R.price)}`);
+    if (se && seen.scalp && se.t !== seen.scalp) msgs.push(se.pos ? `${se.pos > 0 ? '▲ LONG' : '▼ SHORT'} · scalp at ${fmt(se.price)}` : `EXIT scalp at ${fmt(se.price)}`);
+    if (tk) seen.trend = tk; if (se) seen.scalp = se.t; if (msgs.length) { save(); beep('trade'); const t = $('sigToast'); if (t) { t.innerHTML = msgs.map(m => `<div>${esc(m)}</div>`).join('') + '<div class="sm">tap to close</div>'; t.style.display = 'block'; t.className = /SHORT/.test(msgs[0]) ? 'down' : /LONG/.test(msgs[0]) ? 'up' : ''; clearTimeout(t.__h); t.__h = setTimeout(() => t.style.display = 'none', 90000); } } }
   // now strip
   { const so2 = S.setupOpen && S.setupOpen.grade !== 'B' ? S.setupOpen : null; const f15 = FC[15]; const lk15 = betFor(15, f15.ws); const ot2 = S.openTrade;
     const SP_ = SCALP; const sigT = SP_ ? `<button class="tile c-sig ${SP_.pos > 0 ? 'up' : SP_.pos < 0 ? 'down' : 'wait'}" data-go="chart"><span class="k">${IC.bolt}Scalp</span><span class="v ${SP_.pos > 0 ? 'up' : SP_.pos < 0 ? 'down' : ''}">${SP_.pos > 0 ? '▲ LONG' : SP_.pos < 0 ? '▼ SHORT' : 'FLAT'}</span><span class="s">${SP_.pos ? 'since ' + tStr(SP_.ev.at(-1).t * 1000) : 'waiting for a breakout'}</span></button>` : so2 ? `<button class="tile c-sig ${so2.dir > 0 ? 'up' : 'down'}" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v ${so2.dir > 0 ? 'up' : 'down'}">${so2.dir > 0 ? '▲ LONG' : '▼ SHORT'}</span><span class="s"><b style="color:${GC(so2.grade)}">${so2.grade}</b> · ${so2.min}m · ${cd(so2.exp - now)}</span></button>` : `<button class="tile c-sig wait" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v">WAIT</span><span class="s">no A setup</span></button>`;
@@ -769,6 +779,7 @@ function render() {
         <div class="row"><span>If it stopped now</span><b class="num ${((P.pos > 0 ? P.lo : P.hi) - last.price) * P.pos >= 0 ? 'up' : 'down'}">${((P.pos > 0 ? P.lo : P.hi) - last.price) * P.pos >= 0 ? '+' : ''}${fmt(((P.pos > 0 ? P.lo : P.hi) - last.price) * P.pos)} from the entry</b></div>
         <div class="row"><span>Joining late, now?</span><b class="num">risk ${fmt(Math.abs(R.price - (P.pos > 0 ? P.lo : P.hi)))} to the stop${Math.abs(R.price - last.price) > 2 * ((CHK && CHK.a60) || 500) ? ' · late: price already moved a lot, use small size' : ''}</b></div>`
         : `<div class="row"><span>15-min trend</span><b class="${P.trend > 0 ? 'up' : 'down'}">${tN}</b></div><div class="row"><span>Next signal</span><b class="num">${P.trend > 0 ? 'LONG if 5m closes above ' + fmt(P.hi) : P.trend < 0 ? 'SHORT if 5m closes below ' + fmt(P.lo) : 'waiting'}</b></div>`}
+      ${PEND.map(p => `<div class="warnbox" style="margin:6px 0">${p.d > 0 ? '▲ LONG' : '▼ SHORT'} ${p.kind} forming: confirms if this ${p.tf}-min candle closes ${p.d > 0 ? 'above' : 'below'} ${fmt(p.lvl)}</div>`).join('')}
       <div class="row"><span>Last 24h</span><b class="${pnl >= 0 ? 'up' : 'down'}">${n} closed · ${w} won · ${pnl >= 0 ? '+' : ''}${fmt(pnl)} after spread</b></div>
       <div class="note">Short-term direction changes about every 30 min (small up/down dots on the 1m chart): it's for reading the flow, not for trading. In tests, trading every flip lost money after the spread. The LONG/SHORT signal above is the tested one. No fixed target: it stays LONG or SHORT until the exit/flip rule. 30-day test after a $30 spread: made money in both halves, ~4 signals a day, about 1 in 3 wins but the wins were bigger. Mostly tested in a falling market, so size small.</div></div>`;
   } else if (false) {
