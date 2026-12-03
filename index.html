@@ -308,7 +308,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button>
 </nav>
 
-<script src="engine.js?v=19"></script>
+<script src="engine.js?v=20"></script>
 
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 
@@ -328,7 +328,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '8.1';
+const VERSION = '8.2';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -749,13 +749,13 @@ function render() {
     // quick-scalp gate (same as the engine): 15m, 1h and 6h trends agree and the market isn't wild; plus a forming quick scalp on the live 5m candle
     const d15 = b15.length > 30 ? E.supertrend(b15).dir.at(-1) : 0, h1 = c60c.length > 30 ? E.supertrend(c60c).dir.at(-1) : 0, h6 = c6c.length > 30 ? E.supertrend(c6c).dir.at(-1) : 0;
     const nrm = c60c.length ? c60c.reduce((q, b) => q + b.h - b.l, 0) / c60c.length : 0, aa = (CHK && CHK.a60) || 0, wild = nrm && aa > 1.5 * nrm;
-    QS = { d15, h1, h6, wild, on: d15 && d15 === h1 && d15 === h6 && !wild, pend: null };
+    QS = { f60: c60c.length > 30 ? E.trendAt(c60c, 3600) : () => 0, f6: c6c.length > 30 ? E.trendAt(c6c, 21600) : () => 0, d15, h1, h6, wild, on: d15 && d15 === h1 && d15 === h6 && !wild, pend: null };
     const f5 = tfBars(5); if (QS.on && f5.length > 30) { const st = E.supertrend(f5, 7, 2); if (st.dir.at(-1) !== st.dir.at(-2) && st.dir.at(-1) === d15) QS.pend = { d: d15, kind: 'quick', lvl: st.line.at(-2), tf: 5 }; } }
   { const c = D.c1.slice(-400, -1); if (c.length > 60) { const st = E.supertrend(c, 10, 3).dir; let k = st.length - 1; while (k > 0 && st[k - 1] === st.at(-1)) k--; LEAN = { d: st.at(-1), since: c[k].t, flips: c.map((b, i) => i && st[i] !== st[i - 1] ? { t: b.t, d: st[i] } : null).filter(Boolean) }; } }
   drawChart(R, FC[HZ]);
   // ALERT: new LONG/SHORT signal (trend flip or scalp) -> sound + banner
   { const seen = S.sigSeen || (S.sigSeen = {}); const sg = SIG.at(-1), tk = sg ? sg.t : null, st_ = SIG.filter(x => x.how === 'stop').at(-1), so_ = st_ ? st_.exitT : null; const msgs = [];
-    if (tk && seen.sig && tk > seen.sig && !sg.how) msgs.push(`${sg.dir > 0 ? '▲ LONG' : '▼ SHORT'} ${sg.src === 'quick' ? 'scalp' : 'signal'} at ${fmt(sg.entry)} · stop ${fmt(sg.stop)}`);
+    if (tk && seen.sig && tk > seen.sig && !sg.how) msgs.push(`${sg.dir > 0 ? '▲ LONG' : '▼ SHORT'} ${sg.src === 'quick' ? 'scalp' : 'signal'} at ${fmt(sg.entry)} · stop ${fmt(sg.stop)}`); if (window.sigWhy) msgs.push(sigWhy(sg)[0]);
     if (so_ && seen.stop && so_ > seen.stop) msgs.push(`STOPPED OUT ${st_.dir > 0 ? 'LONG' : 'SHORT'} at ${fmt(st_.stop)}`);
     if (tk) seen.sig = Math.max(seen.sig || 0, tk); if (so_) seen.stop = Math.max(seen.stop || 0, so_); if (tk && !seen.stop) seen.stop = tk; if (msgs.length) { save(); beep('trade'); const t = $('sigToast'); if (t) { t.innerHTML = msgs.map(m => `<div>${esc(m)}</div>`).join('') + '<div class="sm">tap to close</div>'; t.style.display = 'block'; t.className = /SHORT/.test(msgs[0]) ? 'down' : /LONG/.test(msgs[0]) ? 'up' : ''; clearTimeout(t.__h); t.__h = setTimeout(() => t.style.display = 'none', 90000); } } }
   // now strip
@@ -782,6 +782,16 @@ function render() {
     const pnl = L.reduce((a, x) => a + (x.how === 'target' ? Math.abs(x.target - x.entry) : x.how === 'stop' ? -Math.abs(x.entry - x.stop) : 0), 0);
     const el = $('sigScore'); if (el) el.style.display = 'none'; if (el) el.innerHTML = L.length ? `<div class="row" style="margin:0"><span>Scalp signals, last 24h <span class="sm">(watch only: in a 7-day test they lost ~$30 a trade after the spread)</span></span><b class="${w / L.length >= 0.5 ? 'up' : 'down'}">${w}/${L.length} won · ${pnl >= 0 ? '+' : ''}${fmt(pnl)} BTC move</b></div>` : ''; }
   // SIGNAL CARD (simple): direction, open price, stop, P&L, when to close. Details are folded under "More info".
+  // WHY: every signal says what triggered it, how the bigger trends line up, the next zone in its way, and how its kind tested
+  window.sigWhy = T => { const d = T.dir, up = d > 0, w = [], tw = x => x > 0 ? 'UP' : x < 0 ? 'DOWN' : '—'; const h1 = QS.f60 ? QS.f60(T.t) : 0, h6 = QS.f6 ? QS.f6(T.t) : 0;
+    if (T.src === 'quick') { w.push(`A 5-min pullback ended at ${tStr(T.t * 1000)}: the 5-min trend turned back ${up ? 'up' : 'down'} at ${fmt(T.entry)}, in the 15-min trend's direction.`);
+      w.push(`15m, 1h and 6h trends all ${tw(d)}. Quick scalps only fire when all three agree (63-day test: +$297 a trade on average, but they lost in the choppy month).`); }
+    else { w.push(`A 15-min candle closed ${up ? 'above' : 'below'} the trend line${T.lvl ? ' (' + fmt(T.lvl) + ')' : ''} at ${tStr(T.t * 1000)}: the 15-min trend flipped ${up ? 'UP' : 'DOWN'}.`);
+      w.push(h1 === d ? `Bigger trends agree: 1-hour ${tw(h1)}, 6-hour ${tw(h6)}. Honest note: in the 63-day test, big signals that came after the 1-hour had already turned were about breakeven, so stick to the stop and the targets.`
+        : `Early turn: the 1-hour trend is still ${tw(h1)} (6-hour ${tw(h6)}). In the 63-day test these early turns were the best big signals (+$214 a trade): they often catch a reversal before the 1-hour flips. Riskier, so the stop is tight.`); }
+    if (KZ) { const z = up ? KZ.sup.near : KZ.dem.near; if (z) { const lv = up ? z.bot : z.top, gap = (lv - T.entry) * d; if (gap > 0) w.push(`${up ? 'Supply' : 'Demand'} zone at ${fmt(lv)}, ${fmt(gap)} ${up ? 'above' : 'below'} the open: price often stalls there${gap < 2 * T.risk ? ', before Target 1, so taking some profit there is reasonable' : ''}.`); } }
+    w.push(`Stop ${fmt(T.stop)}: just past the last 3 five-min ${up ? 'lows' : 'highs'}. If price gets there, the signal was wrong.`);
+    return w; };
   if (SIGT) { const T = SIGT, live = !T.how, d = T.dir; const kindN = T.src === 'quick' ? 'Quick scalp' : 'Big signal';
     const tw = x => x > 0 ? 'UP' : x < 0 ? 'DOWN' : '—'; const qLine = QS.on ? `<div class="sm" style="margin-top:6px">⚡ Quick scalps ON: 15m, 1h and 6h trends all ${tw(QS.d15)}</div>` : `<div class="sm" style="margin-top:6px">Quick scalps paused: ${QS.wild ? 'wild market' : `15m ${tw(QS.d15)} · 1h ${tw(QS.h1)} · 6h ${tw(QS.h6)} don't agree`}</div>`;
     const day = SIG.filter(x => x.how && now / 1000 - x.t < 86400); const pnlOf = x => (x.exitPx - x.entry) * x.dir - 30;
@@ -798,7 +808,8 @@ function render() {
       ${live ? `<div class="lvl"><div class="e"><small>Open</small><b class="num">${fmt(T.entry)}</b></div><div class="x"><small>Stop</small><b class="num">${fmt(T.stop)}</b></div><div class="t"><small>Now</small><b class="num ${open >= 0 ? 'up' : 'down'}">${open >= 0 ? '+' : ''}${fmt(open)}</b></div></div>
         <div class="lvl" style="margin-top:8px;grid-template-columns:1fr 1fr"><div class="t"><small>Target 1 · take ¼</small><b class="num">${fmt(tp1)}${hit1 ? ' ✓' : ''}</b></div><div class="t"><small>Target 2 · take ¼</small><b class="num">${fmt(tp2)}${hit2 ? ' ✓' : ''}</b></div></div>
         <div class="row" style="margin:0"><span>Rest</span><b class="num">at the stop or when ${d > 0 ? 'SHORT' : 'LONG'} appears</b></div>
-        ${late ? `<div class="warnbox" style="margin:8px 0 0">Late: the stop is ${fmt(toStop)} away now. Small size or wait.</div>` : ''}`
+        ${late ? `<div class="warnbox" style="margin:8px 0 0">Late: the stop is ${fmt(toStop)} away now. Small size or wait.</div>` : ''}
+        <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--panel2)"><div class="sm" style="font-weight:700;margin-bottom:4px">Why ${d > 0 ? 'LONG' : 'SHORT'}</div>${sigWhy(T).map(x => `<div class="sm" style="margin:3px 0">• ${esc(x)}</div>`).join('')}</div>`
       : `<div class="row" style="margin:0"><span>Next</span><b class="num">${opp.replace(/ if a 15-min candle closes /, ' ').replace(/^(LONG|SHORT) (above|below)/, '$1 $2') || 'waiting'}</b></div>`}
       ${PEND.map(p => `<div class="warnbox" style="margin:8px 0 0">${p.d > 0 ? '▲ LONG' : '▼ SHORT'} ${p.kind === 'quick' ? 'scalp' : 'signal'} forming: confirms if this ${p.tf}-min candle closes ${p.d > 0 ? 'above' : 'below'} ${fmt(p.lvl)}</div>`).join('')}${qLine}
       <details style="margin-top:8px" ${window.SIGMORE ? 'open' : ''} ontoggle="window.SIGMORE = this.open"><summary class="sm" style="cursor:pointer;padding:6px 0">More info</summary>

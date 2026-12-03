@@ -225,14 +225,14 @@ const E = (() => {
     const mn = o.min ?? 0.3, mx = o.max ?? 0.8, cu = o.cush ?? 0.1;
     const at = []; let v = 0; (c60 || []).forEach((b, i, a) => { const p = a[i - 1]; const tr = p ? Math.max(b.h - b.l, Math.abs(b.h - p.c), Math.abs(b.l - p.c)) : b.h - b.l; v = i ? (v * 13 + tr) / 14 : tr; at.push([b.t + 3600, v]); });
     const atrAt = t => { let r = at.length ? at[0][1] : 0; for (const [tt, x] of at) { if (tt <= t) r = x; else break; } return r; };
-    const st = supertrend(c15).dir; const fl = [];
-    for (let k = 31; k < c15.length; k++) if (st[k] !== st[k - 1]) fl.push({ t: c15[k].t + 900, dir: st[k], entry: c15[k].c, k });
+    const S15 = supertrend(c15), st = S15.dir; const fl = [];
+    for (let k = 31; k < c15.length; k++) if (st[k] !== st[k - 1]) fl.push({ t: c15[k].t + 900, dir: st[k], entry: c15[k].c, k, lvl: S15.line[k - 1] });
     const out = [];
     fl.forEach((f, n) => { const a = atrAt(f.t) || Math.abs(c15[f.k].h - c15[f.k].l); const nx = fl[n + 1];
       const pre = (c5 || []).filter(b => b.t + 300 <= f.t && b.t >= f.t - 900); const L = pre.length >= 2 ? pre : [c15[f.k]];
       const ext = f.dir > 0 ? Math.min(...L.map(b => b.l)) : Math.max(...L.map(b => b.h));
       const r = Math.max(mn * a, Math.min(mx * a, Math.abs(f.entry - ext) + cu * a)); const stop = f.entry - f.dir * r;
-      const T = { t: f.t, dir: f.dir, entry: f.entry, stop, risk: r, exitT: null, exitPx: null, how: null };
+      const T = { t: f.t, dir: f.dir, entry: f.entry, stop, risk: r, exitT: null, exitPx: null, how: null, lvl: f.lvl };
       const end = nx ? nx.t : Infinity; const c5s = (c5 || []).filter(b => b.t >= f.t && b.t < end); const first5 = c5s.length ? c5s[0].t : Infinity;
       const bars = [...c15.filter(b => b.t >= f.t && b.t + 900 <= Math.min(first5, end)), ...c5s];
       for (const b of bars) if (f.dir > 0 ? b.l <= stop : b.h >= stop) { T.exitT = b.t; T.exitPx = stop; T.how = 'stop'; break; }
@@ -258,6 +258,7 @@ const E = (() => {
       out.sort((x, y) => x.t - y.t); }
     return out;
   }
+  function trendAt(c, g) { const s = supertrend(c).dir; const m = new Map(c.map((b, i) => [b.t + g, s[i]])); return t => { let k = Math.floor(t / g) * g; for (let j = 0; j < 3; j++, k -= g) if (m.has(k)) return m.get(k); return 0; }; }
   // Zone rejection odds (30-day test Dec 3, first touch -> moved 1 hourly ATR back before closing 0.25 ATR through):
   const ZONE_ODDS = { strong: 71, normal: 54 };
   function tradePlan(ctx, chk, minMove, holdH) {
@@ -403,7 +404,7 @@ const E = (() => {
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { setLearn, blockFor, betOK, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { setLearn, blockFor, betOK, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
