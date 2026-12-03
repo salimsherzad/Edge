@@ -149,28 +149,29 @@ const E = (() => {
   }
   // KEY ZONES for day trades: on each side one NEAR zone (closest to price) and one STRONG zone
   // (biggest score: 1-hour beats 15-min, sharp move away, rejections, still unbroken). Built from 15m + 1h candles.
-  function keyZones(c15, c60, price) {
-    const a15 = atr(c15), a60 = atr(c60); const all = [];
+  function keyZones(c15, c60, price, c6h) {
+    const a15 = atr(c15), a60 = atr(c60), a6 = c6h && c6h.length > 20 ? atr(c6h) : 0; const all = [];
     const build = (c, a, tf) => {
       if (!c || c.length < 20 || !a) return; const { hi, lo } = pivots(c, 3);
-      for (const h of hi) { const b = c[h.i]; const top = h.p, bot = Math.min(Math.max(b.o, b.c), top - 0.15 * a); let broken = false, touch = 0;
+      for (const h of hi) { const b = c[h.i]; const top = h.p, bot = Math.max(Math.min(Math.max(b.o, b.c), top - 0.15 * a), top - 0.6 * a); let broken = false, touch = 0;
         for (let k = h.i + 4; k < c.length; k++) { if (c[k].c > top) { broken = true; break; } if (c[k].h >= bot && c[k].c < bot) touch++; }
         if (broken) continue; const af = c.slice(h.i + 1, h.i + 7); const dep = af.length ? (top - Math.min(...af.map(x => x.l))) / a : 0;
-        all.push({ side: 'sup', top, bot, tf, touch, dep: +dep.toFixed(1), score: (tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: h.t }); }
-      for (const l of lo) { const b = c[l.i]; const bot = l.p, top = Math.max(Math.min(b.o, b.c), bot + 0.15 * a); let broken = false, touch = 0;
+        all.push({ side: 'sup', top, bot, tf, touch, dep: +dep.toFixed(1), score: (tf === 360 ? 2.2 : tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: h.t }); }
+      for (const l of lo) { const b = c[l.i]; const bot = l.p, top = Math.min(Math.max(Math.min(b.o, b.c), bot + 0.15 * a), bot + 0.6 * a); let broken = false, touch = 0;
         for (let k = l.i + 4; k < c.length; k++) { if (c[k].c < bot) { broken = true; break; } if (c[k].l <= top && c[k].c > top) touch++; }
         if (broken) continue; const af = c.slice(l.i + 1, l.i + 7); const dep = af.length ? (Math.max(...af.map(x => x.h)) - bot) / a : 0;
-        all.push({ side: 'dem', top, bot, tf, touch, dep: +dep.toFixed(1), score: (tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: l.t }); }
+        all.push({ side: 'dem', top, bot, tf, touch, dep: +dep.toFixed(1), score: (tf === 360 ? 2.2 : tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: l.t }); }
     };
-    build(c15, a15, 15); build(c60, a60, 60);
-    // merge overlapping zones (keep the stronger one, widen it)
+    build(c15, a15, 15); build(c60, a60, 60); if (a6) build(c6h, a6, 360); // 6-hour candles reach back ~30 days
+    // overlapping zones: keep the stronger one
     const merged = [];
-    for (const z of all.sort((x, y) => y.score - x.score)) { const o = merged.find(m => m.side === z.side && z.bot <= m.top && z.top >= m.bot); if (o) { o.top = Math.max(o.top, z.top); o.bot = Math.min(o.bot, z.bot); o.touch = Math.max(o.touch, z.touch); } else merged.push({ ...z }); }
-    const range = 6 * a60;
-    const pick = (list, dist) => { list = list.filter(z => dist(z) > 0 && dist(z) <= range).sort((x, y) => dist(x) - dist(y)); if (!list.length) return { near: null, strong: null };
-      const near = list[0]; const rest = list.slice(1).sort((x, y) => y.score - x.score); let strong = rest.find(z => z.score >= near.score) || null; if (!strong && rest.length && near.tf === 15) strong = rest[0]; return { near, strong }; };
+    for (const z of all.sort((x, y) => y.score - x.score)) { const o = merged.find(m => m.side === z.side && z.bot <= m.top && z.top >= m.bot); if (o) { o.touch = Math.max(o.touch, z.touch); } else merged.push({ ...z }); }
+    const range = 6 * a60, far = 16 * a60; // nearest within ~6 hourly moves; strong can be further (older 6-hour zones)
+    const pick = (all2, dist) => { const list = all2.filter(z => dist(z) > 0 && dist(z) <= far).sort((x, y) => dist(x) - dist(y)); if (!list.length) return { near: null, strong: null };
+      const near = list[0]; const STRONG = 6; // strong = closest zone past the nearest one that scores high (1h/6h, sharp move, held)
+      let strong = list.slice(1).find(z => z.score >= Math.max(STRONG, near.score)) || null; if (!strong && near.score >= STRONG) strong = near; return { near, strong }; };
     const sup = pick(merged.filter(z => z.side === 'sup'), z => z.bot - price), dem = pick(merged.filter(z => z.side === 'dem'), z => price - z.top);
-    for (const z of [sup.near, sup.strong, dem.near, dem.strong]) if (z) z.label = (z.tf === 60 ? '1-hour' : '15-min') + (z.touch ? `, held ${z.touch}x` : '') + (z.dep >= 2 ? ', sharp move away' : '');
+    for (const z of [sup.near, sup.strong, dem.near, dem.strong]) if (z) z.label = (z.tf === 360 ? '6-hour' : z.tf === 60 ? '1-hour' : '15-min') + (z.touch ? `, held ${z.touch}x` : '') + (z.dep >= 2 ? ', sharp move away' : '');
     return { sup, dem, a60 };
   }
   function tradePlan(ctx, chk, minMove, holdH) {
@@ -188,7 +189,7 @@ const E = (() => {
     if ((swing - entry) * dir < 0 && dSw > a && dSw <= 1.3 * a) sl = swing;
     let stopBy = 'normal 1-hour move', tpBy = '2x the stop';
     // ZONE STOP (optional): just past the demand (long) / supply (short) zone behind the entry
-    const KZ = ctx.c15 ? keyZones(ctx.c15, c60, entry) : null; const buf = (ctx.zbuf ?? 0.12) * a;
+    const KZ = ctx.c15 ? keyZones(ctx.c15, c60, entry, ctx.c6h) : null; const buf = (ctx.zbuf ?? 0.12) * a;
     if (KZ && ctx.zstop === true) { // tested Dec 3: stops just past a zone got hunted more (+$69 vs +$101 a trade), so off by default
       const back = dir === 1 ? KZ.dem : KZ.sup;
       for (const z of [back.near, back.strong]) { if (!z) continue; const st = dir === 1 ? z.bot - buf : z.top + buf; const d = Math.abs(entry - st);
