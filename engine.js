@@ -215,6 +215,31 @@ const E = (() => {
       if (np !== pos) { ev.push({ t: c5[i].t + 300, pos: np, prev: pos, price: c5[i].c }); pos = np; } }
     const L = c5.slice(-n); return { pos, ev, hi: Math.max(...L.map(b => b.h)), lo: Math.min(...L.map(b => b.l)), trend: trendAt(c5.at(-1).t) };
   }
+  // SIGNAL TRADES: one per big LONG/SHORT (15-min trend flip). Entry = close of the flip candle.
+  // TIGHT STOP, fixed at entry: past the low (LONG) / high (SHORT) of the last 3 five-min candles + 0.1 hourly move,
+  // kept between 0.3 and 0.8 hourly moves from entry. Exit = stop hit or the opposite LONG/SHORT.
+  // 60-day test Dec 3 (BTC, $30 spread): +$141 a trade, positive in both halves, avg risk ~$260 (no stop: +$182 but
+  // ~$1,000+ open risk and a losing first half). Tighter stops (0.25-0.6) and fixed targets tested worse.
+  function signalTrades(c15, c5, c60, o = {}) {
+    if (!c15 || c15.length < 32) return [];
+    const mn = o.min ?? 0.3, mx = o.max ?? 0.8, cu = o.cush ?? 0.1;
+    const at = []; let v = 0; (c60 || []).forEach((b, i, a) => { const p = a[i - 1]; const tr = p ? Math.max(b.h - b.l, Math.abs(b.h - p.c), Math.abs(b.l - p.c)) : b.h - b.l; v = i ? (v * 13 + tr) / 14 : tr; at.push([b.t + 3600, v]); });
+    const atrAt = t => { let r = at.length ? at[0][1] : 0; for (const [tt, x] of at) { if (tt <= t) r = x; else break; } return r; };
+    const st = supertrend(c15).dir; const fl = [];
+    for (let k = 31; k < c15.length; k++) if (st[k] !== st[k - 1]) fl.push({ t: c15[k].t + 900, dir: st[k], entry: c15[k].c, k });
+    const out = [];
+    fl.forEach((f, n) => { const a = atrAt(f.t) || Math.abs(c15[f.k].h - c15[f.k].l); const nx = fl[n + 1];
+      const pre = (c5 || []).filter(b => b.t + 300 <= f.t && b.t >= f.t - 900); const L = pre.length >= 2 ? pre : [c15[f.k]];
+      const ext = f.dir > 0 ? Math.min(...L.map(b => b.l)) : Math.max(...L.map(b => b.h));
+      const r = Math.max(mn * a, Math.min(mx * a, Math.abs(f.entry - ext) + cu * a)); const stop = f.entry - f.dir * r;
+      const T = { t: f.t, dir: f.dir, entry: f.entry, stop, risk: r, exitT: null, exitPx: null, how: null };
+      const end = nx ? nx.t : Infinity; const c5s = (c5 || []).filter(b => b.t >= f.t && b.t < end); const first5 = c5s.length ? c5s[0].t : Infinity;
+      const bars = [...c15.filter(b => b.t >= f.t && b.t + 900 <= Math.min(first5, end)), ...c5s];
+      for (const b of bars) if (f.dir > 0 ? b.l <= stop : b.h >= stop) { T.exitT = b.t; T.exitPx = stop; T.how = 'stop'; break; }
+      if (!T.how && nx) { T.exitT = nx.t; T.exitPx = nx.entry; T.how = 'flip'; }
+      out.push(T); });
+    return out;
+  }
   // Zone rejection odds (30-day test Dec 3, first touch -> moved 1 hourly ATR back before closing 0.25 ATR through):
   const ZONE_ODDS = { strong: 71, normal: 54 };
   function tradePlan(ctx, chk, minMove, holdH) {
@@ -354,7 +379,7 @@ const E = (() => {
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { setLearn, blockFor, betOK, keyZones, trend, trendSign, supertrend, scalpSignals, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { setLearn, blockFor, betOK, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
