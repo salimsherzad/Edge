@@ -109,6 +109,9 @@ export async function factSheet(game, solidBar = 0.8) {
   return out;
 }
 
+// Highest line allowed, as a share of the 10-game average (elevated = no cap, it is the aggressive tier).
+export const CUSHION = { solid: 0.8, safe: 0.9 };
+
 // Keep only AI picks that match the fact sheet (right team, target at or below a verified line).
 export function verifyPicks(list, facts, kind) {
   const byName = new Map(facts.players.map(p => [p.player.toLowerCase(), p]));
@@ -116,14 +119,19 @@ export function verifyPicks(list, facts, kind) {
   for (const pk of list || []) {
     const fp = byName.get(String(pk.player || '').toLowerCase()); if (!fp) continue;
     const m = String(pk.target || '').match(/(\d+(?:\.\d+)?)\s*\+?\s*(.*)$/); if (!m) continue;
-    const want = parseFloat(m[1]); const statTxt = m[2].toLowerCase().replace('over', '').trim();
+    let want = parseFloat(m[1]); const statTxt = m[2].toLowerCase().replace('over', '').trim();
     const ln = fp.lines.find(l => statTxt.includes(l.stat.toLowerCase()) || (l.stat === 'threes' && /3|three/.test(statTxt)) || (l.stat === 'PRA' && /pra|pts\s*\+\s*reb\s*\+\s*ast/.test(statTxt)));
     if (!ln) continue;
     const ref = kind === 'solid' ? ln.solid : kind === 'safe' ? (ln.safe || ln.solid) : (ln.elevated || ln.safe || ln.solid); if (!ref) continue;
     const refT = parseFloat(ref.target); if (want > refT) continue; // never above what the box scores support
+    // CUSHION (Dec 3 check of Dec 2 board): Solid picks with the line under 80% of the 10-game average hit 23/27,
+    // Solid lines at 80%+ of the average hit only 4/11. Safe lines at 90%+ hit 50%. Lower the line instead of dropping the player.
+    const capF = CUSHION[kind]; let lowered = null;
+    if (capF && ln.avg10 > 0) { const cap = Math.floor(ln.avg10 * capF); if (want > cap && cap >= 1) { lowered = want; want = cap; } }
     const v10 = ln.vals10 || ln.last5, v5 = v10.slice(0, 5);
     const h10 = v10.filter(v => v >= want).length, h5 = v5.filter(v => v >= want).length, r10 = h10 / v10.length;
-    res.push({ ...pk, team: fp.team, position: fp.position, last10: `Hit ${h10}/${v10.length} last 10 · ${h5}/5 last 5 · last 5: ${v5.join(', ')} · avg ${ln.avg10}${ln.pattern && (ln.pattern.tag !== 'NORMAL' || ln.pattern.note) ? ` · Pattern: ${ln.pattern.tag}${ln.pattern.note ? ' (' + ln.pattern.note + ')' : ''}` : ''}`, pattern: ln.pattern ? ln.pattern.tag : null, minutes: fp.min5, hit_prob: +Math.min(+pk.hit_prob || r10, r10 + 0.05).toFixed(2), verified: true });
+    const out = lowered == null ? pk : { ...pk, target: String(pk.target).replace(m[1], String(want)), why: `${pk.why ? pk.why + '; ' : ''}line lowered from ${lowered}+ for a safety cushion`, hit_prob: Math.max(+pk.hit_prob || 0, r10) };
+    res.push({ ...out, team: fp.team, position: fp.position, last10: `Hit ${h10}/${v10.length} last 10 · ${h5}/5 last 5 · last 5: ${v5.join(', ')} · avg ${ln.avg10}${ln.pattern && (ln.pattern.tag !== 'NORMAL' || ln.pattern.note) ? ` · Pattern: ${ln.pattern.tag}${ln.pattern.note ? ' (' + ln.pattern.note + ')' : ''}` : ''}`, pattern: ln.pattern ? ln.pattern.tag : null, minutes: fp.min5, hit_prob: +Math.min(+out.hit_prob || r10, r10 + 0.05).toFixed(2), verified: true });
   }
   return res;
 }

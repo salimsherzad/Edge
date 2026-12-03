@@ -328,7 +328,14 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '6.4';
+const VERSION = '6.5';
+// Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
+// (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
+// (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
+const kFee = c => 7 * (c / 100) * (1 - c / 100);
+const kOk = (c, fair) => c != null && c > 0 && c < 100 && c + kFee(c) <= fair - S.settings.edge;
+const kMax = fair => { let c = Math.max(1, fair - S.settings.edge); while (c > 1 && c + kFee(c) > fair - S.settings.edge) c--; return c; };
+const kWarn = c => c != null && c > 0 && c < 20 ? `<div class="note" style="color:var(--down)">Cheap longshot (${c}¢): Kalshi contracts this cheap lose money most often. Skip unless the signal is very strong.</div>` : '';
 // ================= helpers & storage =================
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -761,11 +768,11 @@ function renderBets(now) {
   // kalshi
   const f15 = FC[15];
   if (K && !K.err && f15) {
-    const fair = Math.round(f15.p * 100); const ask = f15.side === 'UP' ? K.yes : K.no; const ok = ask != null && ask <= fair - S.settings.edge;
-    $('kalshiBox').innerHTML = `<div class="sig ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}"><div class="sm">Kalshi live · ${esc(K.ticker || '')}</div><div class="big ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}">${ok ? 'BET ' + f15.side : 'SKIP'}</div><div class="row"><span>Kalshi asks (${f15.side === 'UP' ? 'YES / up' : 'NO / down'})</span><b class="num">${ask ?? '—'}¢</b></div><div class="row"><span>App's fair price</span><b class="num">${fair}¢</b></div><div class="row"><span>Price to beat</span><b class="num gold">${fmt2(K.strike)}</b></div><div class="note">BET only when Kalshi's price is at least ${S.settings.edge}¢ under fair. Odds refresh every 15 seconds.</div></div>`;
+    const fair = Math.round(f15.p * 100); const ask = f15.side === 'UP' ? K.yes : K.no; const ok = kOk(ask, fair);
+    $('kalshiBox').innerHTML = `<div class="sig ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}"><div class="sm">Kalshi live · ${esc(K.ticker || '')}</div><div class="big ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}">${ok ? 'BET ' + f15.side : 'SKIP'}</div><div class="row"><span>Kalshi asks (${f15.side === 'UP' ? 'YES / up' : 'NO / down'})</span><b class="num">${ask ?? '—'}¢</b></div><div class="row"><span>App's fair price</span><b class="num">${fair}¢</b></div><div class="row"><span>Kalshi fee (per contract)</span><b class="num">${ask != null ? kFee(ask).toFixed(1) + '¢' : '—'}</b></div><div class="row"><span>Price to beat</span><b class="num gold">${fmt2(K.strike)}</b></div>${kWarn(ask)}<div class="note">BET only when Kalshi's price plus the fee is at least ${S.settings.edge}¢ under fair. Use a limit order at or under ${kMax(fair)}¢ instead of buying at market. Odds refresh every 15 seconds.</div></div>`;
   } else $('kalshiBox').innerHTML = K && K.err ? `<div class="note" style="margin-bottom:10px">Kalshi live odds couldn't load from here (${esc(K.err)}). Type the price below instead.</div>` : '';
   $('betCards').innerHTML = [5, 15, 60].map(H => {
-    const f = FC[H]; const lk = betFor(H, f.ws); const src = lk ? (lk.src || 'classic') : 'setup'; const st = stat(allBets(H, src)); const pay = Math.round((lk ? lk.p : f.p) * 100) - S.settings.edge;
+    const f = FC[H]; const lk = betFor(H, f.ws); const src = lk ? (lk.src || 'classic') : 'setup'; const st = stat(allBets(H, src)); const pay = kMax(Math.round((lk ? lk.p : f.p) * 100));
     let head;
     if (lk && lk.skip) head = `<div class="big">PASS</div><div class="sm">Signal said ${lk.side} at ${pct(lk.p)}, but ${lk.why ? esc(lk.why) : `this window has been losing (edge ${st.edge.toFixed(1)}¢)`}. Don't bet it.</div>`;
     else if (lk) { const track = lk.side === 'UP' ? f.pUp : 1 - f.pUp; head = `<div class="sm" style="font-weight:800;color:${lk.src === 'setup' ? GC(lk.grade) : '#8fb0ff'}">${lk.src === 'setup' ? 'SETUP ' + esc(lk.grade) : 'CLASSIC'}</div><div class="big ${lk.side === 'UP' ? 'up' : 'down'}">BET ${lk.side === 'UP' ? '▲ UP' : '▼ DOWN'}</div><div class="sm">Given ${tStr(lk.t)} at ${pct(lk.p)}. Buy only under <b>${pay}¢</b></div><div class="row"><span>Now</span><b class="${track >= 0.5 ? 'up' : 'down'}">${track >= 0.5 ? 'On track' : 'Going against'} · ${pct(track)}</b></div>`; }
@@ -778,7 +785,7 @@ function renderBets(now) {
     <div class="row"><span>Line to beat</span><b class="num gold">${fmt2(f.line)}</b></div><div class="row"><span>Forecast end price</span><b class="num">${fmt(f.proj)}</b></div><div class="row"><span>Track record</span><b class="num ${st.edge > 0 ? 'up' : st.edge < 0 ? 'down' : ''}">${st.n ? `${st.w}/${st.n} · edge ${st.edge > 0 ? '+' : ''}${st.edge.toFixed(1)}¢` : 'no results yet'}</b></div></div>`;
   }).join('');
   const kp = +$('kPrice').value; const f = FC[15];
-  if (kp > 0 && kp < 100 && f && f.line) { const fair = Math.round(f.p * 100); const ok = kp <= fair - S.settings.edge; $('kVerdict').innerHTML = `<span class="${ok ? 'up' : 'down'}">${ok ? 'BET ' + f.side : 'SKIP'}</span> <span class="sm">· fair price for ${f.side} is ${fair}¢, you'd pay ${kp}¢</span>`; }
+  if (kp > 0 && kp < 100 && f && f.line) { const fair = Math.round(f.p * 100); const ok = kOk(kp, fair); $('kVerdict').innerHTML = `<span class="${ok ? 'up' : 'down'}">${ok ? 'BET ' + f.side : 'SKIP'}</span> <span class="sm">· fair price for ${f.side} is ${fair}¢, you'd pay ${kp}¢ + ${kFee(kp).toFixed(1)}¢ fee · max ${kMax(fair)}¢</span>${kWarn(kp)}`; }
 }
 function renderTrade(now) {
   const ot = S.openTrade;
