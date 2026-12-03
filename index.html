@@ -173,7 +173,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 <body>
 <div id="scroller">
 <header>
-  <div><div class="px num" id="hPx">—</div><div class="chg num" id="hChg">Bitcoin · loading…</div></div>
+  <div><div class="px num" id="hPx">—</div><div class="chg num" id="hChg">Bitcoin · loading…</div><div class="sm" id="hVer" style="margin-top:4px;opacity:.6"></div></div>
   <div class="st"><div><span id="hSt">connecting</span><span class="dot" id="hDot"></span></div><button id="sndBtn">Sound off</button></div>
 </header>
 
@@ -328,7 +328,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '6.7';
+const VERSION = '6.8';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -615,6 +615,7 @@ function drawChart(R, fc) {
   if (KZ) { const OD = E.ZONE_ODDS; const zl = (z, col, t, w) => { if (!z) return; const st = /STRONG/.test(t); pl(z.side === 'sup' ? z.bot : z.top, col, t + ' ' + (st ? OD.strong : OD.normal) + '%', 2, w); pl(z.side === 'sup' ? z.top : z.bot, col, '', 3, 1); }; zl(KZ.sup.near, 'rgba(255,77,94,.8)', KZ.sup.strong === KZ.sup.near ? 'STRONG SUP' : 'SUP', KZ.sup.strong === KZ.sup.near ? 3 : 1); if (KZ.sup.strong !== KZ.sup.near) zl(KZ.sup.strong, 'rgba(255,77,94,1)', 'STRONG SUP', 3); zl(KZ.dem.near, 'rgba(31,209,139,.8)', KZ.dem.strong === KZ.dem.near ? 'STRONG DEM' : 'DEM', KZ.dem.strong === KZ.dem.near ? 3 : 1); if (KZ.dem.strong !== KZ.dem.near) zl(KZ.dem.strong, 'rgba(31,209,139,1)', 'STRONG DEM', 3); }
   else { sup.slice(0, 1).forEach(z => pl(z.bot, 'rgba(255,77,94,.95)', 'SUPPLY', 2, 2)); dem.slice(0, 1).forEach(z => pl(z.top, 'rgba(31,209,139,.95)', 'DEMAND', 2, 2)); }
   { const so = null; if (so && TF === 1) { const L = 'SCALP ' + (so.dir > 0 ? 'LONG' : 'SHORT'); pl(so.entry, '#b48cff', L + ' entry', 1, 1); pl(so.target, '#1fd18b', L + ' TP', 1, 1); pl(so.stop, '#ff4d5e', L + ' stop', 1, 1); } }
+  if (SCALP && TF !== 60) { if (SCALP.pos) pl(SCALP.pos > 0 ? SCALP.lo : SCALP.hi, '#b48cff', `SCALP ${SCALP.pos > 0 ? 'LONG' : 'SHORT'} · exit`, 2, 2); else if (SCALP.trend) pl(SCALP.trend > 0 ? SCALP.hi : SCALP.lo, '#b48cff', `SCALP ${SCALP.trend > 0 ? 'LONG' : 'SHORT'} if 5m closes ${SCALP.trend > 0 ? 'above' : 'below'}`, 2, 1); }
   if (TF !== 1 && CHK && CHK.a60) { pl(R.price + 0.6 * CHK.a60, 'rgba(255,210,63,.6)', '↑ normal pull-up', 3, 1); pl(R.price - 0.6 * CHK.a60, 'rgba(255,210,63,.6)', '↓ normal pull-down', 3, 1); }
   const ot = S.openTrade; if (ot) { pl(ot.entry, '#39c6f4', 'ENTRY', 0, 2); pl(ot.tp, '#1fd18b', 'TARGET', 0, 2); pl(ot.sl, '#ff4d5e', 'STOP', 0, 2); }
   const t0 = bars[0].t; const mk = []; const bk = ms => Math.floor(ms / 1000 / G) * G;
@@ -860,7 +861,7 @@ function renderScore() {
   const hs = hourStats().map((x, h) => ({ h, ...x, wr: x.n ? x.w / x.n : 0 })).filter(x => x.n >= 6);
   const best = hs.filter(x => x.wr >= 0.5).sort((a, b) => b.wr - a.wr).slice(0, 4), worst = hs.filter(x => x.wr < 0.5).sort((a, b) => a.wr - b.wr).slice(0, 4);
   $('hoursBox').innerHTML = hs.length ? `<div class="grid2"><div><b class="up">Best</b>${best.map(x => `<div class="row"><span>${hourName(x.h)}</span><b class="num">${pct(x.wr)} <span class="sm">(${x.n})</span></b></div>`).join('')}</div><div><b class="down">Worst</b>${worst.length ? '' : '<div class="sm">None bad yet</div>'}${worst.map(x => `<div class="row"><span>${hourName(x.h)}</span><b class="num">${pct(x.wr)} <span class="sm">(${x.n})</span></b></div>`).join('')}</div></div><div class="note">Bets and A/A+ setups combined. Hours need 6+ results to show. This gets sharper every day you leave the app running.</div>` : 'Not enough results yet.';
-  $('verLine').textContent = 'Edge Desk v' + VERSION;
+  $('verLine').textContent = 'Edge Desk v' + VERSION; if ($('hVer')) $('hVer').textContent = 'v' + VERSION;
 }
 
 // ================= Claude API =================
@@ -1119,6 +1120,7 @@ sndUI(); if (S.ai) renderAI(); renderSlip();
 // ================= start =================
 initChart();
 (async () => {
+  if ($('hVer')) $('hVer').textContent = 'v' + VERSION;
   await loadRobot(); await loadAll(true); connectWS(); tick(); runReplay(); kalshi();
   setInterval(loadRobot, 30 * 60000); setInterval(async () => { try { NEWS = await getJSON('data/news.json?t=' + Date.now()); } catch (e) { } }, 10 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadAllBoards(); }, 10 * 60000);
   setInterval(tick, 2000);
