@@ -328,7 +328,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '7.8';
+const VERSION = '7.9';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -615,7 +615,7 @@ function drawChart(R, fc) {
   if (KZ) { const OD = E.ZONE_ODDS; const zl = (z, col, t, w) => { if (!z) return; const st = /STRONG/.test(t); pl(z.side === 'sup' ? z.bot : z.top, col, t + ' ' + (st ? OD.strong : OD.normal) + '%', 2, w); pl(z.side === 'sup' ? z.top : z.bot, col, '', 3, 1); }; zl(KZ.sup.near, 'rgba(255,77,94,.8)', KZ.sup.strong === KZ.sup.near ? 'STRONG SUP' : 'SUP', KZ.sup.strong === KZ.sup.near ? 3 : 1); if (KZ.sup.strong !== KZ.sup.near) zl(KZ.sup.strong, 'rgba(255,77,94,1)', 'STRONG SUP', 3); zl(KZ.dem.near, 'rgba(31,209,139,.8)', KZ.dem.strong === KZ.dem.near ? 'STRONG DEM' : 'DEM', KZ.dem.strong === KZ.dem.near ? 3 : 1); if (KZ.dem.strong !== KZ.dem.near) zl(KZ.dem.strong, 'rgba(31,209,139,1)', 'STRONG DEM', 3); }
   else { sup.slice(0, 1).forEach(z => pl(z.bot, 'rgba(255,77,94,.95)', 'SUPPLY', 2, 2)); dem.slice(0, 1).forEach(z => pl(z.top, 'rgba(31,209,139,.95)', 'DEMAND', 2, 2)); }
   { const so = null; if (so && TF === 1) { const L = 'SCALP ' + (so.dir > 0 ? 'LONG' : 'SHORT'); pl(so.entry, '#b48cff', L + ' entry', 1, 1); pl(so.target, '#1fd18b', L + ' TP', 1, 1); pl(so.stop, '#ff4d5e', L + ' stop', 1, 1); } }
-  { const T = SIG.at(-1); if (T && !T.how) { pl(T.entry, T.dir > 0 ? '#1fd18b' : '#ff4d5e', (T.dir > 0 ? 'LONG' : 'SHORT') + ' entry', 1, 1); pl(T.stop, '#ff4d5e', 'STOP', 0, 2); } }
+  { const T = SIG.at(-1); if (T && !T.how) { pl(T.entry, T.dir > 0 ? '#1fd18b' : '#ff4d5e', (T.dir > 0 ? 'LONG' : 'SHORT') + ' entry', 1, 1); pl(T.stop, '#ff4d5e', 'STOP', 0, 2); pl(T.entry + T.dir * 2 * T.risk, '#1fd18b', 'TARGET 1', 2, 1); pl(T.entry + T.dir * 4 * T.risk, '#1fd18b', 'TARGET 2', 2, 1); } }
   // NORMAL PULL-UP / PULL-BACK ZONE (60-day test Dec 3, 15m trend): in a downtrend, bounces that did NOT end the trend went
   // 0.7-1.45 hourly moves up from the latest low (median 0.95, 90% under 1.9). In an uptrend, dips went 0.6-1.35 down (90% under 1.65).
   PB = null; if (TF15 && CHK && CHK.a60) { const a = CHK.a60, bars = tfBars(15).filter(b => b.t >= TF15.since); if (bars.length) { const dn = TF15.d < 0; const ext = dn ? Math.min(...bars.map(b => b.l), R.price) : Math.max(...bars.map(b => b.h), R.price);
@@ -778,19 +778,25 @@ function render() {
     const n = day.length, w = day.filter(x => pnlOf(x) > 0).length, pnl = day.reduce((q, x) => q + pnlOf(x), 0);
     const open = live ? (R.price - T.entry) * d : 0, toStop = live ? (R.price - T.stop) * d : 0, a = (CHK && CHK.a60) || 0;
     const late = live && a && open > 0.5 * a; const cls = live ? (d > 0 ? 'up' : 'down') : '';
+    // TARGETS (60-day test Dec 3): take 1/4 off at 2x the risk (TP1, reached 39%) and 1/4 at 4x (TP2, reached 25%), let the
+    // other half run to the opposite signal: +$102 a trade, profit in both halves. All-out targets made less (2x: +$35, 4x: +$91).
+    const tp1 = T.entry + d * 2 * T.risk, tp2 = T.entry + d * 4 * T.risk;
+    const best = live ? Math.max(...tfBars(5).filter(b => b.t + 300 > T.t).map(b => d > 0 ? b.h : -b.l), d > 0 ? R.price : -R.price) * d : 0;
+    const hit1 = live && (best - tp1) * d >= 0, hit2 = live && (best - tp2) * d >= 0;
     const opp = TF15 ? `${TF15.d > 0 ? 'SHORT' : 'LONG'} if a 15-min candle closes ${TF15.d > 0 ? 'below' : 'above'} ${fmt(TF15.lvl)}` : '';
     $('scalpCard').innerHTML = `<div class="sig ${cls}"><div class="whead"><span class="badge ${live ? cls : 'wait'}">${live ? (d > 0 ? '▲' : '▼') : '•'}</span><div class="wt"><div class="big ${cls}">${live ? (d > 0 ? 'LONG' : 'SHORT') : 'WAIT'}</div><div class="sm">${live ? 'since ' + tStr(T.t * 1000) + ' · same as the chart' : 'last ' + (d > 0 ? 'LONG' : 'SHORT') + ' hit its stop at ' + tStr(T.exitT * 1000)}${S.openTrade ? ` · day trade ${S.openTrade.dir > 0 ? 'BUY' : 'SELL'} ${TF15 && S.openTrade.dir === TF15.d ? 'agrees ✓' : 'closing'}` : ''}</div></div></div>
       ${live ? `<div class="lvl"><div class="e"><small>Open</small><b class="num">${fmt(T.entry)}</b></div><div class="x"><small>Stop</small><b class="num">${fmt(T.stop)}</b></div><div class="t"><small>Now</small><b class="num ${open >= 0 ? 'up' : 'down'}">${open >= 0 ? '+' : ''}${fmt(open)}</b></div></div>
-        <div class="row" style="margin:0"><span>Close</span><b class="num">at the stop, or when ${d > 0 ? 'SHORT' : 'LONG'} appears</b></div>
+        <div class="lvl" style="margin-top:8px;grid-template-columns:1fr 1fr"><div class="t"><small>Target 1 · take ¼</small><b class="num">${fmt(tp1)}${hit1 ? ' ✓' : ''}</b></div><div class="t"><small>Target 2 · take ¼</small><b class="num">${fmt(tp2)}${hit2 ? ' ✓' : ''}</b></div></div>
+        <div class="row" style="margin:0"><span>Rest</span><b class="num">at the stop or when ${d > 0 ? 'SHORT' : 'LONG'} appears</b></div>
         ${late ? `<div class="warnbox" style="margin:8px 0 0">Late: the stop is ${fmt(toStop)} away now. Small size or wait.</div>` : ''}`
       : `<div class="row" style="margin:0"><span>Next</span><b class="num">${opp.replace(/ if a 15-min candle closes /, ' ').replace(/^(LONG|SHORT) (above|below)/, '$1 $2') || 'waiting'}</b></div>`}
       ${PEND.map(p => `<div class="warnbox" style="margin:8px 0 0">${p.d > 0 ? '▲ LONG' : '▼ SHORT'} forming: confirms if this candle closes ${p.d > 0 ? 'above' : 'below'} ${fmt(p.lvl)}</div>`).join('')}
-      <details style="margin-top:8px"><summary class="sm" style="cursor:pointer">More info</summary>
+      <details style="margin-top:8px" ${window.SIGMORE ? 'open' : ''} ontoggle="window.SIGMORE = this.open"><summary class="sm" style="cursor:pointer;padding:6px 0">More info</summary>
         ${live ? `<div class="row"><span>Risk from the open</span><b class="num">${fmt(T.risk)}</b></div><div class="row"><span>Price to the stop now</span><b class="num">${fmt(Math.max(0, toStop))}</b></div>` : `<div class="row"><span>Last signal</span><b class="num">${d > 0 ? 'LONG' : 'SHORT'} ${fmt(T.entry)} → stop ${fmt(T.exitPx)} (${fmt(pnlOf(T))})</b></div>`}
-        ${opp ? `<div class="row"><span>Opposite signal</span><b class="num">${opp.replace(' if a 15-min candle closes ', ' if 15m closes ')}</b></div>` : ''}
+        ${opp ? `<div class="row"><span>Opposite</span><b class="num">${opp.replace(' if a 15-min candle closes ', ' ')}</b></div>` : ''}
         ${LEAN ? `<div class="row"><span>Short-term (minutes)</span><b class="${LEAN.d > 0 ? 'up' : 'down'}">${LEAN.d > 0 ? '▲ UP' : '▼ DOWN'} since ${tStr(LEAN.since * 1000)}</b></div>` : ''}
         <div class="row"><span>Last 24h</span><b class="${pnl >= 0 ? 'up' : 'down'}">${n} closed · ${w} won · ${pnl >= 0 ? '+' : ''}${fmt(pnl)}</b></div>
-        <div class="note">The card changes the moment a big LONG or SHORT appears on the candles. The stop is set when the signal fires (just past the last 3 five-min candles, 0.3-0.8 of a normal hourly move away) and doesn't move. 60-day test after a $30 spread: about +$141 a trade, profit in both halves, average risk about $260. Only 1 in 4 wins: most trades are small stop-outs and a few winners run until the opposite signal. Size small.</div></details></div>`;
+        <div class="note">The card changes the moment a big LONG or SHORT appears on the candles. The stop is set when the signal fires (just past the last 3 five-min candles, 0.3-0.8 of a normal hourly move away) and doesn't move. 60-day test after a $30 spread: about +$141 a trade, profit in both halves, average risk about $260. Only 1 in 4 wins: most trades are small stop-outs and a few winners run until the opposite signal. Targets: taking ¼ at Target 1 (2× the risk) and ¼ at Target 2 (4×) and letting half run made about +$102 a trade, the best of the target options tested. Closing everything at one target made less. Size small.</div></details></div>`;
   } else if (false) {
     const gs = gradeStat(so.grade, so.dir);
     $('scalpCard').innerHTML = `<div class="sig ${so.dir > 0 ? 'up' : 'down'}"><div class="whead"><span class="badge ${so.dir > 0 ? 'up' : 'down'}">${so.dir > 0 ? '▲' : '▼'}</span><div class="wt"><div class="sm">Scalp (short term) · WATCH ONLY · given ${tStr(so.t)}</div><div class="big ${so.dir > 0 ? 'up' : 'down'}">${so.dir > 0 ? 'LONG' : 'SHORT'} ${so.min} min</div></div><span class="pill" style="background:${GC(so.grade)};color:#071018;border-color:${GC(so.grade)};font-size:15px">${so.grade}</span></div>
