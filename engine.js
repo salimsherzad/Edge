@@ -116,7 +116,8 @@ const E = (() => {
     const mv = avg(c1.slice(-6).map((b, i, a) => i ? Math.abs(b.c - a[i - 1].c) : 0).slice(1));
     const pace = Math.max(mv, 0.35 * a1, 1);
     const minutes = clamp(Math.round(dist / pace), 2, 60);
-    return { dir, sf, minutes, target: price + dir * dist, entry: price };
+    const tDist = Math.max(dist - Math.max(0.15 * a1, 0.03 * dist), 0.5 * dist); // exit a little before the level
+    return { dir, sf, minutes, target: price + dir * tDist, entry: price };
   }
 
   function tradeChecks(ctx) {
@@ -209,7 +210,8 @@ const E = (() => {
         const stop = dir > 0 ? b.l - 0.15 * a1 : b.h + 0.15 * a1;
         const risk = Math.abs(price - stop); if (risk <= 0) continue;
         const opp = P.filter(x => (dir > 0 ? x.side === 'BSL' && x.p > price + 1.2 * risk : x.side === 'SSL' && x.p < price - 1.2 * risk)).sort((x, y) => Math.abs(x.p - price) - Math.abs(y.p - price));
-        const target = opp.length ? opp[0].p : price + dir * 2 * risk;
+        // take profit a little BEFORE the level: price often turns just short of it
+        const target = opp.length ? opp[0].p - dir * Math.max(0.15 * a1, 0.03 * Math.abs(opp[0].p - price)) : price + dir * 2 * risk;
         if ((target - price) * dir <= 0) continue;
         const legHi = Math.max(...c.slice(k, n).map(x => x.h)), legLo = Math.min(...c.slice(k, n).map(x => x.l));
         const mid = (legHi + legLo) / 2; const inPD = dir > 0 ? price <= mid + 0.25 * (legHi - legLo) : price >= mid - 0.25 * (legHi - legLo);
