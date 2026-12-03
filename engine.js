@@ -102,6 +102,15 @@ const E = (() => {
     return !!f.line && f.elapsed >= minE && f.elapsed <= maxE && f.p >= pMin && f.p <= pMax && agree && !blocked;
   }
 
+  // Which Kalshi bets are worth taking (7-day replay, Dec 2): Classic lost money in every window (-7 to -12c a bet);
+  // A+ setups lost (~33% wins); A setups priced 45-65c made money (+6c a bet, ~13 a day).
+  function betOK(src, grade, p) {
+    if (src !== 'setup') return { ok: false, why: 'Classic signals lost money in every window, so they are switched off' };
+    if (grade !== 'A') return { ok: false, why: grade === 'A+' ? 'A+ setups have been losing on Kalshi bets' : 'Only A setups are bet' };
+    if (p < 0.45) return { ok: false, why: 'Too much of a long shot (under 45%)' };
+    if (p > 0.65) return { ok: false, why: 'Too expensive (over 65¢): the payout is too small' };
+    return { ok: true, why: '' };
+  }
   function scalp(R, c1, prevWin) {
     const sf = score(R.list, true); const price = R.price, a1 = R.a1, a5 = R.a5;
     const dir = sf >= 0.42 ? 1 : sf <= -0.42 ? -1 : 0; if (!dir) return { dir: 0, sf };
@@ -250,7 +259,7 @@ const E = (() => {
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { setLearn, blockFor, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { setLearn, blockFor, betOK, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
