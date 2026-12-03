@@ -247,10 +247,16 @@ const E = (() => {
     const L = chk.list.filter(x => x.vote > 0).length, S = chk.list.filter(x => x.vote < 0).length;
     const dir = L >= 7 && S <= 2 ? 1 : S >= 7 && L <= 2 ? -1 : 0;
     const expMove = a * Math.sqrt(holdH);
-    if (!dir) return { dir: 0, L, S, expMove, why: Math.max(L, S) >= 6 ? `Confirming ${L >= S ? 'BUY' : 'SELL'} (${Math.max(L, S)}/12)` : 'Not enough checks agree' };
+    if (!dir) { const ld = L >= S ? 1 : -1; if (Math.max(L, S) >= 6 && ctx.trend && ld !== ctx.trend) return { dir: 0, L, S, expMove, against: true, why: `Checks lean ${ld > 0 ? 'BUY' : 'SELL'} (${Math.max(L, S)}/12) but the 15-min trend is ${ctx.trend > 0 ? 'UP' : 'DOWN'}: PASS` }; return { dir: 0, L, S, expMove, why: Math.max(L, S) >= 6 ? `Confirming ${L >= S ? 'BUY' : 'SELL'} (${Math.max(L, S)}/12)` : 'Not enough checks agree' }; }
     // TREND RULE: only trade with the confirmed 15-min trend (60-day test Dec 3 after $30 spread: +$102 vs +$68 a trade,
     // better in both halves). An open trade is closed when the 15-min trend flips against it (index.html manageTrade; 60-day replay: +$89 vs +$81 a trade).
     if (ctx.trend && dir !== ctx.trend) return { dir: 0, L, S, expMove, against: true, why: `Checks say ${dir > 0 ? 'BUY' : 'SELL'} but the 15-min trend is ${ctx.trend > 0 ? 'UP' : 'DOWN'}: PASS until they agree` };
+    // NO-CHASE + WILD FILTERS (63-day replay Dec 3, 15-min steps, $30 spread): skip when the hourly move is over 1.5x normal,
+    // and skip a SELL within 0.5 hourly moves of this trend leg's low (BUY: of its high) — that's where normal bounces stop us out.
+    // Result: +$154 a trade vs +$74, better in both halves (+$3,918 / +$15,923 vs +$1,031 / +$10,953), 44 stops vs 58,
+    // worst losing streak 10 vs 16. Nearby settings (wild 1.3-2x, leg 0.4-0.6) all beat no filter.
+    if (ctx.norm && a > 1.5 * ctx.norm) return { dir: 0, L, S, expMove, skip: 'wild market', why: `Wild market: Bitcoin is moving ${Math.round(a)} an hour, ${(a / ctx.norm).toFixed(1)}x normal. Stops get hit by noise: PASS until it calms down` };
+    if (ctx.legExt != null && Math.abs(price - ctx.legExt) < 0.5 * a) return { dir: 0, L, S, expMove, skip: 'at the ' + (dir < 0 ? 'low' : 'high'), why: `Checks say ${dir > 0 ? 'BUY' : 'SELL'}, but price is at the ${dir < 0 ? 'low' : 'high'} of this move (${Math.round(ctx.legExt)}). ${dir < 0 ? 'Selling the bottom' : 'Buying the top'} usually gets stopped by the bounce: PASS until price moves away from it` };
     const entry = price - dir * 0.25 * a;
     const sw = c60.slice(-10); const swing = dir === 1 ? Math.min(...sw.map(b => b.l)) - 0.1 * a : Math.max(...sw.map(b => b.h)) + 0.1 * a;
     // Stop = 1 hourly ATR (about half the old 1.5-2 ATR). 45-day test, Dec 3: avg stop $506 vs $924,
