@@ -308,7 +308,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button>
 </nav>
 
-<script src="engine.js?v=13"></script>
+<script src="engine.js?v=14"></script>
 
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 
@@ -328,7 +328,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '7.2';
+const VERSION = '7.3';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -535,7 +535,7 @@ async function runReplay() {
       {
         const c6h = E.closedSlice(D.c6h, T, 21600, 120), e60 = E.closedSlice(D.eth60, T, 3600, 120);
         const chk = E.tradeChecks({ c15, c60, c6h, eth60: e60, eth15: E.closedSlice(D.eth15, T, 900, 120), sol15: E.closedSlice(D.sol15, T, 900, 120), ai: null, now: nowMs, price: c1[i].c });
-        const plan = E.tradePlan({ c60, c15, c6h, price: c1[i].c }, chk, st.minMove, 8);
+        const plan = E.tradePlan({ c60, c15, c6h, price: c1[i].c, trend: c15.length > 30 ? E.supertrend(c15.slice(0, -1)).dir.at(-1) : 0 }, chk, st.minMove, 8);
         if (plan.dir) { rt = { t: nowMs, dir: plan.dir, entry: plan.entry, tp: plan.tp, sl: plan.sl, rr: plan.rr, state: 'wait', fillByI: i + 120, untilI: i + 480, checks: plan.dir > 0 ? plan.L : plan.S, rep: 1 }; dayN[day] = (dayN[day] || 0) + 1; }
       }
     }
@@ -589,7 +589,7 @@ function initChart() {
   projS = chart.addLineSeries({ color: '#ffd23f', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: true, title: 'forecast' });
   new ResizeObserver(() => chart.applyOptions({ width: el.clientWidth, height: el.clientHeight })).observe(el);
 }
-let chartInit = false, stS = null, TF15 = null, SCALP = null, LEAN = null, PB = null, PEND = [];
+let TREND = 0; let chartInit = false, stS = null, TF15 = null, SCALP = null, LEAN = null, PB = null, PEND = [];
 // chart candles: 1m from the live feed; 15m / 1h from history plus the live 1m bars rolled up (so the last candle moves)
 function tfBars(tf) {
   if (tf === 1) return D.c1.slice(-480);
@@ -694,7 +694,8 @@ function tick() {
   }
   if (S.scalpOpen) { const so2 = S.scalpOpen; if (!so2.hit && (R.price - so2.target) * so2.dir >= 0) { so2.hit = true; save(); } }
   CHK = E.tradeChecks({ c15: D.c15.slice(-120), c60: D.c60.slice(-120), c6h: D.c6h.slice(-120), eth60: D.eth60.slice(-120), eth15: D.eth15.slice(-120), sol15: D.sol15.slice(-120), ai: aiCtx(), now, price: R.price });
-  PLAN = E.tradePlan({ c60: D.c60.slice(-120), c15: D.c15.slice(-120), c6h: D.c6h.slice(-120), c1d: D.c1d, price: R.price }, CHK, S.settings.minMove, 8); KZ = E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, D.c6h.slice(-120), D.c1d);
+  { const cl15 = tfBars(15).slice(0, -1); TREND = cl15.length > 30 ? E.supertrend(cl15).dir.at(-1) : 0; }
+  PLAN = E.tradePlan({ c60: D.c60.slice(-120), c15: D.c15.slice(-120), c6h: D.c6h.slice(-120), c1d: D.c1d, price: R.price, trend: TREND }, CHK, S.settings.minMove, 8); KZ = E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, D.c6h.slice(-120), D.c1d);
   manageTrade(now);
   if (S.settings.auto > 0 && S.settings.key && now - lastAuto > S.settings.auto * 60000 && !aiBusy) { lastAuto = now; runAI(true); }
   render();
@@ -749,7 +750,7 @@ function render() {
   { const so2 = S.setupOpen && S.setupOpen.grade !== 'B' ? S.setupOpen : null; const f15 = FC[15]; const lk15 = betFor(15, f15.ws); const ot2 = S.openTrade;
     const SP_ = SCALP; const sigT = SP_ ? `<button class="tile c-sig ${SP_.pos > 0 ? 'up' : SP_.pos < 0 ? 'down' : 'wait'}" data-go="chart"><span class="k">${IC.bolt}Scalp</span><span class="v ${SP_.pos > 0 ? 'up' : SP_.pos < 0 ? 'down' : ''}">${SP_.pos > 0 ? '▲ LONG' : SP_.pos < 0 ? '▼ SHORT' : 'FLAT'}</span><span class="s">${SP_.pos ? 'since ' + tStr(SP_.ev.at(-1).t * 1000) : 'waiting for a breakout'}</span></button>` : so2 ? `<button class="tile c-sig ${so2.dir > 0 ? 'up' : 'down'}" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v ${so2.dir > 0 ? 'up' : 'down'}">${so2.dir > 0 ? '▲ LONG' : '▼ SHORT'}</span><span class="s"><b style="color:${GC(so2.grade)}">${so2.grade}</b> · ${so2.min}m · ${cd(so2.exp - now)}</span></button>` : `<button class="tile c-sig wait" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v">WAIT</span><span class="s">no A setup</span></button>`;
     const betT = lk15 && !lk15.skip ? `<button class="tile c-bet ${lk15.side === 'UP' ? 'up' : 'down'}" data-go="bets"><span class="k">${IC.bet}15m bet</span><span class="v ${lk15.side === 'UP' ? 'up' : 'down'}">${lk15.side === 'UP' ? '▲ UP' : '▼ DOWN'}</span><span class="s">at ${pct(lk15.p)} · ${cd(f15.we * 60000 - now)}</span></button>` : `<button class="tile c-bet wait" data-go="bets"><span class="k">${IC.bet}15m bet</span><span class="v">${lk15 && lk15.skip ? 'SKIP' : 'WAIT'}</span><span class="s">leaning ${f15.side.toLowerCase()} ${pct(f15.p)}</span></button>`;
-    const trT = ot2 ? `<button class="tile c-tr ${ot2.dir > 0 ? 'up' : 'down'}" data-go="trade"><span class="k">${IC.trade}Trade</span><span class="v ${ot2.dir > 0 ? 'up' : 'down'}">${ot2.dir > 0 ? 'BUY' : 'SELL'}</span><span class="s">${fmt(ot2.entry)} limit</span></button>` : `<button class="tile c-tr wait" data-go="trade"><span class="k">${IC.trade}Trade</span><span class="v">NONE</span><span class="s">${PLAN.dir ? 'opening trade' : (Math.max(PLAN.L, PLAN.S) >= 6 ? 'confirming ' + (PLAN.L >= PLAN.S ? 'buy' : 'sell') : 'no setup')}</span></button>`;
+    const trT = ot2 ? `<button class="tile c-tr ${ot2.dir > 0 ? 'up' : 'down'}" data-go="trade"><span class="k">${IC.trade}Trade</span><span class="v ${ot2.dir > 0 ? 'up' : 'down'}">${ot2.dir > 0 ? 'BUY' : 'SELL'}</span><span class="s">${fmt(ot2.entry)} limit</span></button>` : `<button class="tile c-tr wait" data-go="trade"><span class="k">${IC.trade}Trade</span><span class="v">${PLAN.against ? 'PASS' : Math.max(PLAN.L, PLAN.S) >= 6 ? 'CONFIRMING' : 'PASS'}</span><span class="s">${PLAN.dir ? 'opening trade' : PLAN.against ? 'against the trend' : (Math.max(PLAN.L, PLAN.S) >= 6 ? (PLAN.L >= PLAN.S ? 'buy' : 'sell') + ' ' + Math.max(PLAN.L, PLAN.S) + '/12' : 'no setup yet')}</span></button>`;
     $('nowStrip').innerHTML = sigT + betT + trT; }
   // hour status
   const hs = hourStats(); const ch = nyHour(now); const cur = hs[ch];
@@ -837,7 +838,7 @@ function renderTrade(now) {
     const dl = ot.state === 'wait' ? ot.fillBy : ot.until;
     $('tradeCard').innerHTML = `<div class="sig ${ot.dir > 0 ? 'up' : 'down'}"><div class="sm">Day trade · issued ${tStr(ot.t)} · ${ot.checks}/12 checks</div><div class="big ${ot.dir > 0 ? 'up' : 'down'}">${ot.dir > 0 ? 'BUY LIMIT' : 'SELL LIMIT'}</div><div class="lvl"><div class="e"><small>Entry limit</small><b class="num">${fmt(ot.entry)}</b></div><div class="t"><small>Take profit</small><b class="num">${fmt(ot.tp)}</b></div><div class="x"><small>Stop loss</small><b class="num">${fmt(ot.sl)}</b></div></div><div class="row"><span>Move</span><b class="num">${fmt(Math.abs(ot.tp - ot.entry))} target · ${ot.rr.toFixed(1)} to 1</b></div>${ot.tpBy ? `<div class="row"><span>Target</span><b class="sm">${esc(ot.tpBy)}</b></div>` : ''}${PB && (PB.dn ? ot.dir < 0 : ot.dir > 0) ? `<div class="row"><span>Normal ${PB.dn ? 'pull-up' : 'pull-back'}</span><b class="sm">to ${fmt(PB.z[0])}–${fmt(PB.z[1])} is normal in this trend: don't panic before your stop</b></div>` : ''}${ot.stopBy ? `<div class="row"><span>Stop</span><b class="sm">${fmt(Math.abs(ot.entry - ot.sl))} away · ${esc(ot.stopBy)}</b></div>` : ''}<div class="row"><span>Status</span><b>${ot.state === 'wait' ? 'Waiting for fill' : 'IN TRADE'}</b></div><div class="row"><span>${ot.state === 'wait' ? 'Order valid until' : 'Hold until'}</span><b class="num">${tStr(dl)} · ${cd(dl - now)}</b></div><div class="note">1 micro contract = 0.1 BTC, so a $500 move = $50. Holding past the daily close needs the bigger overnight margin on Plus500.</div></div>`;
   } else {
-    $('tradeCard').innerHTML = `<div class="sig"><div class="sm">Day trade</div><div class="big">NO TRADE</div><div class="sm">${esc(PLAN.why || 'No setup yet')} · BUY ${PLAN.L}/12 · SELL ${PLAN.S}/12</div><div class="row"><span>Normal 8-hour move</span><b class="num">${fmt(PLAN.expMove)}</b></div></div>`;
+    $('tradeCard').innerHTML = `<div class="sig"><div class="sm">Day trade</div><div class="big ${!PLAN.against && Math.max(PLAN.L, PLAN.S) >= 6 ? 'gold' : ''}">${!PLAN.against && Math.max(PLAN.L, PLAN.S) >= 6 ? 'CONFIRMING ' + (PLAN.L >= PLAN.S ? 'BUY' : 'SELL') : 'PASS'}</div><div class="sm">${esc(PLAN.why || 'No setup yet')} · BUY ${PLAN.L}/12 · SELL ${PLAN.S}/12</div><div class="row"><span>Normal 8-hour move</span><b class="num">${fmt(PLAN.expMove)}</b></div></div>`;
   }
   { const zr = (z, nm, cls) => `<div class="row"><span class="${cls}">${nm}</span><b class="num">${z ? fmt(z.bot) + ' – ' + fmt(z.top) : '<span class="sm">none nearby (price broke through)</span>'}</b></div>${z ? `<div class="sm" style="text-align:right;margin:-4px 0 4px">${esc(z.label || '')} · ${fmt(Math.abs((z.side === 'sup' ? z.bot : z.top) - R.price))} away</div>` : ''}`;
     const el = $('zoneCard'); if (el && KZ) el.innerHTML = `<h3>Key zones</h3>${KZ.sup.strong && KZ.sup.strong !== KZ.sup.near ? zr(KZ.sup.strong, '▲▲ Strong supply', 'down') : ''}${zr(KZ.sup.near, KZ.sup.strong === KZ.sup.near ? '▲▲ Supply (nearest, also strong)' : '▲ Supply (nearest)', 'down')}<div class="row"><span>Price now</span><b class="num gold">${fmt(R.price)}</b></div>${zr(KZ.dem.near, KZ.dem.strong === KZ.dem.near ? '▼▼ Demand (nearest, also strong)' : '▼ Demand (nearest)', 'up')}${KZ.dem.strong && KZ.dem.strong !== KZ.dem.near ? zr(KZ.dem.strong, '▼▼ Strong demand', 'up') : ''}<div class="note">Rejection odds (30-day test): price bounced back at least 1 hourly move from a STRONG zone 71% of the time, from a normal zone 54%. Built from 15-min, 1-hour, 6-hour and daily candles (up to ~3 years back), including the base candles right before a strong drop or rally, so new zones appear as the market moves. Strong = 1-hour or 6-hour zone, a sharp move away, or held several times. Targets stop a little before the next zone; stops sit about 1 hour's normal move away (stops right behind a zone got hunted more in tests).</div>`; }

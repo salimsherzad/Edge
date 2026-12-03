@@ -223,6 +223,9 @@ const E = (() => {
     const dir = L >= 7 && S <= 2 ? 1 : S >= 7 && L <= 2 ? -1 : 0;
     const expMove = a * Math.sqrt(holdH);
     if (!dir) return { dir: 0, L, S, expMove, why: Math.max(L, S) >= 6 ? `Confirming ${L >= S ? 'BUY' : 'SELL'} (${Math.max(L, S)}/12)` : 'Not enough checks agree' };
+    // TREND RULE: only trade with the confirmed 15-min trend (60-day test Dec 3 after $30 spread: +$102 vs +$68 a trade,
+    // better in both halves). Closing an open trade the moment the trend flips tested worse, so stops/targets handle exits.
+    if (ctx.trend && dir !== ctx.trend) return { dir: 0, L, S, expMove, against: true, why: `Checks say ${dir > 0 ? 'BUY' : 'SELL'} but the 15-min trend is ${ctx.trend > 0 ? 'UP' : 'DOWN'}: PASS until they agree` };
     const entry = price - dir * 0.25 * a;
     const sw = c60.slice(-10); const swing = dir === 1 ? Math.min(...sw.map(b => b.l)) - 0.1 * a : Math.max(...sw.map(b => b.h)) + 0.1 * a;
     // Stop = 1 hourly ATR (about half the old 1.5-2 ATR). 45-day test, Dec 3: avg stop $506 vs $924,
