@@ -184,7 +184,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <div class="chips" id="hzChips"></div>
   <div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b style="color:#39c6f4">BUY / SELL plan</b> = day trade signal · <b>TREND LONG / SHORT</b> = 15m trend flip (hours) · <b>LONG / SHORT / EXIT</b> = scalp signal (5-min breakout with the 15-min trend) · yellow dotted = normal pull-up / pull-down (price often goes this far and comes back) · SUP / DEM % = how often that kind of zone rejected price in a 30-day test</div>
   <div id="hourBox"></div>
-  <div id="alignBox"></div><div id="scalpCard"></div><div class="card" id="sigScore" style="padding:10px 12px"></div>
+  <div id="newsBox"></div><div id="alignBox"></div><div id="scalpCard"></div><div class="card" id="sigScore" style="padding:10px 12px"></div>
   <div class="grid2" id="miniCards"></div>
   <div class="card"><h3><span class="ttl"></span>Who's in control (live trades)</h3><div id="flowBox" class="sm">Waiting for live trades…</div></div>
   <div class="card"><h3>The 16 reads <span class="pill" id="scorePill">—</span></h3><div class="votes" id="voteList"></div></div>
@@ -328,7 +328,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '6.6';
+const VERSION = '6.7';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -549,12 +549,13 @@ async function runReplay() {
 }
 
 // ================= robot data (from GitHub) =================
-let LEARN = null, REVIEW = null, CHANGELOG = null, SPRES = null; const BOARDS = {};
+let LEARN = null, REVIEW = null, CHANGELOG = null, SPRES = null, NEWS = null; const BOARDS = {};
 async function loadRobot() {
   try { LEARN = await getJSON('data/learning.json?t=' + Date.now()); E.setLearn(LEARN); } catch (e) { }
   try { REVIEW = await getJSON('data/review.json?t=' + Date.now()); } catch (e) { }
   try { CHANGELOG = await getJSON('data/changelog.json?t=' + Date.now()); } catch (e) { }
   try { SPRES = await getJSON('data/sports/results.json?t=' + Date.now()); } catch (e) { }
+  try { NEWS = await getJSON('data/news.json?t=' + Date.now()); } catch (e) { }
   if ($('v-sports').classList.contains('on')) renderResults();
   if ($('v-more').classList.contains('on')) renderBrain();
 }
@@ -736,6 +737,12 @@ function render() {
   // hour status
   const hs = hourStats(); const ch = nyHour(now); const cur = hs[ch];
   $('hourBox').innerHTML = cur.n >= 8 ? (cur.w / cur.n >= 0.55 ? `<div class="goodbox">Good hour: signals won ${pct(cur.w / cur.n)} at ${hourName(ch)} (${cur.n} results)</div>` : cur.w / cur.n <= 0.45 ? `<div class="warnbox">Bad hour: signals only won ${pct(cur.w / cur.n)} at ${hourName(ch)}. Be careful.</div>` : '') : '';
+  // WHY IS IT MOVING: price change + latest headlines (news robot, every 30 min)
+  { const el = $('newsBox'); if (el) { const c60 = D.c60; const p1 = c60.length > 1 ? c60.at(-2).c : null, p24 = c60.length > 24 ? c60.at(-25).c : null;
+      const ch1 = p1 ? (R.price - p1) / p1 * 100 : 0, ch24 = p24 ? (R.price - p24) / p24 * 100 : 0; const big = Math.abs(ch24) >= 5 || (CHK && CHK.a60 && p1 && Math.abs(R.price - p1) >= 2 * CHK.a60);
+      const items = NEWS && NEWS.items ? NEWS.items.filter(x => now - x.t < 36 * 3600e3) : []; const top = [...items.filter(x => x.big), ...items.filter(x => !x.big)].slice(0, big ? 5 : 3);
+      const ago = t => { const m = Math.round((now - t) / 60000); return m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'; };
+      el.innerHTML = top.length ? `<details class="card" ${big ? 'open' : ''} style="padding:10px 12px;${big ? 'border-color:' + (ch24 < 0 ? 'var(--down)' : 'var(--up)') : ''}"><summary class="row" style="margin:0;cursor:pointer"><b>${big ? '⚡ Why is it moving?' : '📰 Market news'}</b><b class="${ch24 < 0 ? 'down' : 'up'}">${ch24 >= 0 ? '+' : ''}${ch24.toFixed(1)}% 24h · ${ch1 >= 0 ? '+' : ''}${ch1.toFixed(1)}% 1h</b></summary>${top.map(x => `<a href="${esc(x.link)}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-top:1px solid var(--line)"><div style="font-weight:${x.big ? 700 : 500}">${esc(x.title)}</div><div class="sm">${esc(x.src)} · ${ago(x.t)}</div></a>`).join('')}<div class="note">Headlines from CoinDesk, Cointelegraph, Decrypt, The Block, Bitcoin Magazine and CNBC, updated every 30 minutes. Tap one to read it. The AI tab can explain it in depth.</div></details>` : ''; } }
   // timeframe alignment (like Bucko): trend on each candle size
   { const tfs = [['1m', D.c1.slice(-150)], ['5m', D.c5.slice(-150)], ['15m', D.c15.slice(-150)], ['1h', D.c60.slice(-150)], ['6h', D.c6h.slice(-150)]].map(([n, c]) => [n, E.trendSign(c)]);
     const up = tfs.filter(x => x[1] > 0).length, dn = tfs.filter(x => x[1] < 0).length;
@@ -1113,7 +1120,7 @@ sndUI(); if (S.ai) renderAI(); renderSlip();
 initChart();
 (async () => {
   await loadRobot(); await loadAll(true); connectWS(); tick(); runReplay(); kalshi();
-  setInterval(loadRobot, 30 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadAllBoards(); }, 10 * 60000);
+  setInterval(loadRobot, 30 * 60000); setInterval(async () => { try { NEWS = await getJSON('data/news.json?t=' + Date.now()); } catch (e) { } }, 10 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadAllBoards(); }, 10 * 60000);
   setInterval(tick, 2000);
   setInterval(() => loadAll(false), 60000);
   setInterval(kalshi, 15000);
