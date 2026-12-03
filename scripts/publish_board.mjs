@@ -25,6 +25,15 @@ for (const gi of input.games || []) {
     const before = (gi[k] || []).length; list = list.filter(p => (+p.hit_prob || 0) >= LV[k] && !/out/i.test(p.status || ''));
     dropped += before - list.length; kept += list.length; g[k] = list;
   }
+  // AVOID TONIGHT: players due for a low game (HOT pattern) or on the ban list
+  const avoid = [];
+  if (f && f.players) for (const fp of f.players) {
+    const bh = banFilter([{ player: fp.player, target: '1+ points' }], banned).dropped.length && banFilter([{ player: fp.player, target: '1+ rebounds' }], banned).dropped.length;
+    if (bh) { const e = (banned.players || []).find(b => b.player.toLowerCase() === fp.player.toLowerCase()); avoid.push({ player: fp.player, team: fp.teamAbbr || fp.team, why: 'Ban list' + (e && e.why && !/^Salim's ban list$/.test(e.why) ? ': ' + e.why : '') }); continue; }
+    const hot = (fp.lines || []).filter(l => ['points', 'rebounds', 'assists', 'PRA'].includes(l.stat) && l.pattern && l.pattern.tag === 'HOT');
+    if (hot.length) avoid.push({ player: fp.player, team: fp.teamAbbr || fp.team, why: 'Due for a low game: ' + hot.map(l => `${l.stat} (last 3: ${l.vals10.slice(0, 3).reverse().join(', ')}, avg ${l.avg10})`).join('; '), avg: Math.max(...hot.map(l => l.avg10)) });
+  }
+  g.avoid = avoid.sort((a, b) => (b.avg || 99) - (a.avg || 99)).slice(0, 8);
   Object.assign(g, { summary: gi.summary || g.summary || '', injuries: gi.injuries || g.injuries || [], teams: gi.teams || g.teams || [], srcs: (gi.srcs || []).slice(0, 8), verified: !!(f && f.players && f.players.length), updated: new Date().toISOString(), lastStage: g.stage, checks: (g.checks || 0) + 1, model: 'claude-scheduled' });
 }
 board.updated = new Date().toISOString(); writeJSON(boardFile, board);
