@@ -200,6 +200,12 @@ const E = (() => {
     let sl = entry - dir * a; const dSw = Math.abs(entry - swing);
     if ((swing - entry) * dir < 0 && dSw > a && dSw <= 1.3 * a) sl = swing;
     let stopBy = 'normal 1-hour move', tpBy = '2x the stop';
+    // TECHNICAL STOP: just past the nearest 15-min swing high (short) / swing low (long) behind the entry + a 0.3 hourly-move cushion
+    // (45-day test Dec 3, after $30 spread: +$30 a trade vs +$28 for the plain 1-hour stop; a tight 0.15 cushion got hunted: +$11).
+    // if it sits 0.6-1.3 hourly moves away; otherwise keep the 1-hour-move stop.
+    if (ctx.c15 && ctx.swingStop !== false) { const { hi, lo } = pivots(ctx.c15.slice(-96), 2); const pts = (dir === 1 ? lo : hi).map(p => p.p).filter(p => (p - entry) * dir < 0)
+        .map(p => ({ p, d: Math.abs(entry - p) })).filter(x => x.d >= (ctx.swMin ?? 0.6) * a && x.d <= (ctx.swMax ?? 1.3) * a).sort((x, y) => x.d - y.d);
+      if (pts.length) { sl = pts[0].p - dir * (ctx.swBuf ?? 0.3) * a; stopBy = `just past the 15-min swing ${dir === 1 ? 'low' : 'high'} at ${Math.round(pts[0].p).toLocaleString('en-US')}`; } }
     // ZONE STOP (optional): just past the demand (long) / supply (short) zone behind the entry
     const KZ = ctx.c15 ? keyZones(ctx.c15, c60, entry, ctx.c6h) : null; const buf = (ctx.zbuf ?? 0.12) * a;
     if (KZ && ctx.zstop === true) { // tested Dec 3: stops just past a zone got hunted more (+$69 vs +$101 a trade), so off by default
