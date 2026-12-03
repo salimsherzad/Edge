@@ -37,7 +37,7 @@ async function gradeBoard(board) {
     for (const kind of ['solid', 'safe', 'elevated']) for (const p of g[kind] || []) {
       const key = board.date + '|' + g.id + '|' + p.player + '|' + p.target; if (gradedIds.has(key)) continue;
       const r = grade(p, box); gradedIds.add(key);
-      results.picks.push({ key, date: board.date, sport: board.sport, game: g.short, player: p.player, target: p.target, kind, stat: statType(p.target), prob: p.hit_prob, verified: !!p.verified, ...r }); n++;
+      results.picks.push({ key, date: board.date, sport: board.sport, game: g.short, player: p.player, target: p.target, kind, stat: statType(p.target), prob: p.hit_prob, verified: !!p.verified, pattern: p.pattern || null, ...r }); n++;
     }
     g.graded = true;
   }
@@ -46,7 +46,7 @@ async function gradeBoard(board) {
 function summarize() {
   const pk = results.picks.filter(p => p.result !== 'void');
   const grp = f => { const m = {}; for (const p of pk) { const k = f(p); (m[k] ||= { n: 0, hit: 0 }); m[k].n++; if (p.result === 'hit') m[k].hit++; } for (const v of Object.values(m)) v.rate = +(v.hit / v.n).toFixed(3); return m; };
-  results.summary = { bySport: grp(p => p.sport), byKind: grp(p => p.sport + ' ' + p.kind), byStat: grp(p => p.sport + ' ' + p.kind + ' ' + p.stat), last7: grp(p => Date.now() - Date.parse(p.date) < 7 * 864e5 ? p.sport + ' ' + p.kind : 'older') };
+  results.summary = { bySport: grp(p => p.sport), byKind: grp(p => p.sport + ' ' + p.kind), byStat: grp(p => p.sport + ' ' + p.kind + ' ' + p.stat), last7: grp(p => Date.now() - Date.parse(p.date) < 7 * 864e5 ? p.sport + ' ' + p.kind : 'older'), byPattern: grp(p => p.sport + ' ' + (p.pattern || 'unknown')) };
   // auto-tighten: if Solid misses its 80% promise, demand 9 of 10 next time
   const sol = results.summary.byKind['NBA solid']; results.tighten = !!(sol && sol.n >= 20 && sol.rate < 0.75);
   results.updated = new Date().toISOString(); results.picks = results.picks.slice(-1500);
