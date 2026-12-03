@@ -237,7 +237,25 @@ const E = (() => {
       const bars = [...c15.filter(b => b.t >= f.t && b.t + 900 <= Math.min(first5, end)), ...c5s];
       for (const b of bars) if (f.dir > 0 ? b.l <= stop : b.h >= stop) { T.exitT = b.t; T.exitPx = stop; T.how = 'stop'; break; }
       if (!T.how && nx) { T.exitT = nx.t; T.exitPx = nx.entry; T.how = 'flip'; }
-      out.push(T); });
+      T.src = 'big'; out.push(T); });
+    // QUICK SCALPS (o.pull): a 5-min supertrend(7,2) turn back in the 15-min trend's direction (a pullback ending), only when
+    // the 1-hour AND 6-hour trends agree and the market isn't wild (hourly move > 1.5x normal). Same tight stop; exit at the stop
+    // or the 15-min flip. 63-day test Dec 3 ($30 spread): big + quick together ~4.6 signals a day, +$234 a trade, profit in both
+    // months (+$7,096 / +$60,828). Quick scalps alone: about breakeven in the choppy month (-$7), +$517 in the trending one.
+    // Faster versions (exit on the 5-min flip, 6-bar breakouts, EMA crosses) lost money after the spread.
+    if (o.pull && c5 && c5.length > 30) {
+      const tAt = (c, g) => { const s = supertrend(c).dir; const m = new Map(c.map((b, i) => [b.t + g, s[i]])); return t => m.get(Math.floor(t / g) * g) || 0; };
+      const t15 = tAt(c15, 900), t60 = c60 && c60.length > 30 ? tAt(c60, 3600) : () => 0, t6 = o.c6h && o.c6h.length > 30 ? tAt(o.c6h, 21600) : () => 0;
+      const nrm = t => { const x = (c60 || []).filter(b => b.t + 3600 <= t).slice(-120); return x.length ? x.reduce((q, b) => q + b.h - b.l, 0) / x.length : 0; };
+      const s5 = supertrend(c5, 7, 2).dir;
+      for (let i = 3; i < c5.length; i++) { if (s5[i] === s5[i - 1]) continue; const d = s5[i], t = c5[i].t + 300;
+        if (t15(t) !== d || t60(t) !== d || t6(t) !== d) continue; const a = atrAt(t); if (!a) continue; const nn = nrm(t); if (nn && a > 1.5 * nn) continue;
+        const L = c5.slice(i - 2, i + 1); const ext = d > 0 ? Math.min(...L.map(b => b.l)) : Math.max(...L.map(b => b.h)); const e = c5[i].c;
+        const r = Math.max(mn * a, Math.min(mx * a, Math.abs(e - ext) + cu * a)); const stop = e - d * r;
+        const T = { t, dir: d, entry: e, stop, risk: r, exitT: null, exitPx: null, how: null, src: 'quick' };
+        for (let j = i + 1; j < c5.length; j++) { const b = c5[j]; if (d > 0 ? b.l <= stop : b.h >= stop) { T.exitT = b.t; T.exitPx = stop; T.how = 'stop'; break; } if (t15(b.t + 300) === -d) { T.exitT = b.t + 300; T.exitPx = b.c; T.how = 'flip'; break; } }
+        out.push(T); }
+      out.sort((x, y) => x.t - y.t); }
     return out;
   }
   // Zone rejection odds (30-day test Dec 3, first touch -> moved 1 hourly ATR back before closing 0.25 ATR through):

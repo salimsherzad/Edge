@@ -308,7 +308,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button>
 </nav>
 
-<script src="engine.js?v=18"></script>
+<script src="engine.js?v=19"></script>
 
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 
@@ -328,7 +328,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '8.0';
+const VERSION = '8.1';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -589,7 +589,7 @@ function initChart() {
   projS = chart.addLineSeries({ color: '#ffd23f', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: true, title: 'forecast' });
   new ResizeObserver(() => chart.applyOptions({ width: el.clientWidth, height: el.clientHeight })).observe(el);
 }
-let TREND = 0; let chartInit = false, stS = null, TF15 = null, SCALP = null, SIG = [], LEAN = null, PB = null, PEND = [];
+let TREND = 0; let chartInit = false, stS = null, TF15 = null, SCALP = null, SIG = [], SIGT = null, QS = {}, LEAN = null, PB = null, PEND = [];
 // chart candles: 1m from the live feed; 15m / 1h from history plus the live 1m bars rolled up (so the last candle moves)
 function tfBars(tf) {
   if (tf === 1) return D.c1.slice(-480);
@@ -615,7 +615,7 @@ function drawChart(R, fc) {
   if (KZ) { const OD = E.ZONE_ODDS; const zl = (z, col, t, w) => { if (!z) return; const st = /STRONG/.test(t); pl(z.side === 'sup' ? z.bot : z.top, col, t + ' ' + (st ? OD.strong : OD.normal) + '%', 2, w); pl(z.side === 'sup' ? z.top : z.bot, col, '', 3, 1); }; zl(KZ.sup.near, 'rgba(255,77,94,.8)', KZ.sup.strong === KZ.sup.near ? 'STRONG SUP' : 'SUP', KZ.sup.strong === KZ.sup.near ? 3 : 1); if (KZ.sup.strong !== KZ.sup.near) zl(KZ.sup.strong, 'rgba(255,77,94,1)', 'STRONG SUP', 3); zl(KZ.dem.near, 'rgba(31,209,139,.8)', KZ.dem.strong === KZ.dem.near ? 'STRONG DEM' : 'DEM', KZ.dem.strong === KZ.dem.near ? 3 : 1); if (KZ.dem.strong !== KZ.dem.near) zl(KZ.dem.strong, 'rgba(31,209,139,1)', 'STRONG DEM', 3); }
   else { sup.slice(0, 1).forEach(z => pl(z.bot, 'rgba(255,77,94,.95)', 'SUPPLY', 2, 2)); dem.slice(0, 1).forEach(z => pl(z.top, 'rgba(31,209,139,.95)', 'DEMAND', 2, 2)); }
   { const so = null; if (so && TF === 1) { const L = 'SCALP ' + (so.dir > 0 ? 'LONG' : 'SHORT'); pl(so.entry, '#b48cff', L + ' entry', 1, 1); pl(so.target, '#1fd18b', L + ' TP', 1, 1); pl(so.stop, '#ff4d5e', L + ' stop', 1, 1); } }
-  { const T = SIG.at(-1); if (T && !T.how) { pl(T.entry, T.dir > 0 ? '#1fd18b' : '#ff4d5e', (T.dir > 0 ? 'LONG' : 'SHORT') + ' entry', 1, 1); pl(T.stop, '#ff4d5e', 'STOP', 0, 2); pl(T.entry + T.dir * 2 * T.risk, '#1fd18b', 'TARGET 1', 2, 1); pl(T.entry + T.dir * 4 * T.risk, '#1fd18b', 'TARGET 2', 2, 1); } }
+  { const T = SIGT; if (T && !T.how) { pl(T.entry, T.dir > 0 ? '#1fd18b' : '#ff4d5e', (T.dir > 0 ? 'LONG' : 'SHORT') + ' entry', 1, 1); pl(T.stop, '#ff4d5e', 'STOP', 0, 2); pl(T.entry + T.dir * 2 * T.risk, '#1fd18b', 'TARGET 1', 2, 1); pl(T.entry + T.dir * 4 * T.risk, '#1fd18b', 'TARGET 2', 2, 1); } }
   // NORMAL PULL-UP / PULL-BACK ZONE (60-day test Dec 3, 15m trend): in a downtrend, bounces that did NOT end the trend went
   // 0.7-1.45 hourly moves up from the latest low (median 0.95, 90% under 1.9). In an uptrend, dips went 0.6-1.35 down (90% under 1.65).
   PB = null; if (TF15 && CHK && CHK.a60) { const a = CHK.a60, bars = tfBars(15).filter(b => b.t >= TF15.since); if (bars.length) { const dn = TF15.d < 0; const ext = dn ? Math.min(...bars.map(b => b.l), R.price) : Math.max(...bars.map(b => b.h), R.price);
@@ -624,6 +624,7 @@ function drawChart(R, fc) {
   const ot = S.openTrade; if (ot) { pl(ot.entry, '#39c6f4', 'ENTRY', 0, 2); pl(ot.tp, '#1fd18b', 'TARGET', 0, 2); pl(ot.sl, '#ff4d5e', 'STOP', 0, 2); }
   const t0 = bars[0].t; const mk = []; const bk = ms => Math.floor(ms / 1000 / G) * G;
   const scs = [...((S.rep && S.rep.setups) || []), ...S.setups].filter(x => x.grade !== 'B');
+  for (const T of SIG) { if (T.src !== 'quick') continue; const t = bk(T.t * 1000); if (t < t0) continue; mk.push({ time: t, position: T.dir > 0 ? 'belowBar' : 'aboveBar', color: T.dir > 0 ? '#1fd18b' : '#ff4d5e', shape: T.dir > 0 ? 'arrowUp' : 'arrowDown', text: T.dir > 0 ? 'scalp L' : 'scalp S', size: 1 }); }
   for (const T of SIG) { if (T.how !== 'stop') continue; const t = bk(T.exitT * 1000); if (t < t0) continue; mk.push({ time: t, position: T.dir > 0 ? 'belowBar' : 'aboveBar', color: '#8a99ab', shape: 'circle', text: 'stop', size: 0.8 }); }
   if (LEAN && TF === 1) for (const f of LEAN.flips) { if (f.t < t0) continue; mk.push({ time: f.t, position: f.d > 0 ? 'belowBar' : 'aboveBar', color: f.d > 0 ? 'rgba(31,209,139,.6)' : 'rgba(255,77,94,.6)', shape: 'circle', size: 0.5 }); }
   for (const s of scs) { break; const t = bk(s.t); if (t < t0) continue; mk.push({ time: t, position: s.dir > 0 ? 'belowBar' : 'aboveBar', color: s.res == null ? (s.dir > 0 ? '#1fd18b' : '#ff4d5e') : s.res ? '#1fd18b' : '#6b7a8c', shape: s.dir > 0 ? 'arrowUp' : 'arrowDown', text: (s.dir > 0 ? 'LONG' : 'SHORT') + (s.res == null ? '' : s.res ? ' ✓' : ' ✗') }); }
@@ -636,7 +637,8 @@ function drawChart(R, fc) {
     else stS.setData([]); }
   { const lt = bars.at(-1).t; PEND = [];
     if (TF15 && (TF15.d < 0 ? R.price > TF15.lvl : R.price < TF15.lvl)) PEND.push({ d: -TF15.d, kind: 'trend', lvl: TF15.lvl, tf: 15 });
-    for (const p of PEND) mk.push({ time: lt, position: p.d > 0 ? 'belowBar' : 'aboveBar', color: p.d > 0 ? '#b6f5d8' : '#ffc2c8', shape: p.d > 0 ? 'arrowUp' : 'arrowDown', text: (p.d > 0 ? 'LONG?' : 'SHORT?') + (p.kind === 'scalp' ? ' scalp' : '') }); }
+    if (QS.pend && TF !== 60) PEND.push(QS.pend);
+    for (const p of PEND) mk.push({ time: lt, position: p.d > 0 ? 'belowBar' : 'aboveBar', color: p.d > 0 ? '#b6f5d8' : '#ffc2c8', shape: p.d > 0 ? 'arrowUp' : 'arrowDown', text: (p.d > 0 ? 'LONG?' : 'SHORT?') + (p.kind === 'quick' ? ' scalp' : '') }); }
   mk.sort((a, b) => a.time - b.time); cs.setMarkers(mk);
   chartInit = true;
 }
@@ -742,17 +744,23 @@ function render() {
   setStatus(true);
   const bw = bestWindow();
   $('hzChips').innerHTML = [5, 15, 60].map(h => `<button class="chip ${h === HZ ? 'on' : ''}" data-h="${h}">${h === 60 ? '1 hour' : h + ' min'}${bw && bw.h === h && bw.edge > 0 ? ' ★' : ''}</button>`).join('');
-  { const b5 = tfBars(5).slice(0, -1), b15 = tfBars(15).slice(0, -1); SCALP = E.scalpSignals(b5, b15); SIG = E.signalTrades(b15, b5, D.c60.slice(-121, -1)); }
+  { const b5 = tfBars(5).slice(0, -1), b15 = tfBars(15).slice(0, -1); SCALP = E.scalpSignals(b5, b15); const c60c = D.c60.slice(-121, -1), c6c = D.c6h.slice(-121, -1);
+    SIG = E.signalTrades(b15, b5, c60c, { pull: 1, c6h: c6c }); SIGT = [...SIG].reverse().find(x => !x.how) || SIG.at(-1) || null;
+    // quick-scalp gate (same as the engine): 15m, 1h and 6h trends agree and the market isn't wild; plus a forming quick scalp on the live 5m candle
+    const d15 = b15.length > 30 ? E.supertrend(b15).dir.at(-1) : 0, h1 = c60c.length > 30 ? E.supertrend(c60c).dir.at(-1) : 0, h6 = c6c.length > 30 ? E.supertrend(c6c).dir.at(-1) : 0;
+    const nrm = c60c.length ? c60c.reduce((q, b) => q + b.h - b.l, 0) / c60c.length : 0, aa = (CHK && CHK.a60) || 0, wild = nrm && aa > 1.5 * nrm;
+    QS = { d15, h1, h6, wild, on: d15 && d15 === h1 && d15 === h6 && !wild, pend: null };
+    const f5 = tfBars(5); if (QS.on && f5.length > 30) { const st = E.supertrend(f5, 7, 2); if (st.dir.at(-1) !== st.dir.at(-2) && st.dir.at(-1) === d15) QS.pend = { d: d15, kind: 'quick', lvl: st.line.at(-2), tf: 5 }; } }
   { const c = D.c1.slice(-400, -1); if (c.length > 60) { const st = E.supertrend(c, 10, 3).dir; let k = st.length - 1; while (k > 0 && st[k - 1] === st.at(-1)) k--; LEAN = { d: st.at(-1), since: c[k].t, flips: c.map((b, i) => i && st[i] !== st[i - 1] ? { t: b.t, d: st[i] } : null).filter(Boolean) }; } }
   drawChart(R, FC[HZ]);
   // ALERT: new LONG/SHORT signal (trend flip or scalp) -> sound + banner
-  { const seen = S.sigSeen || (S.sigSeen = {}); const tk = TF15 ? TF15.since : null, sg = SIG.at(-1), so_ = sg && sg.how === 'stop' ? sg.t : null; const msgs = [];
-    if (tk && seen.trend && tk !== seen.trend) msgs.push(sg && !sg.how ? `${sg.dir > 0 ? '▲ LONG' : '▼ SHORT'} at ${fmt(sg.entry)} · stop ${fmt(sg.stop)}` : `${TF15.d > 0 ? '▲ LONG' : '▼ SHORT'} at ${fmt(R.price)}`);
-    if (so_ && seen.stop !== so_ && seen.trend === tk) msgs.push(`STOPPED OUT ${sg.dir > 0 ? 'LONG' : 'SHORT'} at ${fmt(sg.stop)} · wait for the next signal`);
-    if (tk) seen.trend = tk; if (so_) seen.stop = so_; if (msgs.length) { save(); beep('trade'); const t = $('sigToast'); if (t) { t.innerHTML = msgs.map(m => `<div>${esc(m)}</div>`).join('') + '<div class="sm">tap to close</div>'; t.style.display = 'block'; t.className = /SHORT/.test(msgs[0]) ? 'down' : /LONG/.test(msgs[0]) ? 'up' : ''; clearTimeout(t.__h); t.__h = setTimeout(() => t.style.display = 'none', 90000); } } }
+  { const seen = S.sigSeen || (S.sigSeen = {}); const sg = SIG.at(-1), tk = sg ? sg.t : null, st_ = SIG.filter(x => x.how === 'stop').at(-1), so_ = st_ ? st_.exitT : null; const msgs = [];
+    if (tk && seen.sig && tk > seen.sig && !sg.how) msgs.push(`${sg.dir > 0 ? '▲ LONG' : '▼ SHORT'} ${sg.src === 'quick' ? 'scalp' : 'signal'} at ${fmt(sg.entry)} · stop ${fmt(sg.stop)}`);
+    if (so_ && seen.stop && so_ > seen.stop) msgs.push(`STOPPED OUT ${st_.dir > 0 ? 'LONG' : 'SHORT'} at ${fmt(st_.stop)}`);
+    if (tk) seen.sig = Math.max(seen.sig || 0, tk); if (so_) seen.stop = Math.max(seen.stop || 0, so_); if (tk && !seen.stop) seen.stop = tk; if (msgs.length) { save(); beep('trade'); const t = $('sigToast'); if (t) { t.innerHTML = msgs.map(m => `<div>${esc(m)}</div>`).join('') + '<div class="sm">tap to close</div>'; t.style.display = 'block'; t.className = /SHORT/.test(msgs[0]) ? 'down' : /LONG/.test(msgs[0]) ? 'up' : ''; clearTimeout(t.__h); t.__h = setTimeout(() => t.style.display = 'none', 90000); } } }
   // now strip
   { const so2 = S.setupOpen && S.setupOpen.grade !== 'B' ? S.setupOpen : null; const f15 = FC[15]; const lk15 = betFor(15, f15.ws); const ot2 = S.openTrade;
-    const SG_ = SIG.at(-1); const sigT = SG_ ? `<button class="tile c-sig ${SG_.how ? 'wait' : SG_.dir > 0 ? 'up' : 'down'}" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v ${SG_.how ? '' : SG_.dir > 0 ? 'up' : 'down'}">${SG_.how ? 'STOPPED' : SG_.dir > 0 ? '▲ LONG' : '▼ SHORT'}</span><span class="s">${SG_.how ? 'wait for next' : 'stop ' + fmt(SG_.stop)}</span></button>` : so2 ? `<button class="tile c-sig ${so2.dir > 0 ? 'up' : 'down'}" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v ${so2.dir > 0 ? 'up' : 'down'}">${so2.dir > 0 ? '▲ LONG' : '▼ SHORT'}</span><span class="s"><b style="color:${GC(so2.grade)}">${so2.grade}</b> · ${so2.min}m · ${cd(so2.exp - now)}</span></button>` : `<button class="tile c-sig wait" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v">WAIT</span><span class="s">no A setup</span></button>`;
+    const SG_ = SIGT; const sigT = SG_ ? `<button class="tile c-sig ${SG_.how ? 'wait' : SG_.dir > 0 ? 'up' : 'down'}" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v ${SG_.how ? '' : SG_.dir > 0 ? 'up' : 'down'}">${SG_.how ? 'STOPPED' : SG_.dir > 0 ? '▲ LONG' : '▼ SHORT'}</span><span class="s">${SG_.how ? 'wait for next' : 'stop ' + fmt(SG_.stop)}</span></button>` : so2 ? `<button class="tile c-sig ${so2.dir > 0 ? 'up' : 'down'}" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v ${so2.dir > 0 ? 'up' : 'down'}">${so2.dir > 0 ? '▲ LONG' : '▼ SHORT'}</span><span class="s"><b style="color:${GC(so2.grade)}">${so2.grade}</b> · ${so2.min}m · ${cd(so2.exp - now)}</span></button>` : `<button class="tile c-sig wait" data-go="chart"><span class="k">${IC.bolt}Signal</span><span class="v">WAIT</span><span class="s">no A setup</span></button>`;
     const betT = lk15 && !lk15.skip ? `<button class="tile c-bet ${lk15.side === 'UP' ? 'up' : 'down'}" data-go="bets"><span class="k">${IC.bet}15m bet</span><span class="v ${lk15.side === 'UP' ? 'up' : 'down'}">${lk15.side === 'UP' ? '▲ UP' : '▼ DOWN'}</span><span class="s">at ${pct(lk15.p)} · ${cd(f15.we * 60000 - now)}</span></button>` : `<button class="tile c-bet wait" data-go="bets"><span class="k">${IC.bet}15m bet</span><span class="v">${lk15 && lk15.skip ? 'SKIP' : 'WAIT'}</span><span class="s">leaning ${f15.side.toLowerCase()} ${pct(f15.p)}</span></button>`;
     const trT = ot2 ? `<button class="tile c-tr ${ot2.dir > 0 ? 'up' : 'down'}" data-go="trade"><span class="k">${IC.trade}Trade</span><span class="v ${ot2.dir > 0 ? 'up' : 'down'}">${ot2.dir > 0 ? 'BUY' : 'SELL'}</span><span class="s">${fmt(ot2.entry)} limit</span></button>` : `<button class="tile c-tr wait" data-go="trade"><span class="k">${IC.trade}Trade</span><span class="v">${(PLAN.against || PLAN.skip) ? 'PASS' : Math.max(PLAN.L, PLAN.S) >= 6 ? 'CONFIRMING' : 'PASS'}</span><span class="s">${PLAN.dir ? 'opening trade' : PLAN.skip ? PLAN.skip : PLAN.against ? 'against the trend' : (Math.max(PLAN.L, PLAN.S) >= 6 ? (PLAN.L >= PLAN.S ? 'buy' : 'sell') + ' ' + Math.max(PLAN.L, PLAN.S) + '/12' : 'no setup yet')}</span></button>`;
     $('nowStrip').innerHTML = sigT + betT + trT; }
@@ -774,7 +782,8 @@ function render() {
     const pnl = L.reduce((a, x) => a + (x.how === 'target' ? Math.abs(x.target - x.entry) : x.how === 'stop' ? -Math.abs(x.entry - x.stop) : 0), 0);
     const el = $('sigScore'); if (el) el.style.display = 'none'; if (el) el.innerHTML = L.length ? `<div class="row" style="margin:0"><span>Scalp signals, last 24h <span class="sm">(watch only: in a 7-day test they lost ~$30 a trade after the spread)</span></span><b class="${w / L.length >= 0.5 ? 'up' : 'down'}">${w}/${L.length} won · ${pnl >= 0 ? '+' : ''}${fmt(pnl)} BTC move</b></div>` : ''; }
   // SIGNAL CARD (simple): direction, open price, stop, P&L, when to close. Details are folded under "More info".
-  if (SIG.length) { const T = SIG.at(-1), live = !T.how, d = T.dir;
+  if (SIGT) { const T = SIGT, live = !T.how, d = T.dir; const kindN = T.src === 'quick' ? 'Quick scalp' : 'Big signal';
+    const tw = x => x > 0 ? 'UP' : x < 0 ? 'DOWN' : '—'; const qLine = QS.on ? `<div class="sm" style="margin-top:6px">⚡ Quick scalps ON: 15m, 1h and 6h trends all ${tw(QS.d15)}</div>` : `<div class="sm" style="margin-top:6px">Quick scalps paused: ${QS.wild ? 'wild market' : `15m ${tw(QS.d15)} · 1h ${tw(QS.h1)} · 6h ${tw(QS.h6)} don't agree`}</div>`;
     const day = SIG.filter(x => x.how && now / 1000 - x.t < 86400); const pnlOf = x => (x.exitPx - x.entry) * x.dir - 30;
     const n = day.length, w = day.filter(x => pnlOf(x) > 0).length, pnl = day.reduce((q, x) => q + pnlOf(x), 0);
     const open = live ? (R.price - T.entry) * d : 0, toStop = live ? (R.price - T.stop) * d : 0, a = (CHK && CHK.a60) || 0;
@@ -785,19 +794,19 @@ function render() {
     const best = live ? Math.max(...tfBars(5).filter(b => b.t + 300 > T.t).map(b => d > 0 ? b.h : -b.l), d > 0 ? R.price : -R.price) * d : 0;
     const hit1 = live && (best - tp1) * d >= 0, hit2 = live && (best - tp2) * d >= 0;
     const opp = TF15 ? `${TF15.d > 0 ? 'SHORT' : 'LONG'} if a 15-min candle closes ${TF15.d > 0 ? 'below' : 'above'} ${fmt(TF15.lvl)}` : '';
-    $('scalpCard').innerHTML = `<div class="sig ${cls}"><div class="whead"><span class="badge ${live ? cls : 'wait'}">${live ? (d > 0 ? '▲' : '▼') : '•'}</span><div class="wt"><div class="big ${cls}">${live ? (d > 0 ? 'LONG' : 'SHORT') : 'WAIT'}</div><div class="sm">${live ? 'since ' + tStr(T.t * 1000) + ' · same as the chart' : 'last ' + (d > 0 ? 'LONG' : 'SHORT') + ' hit its stop at ' + tStr(T.exitT * 1000)}${S.openTrade ? ` · day trade ${S.openTrade.dir > 0 ? 'BUY' : 'SELL'} ${TF15 && S.openTrade.dir === TF15.d ? 'agrees ✓' : 'closing'}` : ''}</div></div></div>
+    $('scalpCard').innerHTML = `<div class="sig ${cls}"><div class="whead"><span class="badge ${live ? cls : 'wait'}">${live ? (d > 0 ? '▲' : '▼') : '•'}</span><div class="wt"><div class="big ${cls}">${live ? (d > 0 ? 'LONG' : 'SHORT') : 'WAIT'}</div><div class="sm">${live ? kindN + ' since ' + tStr(T.t * 1000) : 'last ' + (d > 0 ? 'LONG' : 'SHORT') + ' hit its stop at ' + tStr(T.exitT * 1000)}${S.openTrade ? ` · day trade ${S.openTrade.dir > 0 ? 'BUY' : 'SELL'} ${TF15 && S.openTrade.dir === TF15.d ? 'agrees ✓' : 'closing'}` : ''}</div></div></div>
       ${live ? `<div class="lvl"><div class="e"><small>Open</small><b class="num">${fmt(T.entry)}</b></div><div class="x"><small>Stop</small><b class="num">${fmt(T.stop)}</b></div><div class="t"><small>Now</small><b class="num ${open >= 0 ? 'up' : 'down'}">${open >= 0 ? '+' : ''}${fmt(open)}</b></div></div>
         <div class="lvl" style="margin-top:8px;grid-template-columns:1fr 1fr"><div class="t"><small>Target 1 · take ¼</small><b class="num">${fmt(tp1)}${hit1 ? ' ✓' : ''}</b></div><div class="t"><small>Target 2 · take ¼</small><b class="num">${fmt(tp2)}${hit2 ? ' ✓' : ''}</b></div></div>
         <div class="row" style="margin:0"><span>Rest</span><b class="num">at the stop or when ${d > 0 ? 'SHORT' : 'LONG'} appears</b></div>
         ${late ? `<div class="warnbox" style="margin:8px 0 0">Late: the stop is ${fmt(toStop)} away now. Small size or wait.</div>` : ''}`
       : `<div class="row" style="margin:0"><span>Next</span><b class="num">${opp.replace(/ if a 15-min candle closes /, ' ').replace(/^(LONG|SHORT) (above|below)/, '$1 $2') || 'waiting'}</b></div>`}
-      ${PEND.map(p => `<div class="warnbox" style="margin:8px 0 0">${p.d > 0 ? '▲ LONG' : '▼ SHORT'} forming: confirms if this candle closes ${p.d > 0 ? 'above' : 'below'} ${fmt(p.lvl)}</div>`).join('')}
+      ${PEND.map(p => `<div class="warnbox" style="margin:8px 0 0">${p.d > 0 ? '▲ LONG' : '▼ SHORT'} ${p.kind === 'quick' ? 'scalp' : 'signal'} forming: confirms if this ${p.tf}-min candle closes ${p.d > 0 ? 'above' : 'below'} ${fmt(p.lvl)}</div>`).join('')}${qLine}
       <details style="margin-top:8px" ${window.SIGMORE ? 'open' : ''} ontoggle="window.SIGMORE = this.open"><summary class="sm" style="cursor:pointer;padding:6px 0">More info</summary>
         ${live ? `<div class="row"><span>Risk from the open</span><b class="num">${fmt(T.risk)}</b></div><div class="row"><span>Price to the stop now</span><b class="num">${fmt(Math.max(0, toStop))}</b></div>` : `<div class="row"><span>Last signal</span><b class="num">${d > 0 ? 'LONG' : 'SHORT'} ${fmt(T.entry)} → stop ${fmt(T.exitPx)} (${fmt(pnlOf(T))})</b></div>`}
         ${opp ? `<div class="row"><span>Opposite</span><b class="num">${opp.replace(' if a 15-min candle closes ', ' ')}</b></div>` : ''}
         ${LEAN ? `<div class="row"><span>Short-term (minutes)</span><b class="${LEAN.d > 0 ? 'up' : 'down'}">${LEAN.d > 0 ? '▲ UP' : '▼ DOWN'} since ${tStr(LEAN.since * 1000)}</b></div>` : ''}
         <div class="row"><span>Last 24h</span><b class="${pnl >= 0 ? 'up' : 'down'}">${n} closed · ${w} won · ${pnl >= 0 ? '+' : ''}${fmt(pnl)}</b></div>
-        <div class="note">The card changes the moment a big LONG or SHORT appears on the candles. The stop is set when the signal fires (just past the last 3 five-min candles, 0.3-0.8 of a normal hourly move away) and doesn't move. 60-day test after a $30 spread: about +$141 a trade, profit in both halves, average risk about $260. Only 1 in 4 wins: most trades are small stop-outs and a few winners run until the opposite signal. Targets: taking ¼ at Target 1 (2× the risk) and ¼ at Target 2 (4×) and letting half run made about +$102 a trade, the best of the target options tested. Closing everything at one target made less. Size small.</div></details></div>`;
+        <div class="note">Two kinds of signal. Big signal = the 15-min trend flips (big LONG/SHORT on the chart). Quick scalp = a 5-min pullback ends in the trend's direction (small "scalp L/S" arrows), only when the 15m, 1h and 6h trends all agree and the market isn't wild. Both use the same stop and targets. 63-day test: about 4-5 signals a day together, +$227 a trade, profit in both months; quick scalps alone lost a little in the choppy month and made a lot in the trending one, so they only switch on when all trends agree. Faster versions (in and out on every 5-min turn) lost money after the spread. The card changes the moment a new signal appears on the candles. The stop is set when the signal fires (just past the last 3 five-min candles, 0.3-0.8 of a normal hourly move away) and doesn't move. 60-day test after a $30 spread: about +$141 a trade, profit in both halves, average risk about $260. Only 1 in 4 wins: most trades are small stop-outs and a few winners run until the opposite signal. Targets: taking ¼ at Target 1 (2× the risk) and ¼ at Target 2 (4×) and letting half run made about +$102 a trade, the best of the target options tested. Closing everything at one target made less. Size small.</div></details></div>`;
   } else if (false) {
     const gs = gradeStat(so.grade, so.dir);
     $('scalpCard').innerHTML = `<div class="sig ${so.dir > 0 ? 'up' : 'down'}"><div class="whead"><span class="badge ${so.dir > 0 ? 'up' : 'down'}">${so.dir > 0 ? '▲' : '▼'}</span><div class="wt"><div class="sm">Scalp (short term) · WATCH ONLY · given ${tStr(so.t)}</div><div class="big ${so.dir > 0 ? 'up' : 'down'}">${so.dir > 0 ? 'LONG' : 'SHORT'} ${so.min} min</div></div><span class="pill" style="background:${GC(so.grade)};color:#071018;border-color:${GC(so.grade)};font-size:15px">${so.grade}</span></div>
