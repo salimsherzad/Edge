@@ -155,8 +155,11 @@ const E = (() => {
     if (!dir) return { dir: 0, L, S, expMove, why: Math.max(L, S) >= 6 ? `Confirming ${L >= S ? 'BUY' : 'SELL'} (${Math.max(L, S)}/12)` : 'Not enough checks agree' };
     const entry = price - dir * 0.25 * a;
     const sw = c60.slice(-10); const swing = dir === 1 ? Math.min(...sw.map(b => b.l)) - 0.1 * a : Math.max(...sw.map(b => b.h)) + 0.1 * a;
-    let sl = dir === 1 ? Math.min(entry - 1.5 * a, swing) : Math.max(entry + 1.5 * a, swing);
-    sl = dir === 1 ? Math.max(sl, entry - 2.0 * a) : Math.min(sl, entry + 2.0 * a);
+    // Stop = 1 hourly ATR (about half the old 1.5-2 ATR). 45-day test, Dec 3: avg stop $506 vs $924,
+    // and more profit per $ risked (+$80 per trade on $506 risk vs +$92 on $924). If a swing level sits just
+    // past that (within 0.3 ATR), the stop goes beyond the swing so a quick test of it doesn't stop us out.
+    let sl = entry - dir * a; const dSw = Math.abs(entry - swing);
+    if ((swing - entry) * dir < 0 && dSw > a && dSw <= 1.3 * a) sl = swing;
     const risk = Math.abs(entry - sl); const tpD = Math.max(minMove, 2 * risk);
     return { dir, L, S, expMove, entry, sl, tp: entry + dir * tpD, risk, rr: tpD / risk };
   }
