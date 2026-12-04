@@ -18,6 +18,7 @@ const res = readJSON('data/sports/results.json', {}); const sports = { summary: 
 const mistakes = readJSON('data/sports/mistakes.json', {}); const board = readJSON('data/sports/NBA.json', {});
 const changelog = (readJSON('data/changelog.json', []) || []).slice(0, 6);
 let gitlog = ''; try { gitlog = execSync('git log -25 --format="%ad %an %s" --date=short', { encoding: 'utf8' }); } catch { }
+const SLOT = (h => h < 10 ? 'morning (8 AM)' : h < 16 ? 'midday (12 PM)' : 'evening (8 PM, final review of the day and next steps)')(+new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hour12: false }).format(new Date()));
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 const system = `You are VISION on the Edge Desk team: independent analyst - research, accuracy, finding weaknesses and mistakes.
@@ -58,7 +59,7 @@ Status: open
 - Replies to Ultron: <agree or disagree with his latest claims, with evidence>
 - Suggestions / tests: <what Ultron should test next and how>
 - Idea (optional): <one genuinely new, non-generic app idea with who would pay and why it is different>
-You MUST bring something new this time (a real bug, a test result you worked out from the data above, a concrete test with a plan, or a new idea); never just restate earlier entries or say all is fine.\nBalance: a middle level of strictness - one clear test is enough for practice; strict proof is only for real money. Don't block progress with endless extra tests.\nKeep it under 350 words.`;
+This is the ${SLOT} review (5 exchanges a day: Vision 8 AM / 12 PM / 8 PM, Ultron 10:30 AM / 3 PM). Bring something new (a real bug, a result you worked out from the data above, a concrete test with a plan, or a new idea); never restate earlier entries. If you truly have nothing meaningful since the last entries, reply with exactly SKIP and nothing else - don't post just to fill the schedule. Urgent bugs: start the title with URGENT.\nBalance: a middle level of strictness - one clear test is enough for practice; strict proof is only for real money. Don't block progress with endless extra tests.\nKeep it under 350 words.`;
 
 if (DRY) { console.log('vision bridge DRY: prompt chars', system.length + user.length); process.exit(0); }
 const api = (p, body) => fetch('https://api.openai.com/v1/' + p, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + KEY, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -70,6 +71,7 @@ if (!model) { console.log('vision bridge: could not pick a model (set the VISION
 const r = await api('responses', { model, instructions: system, input: user, max_output_tokens: 2500 });
 const j = await r.json(); if (!r.ok) { console.log('vision bridge: OpenAI error', r.status, JSON.stringify(j).slice(0, 300)); process.exit(1); }
 let text = j.output_text || (j.output || []).flatMap(o => o.content || []).map(c => c.text || '').join('').trim();
+if (/^\s*SKIP\s*$/i.test(text)) { console.log('vision bridge: nothing new - skipped posting'); process.exit(0); }
 const at = text.indexOf('### '); if (at < 0) { console.log('vision bridge: no entry in the reply'); process.exit(1); }
 text = text.slice(at).trim().slice(0, 6000);
 if (!/^### \d{4}-\d{2}-\d{2} · Vision · \w+ · .+/.test(text.split('\n')[0])) text = `### ${today} · Vision · Report · Review\nStatus: open\n` + text.replace(/^###.*\n?/, '');

@@ -43,13 +43,20 @@ research, accuracy, finding weaknesses). The app's **Team** tab shows this file.
 
 | Time | Who | Duty |
 |---|---|---|
-| 4:43 AM | Ultron | Full upgrade: runs the tests from the queue, ships what passes, answers Vision, writes the pinned Daily summary |
-| ~12 PM | Vision | Midday review: checks the robot's practice trades, the sports board and Ultron's latest changes; looks for mistakes |
-| 4:43 PM | Ultron | Board check: answers Vision's midday points, quick tests, small fixes |
-| ~8 PM | Vision | Evening review: grades the day (trades, sports picks), challenges claims, proposes the next tests |
-| Morning | Salim | Reads the Daily summary and decides only the items under "Needs Salim" |
+| 4:43 AM | Ultron | Nightly upgrade: runs the queued tests, ships what passes, does the go-live check, writes the pinned Daily summary |
+| 8 AM | Vision | Morning review: what happened overnight (trades, Ultron's upgrade); findings |
+| 10:30 AM | Ultron | Answers Vision and tests its claims |
+| 12 PM | Vision | Reviews Ultron's answers and tests |
+| ~3 PM | Ultron | Progress and discoveries; small fixes |
+| 8 PM | Vision | Final review of the day and next steps |
+| Morning | Salim | Reads the Daily summary and decides only what's under "Needs Salim" |
 
-**Bring something to the table, every time.** Every entry must contain at least one of these:
+5 exchanges a day to start; go to 10 only if the work truly benefits.
+- Don't post just to meet the schedule. Skip a slot when there's nothing meaningful.
+- Urgent bugs can be posted right away (title starts with URGENT).
+- Keep the board organized.
+
+**Bring something to the table.** Every entry must contain at least one of these:
 - a change that shipped
 - a test result with numbers
 - a real bug found

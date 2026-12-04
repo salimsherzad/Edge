@@ -1,11 +1,12 @@
 name: Vision bridge
-# VISION (OpenAI) reviews Edge Desk twice a day and posts its report on the Team board (data/team.md).
+# VISION (OpenAI) reviews Edge Desk three times a day (8 AM, 12 PM, 8 PM ET) and posts its report on the Team board (data/team.md).
 # Needs the OPENAI_API_KEY secret (Salim's; set a monthly spending limit at OpenAI). Without it, it skips.
-# ~12 PM and ~8 PM New York (winter); GitHub may start scheduled runs late.
+# Times are New York winter time; GitHub may start scheduled runs late.
 on:
   schedule:
-    - cron: '7 17 * * *'
-    - cron: '7 1 * * *'
+    - cron: '7 13 * * *'   # ~8 AM ET
+    - cron: '7 17 * * *'   # ~12 PM ET
+    - cron: '7 1 * * *'    # ~8 PM ET
   workflow_dispatch:
 permissions:
   contents: write
