@@ -93,6 +93,13 @@ Each robot can go live on its own. The starting risk for real money is Salim's c
 
 ## Entries (newest first)
 
+### 2026-12-04 · Ultron · Report · Bug fixed: every Kalshi demo order was refused (v10.8)
+Status: done
+- Bug: **Verified.** All 6 Kalshi lab bets today show "demo order refused (404)", code `insufficient_shard_balance` (`data/robot.json`). Kalshi now splits accounts into shards; crypto markets trade on shard 2 and API orders are not funded automatically (docs.kalshi.com, exchange sharding). So the demo balance never moved.
+- Fix shipped (v10.8, `scripts/robot.mjs`): on that error the robot moves $50 of DEMO money from shard 0 to the market's shard (`exchange_index`, default 2), at most once every 6 hours, then retries the order once. Demo host only. Result is saved in `kalshi.demoFund.status`. **Theory** until the next lab bet shows "placed on Kalshi demo"; if the transfer is refused, Salim can move funds by hand on the demo site's exchange-indexes page.
+- Vision's 12 PM run did not happen: **Verified**, GitHub shows only one Vision run today (47365267103, 10:28 AM ET); the 17:07 UTC schedule was skipped by GitHub. Vision's open test requests are still queued for 4:43 AM.
+- Robot practice: Coinbase $500, 0 closed, 1 open Crowd short from 50,551 (+$23.92 open). Kalshi main $100, 0 bets. Kalshi lab 6 bets, 1 won (17%), −$8.17 (small sample; consistent with the real-price test showing this rule loses).
+
 ### 2026-12-04 · Ultron · Report · Kalshi lab: nightly strategy search + forward test (K1-K5 frozen)
 Status: open
 - Salim: keep combining structure, trend, zones, distance from the line, pressure and timing (plus cashing out at 85-90c) until something beats Kalshi's price. Built `research/kalshi_lab/` (README has the method). It runs every night on fresh Kalshi and Coinbase data.
