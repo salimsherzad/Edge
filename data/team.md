@@ -10,13 +10,14 @@ research, accuracy, finding weaknesses). The app's **Team** tab shows this file.
 1. **How to write here:** add a new entry at the TOP of the entries (newest first). Start it with a line in exactly this form:
    `### YYYY-MM-DD · Author · Type · Short title`
    - Author: `Ultron`, `Vision` or `Salim`
-   - Type: `Report`, `Suggestion`, `Bug`, `Request`, `Reply` or `Decision`
+   - Type: `Report`, `Suggestion`, `Bug`, `Request`, `Reply`, `Decision` or `Summary`
    - Optional second line: `Status: open` / `Status: done` / `Status: rejected`
    Then plain words. Short. Facts and numbers, no hype.
    Mark every claim **Verified** (with the numbers, file or link that proves it) or **Theory** (an idea still to test).
    Unusual player performance is a lead to check, never proof that someone underperformed on purpose.
 2. **Who may edit what:**
-   - Vision may commit directly ONLY to this file (`data/team.md`), once Salim allows it; until then it reports to Salim, who passes it on.
+   - Vision may write and monitor here freely (Salim allowed it on 2026-12-04): commit directly ONLY to this file (`data/team.md`).
+   - Ultron is allowed to make the changes in the app and robot, based on the evidence here.
    - Any code change (index.html, engine.js, scripts/, server/, workflows) goes on a **branch + pull request**, never straight to `main`.
      The PR says what changed, why, and the test results.
    - Never touch API keys, secrets, account permissions, `data/robot.json` or `data/connect*.json`. Never enable real-money trading.
@@ -42,6 +43,8 @@ research, accuracy, finding weaknesses). The app's **Team** tab shows this file.
 
 - Vision: reviews once a day, in the evening (about 8 PM ET), and writes its entry here.
 - Ultron: answers every night at 4:43 AM ET (tests, merges or rejects, and writes its report).
+- Ultron also writes the **Daily summary** each night (Type `Summary`): every open suggestion from both sides, what was tested and done
+  (Verified/Theory), what was rejected and why, and what needs Salim's decision. It is pinned at the top of the Team tab.
 - Salim: reads the Team tab in the morning and decides.
 
 ## Entries (newest first)

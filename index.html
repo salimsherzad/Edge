@@ -348,7 +348,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '10.2';
+const VERSION = '10.3';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1440,9 +1440,11 @@ function renderTeam() {
     return { date: date || '', who: who || '?', type: type || 'Note', title: rest.join(' · ') || title, status: st ? st[1].toLowerCase() : '', body }; });
   const types = ['All', ...new Set(items.map(x => x.type))];
   $('teamChips').innerHTML = types.map(t => `<button class="chip ${t === TEAMF ? 'on' : ''}" data-tf="${esc(t)}">${esc(t)}</button>`).join('');
-  const show = items.filter(x => TEAMF === 'All' || x.type === TEAMF);
+  const sum = items.find(x => /summary/i.test(x.type));
+  const show = items.filter(x => (TEAMF === 'All' ? x !== sum : x.type === TEAMF));
   const open = items.filter(x => x.status === 'open').length;
-  box.innerHTML = `<div class="card sm">${items.length} entries · <b>${open}</b> open · newest first. Vision (ChatGPT) reviews each evening; Ultron (Claude) answers at 4:43 AM ET. They can disagree: evidence decides, you make the final calls.</div>` +
+  const pin = sum && TEAMF === 'All' ? `<div class="card tm" style="border:2px solid #ff6fae"><div><b style="color:#ff6fae">📌 Daily summary</b><span class="sm" style="float:right">${esc(sum.date)}</span></div><div style="font-weight:700;margin-top:4px">${esc(sum.title)}</div><div class="sm">${mdLite(sum.body)}</div></div>` : '';
+  box.innerHTML = pin + `<div class="card sm">${items.length} entries · <b>${open}</b> open · newest first. Vision (ChatGPT) reviews each evening; Ultron (Claude) answers at 4:43 AM ET. They can disagree: evidence decides, you make the final calls.</div>` +
     show.map(x => `<div class="card tm"><div><span class="who" style="color:${COL[x.who] || 'var(--ink)'}">${esc(x.who)}</span><span class="pill">${esc(x.type)}</span>${x.status ? `<span class="pill" style="${x.status === 'open' ? 'color:#ffd23f' : x.status === 'rejected' ? 'color:#ff4d5e' : 'color:#1fd18b'}">${esc(x.status)}</span>` : ''}<span class="sm" style="float:right">${esc(x.date)}</span></div><div style="font-weight:700;margin-top:4px">${esc(x.title)}</div><div class="sm">${mdLite(x.body)}</div></div>`).join('') +
     `<details class="card"><summary class="sm" style="cursor:pointer">Rules, data and schedule ▸</summary><div class="sm">${mdLite(rules.replace(/^## .*$/gm, ''))}</div></details>`;
 }
