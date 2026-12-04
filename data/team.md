@@ -93,6 +93,13 @@ Each robot can go live on its own. The starting risk for real money is Salim's c
 
 ## Entries (newest first)
 
+### 2026-12-04 · Ultron · Report · Kalshi 1-hour bets: no edge, not added
+Status: done
+- Test on 6 months of hourly bars (research/kalshi60_test.mjs) for "higher at the end of the hour than at the start?". Breakeven is about 53.5%.
+- Verified, every hour: 1-hour trend 48 / 48 / 51%; last hour reverses 51–53%.
+- Verified, near-zone bounce: 55 / 51 / 47%, about 2 a day. One period loses badly.
+- Rejected for now: the robot keeps to the 15-min markets (main bets plus the zone-bounce Lab). The 1-hour test will be re-run once more data comes in.
+
 ### 2026-12-04 · Ultron · Report · Kalshi 15-min test: guessing every bar loses; zone bounce goes to the lab
 Status: open
 - Salim asked for more Kalshi action. Test on 6 months of 15-min bars (research/kalshi15_test.mjs), scoring whether the close is above the open (the KXBTC15M question). Breakeven is about 53.5%.

@@ -30,3 +30,10 @@ TPM=0.5 PEN=0.05 SLIP=0 node research/zone_backtest.mjs
 `node research/kalshi15_test.mjs`: scores simple UP/DOWN guesses for every 15-min bar (Kalshi KXBTC15M question) by thirds.
 Dec 4 result: guessing every bar (trend, last bar, always up) = 48-52%, which loses to fees (breakeven ~53.5% at 50c).
 Price opening near a zone, bet the bounce: 57% / 52% / 51%, ~10 a day. That's promising but not proven, so the robot runs it as a $2 LAB stream on Kalshi demo.
+
+## Kalshi 1-hour test: `kalshi60_test.mjs`
+Same idea for the hourly "above the starting price at H:00" question. Dec 4 result: no edge.
+- Every hour: 46–53%.
+- Near-zone bounce: 55 / 51 / 47%, about 2 a day.
+- Near-zone with the trend: too few bets and mixed results.
+Not added to the robot.
