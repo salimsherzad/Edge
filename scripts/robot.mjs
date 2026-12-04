@@ -1,0 +1,82 @@
+// PRACTICE ROBOT (v9.4, Dec 4): trades the app's two tested Bitcoin signals with FAKE money, around the clock on GitHub,
+// and practice-bets Kalshi's 15-minute Bitcoin markets at real Kalshi prices. No account, no keys, no real money.
+//  - ZONE signal: first touch of a strong demand (LONG) / supply (SHORT) zone; limit at the zone edge, stop 0.25 hourly moves past
+//    the zone, target half an hourly move, max 24h. 6-month test: 78-83% won, +$50-73 a trade per BTC after $30 cost.
+//  - CROWD signal: 15-min trend flip taken only when funding shows the crowd on the other side; stop 1.5 hourly moves, exit on the
+//    next flip or 24h. 6-month test: 34% won, +$86 a trade (lost in the choppy summer).
+//  - Size: risk 5% of the practice balance per trade (what $100 with 10x on Coinbase nano contracts allows). Cost $30 per BTC.
+//  - Kalshi practice: when a Zone signal fires and the open 15-min market still has 4+ minutes left, buy the zone's side
+//    (UP = yes, DOWN = no) for $5 if it costs 60c or less; settled from Kalshi's own result. Kalshi fee 7% x p x (1-p) a contract.
+// Same rules as the app (index.html crowdCalc / zoneCalc). Results: data/robot.json, shown on the app's Robot card.
+import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs';
+const E = createRequire(import.meta.url)('../engine.js');
+const FILE = process.env.ROBOT_FILE || 'data/robot.json', COST = 30, RISK = 0.05, KSTAKE = 5;
+const now = Date.now(), Tn = Math.floor(now / 1000);
+const L = readJSON(FILE, null) || { started: now, note: 'Practice money only', balance: 100, open: [], closed: [], seen: {}, kalshi: { balance: 100, open: [], closed: [] } };
+
+async function cb(g, need) { let all = [], end = now; for (let p = 0; p < Math.ceil(need / 300); p++) { const start = end - g * 300 * 1000; const j = await getJSON(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=${g}&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`); all = all.concat(j.map(r => ({ t: r[0], l: +r[1], h: +r[2], o: +r[3], c: +r[4], v: +r[5] }))); end = start; await sleep(150); }
+  const m = new Map(); for (const b of all) m.set(b.t, b); return [...m.values()].sort((a, b) => a.t - b.t); }
+async function funding() { let st = now - 32 * 86400e3; const out = []; for (let k = 0; k < 4; k++) { const r = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'fundingHistory', coin: 'BTC', startTime: st }) }); const a = await r.json(); if (!a.length) break; for (const x of a) out.push({ t: Math.floor(x.time / 1000), f: +x.fundingRate }); if (a.length < 500) break; st = a.at(-1).time + 1; } return out; }
+
+const c15 = E.closedSlice(await cb(900, 2100), Tn, 900, 2100), c60 = E.closedSlice(await cb(3600, 300), Tn, 3600, 300), H = await funding();
+const live = (await getJSON('https://api.exchange.coinbase.com/products/BTC-USD/ticker')).price * 1;
+const lb = (arr, t, g = 0) => { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t + g <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+// funding: 8h average vs the last 30 days (share of hours with lower funding)
+const avg8 = H.map((x, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 7); k <= i; k++) { s += H[k].f; n++; } return s / n; });
+const pctAt = t => { const i = lb(H, t); if (i < 0) return null; const w = avg8.slice(Math.max(0, i - 720), i + 1); if (w.length < 168) return null; return w.filter(x => x < avg8[i]).length / w.length; };
+const atrW = []; { let v = 0; c60.forEach((b, i) => { const p = c60[i - 1]; const tr = p ? Math.max(b.h - b.l, Math.abs(b.h - p.c), Math.abs(b.l - p.c)) : b.h - b.l; v = i ? (v * 13 + tr) / 14 : tr; atrW.push({ t: b.t + 3600, v }); }); }
+const atrWilder = t => { const i = lb(atrW, t); return i >= 0 ? atrW[i].v : 0; };
+const atrMean = t => { const i = lb(c60, t, 3600); const c = c60.slice(Math.max(0, i - 14), i + 1); return c.length ? c.reduce((s, b) => s + b.h - b.l, 0) / c.length : 0; };
+
+// ---- CROWD signal trades (same as app crowdCalc) ----
+const crowd = []; { const st = E.supertrend(c15).dir; let busy = 0;
+  for (let i = 40; i < c15.length; i++) { if (st[i] === st[i - 1]) continue; const d = st[i], tc = c15[i].t + 900; if (tc < busy) continue; const a = atrWilder(tc); if (!a) continue; const p = pctAt(tc); if (p == null) continue; if (d > 0 ? !(p < 0.5) : !(p > 0.5)) continue;
+    const e = c15[i].c, stop = e - d * 1.5 * a; const T = { sig: 'crowd', t: tc, d, e, stop, tp: null, how: null };
+    for (let j = i + 1; j < c15.length; j++) { const x = c15[j]; if (d > 0 ? x.l <= stop : x.h >= stop) { Object.assign(T, { how: 'stop', exitT: x.t + 900, exitPx: stop }); break; } if (st[j] === -d) { Object.assign(T, { how: 'trend flip', exitT: x.t + 900, exitPx: x.c }); break; } if (x.t + 900 - tc >= 86400) { Object.assign(T, { how: '24 hours', exitT: x.t + 900, exitPx: x.c }); break; } }
+    crowd.push(T); if (!T.how) break; busy = T.exitT; } }
+
+// ---- ZONE signal trades (same as app zoneCalc) ----
+const zoneT = []; { const st60 = E.supertrend(c60).dir; const zones = new Map();
+  for (let i = Math.max(120, c60.length - 24 * 7); i < c60.length; i++) { const t = c60[i].t + 3600, i15 = lb(c15, t, 900); if (i15 < 119) continue;
+    const K = E.keyZones(c15.slice(i15 - 119, i15 + 1), c60.slice(i - 119, i + 1), c60[i].c, null, null);
+    for (const s of ['sup', 'dem']) for (const k of ['near', 'strong']) { const z = K[s][k]; if (!z) continue; const key = s + Math.round(z.top) + '|' + Math.round(z.bot); if (!zones.has(key)) zones.set(key, { ...z, side: s, seen: t, strong: k === 'strong' || z.score >= 6 }); } }
+  for (const z of zones.values()) { if (!z.strong) continue; const d = z.side === 'dem' ? 1 : -1, edge = d > 0 ? z.top : z.bot, far = d > 0 ? z.bot : z.top, j0 = lb(c15, z.seen, 900) + 1;
+    for (let j = j0; j < c15.length; j++) { const b = c15[j]; if (j > j0 + 96 * 4) break; if (d > 0 ? b.c < far : b.c > far) break;
+      if (d > 0 ? b.l <= edge : b.h >= edge) { const a = atrMean(b.t), stop = far - d * 0.25 * a, tp = edge + d * 0.5 * a; const T = { sig: 'zone', t: b.t, d, e: edge, stop, tp, how: null, grade: st60[lb(c60, b.t, 3600)] === d ? 'A' : 'B' };
+        for (let k = j; k < c15.length; k++) { const x = c15[k]; if (d > 0 ? x.l <= stop : x.h >= stop) { Object.assign(T, { how: 'stop', exitT: x.t + 900, exitPx: stop }); break; } if (d > 0 ? x.h >= tp : x.l <= tp) { Object.assign(T, { how: 'target', exitT: x.t + 900, exitPx: tp }); break; } if (x.t + 900 - b.t >= 86400) { Object.assign(T, { how: '24 hours', exitT: x.t + 900, exitPx: x.c }); break; } }
+        zoneT.push(T); break; } } }
+  zoneT.sort((a, b) => a.t - b.t); const last = { 1: -Infinity, '-1': -Infinity }; for (let i = 0; i < zoneT.length; i++) { const T = zoneT[i]; if (T.t < last[T.d] + 4 * 3600) { zoneT.splice(i--, 1); continue; } last[T.d] = T.t; } }
+
+// ---- practice ledger: open new signals that appeared after the robot started, close finished ones ----
+const key = T => T.sig + ':' + T.d + ':' + T.t;
+for (const T of [...crowd, ...zoneT]) { if (T.t * 1000 < L.started || L.seen[key(T)]) continue; L.seen[key(T)] = 1;
+  const size = (L.balance * RISK) / Math.abs(T.e - T.stop); L.open.push({ ...T, k: key(T), size: +size.toFixed(5), riskUsd: +(L.balance * RISK).toFixed(2), opened: now }); }
+for (const P of [...L.open]) { const T = [...crowd, ...zoneT].find(x => key(x) === P.k);
+  if (T && T.how) { const pnl = (T.exitPx - P.e) * P.d * P.size - COST * P.size; L.balance = +(L.balance + pnl).toFixed(2); L.closed.push({ ...P, how: T.how, exitT: T.exitT, exitPx: T.exitPx, pnl: +pnl.toFixed(2), balanceAfter: L.balance }); L.open = L.open.filter(x => x.k !== P.k); }
+  else if (!T && now - P.opened > 3 * 86400e3) { L.open = L.open.filter(x => x.k !== P.k); } } // safety: drop anything that vanished for 3 days
+for (const P of L.open) P.now = +(((live - P.e) * P.d - COST) * P.size).toFixed(2);
+L.closed.sort((a, b) => (a.exitT || 0) - (b.exitT || 0)); L.closed = L.closed.slice(-400);
+
+// ---- Kalshi practice bets on the 15-minute market ----
+const K = L.kalshi; const KAPI = 'https://api.elections.kalshi.com/trade-api/v2';
+try {
+  for (const T of zoneT) { if (T.t * 1000 < L.started || now / 1000 - T.t > 20 * 60 || K.open.concat(K.closed).some(b => b.k === key(T))) continue;
+    const mk = ((await getJSON(`${KAPI}/markets?series_ticker=KXBTC15M&status=open&limit=5`)).markets || []).filter(m => Date.parse(m.close_time) - now >= 4 * 60e3).sort((a, b) => Date.parse(a.close_time) - Date.parse(b.close_time))[0]; if (!mk) continue;
+    const yesAsk = +mk.yes_ask_dollars || (mk.yes_ask != null ? mk.yes_ask / 100 : null), yesBid = +mk.yes_bid_dollars || (mk.yes_bid != null ? mk.yes_bid / 100 : null); if (!yesAsk || !yesBid) continue;
+    const side = T.d > 0 ? 'yes' : 'no', price = side === 'yes' ? yesAsk : +(1 - yesBid).toFixed(2);
+    if (price > 0.6 || price <= 0.02) { K.closed.push({ k: key(T), ticker: mk.ticker, side, price, skipped: 'price ' + Math.round(price * 100) + 'c is over 60c', t: now }); continue; }
+    const n = Math.floor(KSTAKE / price), fee = +(0.07 * n * price * (1 - price)).toFixed(2); K.balance = +(K.balance - n * price - fee).toFixed(2);
+    K.open.push({ k: key(T), ticker: mk.ticker, side, price, n, fee, strike: mk.floor_strike, close: mk.close_time, grade: T.grade, t: now }); }
+  for (const b of [...K.open]) { if (Date.parse(b.close) > now) continue; const m = (await getJSON(`${KAPI}/markets/${b.ticker}`)).market || {}; if (!m.result) continue;
+    const won = m.result === b.side, pay = won ? b.n : 0; K.balance = +(K.balance + pay).toFixed(2);
+    K.closed.push({ ...b, result: m.result, won, pnl: +(pay - b.n * b.price - b.fee).toFixed(2), balanceAfter: K.balance }); K.open = K.open.filter(x => x.ticker !== b.ticker || x.k !== b.k); }
+  K.closed = K.closed.slice(-400);
+} catch (e) { console.log('kalshi practice error', e.message); }
+
+// ---- summary ----
+const st = xs => { const n = xs.length, w = xs.filter(x => x.pnl > 0).length; return { n, won: w, rate: n ? +(w / n).toFixed(2) : null, pnl: +xs.reduce((a, x) => a + x.pnl, 0).toFixed(2) }; };
+L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length };
+L.price = live; L.updated = new Date().toISOString();
+const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, 1]));
+writeJSON(FILE, L);
+console.log('robot: balance', L.balance, 'open', L.open.length, 'closed', L.closed.length, '| kalshi', K.balance, 'open', K.open.length, '| signals in history: zone', zoneT.length, 'crowd', crowd.length);

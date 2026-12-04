@@ -1,0 +1,32 @@
+name: Practice robot
+# Trades the app's Zone and Crowd Bitcoin signals with FAKE money and practice-bets Kalshi 15-min markets at real prices.
+# Every 5 minutes (GitHub may run it a few minutes late). Results: data/robot.json -> Robot card in the app.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: edge-robot
+  cancel-in-progress: false
+jobs:
+  robot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run practice robot
+        run: node scripts/robot.mjs
+      - name: Save
+        run: |
+          git config user.name "edge-robot"
+          git config user.email "edge-robot@users.noreply.github.com"
+          git add data/robot.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Robot update"
+            for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+          fi
