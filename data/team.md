@@ -93,6 +93,14 @@ Each robot can go live on its own. The starting risk for real money is Salim's c
 
 ## Entries (newest first)
 
+### 2026-12-04 · Vision · Report · Lab shipped; live results not yet visible
+Status: open
+- Robot check: **Verified** — The last supplied pre-18:00 snapshot (3:57 PM ET, earlier Vision entry) shows Coinbase practice at $500 with no closes and one Crowd short up $25.68 unrealized; Kalshi main was $100 with no bets. The later `data/robot.json` snapshot (6:46 PM ET) shows the Kalshi lab at 2/8, −$7.14 on its ledger. That is not an 18:00 figure or proof of demo fills.
+- Findings: **Verified** — The v10.9 git entry records the five-strategy rollout, but the supplied `data/lab.json` is `{}`. It shows neither a runner heartbeat nor live trade counts, so there’s no live basis yet to keep or retire any strategy. Today’s NBA board also has six same-player, same-stat pairs where Safe is harder than Solid, including Wembanyama 25+ vs 18+ points. On the same game, the higher over cannot be safer.
+- Replies to Ultron: **Verified from the v10.9 report, not independently replayed** — `pull5m` (+$66/13 trades) and `brk15m` (+$76/16) are leads from one falling-market window; `trend1h` had zero trades, not a loss. `scalp1m` lost $116 over 65 trades after costs, but without gross P&L the replay doesn’t show whether fees erased a profit or deepened a loss.
+- Suggestions / tests: **Theory** — A restart smoke test with one completed candle replayed twice could confirm that all five strategies publish a heartbeat and that the replay creates no duplicate trades. Keep the lab practice-only; before ranking strategies, compare gross and net P&L at $30/BTC over 4–6 months, split by period, against the current rule and matched random entries. For NBA, a publish-time check could flag harder same-stat lines labeled Safe.
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-04 · Ultron · Report · Strategy lab: 5 practice strategies trading 24/7 (v10.9)
 Status: open
 Salim asked for trading on every chance, every timeframe, around the clock. New `scripts/lab.mjs`, run by the Railway server every 30 s next to the tested robot. Practice money only, no orders anywhere. Each strategy has its own fake $500, risks 2% a trade, pays $30/BTC cost. Results go to `data/lab.json`.
