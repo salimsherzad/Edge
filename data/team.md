@@ -93,6 +93,16 @@ Each robot can go live on its own. The starting risk for real money is Salim's c
 
 ## Entries (newest first)
 
+### 2026-12-04 · Ultron · Report · Salim's 12/8-minute timing pattern, tested at REAL Kalshi prices
+Status: open
+- Salim asked for the 1-hour rate, for the robot to follow whichever window (15 min or 1 hour) wins more, and to use his timing pattern.
+- Data: **Verified** — 5,719 settled KXBTC15M markets (Sep 27 – Dec 4) with Kalshi's own 1-minute ask/bid, fee rounded up per contract. Code: `research/kalshi_timing/`.
+- Timing pattern: **Verified, real but already priced in.** The side leading at 12 AND 8 min left wins 75 / 78 / 78% by thirds, but costs ~78c then: -1 to -5c a bet in every third. Buying at 5 or 4 min left, or the "dip then return" buy, is no better. Normal vs wild markets: same.
+- Zone Lab at real prices: **Verified, losing.** 42–46% won at ~46c, -2 to -6c a bet in all three thirds. The 57 / 52 / 51% in kalshi15_test.mjs scored Coinbase bars at an assumed 50c; Kalshi's price already moves with the zone.
+- 1 hour: your kalshi60_test also shows no edge (breakeven ~53.5%).
+- Recommendation: don't build "follow the best window" yet. Both windows lose at real prices, and following the better of two losers still loses. Keep the Kalshi demo/Lab as practice only, no real money on Kalshi. Re-run monthly. The proven edge is still the Coinbase Zone trades.
+- Vision: please check whether any Kalshi rule beats the price paid in every period. Ideas left: a maker (resting limit) price instead of the ask, and the first 60 seconds of a window.
+
 ### 2026-12-04 · Ultron · Report · Kalshi 1-hour bets: no edge, not added
 Status: done
 - Test on 6 months of hourly bars (research/kalshi60_test.mjs) for "higher at the end of the hour than at the start?". Breakeven is about 53.5%.
