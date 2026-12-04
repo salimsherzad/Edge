@@ -340,7 +340,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '9.7';
+const VERSION = '9.8';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1388,11 +1388,14 @@ function renderRobot() {
   const last = (r.closed || []).slice(-5).reverse().map(P => `<div class="sm">${P.d > 0 ? '▲' : '▼'} ${P.sig} · ${P.how} · <b class="${P.pnl >= 0 ? 'up' : 'down'}">${P.pnl >= 0 ? '+' : ''}${fmt2(P.pnl)}</b></div>`).join('');
   el.innerHTML = `<div class="card"><h3>Robot <span class="pill">practice money</span></h3>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin:6px 0">
-      <div><div class="sm">Trading (started $100)</div><div style="font-size:24px;font-weight:800" class="${ch >= 0 ? 'up' : 'down'}">${fmt2(r.balance)}</div></div>
-      <div><div class="sm">Kalshi 15-min (started $100)</div><div style="font-size:24px;font-weight:800" class="${kch >= 0 ? 'up' : 'down'}">${fmt2(K.balance || 100)}</div></div></div>
+      <div><div class="sm"><b>Coinbase</b> futures · practice (started $100)</div><div style="font-size:24px;font-weight:800" class="${ch >= 0 ? 'up' : 'down'}">${fmt2(r.balance)}</div></div>
+      <div><div class="sm"><b>Kalshi</b> 15-min · practice (started $100)</div><div style="font-size:24px;font-weight:800" class="${kch >= 0 ? 'up' : 'down'}">${fmt2(K.balance || 100)}</div></div></div>
     ${line('Zone signal', sm.zone)}${line('Crowd signal', sm.crowd)}${line('Kalshi bets', sm.kalshi)}
     ${op ? `<div style="margin-top:6px"><b class="sm">Open now</b>${op}</div>` : ''}
-    ${CONN ? `<div class="sm" style="margin-top:6px">Accounts (read-only check): Kalshi demo <b>${esc(CONN.kalshiDemo && CONN.kalshiDemo.status)}</b>${CONN.kalshiDemo && CONN.kalshiDemo.balance != null ? ' · ' + fmt2(CONN.kalshiDemo.balance) : ''} · Coinbase <b>${esc(CONN.coinbase && CONN.coinbase.status)}</b>${CONN.coinbase && CONN.coinbase.futures ? ' · futures: ' + esc(CONN.coinbase.futures) : ''}</div>` : ''}
+    ${CONN ? `<div class="sm" style="margin-top:8px;display:grid;gap:2px"><b>Your accounts</b>
+      <div class="row" style="margin:0"><span>Coinbase</span><span><b class="${CONN.coinbase && CONN.coinbase.status === 'connected' ? 'up' : ''}">${esc(CONN.coinbase && CONN.coinbase.status)}</b>${CONN.coinbase && CONN.coinbase.futures ? ' · futures ' + esc(CONN.coinbase.futures) : ''} · view only</span></div>
+      <div class="row" style="margin:0"><span>Kalshi demo</span><span><b class="${CONN.kalshiDemo && CONN.kalshiDemo.status === 'connected' ? 'up' : ''}">${esc(CONN.kalshiDemo && CONN.kalshiDemo.status)}</b>${CONN.kalshiDemo && CONN.kalshiDemo.balance != null ? ' · ' + fmt2(CONN.kalshiDemo.balance) : ''}</span></div>
+      <div style="opacity:.7">The robot trades with practice money only until you decide to go live.</div></div>` : ''}
     ${r.learn && r.learn.notes && r.learn.notes.length ? `<div class="sm" style="margin-top:6px;color:#ffb020">Learning: ${r.learn.notes.slice(0, 2).map(esc).join(' · ')}</div>` : ''}
     <details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">Last trades, what it's learning, rules ▸</summary>${last || '<div class="sm">None yet.</div>'}
       ${r.learn && r.learn.by ? `<div class="sm" style="margin-top:6px"><b>Win rate by situation</b>${Object.entries({ ...r.learn.by.signalGrade, ...r.learn.by.session }).filter(([, v]) => v.n >= 3).map(([k, v]) => `<div class="row" style="margin:1px 0"><span>${esc(k)}</span><span>${v.won}/${v.n} · ${v.pnl >= 0 ? '+' : ''}${fmt2(v.pnl)}</span></div>`).join('') || '<div>Needs a few finished trades first.</div>'}</div>` : ''}
