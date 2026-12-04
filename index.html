@@ -181,6 +181,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 <section class="view on" id="v-chart">
   <div id="replayBox"></div>
   <div id="crowdCard"></div>
+  <div id="zsigCard"></div>
   <div class="chips" id="hzChips"></div>
   <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b class="up">LONG</b> / <b class="down">SHORT</b> arrows = Crowd signal trades (dots show how each ended) · red <b>STOP</b> line = the open trade's stop · <b class="down">red boxes</b> = supply (sellers waited there), <b class="up">green boxes</b> = demand (buyers) · <b>FLIPPED</b> = a zone price broke through that now works the other way · % = how often that kind of zone pushed price back in a 30-day test</div>
   <div id="hourBox"></div>
@@ -215,6 +216,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 <section class="view" id="v-trade">
   <div class="hero"><div class="ic" data-i="trade"></div><div><b>Day trades</b><span>Plus500 Micro Bitcoin · limit, target, stop</span></div></div>
   <div id="crowdCard2"></div>
+  <div id="zsigCard2"></div>
   <details class="card fold" id="foldTrade" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">Old day-trade system ▸ <span class="sm">12 checks, zones, its trade history</span></summary>
   <div id="tradeCard"></div>
   <div id="volBox"></div><div class="card" id="zoneCard"></div><div class="card"><h3>Trade checks (need 7 to agree)</h3><div class="votes" id="tradeChecks"></div></div>
@@ -337,7 +339,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '9.1';
+const VERSION = '9.2';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -672,6 +674,8 @@ function drawChart(R, fc) {
   // CROWD SIGNAL marks: entry arrows + exit dots, and the open trade's IN / STOP lines
   for (const x of CS.trades || []) { const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: x.d > 0 ? '#1fd18b' : '#ff4d5e', shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: x.d > 0 ? 'LONG' : 'SHORT', size: 1.4 });
     if (x.how) { const te = bk(x.exitT * 1000) - G; const pn = (x.exitPx - x.e) * x.d - 30; if (te >= t0) mk.push({ time: te, position: x.d > 0 ? 'aboveBar' : 'belowBar', color: pn > 0 ? '#1fd18b' : '#8a99ab', shape: 'circle', text: (pn > 0 ? '+' : '') + fmt(pn), size: 0.7 }); } }
+  for (const x of ZS.trades || []) { const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: x.d > 0 ? '#7ee8c0' : '#ff9aa5', shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: 'Z' + x.grade, size: 1 }); }
+  for (const x of (ZS.trades || []).filter(x => !x.how)) { pl(x.stop, '#ff4d5e', 'Z stop', 2, 1); pl(x.tp, '#1fd18b', 'Z target', 2, 1); }
   if (CS.open) { pl(CS.open.e, CS.open.d > 0 ? '#1fd18b' : '#ff4d5e', (CS.open.d > 0 ? 'LONG' : 'SHORT') + ' in', 1, 1); pl(CS.open.stop, '#ff4d5e', 'STOP', 0, 2); }
   mk.sort((a, b) => a.time - b.time); cs.setMarkers(mk); chart.__bars = bars; drawZones();
   chartInit = true;
@@ -742,7 +746,7 @@ function tick() {
   if (PLAN.dir && S.lossCool && S.lossCool.dir === PLAN.dir && now < S.lossCool.until) PLAN = Object.assign({}, PLAN, { dir: 0, skip: 'cool-down', why: `Checks say ${PLAN.dir > 0 ? 'BUY' : 'SELL'}, but the last ${PLAN.dir > 0 ? 'BUY' : 'SELL'} lost at ${tStr(S.lossCool.t)}. No new ${PLAN.dir > 0 ? 'BUY' : 'SELL'} until ${tStr(S.lossCool.until)} (4-hour cool-down after a loss)` }); KZ = E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, D.c6h.slice(-120), D.c1d, { flip: true, c5: D.c5.slice(-150) });
   manageTrade(now);
   if (S.settings.auto > 0 && S.settings.key && now - lastAuto > S.settings.auto * 60000 && !aiBusy) { lastAuto = now; runAI(true); }
-  render(); renderCrowd();
+  render(); renderCrowd(); renderZoneSig();
 }
 function recal(H) { const b = S.bets[H].filter(x => x.won != null && !x.void).slice(-60); if (b.length < 20) { S.cal[H] = 0.6; return; } const wr = b.filter(x => x.won).length / b.length, ap = b.reduce((a, x) => a + x.p, 0) / b.length; S.cal[H] = E.clamp(0.6 + 3 * (wr - ap), 0, 1.5); save(); }
 function manageTrade(now) {
@@ -1235,7 +1239,7 @@ async function loadCrowd() {
   try { const c = await getJSON('data/crowd.json?t=' + now); CROWD.ls = c.ls; CROWD.oi = c.oi; } catch (e) { err.push('long/short ratio and open interest'); }
   try { const j = await getJSON(OKX + 'public/liquidation-orders?instType=SWAP&uly=BTC-USDT&state=filled&limit=100'); let L = 0, Sh = 0, oldest = now; for (const g of j.data || []) for (const d of g.details || []) { const ts = +d.ts; oldest = Math.min(oldest, ts); if (ts < now - 3600e3) continue; const usd = +d.sz * 0.01 * +d.bkPx; if (d.posSide === 'long') L += usd; else if (d.posSide === 'short') Sh += usd; } CROWD.liq = { L, S: Sh, mins: Math.max(1, Math.min(60, Math.round((now - oldest) / 60000))) }; } catch (e) { err.push('liquidations'); }
   if (now - CROWD.c15At > 4 * 60000 || !CROWD.c15.length) { try { CROWD.c15 = await candles('BTC', 900, 2100); CROWD.c15At = now; } catch (e) { err.push('15-min history'); } }
-  CROWD.err = err; CROWD.at = now; crowdCalc(); renderCrowd();
+  CROWD.err = err; CROWD.at = now; crowdCalc(); try { zoneCalc(); } catch (e) { console.log('zone signal', e); } renderCrowd(); renderZoneSig();
 }
 function crowdCalc() {
   const H = CROWD.hist; if (H.length < 200) return; const Tn = Math.floor(Date.now() / 1000);
@@ -1253,7 +1257,7 @@ function crowdCalc() {
     for (let j = i + 1; j < c15.length; j++) { const x = c15[j]; if (d > 0 ? x.l <= stop : x.h >= stop) { T.exitT = x.t + 900; T.exitPx = stop; T.how = 'stop'; break; } if (st[j] === -d) { T.exitT = x.t + 900; T.exitPx = x.c; T.how = 'trend flip'; break; } if (x.t + 900 - tc >= 86400) { T.exitT = x.t + 900; T.exitPx = x.c; T.how = '24 hours'; break; } }
     out.push(T); if (!T.how) break; busy = T.exitT; }
   let k = st.length - 1; while (k > 0 && st[k - 1] === st.at(-1)) k--;
-  CS = { trades: out, open: out.length && !out.at(-1).how ? out.at(-1) : null, pct: pct(Tn), trend: st.at(-1), since: c15[k].t + 900, skipped: skipped && skipped.t >= c15[k].t ? skipped : null };
+  CS = { pctAt: pct, trades: out, open: out.length && !out.at(-1).how ? out.at(-1) : null, pct: pct(Tn), trend: st.at(-1), since: c15[k].t + 900, skipped: skipped && skipped.t >= c15[k].t ? skipped : null };
   if (CS.open && S.crowdSeen !== CS.open.t) { S.crowdSeen = CS.open.t; save(); if (Date.now() / 1000 - CS.open.t < 1800) { beep('trade'); const tq = $('sigToast'); if (tq) { tq.innerHTML = `${CS.open.d > 0 ? '▲ CROWD LONG' : '▼ CROWD SHORT'} at ${fmt(CS.open.e)} · stop ${fmt(CS.open.stop)}`; tq.style.display = 'block'; } } }
 }
 const usdM = x => x >= 1e9 ? '$' + (x / 1e9).toFixed(2) + 'B' : x >= 1e6 ? '$' + (x / 1e6).toFixed(1) + 'M' : x >= 1e3 ? '$' + Math.round(x / 1e3) + 'K' : '$' + Math.round(x);
@@ -1317,6 +1321,57 @@ function renderTracker() {
       ${rel}<div style="margin-top:8px"><b class="sm">Why targets were missed (all players):</b></div>${(T.missReasons || []).slice(0, 7).map(([w, c]) => `<div class="row sm" style="margin:1px 0"><span>${esc(w)}</span><span>${c}</span></div>`).join('')}</details>
     ${odd ? `<details style="margin-top:4px"><summary class="sm" style="cursor:pointer;padding:6px 0">Unexplained drops, last 2 weeks (${(T.unexplained || []).length}) ▸</summary><div class="note" style="margin-bottom:6px">Normal minutes, close game, far below his target. Usually just a bad night. The daily board checks news, Reddit and X for players who show up here more than once.</div>${odd}</details>` : ''}
     <div class="sm" style="margin-top:6px;opacity:.7">Updated ${T.updated ? new Date(T.updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'}</div></div>`;
+}
+// ================= ZONE SIGNAL (v9.2) =================
+// LONG on the first touch of a STRONG demand zone, SHORT on the first touch of a STRONG supply zone. Limit entry at the zone edge,
+// stop 0.25 hourly moves past the far side, target 1 hourly move, max 24h. Zones are recomputed every closed hour from closed 15-min
+// and 1-hour candles (engine keyZones), exactly like the test. 6-month test Dec 4 (Coinbase BTC, $30 cost a trade):
+// deduped retest (one per direction per 4h, ~2.7/day): win 52% / 53% / 57% and +$33 / +$21 / +$88 a trade by period; grade A +$62 / +$51 / +$71 (Jun-Aug / Aug-Oct / Oct-Dec); the same trades at random times
+// lost $22-31 a trade. Next 15 min went the zone's way 60-71%. Grade A = 1-hour trend agrees (+$45/+$53/+$83 in the test);
+// "crowd against" is shown as a bonus only (it lost in the summer). About 16 strong-zone touches a day.
+const ZS_TEST = { win: '52% · 53% · 57%', avg: '+$33 · +$21 · +$88', a: '+$62 · +$51 · +$71', rnd: '−$22 to −$31' }; // deduped retest, about 2.7 trades a day
+let ZS = { trades: [], wait: [] };
+function zoneCalc() {
+  const Tn = Math.floor(Date.now() / 1000), c15 = E.closedSlice(CROWD.c15.length ? CROWD.c15 : D.c15, Tn, 900, 2100), c60 = E.closedSlice(D.c60, Tn, 3600, 300);
+  if (c15.length < 300 || c60.length < 150) return;
+  const lb = (arr, t, g) => { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t + g <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+  const atrAt = t => { const i = lb(c60, t, 3600); const c = c60.slice(Math.max(0, i - 14), i + 1); return c.length ? c.reduce((s, b) => s + b.h - b.l, 0) / c.length : 0; };
+  const st60 = E.supertrend(c60).dir; const zones = new Map();
+  for (let i = Math.max(120, c60.length - 24 * 7); i < c60.length; i++) { const t = c60[i].t + 3600, i15 = lb(c15, t, 900); if (i15 < 119) continue;
+    const K = E.keyZones(c15.slice(i15 - 119, i15 + 1), c60.slice(i - 119, i + 1), c60[i].c, null, null);
+    for (const s of ['sup', 'dem']) for (const k of ['near', 'strong']) { const z = K[s][k]; if (!z) continue; const key = s + Math.round(z.top) + '|' + Math.round(z.bot); if (!zones.has(key)) zones.set(key, { ...z, side: s, seen: t, strong: k === 'strong' || z.score >= 6 }); } }
+  const trades = [], wait = [];
+  for (const z of zones.values()) { if (!z.strong) continue; const d = z.side === 'dem' ? 1 : -1, edge = d > 0 ? z.top : z.bot, far = d > 0 ? z.bot : z.top; const j0 = lb(c15, z.seen, 900) + 1; let touched = false, dead = false;
+    for (let j = j0; j < c15.length; j++) { const b = c15[j]; if (j > j0 + 96 * 4) { dead = true; break; } if (d > 0 ? b.c < far : b.c > far) { dead = true; break; }
+      if (d > 0 ? b.l <= edge : b.h >= edge) { touched = true; const a = atrAt(b.t), stop = far - d * 0.25 * a, tp = edge + d * a; const T = { t: b.t, d, e: edge, stop, tp, a, zone: z, how: null, exitT: null, exitPx: null, grade: st60[lb(c60, b.t, 3600)] === d ? 'A' : 'B', crowd: CS.pctAt ? (p => p == null ? null : d > 0 ? p < 0.5 : p > 0.5)(CS.pctAt(b.t)) : null };
+        for (let k = j; k < c15.length; k++) { const x = c15[k]; if (d > 0 ? x.l <= stop : x.h >= stop) { Object.assign(T, { how: 'stop', exitT: x.t + 900, exitPx: stop }); break; } if (d > 0 ? x.h >= tp : x.l <= tp) { Object.assign(T, { how: 'target', exitT: x.t + 900, exitPx: tp }); break; } if (x.t + 900 - b.t >= 86400) { Object.assign(T, { how: '24 hours', exitT: x.t + 900, exitPx: x.c }); break; } }
+        trades.push(T); break; } }
+    if (!touched && !dead && Tn - z.seen < 4 * 86400) wait.push({ d, edge, far, z }); }
+  trades.sort((a, b) => a.t - b.t);
+  // DEDUPE (Dec 4 retest): one trade per direction per 15-min bar and at most one every 4 hours per direction
+  { const last = { 1: -Infinity, '-1': -Infinity }; const keep = []; for (const T of trades) { if (T.t < last[T.d] + 4 * 3600) continue; last[T.d] = T.t; keep.push(T); } trades.length = 0; trades.push(...keep); }
+  // live: an untriggered zone touched by the forming candle / live price counts now
+  const px = R ? R.price : null; if (px != null) for (const w of wait) if ((w.d > 0 ? px <= w.edge : px >= w.edge) && !trades.some(T => T.d === w.d && Tn - T.t < 4 * 3600)) { const a = atrAt(Tn); trades.push({ t: Tn, d: w.d, e: w.edge, stop: w.far - w.d * 0.25 * a, tp: w.edge + w.d * a, a, zone: w.z, how: null, live: 1, grade: st60.at(-1) === w.d ? 'A' : 'B', crowd: CS.pct == null ? null : w.d > 0 ? CS.pct < 0.5 : CS.pct > 0.5 }); w.hit = 1; }
+  ZS = { trades, wait: wait.filter(w => !w.hit).sort((a, b) => Math.abs(a.edge - (px || 0)) - Math.abs(b.edge - (px || 0))) };
+  const seen = S.zsSeen || (S.zsSeen = {}); for (const T of trades) { const k = T.d + ':' + Math.round(T.e); if (!T.how && !seen[k]) { seen[k] = Date.now(); save(); if (Date.now() / 1000 - T.t < 1800) { beep('trade'); const tq = $('sigToast'); if (tq) { tq.innerHTML = `${T.d > 0 ? '▲ ZONE LONG' : '▼ ZONE SHORT'} (${T.grade}) at ${fmt(T.e)} · stop ${fmt(T.stop)} · target ${fmt(T.tp)}`; tq.style.display = 'block'; } } } }
+}
+function renderZoneSig() {
+  const els = [$('zsigCard'), $('zsigCard2')].filter(Boolean); if (!els.length) return; const px = R ? R.price : null;
+  const open = ZS.trades.filter(T => !T.how && !(px != null && (T.d > 0 ? px <= T.stop : px >= T.stop)));
+  const row = T => { const pl = px != null ? (px - T.e) * T.d : null; return `<div style="border-top:1px solid var(--line);padding:8px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b class="${T.d > 0 ? 'up' : 'down'}" style="font-size:20px">${T.d > 0 ? '▲ LONG' : '▼ SHORT'}</b><span class="pill">${T.grade === 'A' ? 'A · with 1h trend' : 'B · weaker'}${T.crowd ? ' · crowd against' : ''}</span></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px;text-align:center" class="sm"><div>In at<br><b>${fmt(T.e)}</b></div><div>Stop<br><b class="down">${fmt(T.stop)}</b></div><div>Target<br><b class="up">${fmt(T.tp)}</b></div><div>Now<br><b class="${pl >= 0 ? 'up' : 'down'}">${pl == null ? '—' : (pl >= 0 ? '+' : '') + fmt(pl)}</b></div></div>
+    <div class="sm" style="margin-top:4px">Touched the strong ${T.d > 0 ? 'demand' : 'supply'} zone ${tStr(T.t * 1000)}. Closes at the target, the stop, or 24h.</div></div>`; };
+  const w = ZS.wait.slice(0, 2).map(x => `<div class="sm" style="margin:3px 0">${x.d > 0 ? '<b class="up">LONG</b> limit' : '<b class="down">SHORT</b> limit'} at <b>${fmt(x.edge)}</b> if price ${x.d > 0 ? 'drops' : 'rises'} to the strong ${x.d > 0 ? 'demand' : 'supply'} zone${px != null ? ` (${fmt(Math.abs(x.edge - px))} away)` : ''}</div>`).join('');
+  const done = ZS.trades.filter(T => T.how), pnl = T => (T.exitPx - T.e) * T.d - 30, wn = done.filter(T => pnl(T) > 0).length, tot = done.reduce((a, T) => a + pnl(T), 0);
+  const list = done.slice(-6).reverse().map(T => `<div>${T.d > 0 ? '<span class="up">▲ LONG</span>' : '<span class="down">▼ SHORT</span>'} ${T.grade} · ${new Date(T.t * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' })} ${tStr(T.t * 1000)} · ${T.how} · <b class="${pnl(T) > 0 ? 'up' : 'down'}">${pnl(T) > 0 ? '+' : ''}${fmt(pnl(T))}</b></div>`).join('');
+  const html = `<div class="card" style="border:2px solid ${open.length ? (open.at(-1).d > 0 ? '#1fd18b' : '#ff4d5e') : 'var(--line)'}"><h3>Zone signal <span class="pill">new · v9.2</span></h3>
+    ${open.length ? open.map(row).join('') : `<div style="font-size:22px;font-weight:800">WAIT</div>${w || '<div class="sm">No strong zone nearby right now.</div>'}`}
+    ${open.length && w ? `<div style="margin-top:6px">${w}</div>` : ''}
+    <div class="sm" style="margin-top:6px;opacity:.8">Last 7 days: ${done.length ? `<b>${wn} of ${done.length} won</b>, ${tot >= 0 ? '+' : ''}${fmt(tot)}` : 'no finished trades yet'}</div>
+    <details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">How it works and record ▸</summary>
+      ${list ? `<div class="sm" style="display:grid;gap:2px;margin-bottom:6px">${list}</div>` : ''}
+      <div class="note">Buys the first touch of a strong demand zone, sells the first touch of a strong supply zone. Stop just past the zone, target one normal hourly move. 6-month test after $30 cost: won ${ZS_TEST.win}, ${ZS_TEST.avg} a trade (Jun–Aug · Aug–Oct · Oct–Dec); the same trades at random times lost ${ZS_TEST.rnd}. Grade A = the 1-hour trend agrees: ${ZS_TEST.a} a trade, steady in every period; grade B was up and down, so A is the one to trust. Per 1 BTC; a Micro contract is 1/10.</div></details></div>`;
+  for (const el of els) el.innerHTML = html;
 }
 // ================= start =================
 initChart();
