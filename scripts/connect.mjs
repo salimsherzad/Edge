@@ -32,7 +32,8 @@ async function coinbase(name, key) {
     const a = await get('/api/v3/brokerage/accounts'); if (!a.ok) return { status: 'key rejected (' + a.code + ')' };
     const usd = (a.j.accounts || []).filter(x => /USD/.test(x.currency)).reduce((s, x) => s + (+((x.available_balance || {}).value) || 0), 0);
     const f = await get('/api/v3/brokerage/cfm/balance_summary'); const fb = f.ok && f.j.balance_summary ? +(f.j.balance_summary.total_usd_balance || {}).value || 0 : null;
-    return { status: 'connected', usd: +usd.toFixed(2), futures: f.ok ? (fb == null ? 'futures account found' : '$' + fb.toFixed(2)) : 'futures not turned on yet' };
+    const coins = (a.j.accounts || []).map(x => ({ c: x.currency, v: +((x.available_balance || {}).value) || 0, h: +((x.hold || {}).value) || 0 })).filter(x => x.v + x.h > 0 && !/USD/.test(x.c)).map(x => x.c + ' ' + +(x.v + x.h).toFixed(6));
+    return { status: 'connected', usd: +usd.toFixed(2), coins, futures: f.ok ? (fb == null ? 'futures account found' : '$' + fb.toFixed(2)) : 'futures not turned on yet' };
   } catch (e) { return { status: 'error: ' + e.message.slice(0, 80) }; }
 }
 out.kalshiDemo = await kalshi('https://demo-api.kalshi.co', env.KALSHI_DEMO_KEY_ID, env.KALSHI_DEMO_PRIVATE_KEY);

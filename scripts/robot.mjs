@@ -12,7 +12,7 @@ import { createRequire } from 'module'; import { getJSON, sleep, readJSON, write
 const E = createRequire(import.meta.url)('../engine.js');
 const FILE = process.env.ROBOT_FILE || 'data/robot.json', COST = 30, RISK = 0.05, KSTAKE = 5;
 const now = Date.now(), Tn = Math.floor(now / 1000);
-const L = readJSON(FILE, null) || { started: now, note: 'Practice money only', balance: 100, open: [], closed: [], seen: {}, kalshi: { balance: 100, open: [], closed: [] } };
+const L = readJSON(FILE, null) || { started: now, note: 'Practice money only', balance: 500, start: 500, open: [], closed: [], seen: {}, kalshi: { balance: 100, open: [], closed: [] } };
 
 async function cb(g, need) { let all = [], end = now; for (let p = 0; p < Math.ceil(need / 300); p++) { const start = end - g * 300 * 1000; const j = await getJSON(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=${g}&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`); all = all.concat(j.map(r => ({ t: r[0], l: +r[1], h: +r[2], o: +r[3], c: +r[4], v: +r[5] }))); end = start; await sleep(150); }
   const m = new Map(); for (const b of all) m.set(b.t, b); return [...m.values()].sort((a, b) => a.t - b.t); }

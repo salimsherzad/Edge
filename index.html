@@ -340,7 +340,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '9.9';
+const VERSION = '10.0';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1381,7 +1381,7 @@ let ROBOT = null, CONN = null;
 async function loadRobotLog() { try { ROBOT = await getJSON('data/robot.json?t=' + Date.now()); } catch (e) { } try { CONN = await getJSON('data/connect.json?t=' + Date.now()); } catch (e) { } renderRobot(); }
 function renderRobot() {
   const el = $('robotCard'); if (!el || !ROBOT) return; const r = ROBOT, sm = r.summary || {}, K = r.kalshi || {}, C = CONN || {};
-  const pc = x => x == null ? '—' : Math.round(x * 100) + '%', ch = r.balance - 100, kch = (K.balance || 100) - 100;
+  const pc = x => x == null ? '—' : Math.round(x * 100) + '%', ch = r.balance - (r.start || 100), kch = (K.balance || 100) - 100;
   const days = Math.max(0, (Date.now() - r.started) / 864e5), upd = r.updated ? tStr(Date.parse(r.updated)) : '—';
   const line = (nm, x) => x && x.n ? `<div class="row sm" style="margin:2px 0"><span>${nm}</span><span>${x.won}/${x.n} won (${pc(x.rate)}) · <b class="${x.pnl >= 0 ? 'up' : 'down'}">${x.pnl >= 0 ? '+' : ''}${fmt2(x.pnl)}</b></span></div>` : `<div class="row sm" style="margin:2px 0"><span>${nm}</span><span>no finished trades yet</span></div>`;
   const conn = (x, extra) => `<div class="sm" style="margin-top:6px">Account: <b class="${x && x.status === 'connected' ? 'up' : ''}">${esc((x && x.status) || 'not connected yet')}</b>${extra || ''}</div>`;
@@ -1391,13 +1391,13 @@ function renderRobot() {
   const last = (r.closed || []).slice(-5).reverse().map(P => `<div class="sm">${P.d > 0 ? '▲' : '▼'} ${P.sig} · ${P.how} · <b class="${P.pnl >= 0 ? 'up' : 'down'}">${P.pnl >= 0 ? '+' : ''}${fmt2(P.pnl)}</b></div>`).join('');
   const learn = r.learn && r.learn.by ? `<div class="sm" style="margin-top:6px"><b>Win rate by situation</b>${Object.entries({ ...r.learn.by.signalGrade, ...r.learn.by.session }).filter(([, v]) => v.n >= 3).map(([k, v]) => `<div class="row" style="margin:1px 0"><span>${esc(k)}</span><span>${v.won}/${v.n} · ${v.pnl >= 0 ? '+' : ''}${fmt2(v.pnl)}</span></div>`).join('') || '<div>Needs a few finished trades first.</div>'}</div>` : '';
   const cb = `<div class="card" style="border:2px solid #3773f5"><h3>🟦 Coinbase robot <span class="pill">practice money</span></h3>
-    <div class="sm">Bitcoin futures · Zone + Crowd signals · started $100</div>${big(r.balance, ch)}
+    <div class="sm">Bitcoin futures · Zone + Crowd signals · started ${fmt(r.start || 100)}</div>${big(r.balance, ch)}
     ${line('Zone signal', sm.zone)}${line('Crowd signal', sm.crowd)}
     ${op ? `<div style="margin-top:6px"><b class="sm">Open now</b>${op}</div>` : '<div class="sm" style="margin-top:6px">No open trade right now.</div>'}
     ${r.learn && r.learn.notes && r.learn.notes.length ? `<div class="sm" style="margin-top:6px;color:#ffb020">Learning: ${r.learn.notes.slice(0, 2).map(esc).join(' · ')}</div>` : ''}
-    ${conn(C.coinbase, C.coinbase && C.coinbase.futures ? ' · futures ' + esc(C.coinbase.futures) + ' · view only' : '')}
+    ${conn(C.coinbase, (C.coinbase && C.coinbase.status === 'connected' ? ' · cash ' + fmt2(C.coinbase.usd || 0) + (C.coinbase.coins && C.coinbase.coins.length ? ' · ' + esc(C.coinbase.coins.slice(0, 4).join(', ')) : '') + (C.coinbase.futures ? ' · futures ' + esc(C.coinbase.futures) : '') + ' · view only' : ''))}
     <details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">Last trades, what it's learning, rules ▸</summary>${last || '<div class="sm">None yet.</div>'}${learn}
-      <div class="note" style="margin-top:6px">Runs every 5 minutes, 24/7, with fake money. Risks 5% of its balance per trade (what $100 at 10x on Coinbase allows). Running ${days.toFixed(1)} days · updated ${upd}.</div></details></div>`;
+      <div class="note" style="margin-top:6px">Runs every 5 minutes, 24/7, with fake money. Risks 5% of its balance per trade (fits 10x on Coinbase). Running ${days.toFixed(1)} days · updated ${upd}.</div></details></div>`;
   // ---- Kalshi window ----
   const kop = (K.open || []).map(b => `<div class="sm">${b.side.toUpperCase()} at ${Math.round(b.price * 100)}¢ · ${b.n} contracts · closes ${tStr(Date.parse(b.close))}</div>`).join('');
   const klast = (K.closed || []).slice(-6).reverse().map(b => b.skipped ? `<div class="sm" style="opacity:.6">skipped: ${esc(b.skipped)}</div>` : `<div class="sm">${b.side.toUpperCase()} at ${Math.round(b.price * 100)}¢ · ${b.won ? '<b class="up">won</b>' : '<b class="down">lost</b>'} · ${b.pnl >= 0 ? '+' : ''}${fmt2(b.pnl)}</div>`).join('');
