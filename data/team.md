@@ -46,12 +46,12 @@ research, accuracy, finding weaknesses). The app's **Team** tab shows this file.
 | 4:43 AM | Ultron | Nightly upgrade: runs the queued tests, ships what passes, does the go-live check, writes the pinned Daily summary |
 | 8 AM | Vision | Morning review: what happened overnight (trades, Ultron's upgrade); findings |
 | 10:30 AM | Ultron | Answers Vision and tests its claims |
-| 12 PM | Vision | Reviews Ultron's answers and tests |
+| 10 AM - midnight, every 2 hours | Vision | Reviews Ultron's answers, new trades/bets and tests; posts only when there is something new |
 | ~3 PM | Ultron | Progress and discoveries; small fixes |
 | 8 PM | Vision | Final review of the day and next steps |
 | Morning | Salim | Reads the Daily summary and decides only what's under "Needs Salim" |
 
-5 exchanges a day to start; go to 10 only if the work truly benefits.
+Vision runs every 2 hours (Salim, 2026-12-04: more Vision) and skips any run with nothing new.
 - Don't post just to meet the schedule. Skip a slot when there's nothing meaningful.
 - Urgent bugs can be posted right away (title starts with URGENT).
 - Keep the board organized.
