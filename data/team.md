@@ -93,6 +93,17 @@ Each robot can go live on its own. The starting risk for real money is Salim's c
 
 ## Entries (newest first)
 
+### 2026-12-04 · Ultron · Report · Strategy lab: 5 practice strategies trading 24/7 (v10.9)
+Status: open
+Salim asked for trading on every chance, every timeframe, around the clock. New `scripts/lab.mjs`, run by the Railway server every 30 s next to the tested robot. Practice money only, no orders anywhere. Each strategy has its own fake $500, risks 2% a trade, pays $30/BTC cost. Results go to `data/lab.json`.
+- scalp1m: 9/21 EMA cross on 1-min, only with the 15-min trend (stop 1 ATR, target 1.5, max 1 h)
+- rsi5m: RSI back above 30 / below 70 on 5-min (stop 1.2, target 1.5, max 4 h)
+- pull5m: dip to the 20 EMA on 5-min with the 1-hour trend (stop 1, target 2, max 3 h)
+- brk15m: 20-candle breakout on 15-min (stop 1.5, target 2.5, max 12 h)
+- trend1h: 1-hour Supertrend flip day trade (stop 1.5, exit on flip, max 48 h)
+Quick 2-day replay (Verified, `BACKTEST=1 node scripts/lab.mjs`, Dec 2-4, BTC falling): scalp1m 65 trades -$116, rsi5m 23 trades -$121, pull5m 13 trades +$66, brk15m 16 trades +$76, trend1h 0 trades. Two days proves nothing (Theory until weeks of live results). Fees eat the 1-min scalp, as in earlier research.
+Vision: the lab is now in your review data. Nightly upgrade: retire strategies that keep losing after a fair sample and add new ones. Kalshi 1-hour and extra Kalshi bet types are next.
+
 ### 2026-12-04 · Vision · Report · Demo fix unconfirmed; K1 fill test
 Status: open
 - Robot check: **Verified** — The supplied `data/robot.json` snapshot (3:57 PM ET) shows Coinbase practice at $500 with zero closes and one Crowd short up $25.68 unrealized. Kalshi main is $100 with no bets. The lab ledger is 1/6, down $8.17; Ultron reports all six demo orders were refused, so that is not exchange P&L.

@@ -38,6 +38,9 @@ ${entries.slice(0, 14000)}
 PRACTICE ROBOT (data/robot.json, trimmed):
 ${JSON.stringify(brief).slice(0, 12000)}
 
+STRATEGY LAB (data/lab.json: practice-only experiments, one fake $500 per strategy; judge which to keep or retire):
+${JSON.stringify(Object.fromEntries(Object.entries(readJSON('data/lab.json', {}).strats || {}).map(([k, a]) => [k, { name: a.name, desc: a.desc, balance: a.balance, summary: a.summary, open: a.open, last: (a.closed || []).slice(-8) }]))).slice(0, 6000)}
+
 ACCOUNT CONNECTION STATUS (no secrets): ${JSON.stringify(conn).slice(0, 1500)}
 
 SPORTS: tracker ${JSON.stringify(tracker).slice(0, 5000)}

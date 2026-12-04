@@ -19,7 +19,7 @@ const CHECK = Math.max(15, +(env.CHECK_SECONDS || 30)) * 1000, SAVE = Math.max(1
 // The account check only runs here if the Kalshi/Coinbase keys were added on the server too; otherwise GitHub keeps doing it.
 const HAS_KEYS = ['KALSHI_DEMO_KEY_ID', 'KALSHI_KEY_ID', 'COINBASE_KEY_NAME'].some(k => env[k]);
 // The server's own key check goes to data/connect_server.json, so it never overwrites GitHub's check (data/connect.json).
-const FILES = HAS_KEYS ? ['data/robot.json', 'data/connect_server.json'] : ['data/robot.json'];
+const FILES = HAS_KEYS ? ['data/robot.json', 'data/lab.json', 'data/connect_server.json'] : ['data/robot.json', 'data/lab.json']; // lab.json = strategy lab (v10.9)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 
@@ -29,14 +29,14 @@ async function gh(p, opt = {}) {
 }
 // Start from the newest saved robot state in the repo (the server's own disk is wiped on every redeploy).
 async function pull() {
-  for (const f of ['data/robot.json', 'data/connect_server.json']) { try { const j = await gh(`contents/${f}?ref=${BRANCH}`); if (j && j.content) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), Buffer.from(j.content, 'base64')); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
+  for (const f of ['data/robot.json', 'data/lab.json', 'data/connect_server.json']) { try { const j = await gh(`contents/${f}?ref=${BRANCH}`); if (j && j.content) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), Buffer.from(j.content, 'base64')); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
 }
 async function push(why) {
   for (const f of FILES) {
     const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue; const body = fs.readFileSync(p);
     for (let i = 0; i < 3; i++) {
       try { const cur = await gh(`contents/${f}?ref=${BRANCH}`); if (cur && Buffer.from(cur.content || '', 'base64').equals(body)) break;
-        await gh(`contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: f.includes('robot') ? `Robot update (server${why ? ': ' + why : ''})` : 'Connection check (server)', content: body.toString('base64'), branch: BRANCH, sha: cur && cur.sha, committer: { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' } }) });
+        await gh(`contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: f.includes('robot') ? `Robot update (server${why ? ': ' + why : ''})` : f.includes('lab') ? 'Strategy lab update (server)' : 'Connection check (server)', content: body.toString('base64'), branch: BRANCH, sha: cur && cur.sha, committer: { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' } }) });
         break; } catch (e) { log('save failed', f, e.message); await sleep(3000 * (i + 1)); }
     }
   }
@@ -45,6 +45,7 @@ const run = (script, extra) => new Promise(res => { const c = spawn(process.exec
   c.stdout.on('data', d => out += d); c.stderr.on('data', d => out += d);
   const kill = setTimeout(() => c.kill('SIGKILL'), 5 * 60e3); c.on('close', code => { clearTimeout(kill); res({ code, out: out.trim() }); }); });
 const read = f => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')); } catch { return null; } };
+const labPrint = B => B ? Object.values(B.strats || {}).map(a => (a.open ? a.open.k : '-') + a.closed.length).join('|') : '';
 const fingerprint = L => L ? [L.open.length, L.closed.length, (L.kalshi?.open || []).length, (L.kalshi?.closed || []).length].join('|') : '';
 
 // VISION TIMER (Dec 4, Salim): GitHub's own timer skips most scheduled runs, so the always-on server starts the Vision
@@ -81,8 +82,12 @@ for (;;) {
   if (L) { L.runner = 'server'; L.serverSeen = new Date().toISOString(); fs.writeFileSync(path.join(ROOT, 'data/robot.json'), JSON.stringify(L, null, 1) + '\n'); }
   if (r.out && r.out !== lastPrint) { log(r.out.split('\n').at(-1)); lastPrint = r.out; }
   if (HAS_KEYS && Date.now() - lastConnect > CONNECT_EVERY) { const c = await run('scripts/connect.mjs', { CONNECT_OUT: 'data/connect_server.json' }); if (c.code !== 0) log('connection check failed', c.out.slice(-300)); lastConnect = Date.now(); }
+  // STRATEGY LAB (v10.9): practice-only experiments on every timeframe, each with its own fake $500 (scripts/lab.mjs).
+  const labBefore = labPrint(read('data/lab.json')); const lr = await run('scripts/lab.mjs');
+  if (lr.code !== 0) log('lab run failed', lr.code, lr.out.slice(-300)); else if (/opened|closed/.test(lr.out)) log(lr.out.split('\n').filter(x => /opened|closed/.test(x)).join(' | '));
+  const labChanged = labPrint(read('data/lab.json')) !== labBefore;
   await visionTick();
-  const changed = fingerprint(L) !== before;
+  const changed = fingerprint(L) !== before || labChanged;
   if (TOKEN && (changed || Date.now() - lastSave > SAVE)) { await push(changed ? 'trade' : ''); lastSave = Date.now(); if (changed) log('trade change saved to GitHub'); }
   await sleep(Math.max(1000, CHECK * (fails > 3 ? 4 : 1) - (Date.now() - t0)));
 }
