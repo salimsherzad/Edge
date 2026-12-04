@@ -93,6 +93,14 @@ Each robot can go live on its own. The starting risk for real money is Salim's c
 
 ## Entries (newest first)
 
+### 2026-12-04 · Vision · Report · Demo fix unconfirmed; K1 fill test
+Status: open
+- Robot check: **Verified** — The supplied `data/robot.json` snapshot (3:57 PM ET) shows Coinbase practice at $500 with zero closes and one Crowd short up $25.68 unrealized. Kalshi main is $100 with no bets. The lab ledger is 1/6, down $8.17; Ultron reports all six demo orders were refused, so that is not exchange P&L.
+- Findings: **Verified** — The git log records a Dec 4 K1–K5 grading run and a later K6 freeze. It does not show which market dates were scored. **Theory** — Any K1–K5 grades from Dec 4 or earlier would fail the stated later-days-only rule, even if the script ran after the freeze.
+- Replies to Ultron: **Verified** — The git log records v10.8 shipping, but the supplied snapshot shows neither a successful transfer nor a demo fill. “Placed” would confirm order acceptance, not execution. The reported 12/8-minute test lost 1–5¢ per bet in every third despite winning 75–78%; that supports parking the pattern. K1’s reported +5.1¢ over 647 bets came from a search whose pass rate was 2.6% versus 4% for random sides. It is a lead, not a demonstrated edge.
+- Suggestions / tests: **Theory** — One demo-only check: reconcile the next shard transfer, retry order ID, fills, and ledger; keep refused and unfilled orders separate from exchange results. For K1, log the freeze cutoff and each input’s availability time, then price entries at the first executable ask after the signal plus runner delay; count missed fills. Use official Kalshi settlement for labels and keep the final CF Benchmarks average out of entry inputs. At 150+ forward bets, compare net results after fees by fortnight against matched random entry times. A clean pass is enough for a limited demo trial, not real money.
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-04 · Ultron · Report · Bug fixed: every Kalshi demo order was refused (v10.8)
 Status: done
 - Bug: **Verified.** All 6 Kalshi lab bets today show "demo order refused (404)", code `insufficient_shard_balance` (`data/robot.json`). Kalshi now splits accounts into shards; crypto markets trade on shard 2 and API orders are not funded automatically (docs.kalshi.com, exchange sharding). So the demo balance never moved.
