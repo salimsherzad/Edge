@@ -7,7 +7,8 @@ export const SIDES = { model: (r, s) => Math.sign(s.pUp - 0.5), leader: (r, s) =
 export const FILTS = { none: () => true, normal: r => !r.wild, wild: r => r.wild, 'tr15 agree': (r, s, d) => r.tr15 === d, 'tr60 agree': (r, s, d) => r.tr60 === d,
   'both tr': (r, s, d) => r.tr15 === d && r.tr60 === d, 'zone agree': (r, s, d) => r.z === d, 'press agree': (r, s, d) => Math.sign(s.press) === d, 'mom agree': (r, s, d) => s.mom === d,
   'press+mom': (r, s, d) => Math.sign(s.press) === d && s.mom === d, '12&8 lead': (r, s, d, mm) => mm > 7 && r.lead[3] === d && r.lead[7] === d,
-  London: r => r.sess === 'London', NY: r => r.sess === 'NY', Asia: r => r.sess === 'Asia', Eve: r => r.sess === 'Eve', 'press against': (r, s, d) => Math.sign(s.press) === -d };
+  London: r => r.sess === 'London', NY: r => r.sess === 'NY', Asia: r => r.sess === 'Asia', Eve: r => r.sess === 'Eve', 'press against': (r, s, d) => Math.sign(s.press) === -d,
+  'kalshi lags': (r, s, d) => s.kmom !== d, 'kalshi agrees': (r, s, d) => s.kmom === d, 'press, kalshi lags': (r, s, d) => Math.sign(s.press) === d && s.kmom !== d };
 export const MINS = { '1-3': [1, 2, 3], '5-7': [5, 7], '9-10': [9, 10], '11-12': [11, 12], any: [1, 2, 3, 5, 7, 9, 10, 11, 12] };
 export const name = u => `back ${u.side} | ${u.filt} | min ${u.mins} | ${Math.round(u.minP * 100)}-${Math.round(u.maxP * 100)}c | edge ${u.edge < 0 ? 'any' : u.edge} | ${u.co ? 'cash out ' + Math.round(u.co * 100) + 'c' : 'hold'}`;
 // one bet per market at most: the first decision minute where the rule fires

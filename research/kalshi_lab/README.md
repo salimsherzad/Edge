@@ -18,3 +18,8 @@ Dec 4 result (5,721 markets, Oct 5 - Dec 4):
   +5.1c/bet over 647 bets (trend alone +1.7c, pressure alone +2.2c, the two disagreeing -1.2c, random side -2.0c).
   The same at 6-5 min left loses (-4.3c). Adding the 12/8-minute leader makes it worse (-6.0c).
 - Frozen as K1-K5 in candidates.json on Dec 4. None is proven until the forward test says READY.
+
+## Dec 4, run 2: does Kalshi lag Bitcoin? (no)
+New feature `kmom` (Kalshi price move over the last 2 min) and filters `kalshi lags` / `kalshi agrees`.
+- Back the buy/sell pressure when Kalshi has NOT moved yet: +0.4c (lost in 3 of 5 periods). At 8-10 or 5-6 min left: -3.6c / -3.3c.
+- K1 plus "Kalshi lagging": +1.2c, worse than K1 alone (+5.3c). Kalshi reprices fast; the lag idea is rejected.

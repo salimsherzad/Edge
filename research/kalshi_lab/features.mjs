@@ -27,7 +27,7 @@ M.forEach((m, i) => { const cs = C[m.t], o = Date.parse(m.o) / 1000; if (!cs || 
   for (const mm of [1, 2, 3, 5, 7, 9, 10, 11, 12]) { const k = path[mm - 1], j = bi.get(o + (mm - 1) * 60); if (!k || j == null || j < 65) continue; const px = B[j][4];
     let ss = 0; for (let q = j - 59; q <= j; q++) { const r = Math.log(B[q][4] / B[q - 1][4]); ss += r * r; } const sd = Math.sqrt(ss / 60) * px;
     let pv = 0, vv = 0; for (let q = j - 4; q <= j; q++) { pv += B[q][5] * Math.sign(B[q][4] - B[q][1]); vv += B[q][5]; }
-    snaps[mm] = { ya: k[0], yb: k[1], pUp: Phi((px - m.k) / (sd * Math.sqrt(15 - mm) + 1e-9)), press: vv ? pv / vv : 0, mom: Math.sign(px - B[j - 3][4]) }; }
+    const kp = path[mm - 3]; snaps[mm] = { kmom: kp ? Math.sign((k[0] + k[1]) - (kp[0] + kp[1])) : 0, ya: k[0], yb: k[1], pUp: Phi((px - m.k) / (sd * Math.sqrt(15 - mm) + 1e-9)), press: vv ? pv / vv : 0, mom: Math.sign(px - B[j - 3][4]) }; }
   const h = hr(o); rows.push({ t: o, res: m.res, wild: mv.slice(i - 8, i).reduce((x, y) => x + y, 0) / 8 > 1.5 * med(mv.slice(i - 672, i)), sess: h < 3 || h >= 20 ? 'Asia' : h < 8 ? 'London' : h < 16 ? 'NY' : 'Eve',
     z, tr15: k15 >= 0 ? st15[k15] : 0, tr60: k60 >= 0 ? st60[k60] : 0, lead, path, snaps }); });
 fs.writeFileSync(D + 'feats.json', JSON.stringify(rows)); console.log('feature rows', rows.length, new Date(rows[0].t * 1000).toISOString().slice(0, 10), '->', new Date(rows.at(-1).t * 1000).toISOString().slice(0, 10));
