@@ -27,7 +27,6 @@ jobs:
         if: steps.srv.outputs.on != '1'
         run: node scripts/robot.mjs
       - name: Check account connections (read-only, balances only)
-        if: steps.srv.outputs.on != '1'
         run: node scripts/connect.mjs
         continue-on-error: true
         env:
@@ -38,7 +37,6 @@ jobs:
           COINBASE_KEY_NAME: ${{ secrets.COINBASE_KEY_NAME }}
           COINBASE_PRIVATE_KEY: ${{ secrets.COINBASE_PRIVATE_KEY }}
       - name: Save
-        if: steps.srv.outputs.on != '1'
         run: |
           git config user.name "edge-robot"
           git config user.email "edge-robot@users.noreply.github.com"

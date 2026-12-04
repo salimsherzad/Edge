@@ -16,7 +16,9 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const env = process.env;
 const REPO = env.GITHUB_REPO || 'salimsherzad/edge', BRANCH = env.GITHUB_BRANCH || 'main', TOKEN = env.GITHUB_TOKEN;
 const CHECK = Math.max(15, +(env.CHECK_SECONDS || 30)) * 1000, SAVE = Math.max(1, +(env.SAVE_MINUTES || 5)) * 60e3, CONNECT_EVERY = 10 * 60e3;
-const FILES = ['data/robot.json', 'data/connect.json'];
+// The account check only runs here if the Kalshi/Coinbase keys were added on the server too; otherwise GitHub keeps doing it.
+const HAS_KEYS = ['KALSHI_DEMO_KEY_ID', 'KALSHI_KEY_ID', 'COINBASE_KEY_NAME'].some(k => env[k]);
+const FILES = HAS_KEYS ? ['data/robot.json', 'data/connect.json'] : ['data/robot.json'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 
@@ -55,7 +57,7 @@ for (;;) {
   const L = read('data/robot.json');
   if (L) { L.runner = 'server'; L.serverSeen = new Date().toISOString(); fs.writeFileSync(path.join(ROOT, 'data/robot.json'), JSON.stringify(L, null, 1) + '\n'); }
   if (r.out && r.out !== lastPrint) { log(r.out.split('\n').at(-1)); lastPrint = r.out; }
-  if (Date.now() - lastConnect > CONNECT_EVERY) { const c = await run('scripts/connect.mjs'); if (c.code !== 0) log('connection check failed', c.out.slice(-300)); lastConnect = Date.now(); }
+  if (HAS_KEYS && Date.now() - lastConnect > CONNECT_EVERY) { const c = await run('scripts/connect.mjs'); if (c.code !== 0) log('connection check failed', c.out.slice(-300)); lastConnect = Date.now(); }
   const changed = fingerprint(L) !== before;
   if (TOKEN && (changed || Date.now() - lastSave > SAVE)) { await push(changed ? 'trade' : ''); lastSave = Date.now(); if (changed) log('trade change saved to GitHub'); }
   await sleep(Math.max(1000, CHECK * (fails > 3 ? 4 : 1) - (Date.now() - t0)));
