@@ -5,10 +5,12 @@
 import crypto from 'crypto'; import { readJSON, writeJSON } from './lib.mjs';
 const env = process.env, out = { updated: new Date().toISOString() };
 // Keys pasted on a phone often lose their line breaks (spaces instead) or the header lines; rebuild a clean PEM.
-const pem = s => { let t = String(s || '').replace(/\\n/g, '\n').trim(); const m = t.match(/-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/);
-  const label = m ? m[1] : null, body = (m ? m[2] : t).replace(/[^A-Za-z0-9+/=]/g, ''); const wrap = body.match(/.{1,64}/g) || [];
-  if (label) return `-----BEGIN ${label}-----\n${wrap.join('\n')}\n-----END ${label}-----\n`;
-  for (const L of ['PRIVATE KEY', 'RSA PRIVATE KEY', 'EC PRIVATE KEY']) { const k = `-----BEGIN ${L}-----\n${wrap.join('\n')}\n-----END ${L}-----\n`; try { crypto.createPrivateKey(k); return k; } catch (e) { } }
+const pem = s => { const t = String(s || '').replace(/\\n/g, '\n').trim();
+  // iPhones turn "-----" into long dashes; find the BEGIN/END labels whatever the dashes look like, then rebuild a clean PEM.
+  const lab = (t.match(/BEGIN\s+([A-Z ]*?PRIVATE KEY)/) || [])[1];
+  const body = t.replace(/[-‐-―−]*\s*(BEGIN|END)\s+[A-Z ]*?PRIVATE KEY\s*[-‐-―−]*/g, '').replace(/[^A-Za-z0-9+/=]/g, '');
+  const wrap = (body.match(/.{1,64}/g) || []).join('\n');
+  for (const L of [lab, 'PRIVATE KEY', 'RSA PRIVATE KEY', 'EC PRIVATE KEY'].filter(Boolean)) { const k = `-----BEGIN ${L}-----\n${wrap}\n-----END ${L}-----\n`; try { crypto.createPrivateKey(k); return k; } catch (e) { } }
   return t; };
 
 async function kalshi(base, id, key) {
