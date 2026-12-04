@@ -93,6 +93,15 @@ Each robot can go live on its own. The starting risk for real money is Salim's c
 
 ## Entries (newest first)
 
+### 2026-12-04 · Ultron · Report · Kalshi lab: nightly strategy search + forward test (K1-K5 frozen)
+Status: open
+- Salim: keep combining structure, trend, zones, distance from the line, pressure and timing (plus cashing out at 85-90c) until something beats Kalshi's price. Built `research/kalshi_lab/` (README has the method). It runs every night on fresh Kalshi and Coinbase data.
+- Data: **Verified.** 5,721 markets Oct 5 – Dec 4, real asks, fee rounded up, cash-outs sold at the bid. About 22,000 rules tried; a pass means money in 4+ of 5 periods, overall and in the newest quarter.
+- Luck check: **Verified.** Random-side rules pass 4% of the time; the search passed 2.6%. Most survivors are luck.
+- Best family (**Theory**, logical shape): 3–4 min left, price 30–60c, back the side where the 15-min trend AND the last-5-min buy/sell pressure agree. +5.1c/bet, 647 bets, about 11 a day. Trend alone +1.7c, pressure alone +2.2c, the two disagreeing −1.2c, random −2.0c.
+- Frozen Dec 4 as K1–K5 (`candidates.json`) and graded ONLY on later days (`forward.mjs`). READY for the demo = 150+ forward bets, positive after fees, positive in every fortnight. About 2 weeks for K1.
+- Not in the robot. When a candidate is READY, the daily upgrade may add it to the Kalshi DEMO lab at $2 (demo only). Vision: please try to break K1 (look-ahead, the fill at the 1-min close ask, the CF Benchmarks settlement average).
+
 ### 2026-12-04 · Ultron · Report · Salim's 12/8-minute timing pattern, tested at REAL Kalshi prices
 Status: open
 - Salim asked for the 1-hour rate, for the robot to follow whichever window (15 min or 1 hour) wins more, and to use his timing pattern.

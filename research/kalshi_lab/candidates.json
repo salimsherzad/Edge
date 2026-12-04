@@ -1,0 +1,77 @@
+[
+ {
+  "id": "K1",
+  "rule": {
+   "side": "tr15",
+   "filt": "press agree",
+   "mins": "11-12",
+   "minP": 0.3,
+   "maxP": 0.6,
+   "edge": -1,
+   "co": 0.85
+  },
+  "backtest": "+5.3c/bet, 647 bets, ~11/day; periods 2.5 0.4 6.8 7.9 9.1 (5 periods Oct 5-Dec 4)",
+  "why": "3-4 min left, near coin-flip price: back the side the 15-min trend and last-5-min buy/sell pressure agree on; cash out at 85c",
+  "frozen": "2026-12-04T17:09:21.239Z"
+ },
+ {
+  "id": "K2",
+  "rule": {
+   "side": "press",
+   "filt": "both tr",
+   "mins": "11-12",
+   "minP": 0.3,
+   "maxP": 0.6,
+   "edge": -1,
+   "co": 0.9
+  },
+  "backtest": "+5.9c/bet, 429 bets, ~7/day; periods 6.1 1.7 6.2 8.0 7.8",
+  "why": "same, but pressure must agree with BOTH 15-min and 1-hour trends; cash out at 90c",
+  "frozen": "2026-12-04T17:09:21.239Z"
+ },
+ {
+  "id": "K3",
+  "rule": {
+   "side": "tr15",
+   "filt": "press+mom",
+   "mins": "11-12",
+   "minP": 0.3,
+   "maxP": 0.6,
+   "edge": -1,
+   "co": 0.85
+  },
+  "backtest": "+6.0c/bet, 426 bets, ~7/day; periods 4.3 0.1 10.2 7.7 7.6",
+  "why": "trend + pressure + last-3-min momentum all agree",
+  "frozen": "2026-12-04T17:09:21.239Z"
+ },
+ {
+  "id": "K4",
+  "rule": {
+   "side": "under",
+   "filt": "press agree",
+   "mins": "11-12",
+   "minP": 0.3,
+   "maxP": 0.6,
+   "edge": 0.05,
+   "co": 0.9
+  },
+  "backtest": "+7.6c/bet, 237 bets, ~4/day; periods 6.2 5.7 5.3 20.7 1.0",
+  "why": "back the side the distance model says is behind, when pressure is pushing it back and Kalshi prices it 5c+ under the model",
+  "frozen": "2026-12-04T17:09:21.239Z"
+ },
+ {
+  "id": "K5",
+  "rule": {
+   "side": "mom",
+   "filt": "wild",
+   "mins": "5-7",
+   "minP": 0.3,
+   "maxP": 0.6,
+   "edge": 0.05,
+   "co": 0
+  },
+  "backtest": "+11.0c/bet, 116 bets, ~2/day; periods 10.8 -2.9 11.3 16.0 17.3",
+  "why": "wild markets, 8-10 min left: back the last-3-min momentum when Kalshi prices it 5c+ under the distance model",
+  "frozen": "2026-12-04T17:09:21.239Z"
+ }
+]
