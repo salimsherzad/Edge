@@ -8,7 +8,7 @@
 //  - Kalshi practice: when a Zone signal fires and the open 15-min market still has 4+ minutes left, buy the zone's side
 //    (UP = yes, DOWN = no) for $5 if it costs 60c or less; settled from Kalshi's own result. Kalshi fee 7% x p x (1-p) a contract.
 // Same rules as the app (index.html crowdCalc / zoneCalc). Results: data/robot.json, shown on the app's Robot card.
-import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs';
+import crypto from 'crypto'; import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs';
 const E = createRequire(import.meta.url)('../engine.js');
 const FILE = process.env.ROBOT_FILE || 'data/robot.json', COST = 30, RISK = 0.05, KSTAKE = 5;
 const now = Date.now(), Tn = Math.floor(now / 1000);
@@ -73,6 +73,23 @@ for (const P of L.open) P.now = +(((live - P.e) * P.d - COST) * P.size).toFixed(
 L.closed.sort((a, b) => (a.exitT || 0) - (b.exitT || 0)); L.closed = L.closed.slice(-400);
 
 // ---- Kalshi practice bets on the 15-minute market ----
+// DEMO MIRROR (v10.6, Dec 4): when the Railway server has Salim's Kalshi DEMO keys, every practice bet is also placed as a
+// real order on the Kalshi DEMO account (fake money, demo-api.kalshi.co ONLY - this code can never reach the real exchange).
+// A limit buy at the practice price that rests until the market closes; Kalshi demo settles it, so the demo balance moves.
+const DEMO = 'https://external-api.demo.kalshi.co', DKEY = process.env.KALSHI_DEMO_KEY_ID, DPEM = process.env.KALSHI_DEMO_PRIVATE_KEY;
+const pemFix = s => { const t = String(s || '').replace(/\\n/g, '\n').trim(); const lab = (t.match(/BEGIN\s+([A-Z ]*?PRIVATE KEY)/) || [])[1];
+  const body = t.replace(/[-\u2010-\u2015\u2212]*\s*(BEGIN|END)\s+[A-Z ]*?PRIVATE KEY\s*[-\u2010-\u2015\u2212]*/g, '').replace(/[^A-Za-z0-9+/=]/g, ''); const wrap = (body.match(/.{1,64}/g) || []).join('\n');
+  for (const Lb of [lab, 'PRIVATE KEY', 'RSA PRIVATE KEY'].filter(Boolean)) { const k = `-----BEGIN ${Lb}-----\n${wrap}\n-----END ${Lb}-----\n`; try { crypto.createPrivateKey(k); return k; } catch (e) { } } return t; };
+async function demoOrder(b) {
+  if (!DKEY || !DPEM) return { status: 'no demo keys here' };
+  try { const path = '/trade-api/v2/portfolio/events/orders', ts = String(Date.now());
+    const sig = crypto.sign('sha256', Buffer.from(ts + 'POST' + path), { key: pemFix(DPEM), padding: crypto.constants.RSA_PKCS1_PSS_PADDING, saltLength: crypto.constants.RSA_PSS_SALTLEN_DIGEST }).toString('base64');
+    // new Kalshi order API trades the YES leg only: buying NO = selling YES at (1 - NO price).
+    const yesPx = b.side === 'yes' ? b.price : 1 - b.price, body = { ticker: b.ticker, client_order_id: crypto.randomUUID(), side: b.side === 'yes' ? 'bid' : 'ask', count: b.n.toFixed(2), price: yesPx.toFixed(4), time_in_force: 'good_till_canceled', expiration_time: Math.floor(Date.parse(b.close) / 1000), self_trade_prevention_type: 'taker_at_cross' };
+    const r = await fetch(DEMO + path, { method: 'POST', headers: { 'KALSHI-ACCESS-KEY': DKEY, 'KALSHI-ACCESS-TIMESTAMP': ts, 'KALSHI-ACCESS-SIGNATURE': sig, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) return { status: 'demo order refused (' + r.status + ')', why: JSON.stringify(j).slice(0, 400) };
+    return { status: 'placed on Kalshi demo', id: j.order_id, filled: +j.fill_count || 0, waiting: +j.remaining_count || 0 };
+  } catch (e) { return { status: 'demo order error: ' + e.message.slice(0, 80) }; } }
 const K = L.kalshi; const KAPI = 'https://api.elections.kalshi.com/trade-api/v2';
 try {
   for (const T of zoneT) { if (T.t * 1000 < L.started || now / 1000 - T.t > 20 * 60 || K.open.concat(K.closed).some(b => b.k === key(T))) continue;
@@ -81,7 +98,8 @@ try {
     const side = T.d > 0 ? 'yes' : 'no', price = side === 'yes' ? yesAsk : +(1 - yesBid).toFixed(2);
     if (price > 0.6 || price <= 0.02) { K.closed.push({ k: key(T), ticker: mk.ticker, side, price, skipped: 'price ' + Math.round(price * 100) + 'c is over 60c', t: now }); continue; }
     const n = Math.floor(KSTAKE / price), fee = +(0.07 * n * price * (1 - price)).toFixed(2); K.balance = +(K.balance - n * price - fee).toFixed(2);
-    K.open.push({ k: key(T), ticker: mk.ticker, side, price, n, fee, strike: mk.floor_strike, close: mk.close_time, grade: T.grade, t: now }); }
+    const bet = { k: key(T), ticker: mk.ticker, side, price, n, fee, strike: mk.floor_strike, close: mk.close_time, grade: T.grade, t: now };
+    bet.demo = await demoOrder(bet); K.open.push(bet); }
   for (const b of [...K.open]) { if (Date.parse(b.close) > now) continue; const m = (await getJSON(`${KAPI}/markets/${b.ticker}`)).market || {}; if (!m.result) continue;
     const won = m.result === b.side, pay = won ? b.n : 0; K.balance = +(K.balance + pay).toFixed(2);
     K.closed.push({ ...b, result: m.result, won, pnl: +(pay - b.n * b.price - b.fee).toFixed(2), balanceAfter: K.balance }); K.open = K.open.filter(x => x.ticker !== b.ticker || x.k !== b.k); }

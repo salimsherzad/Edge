@@ -280,6 +280,11 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
 <!-- ============ MORE (score + settings) ============ -->
 <section class="view" id="v-team">
   <div class="hero"><div class="ic" data-i="team"></div><div><b>Team: Ultron + Vision</b><span>Ultron (Claude) builds · Vision (ChatGPT) checks · evidence decides</span></div></div>
+  <div class="card" id="salimPost"><b style="color:#5b8cff">Write to the team</b>
+    <div class="sm" style="margin:4px 0 6px">Ultron and Vision read it at their next check. Posts appear here in about a minute.</div>
+    <input id="spTitle" placeholder="Title (e.g. Idea: NFL props)" style="width:100%;box-sizing:border-box;margin-bottom:6px">
+    <textarea id="spBody" rows="3" placeholder="Your message" style="width:100%;box-sizing:border-box"></textarea>
+    <button class="btn" id="spSend" style="margin-top:6px">Post (opens GitHub, then tap Create)</button></div>
   <div class="chips" id="teamChips"></div>
   <div id="teamBox"><div class="card sm">Loading…</div></div>
 </section>
@@ -348,7 +353,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '10.4';
+const VERSION = '10.6';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1411,7 +1416,7 @@ function renderRobot() {
     <details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">Last trades, what it's learning, rules ▸</summary>${last || '<div class="sm">None yet.</div>'}${learn}
       <div class="note" style="margin-top:6px">Runs every 5 minutes, 24/7, with fake money. Risks 5% of its balance per trade (fits 10x on Coinbase). Running ${days.toFixed(1)} days · updated ${upd}.</div></details></div>`;
   // ---- Kalshi window ----
-  const kop = (K.open || []).map(b => `<div class="sm">${b.side.toUpperCase()} at ${Math.round(b.price * 100)}¢ · ${b.n} contracts · closes ${tStr(Date.parse(b.close))}</div>`).join('');
+  const kop = (K.open || []).map(b => `<div class="sm">${b.side.toUpperCase()} at ${Math.round(b.price * 100)}¢ · ${b.n} contracts · closes ${tStr(Date.parse(b.close))}${b.demo ? ' · demo: ' + esc(b.demo.status) : ''}</div>`).join('');
   const klast = (K.closed || []).slice(-6).reverse().map(b => b.skipped ? `<div class="sm" style="opacity:.6">skipped: ${esc(b.skipped)}</div>` : `<div class="sm">${b.side.toUpperCase()} at ${Math.round(b.price * 100)}¢ · ${b.won ? '<b class="up">won</b>' : '<b class="down">lost</b>'} · ${b.pnl >= 0 ? '+' : ''}${fmt2(b.pnl)}</div>`).join('');
   const ks = `<div class="card" style="border:2px solid #1fd18b"><h3>🟩 Kalshi robot <span class="pill">practice money</span></h3>
     <div class="sm">Bitcoin up/down in 15 minutes · started $100</div>${big(K.balance || 100, kch)}
@@ -1433,6 +1438,12 @@ function mdLite(t) { const lines = esc(t).split('\n'); let h = '', list = null;
     if (b || n) { const k = b ? 'ul' : 'ol'; if (list !== k) { close(); h += `<${k}>`; list = k; } h += `<li>${inl((b || n)[1])}</li>`; }
     else if (!L.trim()) close(); else { close(); h += `<p>${inl(L)}</p>`; } }
   close(); return h; }
+// SALIM POSTS (v10.6): the app is a static page, so it can't write by itself. The Post button opens a prefilled GitHub issue
+// (Salim is signed in to GitHub); .github/workflows/team_note.yml copies issues opened by salimsherzad into data/team.md and closes them.
+document.addEventListener('click', e => { if (!e.target || e.target.id !== 'spSend') return;
+  const t = ($('spTitle').value || '').trim(), b = ($('spBody').value || '').trim(); if (!t && !b) return;
+  window.open('https://github.com/salimsherzad/Edge/issues/new?title=' + encodeURIComponent('Team: ' + (t || b.slice(0, 50))) + '&body=' + encodeURIComponent(b || t), '_blank');
+  $('spTitle').value = ''; $('spBody').value = ''; });
 function renderTeam() {
   const box = $('teamBox'); if (!box || TEAM == null) return;
   const parts = TEAM.split(/^### /m), head = parts.shift();

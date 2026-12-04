@@ -1,0 +1,41 @@
+name: Team note from Salim
+# The app's "Write to the team" button opens a GitHub issue titled "Team: ...". Only issues opened by the repo owner
+# are copied onto the Team board (data/team.md) as a Salim entry; then the issue is closed. Text goes through env vars only.
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: edge-team-note
+  cancel-in-progress: false
+jobs:
+  note:
+    if: github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'Team')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add to board
+        env:
+          TITLE: ${{ github.event.issue.title }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          node -e '
+          const fs=require("fs");const d=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+          const t=(process.env.TITLE||"").replace(/^Team:?\s*/i,"").replace(/[\r\n#]/g," ").trim().slice(0,90)||"Note";
+          const b=(process.env.BODY||"").replace(/\r/g,"").replace(/^#+ /gm,"").trim().slice(0,3000);
+          const e="\n### "+d+" · Salim · Note · "+t+"\nStatus: open\n"+b+"\n";
+          const p="data/team.md",s=fs.readFileSync(p,"utf8"),k=s.indexOf("## Entries (newest first)"),i=s.indexOf("\n",k)+1;
+          fs.writeFileSync(p,s.slice(0,i)+e+s.slice(i));'
+      - name: Save
+        run: |
+          git config user.name "salim-note"
+          git config user.email "salim-note@users.noreply.github.com"
+          git add data/team.md
+          git commit -m "Team note from Salim"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+      - name: Close issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PATCH repos/${{ github.repository }}/issues/${{ github.event.issue.number }} -f state=closed -f state_reason=completed
