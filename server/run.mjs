@@ -4,7 +4,7 @@
 //    Kalshi 15-min practice bets. Same rules, same fake money. Nothing here places real orders.
 //  - Every few minutes it runs the read-only account check (scripts/connect.mjs).
 //  - It saves data/robot.json + data/connect.json back to the GitHub repo right away when a trade opens or closes, and at
-//    least every SAVE_MINUTES (default 5) otherwise, so the app's Robot card stays current.
+//    least every SAVE_MINUTES (default 15: fewer GitHub Pages rebuilds, which GitHub caps at ~10 an hour) otherwise, so the app's Robot card stays current.
 //  - While this runs, the GitHub "Practice robot" workflow sees runner:"server" in robot.json and skips itself (no double robot).
 // Needs on the server: GITHUB_TOKEN (fine-grained, Contents read/write on the Edge repo only). Optional: the same Kalshi /
 // Coinbase key variables as the GitHub secrets, for the connection check.
@@ -15,7 +15,7 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const env = process.env;
 const REPO = env.GITHUB_REPO || 'salimsherzad/edge', BRANCH = env.GITHUB_BRANCH || 'main', TOKEN = env.GITHUB_TOKEN;
-const CHECK = Math.max(15, +(env.CHECK_SECONDS || 30)) * 1000, SAVE = Math.max(1, +(env.SAVE_MINUTES || 5)) * 60e3, CONNECT_EVERY = 10 * 60e3;
+const CHECK = Math.max(15, +(env.CHECK_SECONDS || 30)) * 1000, SAVE = Math.max(1, +(env.SAVE_MINUTES || 15)) * 60e3, CONNECT_EVERY = 10 * 60e3;
 // The account check only runs here if the Kalshi/Coinbase keys were added on the server too; otherwise GitHub keeps doing it.
 const HAS_KEYS = ['KALSHI_DEMO_KEY_ID', 'KALSHI_KEY_ID', 'COINBASE_KEY_NAME'].some(k => env[k]);
 const FILES = HAS_KEYS ? ['data/robot.json', 'data/connect.json'] : ['data/robot.json'];
