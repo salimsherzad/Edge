@@ -1,0 +1,62 @@
+// ALWAYS-ON ROBOT RUNNER (v10.0, Dec 4): keeps the practice robot awake 24/7 on a server (Railway) instead of waiting for
+// GitHub's 5-minute timer, which often ran 20-60 minutes late.
+//  - Every CHECK_SECONDS (default 30) it runs the same robot (scripts/robot.mjs): new Zone/Crowd signals, stops, targets,
+//    Kalshi 15-min practice bets. Same rules, same fake money. Nothing here places real orders.
+//  - Every few minutes it runs the read-only account check (scripts/connect.mjs).
+//  - It saves data/robot.json + data/connect.json back to the GitHub repo right away when a trade opens or closes, and at
+//    least every SAVE_MINUTES (default 5) otherwise, so the app's Robot card stays current.
+//  - While this runs, the GitHub "Practice robot" workflow sees runner:"server" in robot.json and skips itself (no double robot).
+// Needs on the server: GITHUB_TOKEN (fine-grained, Contents read/write on the Edge repo only). Optional: the same Kalshi /
+// Coinbase key variables as the GitHub secrets, for the connection check.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const env = process.env;
+const REPO = env.GITHUB_REPO || 'salimsherzad/edge', BRANCH = env.GITHUB_BRANCH || 'main', TOKEN = env.GITHUB_TOKEN;
+const CHECK = Math.max(15, +(env.CHECK_SECONDS || 30)) * 1000, SAVE = Math.max(1, +(env.SAVE_MINUTES || 5)) * 60e3, CONNECT_EVERY = 10 * 60e3;
+const FILES = ['data/robot.json', 'data/connect.json'];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
+
+async function gh(p, opt = {}) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/${p}`, { ...opt, headers: { authorization: `Bearer ${TOKEN}`, accept: 'application/vnd.github+json', 'user-agent': 'edge-robot-server', ...(opt.headers || {}) } });
+  if (r.status === 404) return null; if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 200)}`); return r.json();
+}
+// Start from the newest saved robot state in the repo (the server's own disk is wiped on every redeploy).
+async function pull() {
+  for (const f of FILES) { try { const j = await gh(`contents/${f}?ref=${BRANCH}`); if (j && j.content) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), Buffer.from(j.content, 'base64')); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
+}
+async function push(why) {
+  for (const f of FILES) {
+    const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue; const body = fs.readFileSync(p);
+    for (let i = 0; i < 3; i++) {
+      try { const cur = await gh(`contents/${f}?ref=${BRANCH}`); if (cur && Buffer.from(cur.content || '', 'base64').equals(body)) break;
+        await gh(`contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: f.includes('robot') ? `Robot update (server${why ? ': ' + why : ''})` : 'Connection check (server)', content: body.toString('base64'), branch: BRANCH, sha: cur && cur.sha, committer: { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' } }) });
+        break; } catch (e) { log('save failed', f, e.message); await sleep(3000 * (i + 1)); }
+    }
+  }
+}
+const run = (script) => new Promise(res => { const c = spawn(process.execPath, [script], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] }); let out = '';
+  c.stdout.on('data', d => out += d); c.stderr.on('data', d => out += d);
+  const kill = setTimeout(() => c.kill('SIGKILL'), 5 * 60e3); c.on('close', code => { clearTimeout(kill); res({ code, out: out.trim() }); }); });
+const read = f => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')); } catch { return null; } };
+const fingerprint = L => L ? [L.open.length, L.closed.length, (L.kalshi?.open || []).length, (L.kalshi?.closed || []).length].join('|') : '';
+
+if (!TOKEN) log('WARNING: GITHUB_TOKEN is missing - the robot will run but the app will not see its results.');
+log(`robot server starting: checks every ${CHECK / 1000}s, saves at least every ${SAVE / 60e3} min, repo ${REPO}`);
+if (TOKEN) await pull();
+let lastSave = 0, lastConnect = 0, lastPrint = '', fails = 0;
+for (;;) {
+  const t0 = Date.now(), before = fingerprint(read('data/robot.json'));
+  const r = await run('scripts/robot.mjs');
+  if (r.code !== 0) { fails++; log('robot run failed', r.code, r.out.slice(-400)); } else fails = 0;
+  const L = read('data/robot.json');
+  if (L) { L.runner = 'server'; L.serverSeen = new Date().toISOString(); fs.writeFileSync(path.join(ROOT, 'data/robot.json'), JSON.stringify(L, null, 1) + '\n'); }
+  if (r.out && r.out !== lastPrint) { log(r.out.split('\n').at(-1)); lastPrint = r.out; }
+  if (Date.now() - lastConnect > CONNECT_EVERY) { const c = await run('scripts/connect.mjs'); if (c.code !== 0) log('connection check failed', c.out.slice(-300)); lastConnect = Date.now(); }
+  const changed = fingerprint(L) !== before;
+  if (TOKEN && (changed || Date.now() - lastSave > SAVE)) { await push(changed ? 'trade' : ''); lastSave = Date.now(); if (changed) log('trade change saved to GitHub'); }
+  await sleep(Math.max(1000, CHECK * (fails > 3 ? 4 : 1) - (Date.now() - t0)));
+}

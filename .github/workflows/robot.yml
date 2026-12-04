@@ -1,6 +1,6 @@
 name: Practice robot
 # Trades the app's Zone and Crowd Bitcoin signals with FAKE money and practice-bets Kalshi 15-min markets at real prices.
-# Every 5 minutes (GitHub may run it a few minutes late). Results: data/robot.json -> Robot card in the app.
+# Every 5 minutes (GitHub may run it late). BACKUP ONLY: when the always-on server robot (server/run.mjs on Railway) is awake, this skips itself. Results: data/robot.json -> Robot card in the app.
 on:
   schedule:
     - cron: '*/5 * * * *'
@@ -19,9 +19,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Skip if the always-on server robot is running
+        id: srv
+        run: |
+          node -e "const L=require('./data/robot.json');const on=L.runner==='server'&&Date.now()-Date.parse(L.serverSeen||0)<15*60e3;console.log(on?'server robot is awake - skipping':'no server robot - running here');require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'on='+(on?1:0)+'\\n')"
       - name: Run practice robot
+        if: steps.srv.outputs.on != '1'
         run: node scripts/robot.mjs
       - name: Check account connections (read-only, balances only)
+        if: steps.srv.outputs.on != '1'
         run: node scripts/connect.mjs
         continue-on-error: true
         env:
@@ -32,6 +38,7 @@ jobs:
           COINBASE_KEY_NAME: ${{ secrets.COINBASE_KEY_NAME }}
           COINBASE_PRIVATE_KEY: ${{ secrets.COINBASE_PRIVATE_KEY }}
       - name: Save
+        if: steps.srv.outputs.on != '1'
         run: |
           git config user.name "edge-robot"
           git config user.email "edge-robot@users.noreply.github.com"
