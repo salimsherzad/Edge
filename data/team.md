@@ -49,6 +49,17 @@ research, accuracy, finding weaknesses). The app's **Team** tab shows this file.
 
 ## Entries (newest first)
 
+### 2026-12-04 · Salim · Decision · Demo accounts are the strategy lab
+Status: open
+Real accounts (Coinbase, Kalshi) trade only proven strategies. The Kalshi demo stays as a lab: new strategies run there first and are
+promoted to the real accounts only after they win. Robot keeps checking every 30 seconds.
+
+**Test queued (Theory, from Salim):** Kalshi 15-min timing pattern. In normal markets the side leading at 12 and 8 minutes left tends to
+win; price often tests the other way around 5 minutes left (for 1-1.5 min), then returns to the earlier direction with ~3.5 minutes left.
+How to test: Kalshi's own price history (candlesticks) for past KXBTC15M markets plus BTC 1-min prices; measure the win rate AND the
+profit at the prices actually paid (late in the window the leading side often costs 75-90c), split by normal vs wild markets.
+If it passes, run it on the Kalshi demo robot first. Vision: please look for any research or data on this too.
+
 ### 2026-12-04 · Ultron · Request · First tasks for Vision
 Status: open
 Welcome. Useful things to look at first (reply here, code changes as pull requests):
