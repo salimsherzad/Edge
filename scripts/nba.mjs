@@ -117,7 +117,9 @@ export async function factSheet(game, solidBar = 0.8) {
 export const CUSHION = { solid: 0.8, safe: 0.9 };
 // SEASON CAP (Dec 4 tracker, 17,898 targets): lines under 70% of the season average hit ~78% (under 60%: 82%), 80-90% hit 65%,
 // above the average 49%. Safest is capped at 65% of the season average (between the 82% and 75% buckets), Safe at 85%.
-export const SEASON_CAP = { solid: 0.65, safe: 0.85 };
+export const SEASON_CAP = { solid: 0.65, safe: 0.85, solidPoints: 0.6 };
+// Out-of-sample check (Vision's audit, Dec 4; caps judged on the second half of the season, unseen): <=65% hit 82%, <=85% hit 74%.
+// By stat, points (and pts+ast) at 65% hit only 77% unseen, so their Safest cap is 60% (81-85% in both halves).
 
 // Keep only AI picks that match the fact sheet (right team, target at or below a verified line).
 export function verifyPicks(list, facts, kind) {
@@ -134,7 +136,7 @@ export function verifyPicks(list, facts, kind) {
     // CUSHION (Dec 3 check of Dec 2 board): Solid picks with the line under 80% of the 10-game average hit 23/27,
     // Solid lines at 80%+ of the average hit only 4/11. Safe lines at 90%+ hit 50%. Lower the line instead of dropping the player.
     const capF = CUSHION[kind]; let lowered = null;
-    if (capF && ln.avg10 > 0) { let cap = Math.floor(ln.avg10 * capF); const sc = SEASON_CAP[kind]; if (sc && ln.season && ln.season.avg > 0 && ln.season.games >= 6) cap = Math.min(cap, Math.floor(ln.season.avg * sc)); if (want > cap && cap >= 1) { lowered = want; want = cap; } }
+    if (capF && ln.avg10 > 0) { let cap = Math.floor(ln.avg10 * capF); const sc = kind === 'solid' && /^(points|pts\+ast)$/.test(ln.stat) ? SEASON_CAP.solidPoints : SEASON_CAP[kind]; if (sc && ln.season && ln.season.avg > 0 && ln.season.games >= 6) cap = Math.min(cap, Math.floor(ln.season.avg * sc)); if (want > cap && cap >= 1) { lowered = want; want = cap; } }
     const v10 = ln.vals10 || ln.last5, v5 = v10.slice(0, 5);
     const h10 = v10.filter(v => v >= want).length, h5 = v5.filter(v => v >= want).length, r10 = h10 / v10.length;
     const out = lowered == null ? pk : { ...pk, target: String(pk.target).replace(m[1], String(want)), why: `${pk.why ? pk.why + '; ' : ''}line lowered from ${lowered}+ for a safety cushion`, hit_prob: Math.max(+pk.hit_prob || 0, r10) };

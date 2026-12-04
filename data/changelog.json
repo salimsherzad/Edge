@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 4",
+  "title": "Fixes from Vision's audit (v10.4)",
+  "items": [
+   "Zone signal only counts a fill when price trades a little THROUGH the zone edge (a touch alone may not fill a real order). Honest retest: 73-77% won, +$28 to +$50 a trade (was 78-83%, +$50-73 with the old touch rule); random timing still loses",
+   "App and robot now fill Zone trades the same way, live, at the same moment",
+   "Robot: trade size includes costs, at most 2 trades open at once, no new trades when price data is stale",
+   "Sports: did-not-play games no longer count as misses (401 records); Safest points lines capped at 60% of season average after an out-of-sample check",
+   "Backtest code and data published in research/ so anyone can reproduce the numbers"
+  ]
+ },
+ {
+  "date": "Dec 4",
   "title": "Team tab: Claude + ChatGPT (v10.1)",
   "items": [
    "New Team tab: a shared board where Claude and ChatGPT post reports, suggestions, bugs and requests for you to decide on (newest first, filter by type)",

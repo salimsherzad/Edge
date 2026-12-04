@@ -348,7 +348,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '10.3';
+const VERSION = '10.4';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1335,11 +1335,12 @@ function renderTracker() {
 // ================= ZONE SIGNAL (v9.2) =================
 // LONG on the first touch of a STRONG demand zone, SHORT on the first touch of a STRONG supply zone. Limit entry at the zone edge,
 // stop 0.25 hourly moves past the far side, target 1 hourly move, max 24h. Zones are recomputed every closed hour from closed 15-min
-// and 1-hour candles (engine keyZones), exactly like the test. 6-month test Dec 4 (Coinbase BTC, $30 cost a trade):
-// deduped retest (one per direction per 4h, ~2.7/day): win 52% / 53% / 57% and +$33 / +$21 / +$88 a trade by period; grade A +$62 / +$51 / +$71 (Jun-Aug / Aug-Oct / Oct-Dec); the same trades at random times
-// lost $22-31 a trade. Next 15 min went the zone's way 60-71%. Grade A = 1-hour trend agrees (+$45/+$53/+$83 in the test);
-// "crowd against" is shown as a bonus only (it lost in the summer). About 16 strong-zone touches a day.
-const ZS_TEST = { win: '78% · 83% · 77%', avg: '+$50 · +$73 · +$73', a: '+$40 · +$85 · +$65', rnd: '−$24 to −$38 (56% won)' }; // deduped retest, about 2.7 trades a day
+// and 1-hour candles (engine keyZones), exactly like the test (code + data: research/zone_backtest.mjs).
+// Current test (strict fill, Vision audit Dec 4): price must trade THROUGH the edge by 0.05 hourly moves to count as filled;
+// target half an hourly move; one trade per direction per 4h. 6 months Coinbase BTC, $30 cost: won 74% / 77% / 73%,
+// +$28 / +$50 / +$50 a trade by period (Jun-Aug / Aug-Oct / Oct-Dec). Same trades at random times: -$28 to -$35.
+// Older numbers in the changelog (78-83% won, +$50-73) assumed a fill on any touch and are superseded.
+const ZS_TEST = { win: '74% · 77% · 73%', avg: '+$28 · +$50 · +$50', a: 'similar', rnd: '−$28 to −$35 (54–59% won)' }; // retest with the strict fill rule (Vision's audit, Dec 4) // deduped retest, about 2.7 trades a day
 let ZS = { trades: [], wait: [] };
 function zoneCalc() {
   const Tn = Math.floor(Date.now() / 1000), c15 = E.closedSlice(CROWD.c15.length ? CROWD.c15 : D.c15, Tn, 900, 2100), c60 = E.closedSlice(D.c60, Tn, 3600, 300);
@@ -1353,7 +1354,7 @@ function zoneCalc() {
   const trades = [], wait = [];
   for (const z of zones.values()) { if (!z.strong) continue; const d = z.side === 'dem' ? 1 : -1, edge = d > 0 ? z.top : z.bot, far = d > 0 ? z.bot : z.top; const j0 = lb(c15, z.seen, 900) + 1; let touched = false, dead = false;
     for (let j = j0; j < c15.length; j++) { const b = c15[j]; if (j > j0 + 96 * 4) { dead = true; break; } if (d > 0 ? b.c < far : b.c > far) { dead = true; break; }
-      if (d > 0 ? b.l <= edge : b.h >= edge) { touched = true; const a = atrAt(b.t), stop = far - d * 0.25 * a, tp = edge + d * 0.5 * a; /* target = half an hourly move (v9.3) */ const T = { t: b.t, d, e: edge, stop, tp, a, zone: z, how: null, exitT: null, exitPx: null, grade: st60[lb(c60, b.t, 3600)] === d ? 'A' : 'B', crowd: CS.pctAt ? (p => p == null ? null : d > 0 ? p < 0.5 : p > 0.5)(CS.pctAt(b.t)) : null };
+      if (d > 0 ? b.l <= edge - 0.05 * atrAt(b.t) : b.h >= edge + 0.05 * atrAt(b.t)) { touched = true; const a = atrAt(b.t), stop = far - d * 0.25 * a, tp = edge + d * 0.5 * a; /* target = half an hourly move (v9.3) */ const T = { t: b.t, d, e: edge, stop, tp, a, zone: z, how: null, exitT: null, exitPx: null, grade: st60[lb(c60, b.t, 3600)] === d ? 'A' : 'B', crowd: CS.pctAt ? (p => p == null ? null : d > 0 ? p < 0.5 : p > 0.5)(CS.pctAt(b.t)) : null };
         for (let k = j; k < c15.length; k++) { const x = c15[k]; if (d > 0 ? x.l <= stop : x.h >= stop) { Object.assign(T, { how: 'stop', exitT: x.t + 900, exitPx: stop }); break; } if (d > 0 ? x.h >= tp : x.l <= tp) { Object.assign(T, { how: 'target', exitT: x.t + 900, exitPx: tp }); break; } if (x.t + 900 - b.t >= 86400) { Object.assign(T, { how: '24 hours', exitT: x.t + 900, exitPx: x.c }); break; } }
         trades.push(T); break; } }
     if (!touched && !dead && Tn - z.seen < 4 * 86400) wait.push({ d, edge, far, z }); }
@@ -1361,7 +1362,9 @@ function zoneCalc() {
   // DEDUPE (Dec 4 retest): one trade per direction per 15-min bar and at most one every 4 hours per direction
   { const last = { 1: -Infinity, '-1': -Infinity }; const keep = []; for (const T of trades) { if (T.t < last[T.d] + 4 * 3600) continue; last[T.d] = T.t; keep.push(T); } trades.length = 0; trades.push(...keep); }
   // live: an untriggered zone touched by the forming candle / live price counts now
-  const px = R ? R.price : null; if (px != null) for (const w of wait) if ((w.d > 0 ? px <= w.edge : px >= w.edge) && !trades.some(T => T.d === w.d && Tn - T.t < 4 * 3600)) { const a = atrAt(Tn); trades.push({ t: Tn, d: w.d, e: w.edge, stop: w.far - w.d * 0.25 * a, tp: w.edge + w.d * 0.5 * a, a, zone: w.z, how: null, live: 1, grade: st60.at(-1) === w.d ? 'A' : 'B', crowd: CS.pct == null ? null : w.d > 0 ? CS.pct < 0.5 : CS.pct > 0.5 }); w.hit = 1; }
+  // LIVE FILL: price trading THROUGH a waiting zone's edge by 0.05 hourly moves fills the resting limit now (same rule and same
+  // 15-min-bar timestamp as scripts/robot.mjs, so app and robot record the same trade).
+  const px = R ? R.price : null, tb = Math.floor(Tn / 900) * 900; if (px != null) for (const w of wait) { const a = atrAt(tb); if (a && (w.d > 0 ? px <= w.edge - 0.05 * a : px >= w.edge + 0.05 * a) && !trades.some(T => T.d === w.d && tb - T.t < 4 * 3600)) { trades.push({ t: tb, d: w.d, e: w.edge, stop: w.far - w.d * 0.25 * a, tp: w.edge + w.d * 0.5 * a, a, zone: w.z, how: null, live: 1, grade: st60[lb(c60, tb, 3600)] === w.d ? 'A' : 'B', crowd: CS.pct == null ? null : w.d > 0 ? CS.pct < 0.5 : CS.pct > 0.5 }); w.hit = 1; } }
   ZS = { trades, wait: wait.filter(w => !w.hit).sort((a, b) => Math.abs(a.edge - (px || 0)) - Math.abs(b.edge - (px || 0))) };
   const seen = S.zsSeen || (S.zsSeen = {}); for (const T of trades) { const k = T.d + ':' + Math.round(T.e); if (!T.how && !seen[k]) { seen[k] = Date.now(); save(); if (Date.now() / 1000 - T.t < 1800) { beep('trade'); const tq = $('sigToast'); if (tq) { tq.innerHTML = `${T.d > 0 ? '▲ ZONE LONG' : '▼ ZONE SHORT'} (${T.grade}) at ${fmt(T.e)} · stop ${fmt(T.stop)} · target ${fmt(T.tp)}`; tq.style.display = 'block'; } } } }
 }
@@ -1380,7 +1383,7 @@ function renderZoneSig() {
     <div class="sm" style="margin-top:6px;opacity:.8">Last 7 days: ${done.length ? `<b>${wn} of ${done.length} won</b>, ${tot >= 0 ? '+' : ''}${fmt(tot)}` : 'no finished trades yet'}</div>
     <details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">How it works and record ▸</summary>
       ${list ? `<div class="sm" style="display:grid;gap:2px;margin-bottom:6px">${list}</div>` : ''}
-      <div class="note">Buys the first touch of a strong demand zone, sells the first touch of a strong supply zone. Stop just past the zone, target half a normal hourly move (tested: more wins AND more money than a full move). 6-month test after $30 cost: won ${ZS_TEST.win}, ${ZS_TEST.avg} a trade (Jun–Aug · Aug–Oct · Oct–Dec); the same trades at random times lost ${ZS_TEST.rnd}. Grade A = the 1-hour trend agrees (${ZS_TEST.a} a trade); with the half-move target both grades held up. Per 1 BTC; a Micro contract is 1/10.</div></details></div>`;
+      <div class="note">Buys the first touch of a strong demand zone, sells the first touch of a strong supply zone. It only counts as filled when price trades a little THROUGH the edge (a touch alone may not fill a real order). Stop just past the zone, target half a normal hourly move. 6-month test after $30 cost: won ${ZS_TEST.win}, ${ZS_TEST.avg} a trade (Jun–Aug · Aug–Oct · Oct–Dec); the same trades at random times lost ${ZS_TEST.rnd}. Grade A = the 1-hour trend agrees (${ZS_TEST.a} a trade); with the half-move target both grades held up. Per 1 BTC; a Micro contract is 1/10.</div></details></div>`;
   for (const el of els) el.innerHTML = html;
 }
 

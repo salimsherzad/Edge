@@ -60,7 +60,8 @@ for (const [p, games] of byP) {
       for (const [stat, f] of Object.entries(STATS)) { const vals = prev.map(f).sort((a, b) => a - b); const avg = vals.reduce((s, x) => s + x, 0) / vals.length; if (avg < MIN_AVG[stat]) continue;
         const target = vals[Math.floor(0.3 * vals.length)]; if (target <= 0) continue;
         const ctx = { b2b: b2b(r) ? 1 : 0, ha: r.ha, blow: Math.abs(r.mg) >= 15 ? 1 : 0, won: r.mg > 0 ? 1 : 0 };
-        if (r.dnp) { T.push({ p, stat, d: r.d, g: r.g, opp: r.opp, pos: r.pos, target, actual: null, hit: 0, why: 'did not play' + (r.why ? ': ' + r.why : ''), ...ctx }); continue; }
+        // DNP = VOID, not a miss (Vision's audit, Dec 4): kept for the record, left out of every hit rate.
+        if (r.dnp) { T.push({ p, stat, d: r.d, g: r.g, opp: r.opp, pos: r.pos, target, actual: null, hit: 0, dnp: 1, why: 'did not play' + (r.why ? ': ' + r.why : ''), ...ctx }); continue; }
         const actual = f(r), hit = actual >= target ? 1 : 0; let why = '';
         if (!hit) { const lowMin = r.min < 0.75 * avgMin;
           if (lowMin && ctx.blow) why = 'low minutes in a blowout'; else if (lowMin && r.pf >= 5) why = 'low minutes, foul trouble'; else if (lowMin) why = 'low minutes (injury, role or rest)';
@@ -73,10 +74,10 @@ for (const [p, games] of byP) {
 }
 
 // ---------- 3. records: per player+stat, per position, per situation ----------
-const rate = xs => xs.length ? +(xs.filter(x => x.hit).length / xs.length).toFixed(2) : null;
+const rate = xs => { const p = xs.filter(x => !x.dnp); return p.length ? +(p.filter(x => x.hit).length / p.length).toFixed(2) : null; };
 const count = (xs, k) => { const m = {}; for (const x of xs) m[x[k]] = (m[x[k]] || 0) + 1; return Object.entries(m).sort((a, b) => b[1] - a[1]); };
 const players = {};
-for (const x of T) { const k = x.p + '|' + x.stat; (players[k] ||= []).push(x); }
+for (const x of T) { if (x.dnp) continue; const k = x.p + '|' + x.stat; (players[k] ||= []).push(x); } // played games only; DNPs are void
 const seasonAvg = (p, stat) => { const g = (byP.get(p) || []).filter(r => !r.dnp && r.min > 0); return g.length ? +(g.reduce((a, r) => a + STATS[stat](r), 0) / g.length).toFixed(1) : null; };
 const rec = {};
 for (const [k, xs] of Object.entries(players)) { const [p, stat] = k.split('|'); const last = xs.slice(-10); const miss = xs.filter(x => !x.hit);
@@ -95,7 +96,7 @@ const learning = Object.fromEntries(['90%+', '80-89%', '70-79%', '60-69%', '50-5
 const group = f => { const m = {}; for (const x of T) { const k = f(x); if (!k) continue; (m[k] ||= []).push(x); } return Object.fromEntries(Object.entries(m).filter(([, v]) => v.length >= 30).map(([k, v]) => [k, { n: v.length, rate: rate(v) }])); };
 const recent = T.filter(x => Date.parse(x.d) > Date.now() - 14 * 864e5);
 const report = {
-  updated: new Date().toISOString(), since: SEASON_START, playerGames: db.rows.length, targets: T.length, overall: rate(T),
+  updated: new Date().toISOString(), since: SEASON_START, playerGames: db.rows.length, targets: T.filter(x => !x.dnp).length, voidDNP: T.filter(x => x.dnp).length, overall: rate(T),
   note: 'Target = what the player reached in 7 of his previous 10 games. About 70% should hit by design; the useful part is who beats that, who falls short, and why.',
   reliable: Object.values(rec).filter(r => r.n >= 10 && r.rate >= 0.8 && r.last10 >= 0.7).sort((a, b) => b.rate - a.rate || b.n - a.n).slice(0, 60),
   unreliable: Object.values(rec).filter(r => r.n >= 10 && r.rate <= 0.5).sort((a, b) => a.rate - b.rate).slice(0, 40),
@@ -103,7 +104,7 @@ const report = {
   situations: { home: rate(T.filter(x => x.ha === 'H')), away: rate(T.filter(x => x.ha === 'A')), backToBack: rate(T.filter(x => x.b2b)), rested: rate(T.filter(x => !x.b2b)), teamWon: rate(T.filter(x => x.won)), teamLost: rate(T.filter(x => !x.won)), blowout: rate(T.filter(x => x.blow)), closeGame: rate(T.filter(x => !x.blow)) },
   predictors, // target as a share of season average -> hit rate
   learning, // record before the game -> hit rate in the next game
-  missReasons: count(T.filter(x => !x.hit), 'why').slice(0, 10),
+  missReasons: count(T.filter(x => !x.hit && !x.dnp), 'why').slice(0, 10),
   unexplained: recent.filter(x => x.why === 'UNEXPLAINED drop').map(x => ({ p: x.p, d: x.d, stat: x.stat, target: x.target, actual: x.actual, min: x.min, avgMin: x.avgMin, opp: x.opp })).slice(-40)
 };
 if (process.env.TDUMP) (await import("fs")).writeFileSync(process.env.TDUMP, JSON.stringify(T));

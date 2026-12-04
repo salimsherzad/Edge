@@ -36,21 +36,36 @@ const crowd = []; { const st = E.supertrend(c15).dir; let busy = 0;
     crowd.push(T); if (!T.how) break; busy = T.exitT; } }
 
 // ---- ZONE signal trades (same as app zoneCalc) ----
+// FILL = how far price must trade THROUGH the zone edge for a resting limit order to count as filled (0.05 hourly moves).
+// Vision's audit (Dec 4): a candle merely touching the edge doesn't prove a fill. Retest: touch-only +$50/+$73/+$73 a trade;
+// trade-through 0.05 => 73-77% won, +$28/+$50/+$50; random timing -$28 to -$35.
+const FILL = 0.05, zoneWait = [];
 const zoneT = []; { const st60 = E.supertrend(c60).dir; const zones = new Map();
   for (let i = Math.max(120, c60.length - 24 * 7); i < c60.length; i++) { const t = c60[i].t + 3600, i15 = lb(c15, t, 900); if (i15 < 119) continue;
     const K = E.keyZones(c15.slice(i15 - 119, i15 + 1), c60.slice(i - 119, i + 1), c60[i].c, null, null);
     for (const s of ['sup', 'dem']) for (const k of ['near', 'strong']) { const z = K[s][k]; if (!z) continue; const key = s + Math.round(z.top) + '|' + Math.round(z.bot); if (!zones.has(key)) zones.set(key, { ...z, side: s, seen: t, strong: k === 'strong' || z.score >= 6 }); } }
   for (const z of zones.values()) { if (!z.strong) continue; const d = z.side === 'dem' ? 1 : -1, edge = d > 0 ? z.top : z.bot, far = d > 0 ? z.bot : z.top, j0 = lb(c15, z.seen, 900) + 1;
-    for (let j = j0; j < c15.length; j++) { const b = c15[j]; if (j > j0 + 96 * 4) break; if (d > 0 ? b.c < far : b.c > far) break;
-      if (d > 0 ? b.l <= edge : b.h >= edge) { const a = atrMean(b.t), stop = far - d * 0.25 * a, tp = edge + d * 0.5 * a; const T = { sig: 'zone', t: b.t, d, e: edge, stop, tp, how: null, grade: st60[lb(c60, b.t, 3600)] === d ? 'A' : 'B' };
+    let done = false;
+    for (let j = j0; j < c15.length; j++) { const b = c15[j]; if (j > j0 + 96 * 4) { done = true; break; } if (d > 0 ? b.c < far : b.c > far) { done = true; break; }
+      if (d > 0 ? b.l <= edge - FILL * atrMean(b.t) : b.h >= edge + FILL * atrMean(b.t)) { done = true; const a = atrMean(b.t), stop = far - d * 0.25 * a, tp = edge + d * 0.5 * a; const T = { sig: 'zone', t: b.t, d, e: edge, stop, tp, how: null, grade: st60[lb(c60, b.t, 3600)] === d ? 'A' : 'B' };
         for (let k = j; k < c15.length; k++) { const x = c15[k]; if (d > 0 ? x.l <= stop : x.h >= stop) { Object.assign(T, { how: 'stop', exitT: x.t + 900, exitPx: stop }); break; } if (d > 0 ? x.h >= tp : x.l <= tp) { Object.assign(T, { how: 'target', exitT: x.t + 900, exitPx: tp }); break; } if (x.t + 900 - b.t >= 86400) { Object.assign(T, { how: '24 hours', exitT: x.t + 900, exitPx: x.c }); break; } }
-        zoneT.push(T); break; } } }
+        zoneT.push(T); break; } }
+    if (!done && Tn - z.seen < 4 * 86400) zoneWait.push({ d, edge, far }); }
+  // LIVE FILL (same as the app): a waiting zone traded through by the live price fills now; keyed to the 15-min bar it happens in,
+  // so the closed-candle check later produces the SAME trade (same key) instead of a second one.
+  const tb = Math.floor(Tn / 900) * 900; for (const w of zoneWait) { const a = atrMean(tb); if (a && (w.d > 0 ? live <= w.edge - FILL * a : live >= w.edge + FILL * a)) zoneT.push({ sig: 'zone', t: tb, d: w.d, e: w.edge, stop: w.far - w.d * 0.25 * a, tp: w.edge + w.d * 0.5 * a, how: null, live: 1, grade: st60[lb(c60, tb, 3600)] === w.d ? 'A' : 'B' }); }
   zoneT.sort((a, b) => a.t - b.t); const last = { 1: -Infinity, '-1': -Infinity }; for (let i = 0; i < zoneT.length; i++) { const T = zoneT[i]; if (T.t < last[T.d] + 4 * 3600) { zoneT.splice(i--, 1); continue; } last[T.d] = T.t; } }
 
 // ---- practice ledger: open new signals that appeared after the robot started, close finished ones ----
 const key = T => T.sig + ':' + T.d + ':' + T.t;
-for (const T of [...crowd, ...zoneT]) { if (T.t * 1000 < L.started || L.seen[key(T)]) continue; L.seen[key(T)] = 1;
-  const size = (L.balance * RISK) / Math.abs(T.e - T.stop); L.open.push({ ...T, k: key(T), size: +size.toFixed(5), riskUsd: +(L.balance * RISK).toFixed(2), opened: now }); }
+// SAFETY (Vision's audit, Dec 4): risk includes the $30/BTC cost; at most MAX_OPEN positions at once; no new entries when the
+// price data is stale (last closed 15-min candle older than 30 minutes).
+const MAX_OPEN = 2, stale = Tn - (c15.at(-1).t + 900) > 1800; if (stale) L.lastStale = new Date().toISOString();
+const lookup = new Map([...crowd, ...zoneT].map(x => [key(x), x]));
+const openAt = t => [...L.open, ...L.closed].filter(P => P.t <= t && (() => { const x = lookup.get(P.k); const end = P.exitT || (x && x.exitT); return !end || end > t; })()).length;
+for (const T of [...crowd, ...zoneT].sort((a, b) => a.t - b.t)) { if (T.t * 1000 < L.started || L.seen[key(T)]) continue;
+  if (stale || openAt(T.t) >= MAX_OPEN) { L.seen[key(T)] = 'skipped'; L.skipped = (L.skipped || 0) + 1; continue; } L.seen[key(T)] = 1;
+  const size = (L.balance * RISK) / (Math.abs(T.e - T.stop) + COST); L.open.push({ ...T, k: key(T), size: +size.toFixed(5), riskUsd: +(L.balance * RISK).toFixed(2), opened: now }); }
 for (const P of [...L.open]) { const T = [...crowd, ...zoneT].find(x => key(x) === P.k);
   if (T && T.how) { const pnl = (T.exitPx - P.e) * P.d * P.size - COST * P.size; L.balance = +(L.balance + pnl).toFixed(2); L.closed.push({ ...P, how: T.how, exitT: T.exitT, exitPx: T.exitPx, pnl: +pnl.toFixed(2), balanceAfter: L.balance }); L.open = L.open.filter(x => x.k !== P.k); }
   else if (!T && now - P.opened > 3 * 86400e3) { L.open = L.open.filter(x => x.k !== P.k); } } // safety: drop anything that vanished for 3 days

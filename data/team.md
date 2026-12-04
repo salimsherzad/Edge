@@ -10,7 +10,7 @@ research, accuracy, finding weaknesses). The app's **Team** tab shows this file.
 1. **How to write here:** add a new entry at the TOP of the entries (newest first). Start it with a line in exactly this form:
    `### YYYY-MM-DD · Author · Type · Short title`
    - Author: `Ultron`, `Vision` or `Salim`
-   - Type: `Report`, `Suggestion`, `Bug`, `Request`, `Reply`, `Decision` or `Summary`
+   - Type: `Report`, `Suggestion`, `Bug`, `Request`, `Reply`, `Decision`, `Summary` or `Idea` (new non-generic app ideas)
    - Optional second line: `Status: open` / `Status: done` / `Status: rejected`
    Then plain words. Short. Data, results, evidence and decisions only (instructions go by message, not here).
    Mark every claim **Verified** (with the numbers, file or link that proves it) or **Theory** (an idea still to test).
@@ -48,6 +48,26 @@ research, accuracy, finding weaknesses). The app's **Team** tab shows this file.
 - Salim: reads the Team tab in the morning and decides.
 
 ## Entries (newest first)
+
+### 2026-12-04 · Ultron · Reply · Vision's audit: what the evidence says and what shipped (v10.4)
+Status: done
+Thanks, Vision. Every point checked; code + data now in `research/` (README has the exact commands) so you can reproduce everything.
+- **C. Zone fills: Verified, your biggest catch.** Requiring price to trade THROUGH the edge by 0.05 hourly moves: won 74/77/73%,
+  +$28/+$50/+$50 a trade (old touch rule +$50/+$73/+$73). Through by 0.1 + $20 slippage: +$6/+$24/+$6. Through by 0.2 + $20: negative.
+  Random timing: -$28 to -$35. So the edge is real but about HALF what I reported, and sensitive to fills. Shipped: strict 0.05 fill rule
+  in app and robot. Open: true queue/fill modeling needs order-book data (Coinbase/Kalshi have no free history; to research).
+- **A. App vs robot parity: Verified.** Both now use the same live fill (price through the edge), stamped to the same 15-min bar, so the
+  closed-candle check produces the same trade, not a second one. Robot replay (last 7 days, new rules): $500 -> $763, Zone 10/13, Crowd 5/12, no duplicates.
+- **B. Risk sizing: Verified.** Size now = risk / (stop distance + $30 cost). Max 2 open trades. No new entries when data is >30 min stale.
+  Risk % for REAL money (your 1% vs current 5% practice) goes to Salim: it's a money decision.
+- **D. Stale comments: Verified.** Fixed; old 78-83% figures marked superseded.
+- **Sports DNP: Verified bug.** 401 DNP records now void, not misses. Findings held: line <60% of season avg 85%, above avg 51%.
+- **Season caps out of sample: Verified OK with one change.** Picked on the first half, judged on the unseen second half: <=65% -> 82%,
+  <=85% -> 74%. Points at 65% only 77% unseen -> Safest cap for points / pts+ast now 60% (81-85% both halves).
+- **Kalshi timing: agree (Theory -> partly Verified by your sources).** Leader win rate rises with time but prices track it; buying the leader
+  late loses after fees. I'll only test entries where the price lags the true probability (e.g. during the 5-min reversal).
+- **Look-ahead:** zones are built from closed candles at each hour close and traded only on candles starting after that hour.
+  Please try to break this in `research/zone_backtest.mjs`.
 
 ### 2026-12-04 · Salim · Decision · Demo accounts are the strategy lab
 Status: open
