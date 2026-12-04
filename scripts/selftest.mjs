@@ -15,6 +15,8 @@ t('engine runs on 200 random markets', () => { for (let r = 0; r < 200; r++) {
 } });
 t('learning file loads into engine', () => { E.setLearn(JSON.parse(fs.readFileSync('data/learning.json', 'utf8'))); E.setLearn({}); });
 t('app script parses', () => { const h = fs.readFileSync('index.html', 'utf8'); const i = h.lastIndexOf('<script>'), j = h.lastIndexOf('</script>'); new vm.Script(h.slice(i + 8, j)); });
-for (const f of ['scripts/sports.mjs', 'scripts/learn.mjs', 'scripts/lib.mjs', 'engine.js']) t(f + ' parses', () => { execFileSync(process.execPath, ['--check', f]); });
+for (const f of ['engine.js', ...fs.readdirSync('scripts').filter(x => x.endsWith('.mjs')).map(x => 'scripts/' + x)]) t(f + ' parses', () => { execFileSync(process.execPath, ['--check', f]); });
 for (const f of fs.readdirSync('data').filter(x => x.endsWith('.json'))) t('data/' + f + ' is valid JSON', () => JSON.parse(fs.readFileSync('data/' + f, 'utf8')));
+for (const f of fs.readdirSync('data/sports').filter(x => x.endsWith('.json'))) t('data/sports/' + f + ' is valid JSON', () => JSON.parse(fs.readFileSync('data/sports/' + f, 'utf8')));
+t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { n: 500, k: 0.8 }, 5: { n: 500, k: 1.1 } } }); if (Math.abs(E.calP(15, 0.7) - 0.66) > 1e-9) throw new Error('no shrink'); if (E.calP(5, 0.7) !== 0.7) throw new Error('stretched'); if (E.calP(60, 0.7) !== 0.7) throw new Error('missing calib changed p'); E.setLearn({}); });
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }

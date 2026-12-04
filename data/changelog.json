@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 4",
+  "title": "Fewer bad A+ setups, honest-odds check (v9.4)",
+  "items": [
+   "Fixed: A+ setups were winning less than A setups (35% vs 51%). The cause was the 'premium/discount' point: over 7 days, setups with it won 41% vs 49% without, in every part of the week. It no longer adds points (still shown as info). In the replay A+ went from 38% to 42% won and roughly doubled its average gain",
+   "New 'Are the odds honest?' card on the Brain page: when the app says 70%, how often it really happened, for each window. Right now all three windows are honest (e.g. 15-min: said 65% → 64%, said 75% → 73%)",
+   "Safety net: if a window's odds turn too confident, the Kalshi fair price is pulled toward 50¢ automatically so you don't overpay",
+   "Tested and NOT added: 'first half-hour predicts the last half-hour' (a Bitcoin research paper). On 90 days of hourly BTC it was right only 48% of the time",
+   "Self-test now checks every robot script and sports data file"
+  ]
+ },
+ {
+  "date": "Dec 4",
   "title": "Zone signal: higher win rate (v9.3)",
   "items": [
    "Zone signal target is now half a normal hourly move: 6-month test won 78% / 83% / 77% of trades and made +$50 / +$73 / +$73 a trade (full-move target: 52-57% won, +$21-88). Random timing with the same setup: 56% won, lost $24-38 a trade"
@@ -175,175 +186,6 @@
    "60-day test after a $30 spread: +$102 a trade vs +$68, better in both halves",
    "Honest note: the first half of the test still lost money overall (-$50 a trade with the new rule); the profit came in the second half's big moves. Keep size small",
    "Closing a trade instantly when the trend flips tested worse, so stops and targets still handle exits (an opposite confirmed signal still closes it)"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Live LONG / SHORT on the chart + alerts",
-  "items": [
-   "Chart shows simple LONG / SHORT marks on every view: '· trend' (15-min trend flip, lasts hours) and '· scalp' (5-min breakout, minutes to hours)",
-   "'LONG? forming' / 'SHORT? forming' appears on the live candle when a signal is about to confirm, with the price it must close beyond",
-   "New signals pop up as a banner at the top with a sound (turn Sound on)"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Real pull-up / pull-back zones",
-  "items": [
-   "In a downtrend the chart shows the normal pull-up zone measured from the latest low; in an uptrend, the normal pull-back zone from the latest high",
-   "Based on 60 days of Bitcoin: bounces that didn't end a downtrend went 0.7-1.45 hourly moves up (90% under 1.9); dips in an uptrend 0.6-1.35 down",
-   "The card also says where the trend is really over (a 15-min close beyond the trend line)",
-   "Tested the classic Fibonacci 38/50/62% levels too: Bitcoin ran through them as often as it stopped, so they're not used"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Clearer scalp entry and stop",
-  "items": [
-   "Chart shows 'SCALP SHORT entry' and 'SCALP SHORT stop (trails)' lines instead of a confusing 'exit'",
-   "Scalp card shows the entry, the trailing stop, what you'd keep if it stopped now, and your risk if you join late"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Short-term and long-term direction",
-  "items": [
-   "Scalp card now shows Short-term (minutes) UP/DOWN and Long-term (hours) UP/DOWN, with small up/down dots on the 1m chart (changes about every 30 min)",
-   "Tested faster LONG/SHORT signals (one every 40 min to 4 hours): all lost money in the recent 10 days after the spread, so the trade signal stays the tested 5-min breakout and the fast direction is shown as info only"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Scalp signal always visible",
-  "items": [
-   "The chart now always shows the live scalp with a purple line: 'SCALP SHORT · exit' (where it ends) or 'SCALP LONG if 5m closes above' (where the next one starts)",
-   "App version now shows under the price so you can tell you have the newest one"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Why is it moving? (news)",
-  "items": [
-   "New news card on the Chart tab: 24h and 1h change plus the latest headlines from CoinDesk, Cointelegraph, Decrypt, The Block, Bitcoin Magazine and CNBC",
-   "On a big move it opens by itself and puts the big headlines first (crash, rally, liquidations, Fed, hacks...)",
-   "A free news robot refreshes it every 30 minutes, no API key"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Live scalp signals + zones that follow the market",
-  "items": [
-   "New live LONG / SHORT / EXIT scalp signals on the chart (1m and 15m): a 5-min candle closing beyond the last 20 candles, only in the 15-min trend's direction. It stays in until the exit/flip rule, like Bucko",
-   "30-day test after a $30 spread: made money in both halves, ~4 signals a day. The old 1-min setup signals (which lost) are off the chart",
-   "Supply/demand zones now also come from the base candles right before a strong drop or rally, so new zones appear as price moves (e.g. new supply at $52,850-53,083 after the crash)",
-   "Daily candles (~3 years) added, so there is always a real demand zone below, e.g. $50,513-51,031 where today's crash bounced"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Technical stop loss",
-  "items": [
-   "Day-trade stop now sits just past the last 15-min swing high (shorts) or swing low (longs), plus a small cushion so a quick poke doesn't stop you out",
-   "45-day test after a $30 spread: +$30 a trade (vs +$28 for the old 1-hour stop and +$11 with a tight cushion)",
-   "Open trades issued with the old wide stop (~$1,000) get moved to the new stop once, if it's closer and price hasn't passed it",
-   "The Trade card says exactly where the stop is from, e.g. 'just past the 15-min swing high at 57,480'",
-   "New warning on the Trade tab when Bitcoin moves much more than normal: stops get wider then, so trade smaller or skip"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Safer Solid lines + Kalshi fee check",
-  "items": [
-   "Sports: Solid lines are now lowered automatically to no more than 80% of the player's 10-game average (Safe: 90%). Yesterday Solid picks set that low hit 23 of 27; Solid lines set closer to the average hit only 4 of 11.",
-   "The player stays on the board with a lower line instead of being dropped, and the reason says 'line lowered for a safety cushion'.",
-   "Kalshi: BET/SKIP now counts Kalshi's fee (about 2¢ at 50¢), shows the fee, and gives a max limit price to use instead of buying at market.",
-   "Kalshi: red warning on cheap longshots under 20¢. A study of 300,000+ Kalshi prices found contracts at 10¢ and under lost over 60% on average."
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Day trades first; scalps watch-only",
-  "items": [
-   "Day-trade marks are back to BUY / SELL plan; scalps say LONG / SHORT; trend flips say TREND LONG / SHORT",
-   "Yellow dotted lines show the normal pull-up and pull-down from the current price (both sides)",
-   "Honest test of scalps (7 days, real exits, $30 spread): they lost about $30 a trade in every version tried (by grade, trend, hour, target size). Before the spread they only broke even. So scalps are marked WATCH ONLY",
-   "Day trades stayed profitable in the same kind of test"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Cleaner chart marks",
-  "items": [
-   "Day-trade marks are now L / S with % (how many of the 12 checks agreed), trend flips TL / TS, scalps l / s",
-   "Shorter zone labels (SUP / DEM with their rejection %), plus a legend under the chart",
-   "Open trades show the normal pullback size so a small move against you doesn't scare you out",
-   "Tested small levels (minor swings, round numbers): they held no better than a random price (58-69% vs 66%), so they're not drawn. Big strong zones held 71% vs 49% random: real"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Scalp vs Trend signals + rejection odds",
-  "items": [
-   "1m chart: SCALP LONG/SHORT (minutes) with the live signal's entry, TP and stop",
-   "15m chart: TREND LONG/SHORT flips (hours) with a green/red trend line; card says where it flips next",
-   "Zones show their tested rejection odds: strong 71%, normal 54% (30-day test)",
-   "Tested fast 1-min/5-min flip signals like Bucko's: they lost money after the spread, so trend flips use 15-min candles (made money in both halves of the test, mostly from shorts in this falling month)"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Bucko-style signal view",
-  "items": [
-   "Chart labels each signal LONG or SHORT (✓ won, ✗ lost) on 1m and 15m, and draws the live signal's entry, TP and stop",
-   "New Timeframe alignment strip: 1m, 5m, 15m, 1h, 6h trend UP/DOWN",
-   "New scoreboard: how the LONG/SHORT signals did in the last 24 hours, honest numbers",
-   "Tested: only taking signals that agree with the bigger timeframes did NOT help (45% vs 38-45%), so it's shown as info, not a filter"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Chart: 1m / 15m / 1h switch",
-  "items": [
-   "Chart opens on 15-minute candles (best for day trades); tap 1m for Kalshi bets or 1h for the bigger picture",
-   "Zones, entry, target and stop lines show on every timeframe"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Real demand zones from 30 days back",
-  "items": [
-   "Zones now also use 6-hour candles (about 30 days), so when price breaks every recent zone you still see the real one below/above (e.g. demand $55,111-55,705)",
-   "Zones are kept tight (no more $3,000-wide zones)",
-   "If the nearest zone is also the strong one, it says so"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "2 supply + 2 demand zones, smarter targets",
-  "items": [
-   "Trade tab and chart now show a nearest and a STRONG supply zone, and a nearest and a STRONG demand zone (from 15-min and 1-hour candles)",
-   "Take profit now sits a little before the next zone when it still pays enough",
-   "45-day test: this lifted the average trade from +$80 to +$101 with the same ~$500 stop",
-   "Stops right behind a zone were tested too but got hunted more (+$69 a trade), so the stop stays about 1 hour's normal move"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Tighter day-trade stops",
-  "items": [
-   "Stop loss is now about 1 hour's normal move (around $500 today) instead of $900-1,000",
-   "If a swing level sits just past it, the stop goes beyond that level so a quick test won't stop you out",
-   "45-day test: the old stop averaged $924 for +$92 a trade; the new one averages $506 for +$80. That's more profit for each $ you risk",
-   "Target is still at least $500 and at least 2x the stop"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Pattern rule + Avoid tonight list",
-  "items": [
-   "Players due for a low game (3 good games in a row) are now left off the board",
-   "Players due to bounce back (bad last game on normal minutes) are looked at first",
-   "New 'Avoid tonight' list in each game: players due for a low game and players on the ban list"
   ]
  }
 ]

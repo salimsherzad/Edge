@@ -319,7 +319,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button>
 </nav>
 
-<script src="engine.js?v=23"></script>
+<script src="engine.js?v=24"></script>
 
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 
@@ -339,7 +339,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '9.3';
+const VERSION = '9.4';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -894,7 +894,7 @@ function renderBets(now) {
   // kalshi
   const f15 = FC[15];
   if (K && !K.err && f15) {
-    const fair = Math.round(f15.p * 100); const ask = f15.side === 'UP' ? K.yes : K.no; const ok = kOk(ask, fair);
+    const fair = Math.round(E.calP(15, f15.p) * 100); const ask = f15.side === 'UP' ? K.yes : K.no; const ok = kOk(ask, fair);
     $('kalshiBox').innerHTML = `<div class="sig ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}"><div class="sm">Kalshi live · ${esc(K.ticker || '')}</div><div class="big ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}">${ok ? 'BET ' + f15.side : 'SKIP'}</div><div class="row"><span>Kalshi asks (${f15.side === 'UP' ? 'YES / up' : 'NO / down'})</span><b class="num">${ask ?? '—'}¢</b></div><div class="row"><span>App's fair price</span><b class="num">${fair}¢</b></div><div class="row"><span>Kalshi fee (per contract)</span><b class="num">${ask != null ? kFee(ask).toFixed(1) + '¢' : '—'}</b></div><div class="row"><span>Price to beat</span><b class="num gold">${fmt2(K.strike)}</b></div>${kWarn(ask)}<div class="note">BET only when Kalshi's price plus the fee is at least ${S.settings.edge}¢ under fair. Use a limit order at or under ${kMax(fair)}¢ instead of buying at market. Odds refresh every 15 seconds.</div></div>`;
   } else $('kalshiBox').innerHTML = K && K.err ? `<div class="note" style="margin-bottom:10px">Kalshi live odds couldn't load from here (${esc(K.err)}). Type the price below instead.</div>` : '';
   $('betCards').innerHTML = [5, 15, 60].map(H => {
@@ -911,7 +911,7 @@ function renderBets(now) {
     <div class="row"><span>Line to beat</span><b class="num gold">${fmt2(f.line)}</b></div><div class="row"><span>Forecast end price</span><b class="num">${fmt(f.proj)}</b></div><div class="row"><span>Track record</span><b class="num ${st.edge > 0 ? 'up' : st.edge < 0 ? 'down' : ''}">${st.n ? `${st.w}/${st.n} · edge ${st.edge > 0 ? '+' : ''}${st.edge.toFixed(1)}¢` : 'no results yet'}</b></div></div>`;
   }).join('');
   const kp = +$('kPrice').value; const f = FC[15];
-  if (kp > 0 && kp < 100 && f && f.line) { const fair = Math.round(f.p * 100); const ok = kOk(kp, fair); $('kVerdict').innerHTML = `<span class="${ok ? 'up' : 'down'}">${ok ? 'BET ' + f.side : 'SKIP'}</span> <span class="sm">· fair price for ${f.side} is ${fair}¢, you'd pay ${kp}¢ + ${kFee(kp).toFixed(1)}¢ fee · max ${kMax(fair)}¢</span>${kWarn(kp)}`; }
+  if (kp > 0 && kp < 100 && f && f.line) { const fair = Math.round(E.calP(15, f.p) * 100); const ok = kOk(kp, fair); $('kVerdict').innerHTML = `<span class="${ok ? 'up' : 'down'}">${ok ? 'BET ' + f.side : 'SKIP'}</span> <span class="sm">· fair price for ${f.side} is ${fair}¢, you'd pay ${kp}¢ + ${kFee(kp).toFixed(1)}¢ fee · max ${kMax(fair)}¢</span>${kWarn(kp)}`; }
 }
 function renderTrade(now) {
   const ot = S.openTrade;
@@ -933,7 +933,7 @@ function renderBrain() {
   const L = LEARN, Rv = REVIEW;
   if (!L || !L.version) { $('brainBox').innerHTML = `<div class="brain"><div class="sec purp">${IC.ai} The brain</div><div class="mid">Not learning yet</div><p class="sm">The learning robot runs every morning at 4:23 AM on GitHub. It starts once your Claude API key is saved as a GitHub secret named <b>ANTHROPIC_API_KEY</b>.</p></div>`; return; }
   const RN = { t1: '1-min trend', t5: '5-min trend', t15: '15-min trend', t60: '1-hour trend', st: 'Structure', of: 'Buy vs sell', dv: 'Divergence', ab: 'Absorption', vw: 'VWAP', zn: 'Zones & rejects', sw: 'Sweeps', rs: 'Overstretched', eth: 'Ethereum', mo: 'Momentum', rg: 'Range spot', vs: 'Volume spike' };
-  const CN = { fvg: 'Fair value gap', strong: 'Major level', bias: 'Daily bias', kz: 'Killzone', smt: 'SMT', triad: 'BTC/ETH/SOL', pd: 'Premium/discount', flow: 'Live flow' };
+  const CN = { fvg: 'Fair value gap', strong: 'Major level', bias: 'Daily bias', kz: 'Killzone', smt: 'SMT', triad: 'BTC/ETH/SOL', pd: 'Premium/discount (off)', flow: 'Live flow' };
   const bar = (name, w, extra) => { const d = Math.max(-1, Math.min(1, (w - 1))); const col = w >= 1.05 ? 'var(--up)' : w <= 0.95 ? 'var(--down)' : 'var(--dim)'; return `<div class="wbar"><span>${esc(name)}${extra ? ' <span class="sm">' + extra + '</span>' : ''}</span><div class="tr"><i style="${d >= 0 ? 'left:50%;width:' + (d * 50) + '%' : 'right:50%;width:' + (-d * 50) + '%'};background:${col}"></i></div><b class="num" style="color:${col};text-align:right">×${(+w).toFixed(2)}</b></div>`; };
   const sum = L.summary || {}; const sab = sum.setupsAB || { n: 0, w: 0 };
   const hist = (L.history || []).slice(-14);
@@ -950,6 +950,7 @@ function renderBrain() {
     ${(Rv.suggested_rules || []).length ? `<div class="sec" style="color:var(--cyan);margin-top:10px">Suggested rules (ask Claude to build them in)</div>${Rv.suggested_rules.map(x => `<div class="chg" style="border-left-color:var(--cyan)"><b>${esc(x.rule)}</b><br><span class="sm">${esc(x.why)}</span></div>`).join('')}` : ''}</div>` : ''}
   <div class="card"><h3>${IC.score} How much it trusts each read</h3>${Object.keys(RN).filter(k => L.readW && L.readW[k] != null).map(k => bar(RN[k], L.readW[k], sum.reads && sum.reads[k] ? pct(sum.reads[k].acc) + ' right' : '')).join('') || '<div class="sm">No changes yet.</div>'}
     <h3 style="margin-top:14px">${IC.bolt} Setup points</h3>${Object.keys(CN).filter(k => L.compW && L.compW[k] != null).map(k => bar(CN[k], L.compW[k])).join('') || '<div class="sm">No changes yet.</div>'}<div class="note">Above ×1.00 = trusted more, below = trusted less. Updated every morning from the last ${L.hours || 48} hours.</div></div>
+  ${L.calib ? `<div class="card"><h3>${IC.score} Are the odds honest?</h3><div class="sm" style="margin-bottom:8px">When the app says a window is X% likely, how often it really happened (last ${L.hours || 48}h). Close numbers = you can trust the fair price.</div>${[5, 15, 60].filter(H => L.calib[H]).map(H => { const c = L.calib[H]; const good = c.k >= 0.97; return `<div class="row"><span><b>${wName(H)}</b> <span class="sm">${c.bins.map(b => `said ${b[0]}% → ${b[1]}%`).join(' · ')}</span></span><b class="num ${good ? 'up' : 'gold'}" style="white-space:nowrap">${good ? 'Honest' : 'Too sure · shrunk'}</b></div>`; }).join('')}<div class="note">If a window turns too sure, the Kalshi fair price is pulled toward 50¢ automatically so you don't overpay.</div></div>` : ''}
   ${(L.mistakes || []).length ? `<details class="card"><summary><h3 style="margin:0">${IC.clock} Mistake journal (${L.mistakes.length}) ›</h3></summary>${L.mistakes.slice(0, 25).map(m => `<div class="row"><span class="sm">${esc(m.when)}</span><span style="text-align:right"><b class="down">${esc(m.what)}</b>${m.why ? '<br><span class="sm">' + esc(m.why.slice(0, 2).join(' · ')) + '</span>' : ''}</span></div>`).join('')}</details>` : ''}`;
 }
 function renderScore() {

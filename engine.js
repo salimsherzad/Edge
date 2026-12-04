@@ -104,6 +104,9 @@ const E = (() => {
 
   // Which Kalshi bets are worth taking (7-day replay, Dec 2): Classic lost money in every window (-7 to -12c a bet);
   // A+ setups lost (~33% wins); A setups priced 45-65c made money (+6c a bet, ~13 a day).
+  // Honest odds: the learning robot checks every morning how often each window's forecast came true at each % (a reliability check,
+  // as weather forecasters do). If the app has been overconfident (slope k under 1), shrink the price toward 50/50; never stretch it.
+  function calP(H, p) { const c = LW.calib && LW.calib[H]; if (!c || !(c.n >= 300) || !(c.k < 0.97)) return p; const k = clamp(c.k, 0.5, 1); return 0.5 + k * (p - 0.5); }
   function betOK(src, grade, p) {
     if (src !== 'setup') return { ok: false, why: 'Classic signals lost money in every window, so they are switched off' };
     if (grade !== 'A') return { ok: false, why: grade === 'A+' ? 'A+ setups have been losing on Kalshi bets' : 'Only A setups are bet' };
@@ -392,7 +395,9 @@ const E = (() => {
         if (kz) { pts += cw('kz'); reasons.push(kz + ' killzone'); }
         if (smt) { pts += cw('smt'); reasons.push('SMT: ETH did not confirm the sweep'); }
         if (triad) { pts += cw('triad'); reasons.push('BTC, ETH and SOL all agree'); }
-        if (inPD) { pts += cw('pd'); reasons.push(dir > 0 ? 'Still in the cheap half (discount)' : 'Still in the expensive half (premium)'); }
+        // Premium/discount gives NO points (7-day replay, Dec 4: A/A+ setups with it won 41% and +0.14R, without it 49% and +0.59R,
+        // worse in every third of the week; with no pd points A+ won 42% (+0.63R) instead of 38% (+0.30R)). Kept as info only.
+        if (inPD) reasons.push(dir > 0 ? 'Still in the cheap half (discount, info only)' : 'Still in the expensive half (premium, info only)');
         if (flowDir === dir) { pts += cw('flow'); reasons.push('Live buyers/sellers agree'); }
         let grade = pts >= 5 ? 'A+' : pts >= 3 ? 'A' : 'B';
         const blk = grade !== 'B' ? blockFor({ kind: 'setup', dir, grade, hour: nyH(nowMs), now: nowMs }) : null;
@@ -410,7 +415,7 @@ const E = (() => {
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { setLearn, blockFor, betOK, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;

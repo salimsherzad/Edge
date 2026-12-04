@@ -22,7 +22,7 @@ console.log('bars', c1.length);
 const cs = (arr, T, g, n) => E.closedSlice(arr, T, g, n);
 const idxByT = new Map(c1.map((b, k) => [b.t, k]));
 const iEnd = c1.length - 2, iStart = Math.max(300, iEnd - HOURS * 60);
-const readAcc = {}, setups = [], bets = [];
+const readAcc = {}, setups = [], bets = [], calRaw = {};
 const locks = new Set(); let sOpen = null, lastSweep = 0;
 
 for (let i = iStart; i <= iEnd; i++) {
@@ -47,6 +47,8 @@ for (let i = iStart; i <= iEnd; i++) {
       }
     }
   }
+  // 2b) calibration: does the forecast % come true that often? (every 2 min, while bets are still allowed)
+  if (i % 2 === 0) for (const H of [5, 15, 60]) { const f = E.windowFc(H, ms, s1, s, 0.6, null); if (!f.line || f.elapsed < 0.1 || f.elapsed > 0.75) continue; const fi = idxByT.get((f.we - 1) * 60); if (fi == null || fi > iEnd) continue; const fb = c1[fi]; const v = (fb.o + fb.h + fb.l + fb.c) / 4; (calRaw[H] ||= []).push([f.p, (v >= f.line) === (f.side === 'UP') ? 1 : 0]); }
   // 3) classic bets
   for (const H of [5, 15, 60]) {
     const f = E.windowFc(H, ms, s1, s, 0.6, null); const key = H + ':' + f.ws + ':classic';
@@ -75,6 +77,15 @@ for (const c of Object.keys(COMP_NAMES)) {
   if (Math.abs(nw - (prev.compW[c] ?? 1)) >= 0.1) changes.push(`Setup points for ${COMP_NAMES[c]}: ${nw > (prev.compW[c] ?? 1) ? 'up' : 'down'} (won ${Math.round(wr(has) * 100)}% when present)`);
   compW[c] = nw;
 }
+compW.pd = 0; // premium/discount gives no setup points any more (engine.js, Dec 4 replay): shown as ×0.00
+// reliability check per window: slope k of (won - 50%) on (forecast - 50%); 1.00 = honest, under 1 = overconfident
+const calib = {};
+for (const [H, l] of Object.entries(calRaw)) {
+  const num = l.reduce((a, [p, w]) => a + (p - 0.5) * (w - 0.5), 0), den = l.reduce((a, [p]) => a + (p - 0.5) ** 2, 0);
+  const bins = [[0.5, 0.6], [0.6, 0.7], [0.7, 0.8], [0.8, 0.9], [0.9, 1.01]].map(([lo, hi]) => { const b = l.filter(([p]) => p >= lo && p < hi); return b.length ? [Math.round(b.reduce((a, x) => a + x[0], 0) / b.length * 100), Math.round(b.reduce((a, x) => a + x[1], 0) / b.length * 100), b.length] : null; }).filter(Boolean);
+  calib[H] = { n: l.length, k: den ? +(num / den).toFixed(2) : 1, bins };
+  if (calib[H].k < 0.97 && l.length >= 300) changes.push(`${H}-min odds were too confident (slope ${calib[H].k}): fair prices shrunk toward 50¢`);
+}
 // auto-blocks: keep unexpired ones unless they recovered, add new clear losers
 const blocks = (prev.blocks || []).filter(b => b.until > now);
 const addBlock = (b, why) => { if (blocks.some(x => JSON.stringify({ ...x, until: 0, why: 0 }) === JSON.stringify({ ...b, until: 0, why: 0 }))) return; blocks.push({ ...b, why, until: now + 7 * 864e5 }); changes.push('New auto-block: ' + why); };
@@ -99,7 +110,7 @@ const summary = {
   reads: Object.fromEntries(Object.entries(readAcc).map(([k, a]) => [k, { name: a.name, n: a.n, acc: +(a.w / a.n).toFixed(3) }]))
 };
 const history = [...(prev.history || []).filter(h => h.date !== nyDate()), { date: nyDate(), setups: summary.setupsAB, bets: S(bets), betEdge: +edge(bets).toFixed(1) }].slice(-60);
-const out = { version: (prev.version || 0) + 1, updated: new Date(now).toISOString(), hours: HOURS, readW, compW, blocks: kept, changes: changes.length ? changes : ['No big changes: results were close to expected.'], summary, mistakes, history };
+const out = { version: (prev.version || 0) + 1, updated: new Date(now).toISOString(), hours: HOURS, readW, compW, blocks: kept, calib, changes: changes.length ? changes : ['No big changes: results were close to expected.'], summary, mistakes, history };
 writeJSON('data/learning.json', out);
 console.log('learning v' + out.version, changes);
 
