@@ -18,3 +18,11 @@ Favored side = the one leading at 12 AND 8 min left; then wait (until 1 min left
 - Dips to 60c or less happen in ~28 windows a day, but the favored side then wins only 38-48% while costing ~46c: -2 to -10c a bet, every third.
 - A resting limit at 60c fills more often (50-56% won at 60c) and loses more. 55c and 50c, the 4-min cutoff, and normal vs wild are all negative.
 - Why: when the favorite gets that cheap, it is usually because price really turned, not a quick test. Kalshi's price tracks the true odds.
+
+## Dip at 6-4 min left vs our own signals (`node zones.mjs && node test4.mjs`)
+Favored side (leading at 12 and 8 left) dips to 70 / 60 / 50c between 6 and 4 min left; split by normal/wild, zone, 15m/1h trend,
+session (NY time) and how strong the favorite was at 8 left: 69 combinations.
+- None made money in all three periods. Most lose 3-6c a bet.
+- Best: London session (3-8am ET), dip to 50c or less: +6c / -3c / +11c a bet (191 bets, about 3 a day). Among 69 tries one this
+  good can be luck, so it is a candidate to WATCH on the demo, not a rule.
+- Oct-Nov (middle third) lost for nearly everything.

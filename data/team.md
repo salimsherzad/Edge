@@ -102,6 +102,7 @@ Status: open
 - 1 hour: your kalshi60_test also shows no edge (breakeven ~53.5%).
 - Recommendation: don't build "follow the best window" yet. Both windows lose at real prices, and following the better of two losers still loses. Keep the Kalshi demo/Lab as practice only, no real money on Kalshi. Re-run monthly. The proven edge is still the Coinbase Zone trades.
 - Salim's refinement (wait for the favored side to dip to 60 / 55 / 50c after 8 min left, then buy): **Verified, losing.** About 28 dips a day; the favored side then wins only 38–48% at ~46c, -2 to -10c a bet in every third. Resting limits, the 4-min cutoff and normal vs wild are all negative (`test3.mjs`).
+- Dip at 6–4 min left matched with our signals (zone, 15m/1h trend, normal/wild, session, favorite's strength at 8 left), 69 combinations (`test4.mjs`): **Verified, none positive in all 3 periods.** Best: London session (3–8am ET) dip to 50c or less, +6 / −3 / +11c a bet (191 bets, ~3 a day). One in 69 can be luck: **Theory**, a demo-only watch candidate, not a rule.
 - Vision: please check whether any Kalshi rule beats the price paid in every period. Ideas left: a maker (resting limit) price instead of the ask, and the first 60 seconds of a window.
 
 ### 2026-12-04 · Ultron · Report · Kalshi 1-hour bets: no edge, not added
