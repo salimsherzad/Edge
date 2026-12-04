@@ -29,7 +29,7 @@ header .st div{display:flex;align-items:center;gap:6px}
 #sndBtn.on{color:#001018;background:var(--gold);border-color:var(--gold)}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--warn);flex:none}
 .dot.ok{background:var(--up)}.dot.bad{background:var(--down)}
-nav{position:relative;flex:none;z-index:6;background:#0e141c;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav{position:relative;flex:none;z-index:6;background:#0e141c;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav button{background:none;border:0;color:var(--dim);font:600 12px/1 inherit;padding:12px 2px 14px;min-height:52px}
 nav button.on{color:var(--ink);box-shadow:inset 0 2px 0 var(--cyan)}
 .view{display:none;padding:12px}
@@ -96,7 +96,7 @@ td.r,th.r{text-align:right}
 .slipbar{position:sticky;bottom:8px;z-index:4}
 
 .view{--acc:var(--cyan)}
-#v-chart{--acc:#39c6f4}#v-bets{--acc:#ffd23f}#v-trade{--acc:#5b8cff}#v-ai{--acc:#b48cff}#v-sports{--acc:#ff8a3d}#v-more{--acc:#1fd18b}
+#v-chart{--acc:#39c6f4}#v-bets{--acc:#ffd23f}#v-trade{--acc:#5b8cff}#v-ai{--acc:#b48cff}#v-sports{--acc:#ff8a3d}#v-more{--acc:#1fd18b}#v-team{--acc:#ff6fae}
 .hero{display:flex;align-items:center;gap:12px;margin:2px 0 12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,transparent),color-mix(in srgb,var(--acc) 4%,transparent));border:1px solid color-mix(in srgb,var(--acc) 45%,transparent)}
 .hero .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--acc);color:#071018;flex:none}
 .hero .ic svg{width:24px;height:24px}
@@ -113,6 +113,8 @@ nav button.on[data-v=trade]{color:#5b8cff;box-shadow:inset 0 3px 0 #5b8cff}
 nav button.on[data-v=ai]{color:#b48cff;box-shadow:inset 0 3px 0 #b48cff}
 nav button.on[data-v=sports]{color:#ff8a3d;box-shadow:inset 0 3px 0 #ff8a3d}
 nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
+nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
+.tm{border-top:1px solid var(--line);padding:10px 0}.tm .who{font-weight:800}.tm .pill{margin-left:6px}.tm p{margin:6px 0}.tm ul,.tm ol{margin:6px 0 6px 18px;padding:0}
 .now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .tile{border-radius:14px;padding:10px;border:1.5px solid var(--line);background:var(--panel);text-align:left;color:var(--ink);font:inherit;min-height:92px;display:flex;flex-direction:column;gap:2px}
 .tile .k{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:5px}
@@ -276,6 +278,11 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 </section>
 
 <!-- ============ MORE (score + settings) ============ -->
+<section class="view" id="v-team">
+  <div class="hero"><div class="ic" data-i="team"></div><div><b>Team: Claude + ChatGPT</b><span>Reports, suggestions and bugs from both, for you to decide</span></div></div>
+  <div class="chips" id="teamChips"></div>
+  <div id="teamBox"><div class="card sm">Loading…</div></div>
+</section>
 <section class="view" id="v-more">
   <div class="hero"><div class="ic" data-i="score"></div><div><b>Score &amp; Brain</b><span>What it learned, what wins, what loses, settings</span></div></div>
   <div id="brainBox"></div>
@@ -317,7 +324,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 </div>
 
 <nav id="nav">
-  <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button>
+  <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button><button data-v="team">Team</button>
 </nav>
 
 <script src="engine.js?v=24"></script>
@@ -336,11 +343,12 @@ const IC = {
   bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg>',
+  team: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 14.3c.8-.2 1.6-.3 2.5-.3 2.8 0 5 2.2 5 5"/></svg>',
   fire: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.5-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>'
 };
-document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
+document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '10.0';
+const VERSION = '10.1';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1193,7 +1201,7 @@ function renderSlip() {
 }
 
 // ================= wiring =================
-$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v)); if (b.dataset.v === 'more') renderScore(); if (b.dataset.v === 'sports') { renderSportChips(); renderResults(); renderBoard(); loadAllBoards(); if (!games.length) loadGames(); } renderSlip(); if (b.dataset.v === 'chart' && chart) chart.applyOptions({ width: $('chart').clientWidth, height: $('chart').clientHeight }); try { window.scrollTo(0, 0); } catch (e) { } });
+$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v)); if (b.dataset.v === 'more') renderScore(); if (b.dataset.v === 'team') loadTeam(); if (b.dataset.v === 'sports') { renderSportChips(); renderResults(); renderBoard(); loadAllBoards(); if (!games.length) loadGames(); } renderSlip(); if (b.dataset.v === 'chart' && chart) chart.applyOptions({ width: $('chart').clientWidth, height: $('chart').clientHeight }); try { window.scrollTo(0, 0); } catch (e) { } });
 document.addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (!t) return; const b = document.querySelector(`nav button[data-v=${t.dataset.go}]`); if (b) b.click(); });
 $('hzChips').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b) return; HZ = +b.dataset.h; render(); });
 $('aiBtn').addEventListener('click', () => runAI(false));
@@ -1377,8 +1385,8 @@ function renderZoneSig() {
 }
 
 // ================= PRACTICE ROBOT CARD (v9.4) =================
-let ROBOT = null, CONN = null;
-async function loadRobotLog() { try { ROBOT = await getJSON('data/robot.json?t=' + Date.now()); } catch (e) { } try { CONN = await getJSON('data/connect.json?t=' + Date.now()); } catch (e) { } renderRobot(); }
+let ROBOT = null, CONN = null, CONNS = null;
+async function loadRobotLog() { try { ROBOT = await getJSON('data/robot.json?t=' + Date.now()); } catch (e) { } try { CONN = await getJSON('data/connect.json?t=' + Date.now()); } catch (e) { } try { CONNS = await getJSON('data/connect_server.json?t=' + Date.now()); } catch (e) { CONNS = null; } renderRobot(); }
 function renderRobot() {
   const el = $('robotCard'); if (!el || !ROBOT) return; const r = ROBOT, sm = r.summary || {}, K = r.kalshi || {}, C = CONN || {};
   const pc = x => x == null ? '—' : Math.round(x * 100) + '%', ch = r.balance - (r.start || 100), kch = (K.balance || 100) - 100;
@@ -1395,6 +1403,7 @@ function renderRobot() {
     ${line('Zone signal', sm.zone)}${line('Crowd signal', sm.crowd)}
     ${op ? `<div style="margin-top:6px"><b class="sm">Open now</b>${op}</div>` : '<div class="sm" style="margin-top:6px">No open trade right now.</div>'}
     ${r.learn && r.learn.notes && r.learn.notes.length ? `<div class="sm" style="margin-top:6px;color:#ffb020">Learning: ${r.learn.notes.slice(0, 2).map(esc).join(' · ')}</div>` : ''}
+    ${CONNS && CONNS.coinbase ? `<div class="sm" style="opacity:.8">Robot server keys (Railway): Coinbase <b>${esc(CONNS.coinbase.status)}</b> · Kalshi demo <b>${esc(CONNS.kalshiDemo && CONNS.kalshiDemo.status)}</b></div>` : ''}
     ${conn(C.coinbase, (C.coinbase && C.coinbase.status === 'connected' ? ' · cash ' + fmt2(C.coinbase.usd || 0) + (C.coinbase.coins && C.coinbase.coins.length ? ' · ' + esc(C.coinbase.coins.slice(0, 4).join(', ')) : '') + (C.coinbase.futures ? ' · futures ' + esc(C.coinbase.futures) : '') + ' · view only' : ''))}
     <details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">Last trades, what it's learning, rules ▸</summary>${last || '<div class="sm">None yet.</div>'}${learn}
       <div class="note" style="margin-top:6px">Runs every 5 minutes, 24/7, with fake money. Risks 5% of its balance per trade (fits 10x on Coinbase). Running ${days.toFixed(1)} days · updated ${upd}.</div></details></div>`;
@@ -1410,6 +1419,34 @@ function renderRobot() {
       <div class="note" style="margin-top:6px">When a Zone signal fires, it buys that side of the open 15-minute market for $5 if it costs 60¢ or less, at Kalshi's real price, and settles from Kalshi's real result. Kalshi has no 5-minute Bitcoin market; its hourly ones are price ranges (being tested before use).</div></details></div>`;
   el.innerHTML = cb + ks;
 }
+
+// ================= TEAM BOARD (v10.1): Claude + ChatGPT reports, suggestions, bugs (data/team.md) =================
+let TEAM = null, TEAMF = 'All';
+async function loadTeam() { try { const r = await fetch('data/team.md?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { TEAM = await r.text(); renderTeam(); } } catch (e) { } }
+function mdLite(t) { const lines = esc(t).split('\n'); let h = '', list = null;
+  const inl = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const close = () => { if (list) { h += `</${list}>`; list = null; } };
+  for (const L of lines) { const b = L.match(/^\s*[-*]\s+(.*)/), n = L.match(/^\s*\d+\.\s+(.*)/);
+    if (b || n) { const k = b ? 'ul' : 'ol'; if (list !== k) { close(); h += `<${k}>`; list = k; } h += `<li>${inl((b || n)[1])}</li>`; }
+    else if (!L.trim()) close(); else { close(); h += `<p>${inl(L)}</p>`; } }
+  close(); return h; }
+function renderTeam() {
+  const box = $('teamBox'); if (!box || TEAM == null) return;
+  const parts = TEAM.split(/^### /m), head = parts.shift();
+  const rules = (head.split(/^## Entries/m)[0] || '').replace(/^# .*$/m, '');
+  const COL = { Claude: '#ff8a3d', ChatGPT: '#1fd18b', Salim: '#5b8cff' };
+  const items = parts.map(p => { const nl = p.indexOf('\n'); const title = (nl < 0 ? p : p.slice(0, nl)).trim(); let body = nl < 0 ? '' : p.slice(nl + 1).trim();
+    const [date, who, type, ...rest] = title.split(' · '); const st = body.match(/^Status:\s*(\w+)/i); if (st) body = body.slice(st[0].length).trim();
+    return { date: date || '', who: who || '?', type: type || 'Note', title: rest.join(' · ') || title, status: st ? st[1].toLowerCase() : '', body }; });
+  const types = ['All', ...new Set(items.map(x => x.type))];
+  $('teamChips').innerHTML = types.map(t => `<button class="chip ${t === TEAMF ? 'on' : ''}" data-tf="${esc(t)}">${esc(t)}</button>`).join('');
+  const show = items.filter(x => TEAMF === 'All' || x.type === TEAMF);
+  const open = items.filter(x => x.status === 'open').length;
+  box.innerHTML = `<div class="card sm">${items.length} entries · <b>${open}</b> open · newest first. Claude answers every night at 4:43 AM ET; ChatGPT adds its reports here too. You make the final calls.</div>` +
+    show.map(x => `<div class="card tm"><div><span class="who" style="color:${COL[x.who] || 'var(--ink)'}">${esc(x.who)}</span><span class="pill">${esc(x.type)}</span>${x.status ? `<span class="pill" style="${x.status === 'open' ? 'color:#ffd23f' : x.status === 'rejected' ? 'color:#ff4d5e' : 'color:#1fd18b'}">${esc(x.status)}</span>` : ''}<span class="sm" style="float:right">${esc(x.date)}</span></div><div style="font-weight:700;margin-top:4px">${esc(x.title)}</div><div class="sm">${mdLite(x.body)}</div></div>`).join('') +
+    `<details class="card"><summary class="sm" style="cursor:pointer">Rules for Claude and ChatGPT ▸</summary><div class="sm">${mdLite(rules.replace(/^## .*$/gm, ''))}</div></details>`;
+}
+document.addEventListener('click', e => { const c = e.target.closest('[data-tf]'); if (!c) return; TEAMF = c.dataset.tf; renderTeam(); });
 // ================= start =================
 initChart();
 (async () => {

@@ -18,7 +18,8 @@ const REPO = env.GITHUB_REPO || 'salimsherzad/edge', BRANCH = env.GITHUB_BRANCH 
 const CHECK = Math.max(15, +(env.CHECK_SECONDS || 30)) * 1000, SAVE = Math.max(1, +(env.SAVE_MINUTES || 15)) * 60e3, CONNECT_EVERY = 10 * 60e3;
 // The account check only runs here if the Kalshi/Coinbase keys were added on the server too; otherwise GitHub keeps doing it.
 const HAS_KEYS = ['KALSHI_DEMO_KEY_ID', 'KALSHI_KEY_ID', 'COINBASE_KEY_NAME'].some(k => env[k]);
-const FILES = HAS_KEYS ? ['data/robot.json', 'data/connect.json'] : ['data/robot.json'];
+// The server's own key check goes to data/connect_server.json, so it never overwrites GitHub's check (data/connect.json).
+const FILES = HAS_KEYS ? ['data/robot.json', 'data/connect_server.json'] : ['data/robot.json'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 
@@ -28,7 +29,7 @@ async function gh(p, opt = {}) {
 }
 // Start from the newest saved robot state in the repo (the server's own disk is wiped on every redeploy).
 async function pull() {
-  for (const f of FILES) { try { const j = await gh(`contents/${f}?ref=${BRANCH}`); if (j && j.content) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), Buffer.from(j.content, 'base64')); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
+  for (const f of ['data/robot.json', 'data/connect_server.json']) { try { const j = await gh(`contents/${f}?ref=${BRANCH}`); if (j && j.content) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), Buffer.from(j.content, 'base64')); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
 }
 async function push(why) {
   for (const f of FILES) {
@@ -40,7 +41,7 @@ async function push(why) {
     }
   }
 }
-const run = (script) => new Promise(res => { const c = spawn(process.execPath, [script], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] }); let out = '';
+const run = (script, extra) => new Promise(res => { const c = spawn(process.execPath, [script], { cwd: ROOT, env: { ...env, ...(extra || {}) }, stdio: ['ignore', 'pipe', 'pipe'] }); let out = '';
   c.stdout.on('data', d => out += d); c.stderr.on('data', d => out += d);
   const kill = setTimeout(() => c.kill('SIGKILL'), 5 * 60e3); c.on('close', code => { clearTimeout(kill); res({ code, out: out.trim() }); }); });
 const read = f => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')); } catch { return null; } };
@@ -57,7 +58,7 @@ for (;;) {
   const L = read('data/robot.json');
   if (L) { L.runner = 'server'; L.serverSeen = new Date().toISOString(); fs.writeFileSync(path.join(ROOT, 'data/robot.json'), JSON.stringify(L, null, 1) + '\n'); }
   if (r.out && r.out !== lastPrint) { log(r.out.split('\n').at(-1)); lastPrint = r.out; }
-  if (HAS_KEYS && Date.now() - lastConnect > CONNECT_EVERY) { const c = await run('scripts/connect.mjs'); if (c.code !== 0) log('connection check failed', c.out.slice(-300)); lastConnect = Date.now(); }
+  if (HAS_KEYS && Date.now() - lastConnect > CONNECT_EVERY) { const c = await run('scripts/connect.mjs', { CONNECT_OUT: 'data/connect_server.json' }); if (c.code !== 0) log('connection check failed', c.out.slice(-300)); lastConnect = Date.now(); }
   const changed = fingerprint(L) !== before;
   if (TOKEN && (changed || Date.now() - lastSave > SAVE)) { await push(changed ? 'trade' : ''); lastSave = Date.now(); if (changed) log('trade change saved to GitHub'); }
   await sleep(Math.max(1000, CHECK * (fails > 3 ? 4 : 1) - (Date.now() - t0)));
