@@ -1,6 +1,8 @@
 // Real box scores for NBA picks: rosters + last-10 game logs from ESPN, hit rates computed in code.
 // The AI is only allowed to choose targets these numbers support (it can go lower, never higher).
-import { getJSON, sleep } from './lib.mjs';
+import { getJSON, sleep, readJSON } from './lib.mjs';
+// Player tracker (scripts/tracker.mjs): season average, own-target record and miss reasons per player+stat, and recent unexplained drops.
+let TRK = null; const trk = () => { if (!TRK) { const a = readJSON('data/sports/tracker/players.json', { rec: {} }), b = readJSON('data/sports/tracker/report.json', { unexplained: [] }); TRK = { rec: a.rec || {}, avgs: a.avgs || {}, odd: b.unexplained || [] }; } return TRK; };
 
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 const WEB = 'https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba';
@@ -101,8 +103,10 @@ export async function factSheet(game, solidBar = 0.8) {
       for (const s of STATS) {
         const vals = g.map(s.f); const avg10 = vals.reduce((a, b) => a + b, 0) / vals.length;
         const solid = bestLine(vals, s, solidBar), safe = bestLine(vals, s, 0.6), elev = bestLine(vals, s, 0.5);
-        if (solid || safe || elev) lines.push({ stat: s.name, last5: vals.slice(0, 5), vals10: vals, avg10: +avg10.toFixed(1), pattern: ['points', 'rebounds', 'assists', 'PRA'].includes(s.name) ? pattern(vals, g.map(x => x.min)) : null, solid: solid && { target: `${solid.t}+ ${s.name}`, l10: `${solid.h10}/10`, l5: `${solid.h5}/5`, rate: +solid.r10.toFixed(2) }, safe: safe ? { target: `${safe.t}+ ${s.name}`, l10: `${safe.h10}/10`, l5: `${safe.h5}/5`, rate: +safe.r10.toFixed(2) } : null, elevated: elev ? { target: `${elev.t}+ ${s.name}`, l10: `${elev.h10}/10`, l5: `${elev.h5}/5`, rate: +elev.r10.toFixed(2) } : null });
+        const tr = trk().rec[p.name + '|' + s.name]; const av = trk().avgs[p.name]; const season = tr ? { avg: tr.avg, games: tr.games, ownTargetHit: tr.rate, n: tr.n, missWhy: tr.missWhy.map(([w, c]) => w + ' x' + c).join(', ') } : av ? { avg: av[s.name], games: av.games } : null;
+        if (solid || safe || elev) lines.push({ season, stat: s.name, last5: vals.slice(0, 5), vals10: vals, avg10: +avg10.toFixed(1), pattern: ['points', 'rebounds', 'assists', 'PRA'].includes(s.name) ? pattern(vals, g.map(x => x.min)) : null, solid: solid && { target: `${solid.t}+ ${s.name}`, l10: `${solid.h10}/10`, l5: `${solid.h5}/5`, rate: +solid.r10.toFixed(2) }, safe: safe ? { target: `${safe.t}+ ${s.name}`, l10: `${safe.h10}/10`, l5: `${safe.h5}/5`, rate: +safe.r10.toFixed(2) } : null, elevated: elev ? { target: `${elev.t}+ ${s.name}`, l10: `${elev.h10}/10`, l5: `${elev.h5}/5`, rate: +elev.r10.toFixed(2) } : null });
       }
+      const odd = trk().odd.filter(x => x.p === p.name); if (odd.length) out.unexplainedDrops = (out.unexplainedDrops || []).concat(odd.map(x => `${p.name} ${x.d}: ${x.actual} ${x.stat} vs target ${x.target} in ${x.min} min`));
       if (lines.length) out.players.push({ player: p.name, team: tm.name, teamAbbr: tm.abbr, position: p.pos, status: status || 'no injury listed', min5: +min5.toFixed(1), lines });
     }
   }
@@ -111,6 +115,9 @@ export async function factSheet(game, solidBar = 0.8) {
 
 // Highest line allowed, as a share of the 10-game average (elevated = no cap, it is the aggressive tier).
 export const CUSHION = { solid: 0.8, safe: 0.9 };
+// SEASON CAP (Dec 4 tracker, 17,898 targets): lines under 70% of the season average hit ~78% (under 60%: 82%), 80-90% hit 65%,
+// above the average 49%. Safest is capped at 65% of the season average (between the 82% and 75% buckets), Safe at 85%.
+export const SEASON_CAP = { solid: 0.65, safe: 0.85 };
 
 // Keep only AI picks that match the fact sheet (right team, target at or below a verified line).
 export function verifyPicks(list, facts, kind) {
@@ -127,7 +134,7 @@ export function verifyPicks(list, facts, kind) {
     // CUSHION (Dec 3 check of Dec 2 board): Solid picks with the line under 80% of the 10-game average hit 23/27,
     // Solid lines at 80%+ of the average hit only 4/11. Safe lines at 90%+ hit 50%. Lower the line instead of dropping the player.
     const capF = CUSHION[kind]; let lowered = null;
-    if (capF && ln.avg10 > 0) { const cap = Math.floor(ln.avg10 * capF); if (want > cap && cap >= 1) { lowered = want; want = cap; } }
+    if (capF && ln.avg10 > 0) { let cap = Math.floor(ln.avg10 * capF); const sc = SEASON_CAP[kind]; if (sc && ln.season && ln.season.avg > 0 && ln.season.games >= 6) cap = Math.min(cap, Math.floor(ln.season.avg * sc)); if (want > cap && cap >= 1) { lowered = want; want = cap; } }
     const v10 = ln.vals10 || ln.last5, v5 = v10.slice(0, 5);
     const h10 = v10.filter(v => v >= want).length, h5 = v5.filter(v => v >= want).length, r10 = h10 / v10.length;
     const out = lowered == null ? pk : { ...pk, target: String(pk.target).replace(m[1], String(want)), why: `${pk.why ? pk.why + '; ' : ''}line lowered from ${lowered}+ for a safety cushion`, hit_prob: Math.max(+pk.hit_prob || 0, r10) };

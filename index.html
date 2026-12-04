@@ -246,6 +246,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <div class="sm" style="margin:-4px 2px 10px">Green = picks are ready today (number = how many). ★ = best-performing sport.</div>
   <div id="resultsBox"></div>
   <div id="boardBox"></div>
+  <div id="trackBox"></div>
   <div class="card">
     <h3 id="spTitle">Tonight</h3><div class="sm" style="margin:-4px 0 8px">Research right now (AI only, not box-score checked: prefer Today's board above)</div>
     <button class="act" id="slateBtn">Scan all games: best players</button>
@@ -336,7 +337,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '8.9';
+const VERSION = '9.0';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -570,7 +571,7 @@ async function loadRobot() {
   if ($('v-sports').classList.contains('on')) renderResults();
   if ($('v-more').classList.contains('on')) renderBrain();
 }
-async function loadAllBoards() { await Promise.all(Object.keys(SPORTS).map(sp => getJSON(`data/sports/${sp}.json?t=` + Date.now()).then(b => { BOARDS[sp] = b; }, () => { if (BOARDS[sp] === undefined) BOARDS[sp] = null; }))); if ($('v-sports').classList.contains('on')) { renderSportChips(); renderBoard(); } }
+async function loadAllBoards() { loadTracker(); await Promise.all(Object.keys(SPORTS).map(sp => getJSON(`data/sports/${sp}.json?t=` + Date.now()).then(b => { BOARDS[sp] = b; }, () => { if (BOARDS[sp] === undefined) BOARDS[sp] = null; }))); if ($('v-sports').classList.contains('on')) { renderSportChips(); renderBoard(); } }
 async function loadBoard(sport) {
   try { BOARDS[sport] = await getJSON(`data/sports/${sport}.json?t=` + Date.now()); } catch (e) { BOARDS[sport] = null; }
   if (sport === S.sport) renderBoard();
@@ -1293,6 +1294,29 @@ function renderCrowd() {
     </details>
     ${CROWD.err.length ? `<div class="sm" style="margin-top:6px;color:#ffb020">Couldn't load: ${CROWD.err.join(', ')} (will retry)</div>` : ''}</div>`;
   for (const el of els) el.innerHTML = html;
+}
+
+// ================= PLAYER TRACKER (v9.0) =================
+// Every player gets a target each game (what he reached in 7 of his previous 10); the robot grades all of them and learns
+// what predicts a hit. Data: data/sports/tracker/report.json (scripts/tracker.mjs, runs with the sports robot).
+let TRACK = null;
+async function loadTracker() { try { TRACK = await getJSON('data/sports/tracker/report.json?t=' + Date.now()); renderTracker(); } catch (e) { } }
+function renderTracker() {
+  const el = $('trackBox'); if (!el || !TRACK) return; const T = TRACK, pc = x => x == null ? '—' : Math.round(x * 100) + '%';
+  const bar = (k, v, best) => `<div class="row" style="margin:2px 0"><span>${k}</span><b class="${v.hit >= 0.75 ? 'up' : v.hit < 0.6 ? 'down' : ''}">${pc(v.hit)}</b></div>`;
+  const rel = (T.reliable || []).slice(0, 12).map(r => `<div class="row" style="margin:3px 0"><span><b>${esc(r.p)}</b> <span class="sm">${esc(r.stat)} ${r.target}+ · avg ${r.avg ?? '—'}</span></span><span class="sm">${Math.round(r.rate * r.n)}/${r.n}${r.missWhy && r.missWhy.length ? ' · misses: ' + esc(r.missWhy[0][0]) : ''}</span></div>`).join('');
+  const odd = (T.unexplained || []).slice(-10).reverse().map(x => `<div class="sm">${esc(x.p)} · ${esc(x.d)} · ${x.actual} ${esc(x.stat)} (target ${x.target}) in ${x.min} min</div>`).join('');
+  const S2 = T.situations || {};
+  el.innerHTML = `<div class="card"><h3>Player tracker</h3>
+    <div class="sm">Every player gets a target each game, then gets checked: <b>${(T.targets || 0).toLocaleString()}</b> targets from ${(T.playerGames || 0).toLocaleString()} player-games since Oct 20, ${pc(T.overall)} hit.</div>
+    <div style="margin-top:10px"><b>What predicts a hit:</b> how low the line is vs his season average</div>
+    ${Object.entries(T.predictors || {}).map(([k, v]) => bar('Line ' + k + ' of season avg', v)).join('')}
+    <div class="sm" style="margin-top:4px">Team won ${pc(S2.teamWon)} vs lost ${pc(S2.teamLost)} · close game ${pc(S2.closeGame)} vs blowout ${pc(S2.blowout)} · back-to-back ${pc(S2.backToBack)} vs rested ${pc(S2.rested)}</div>
+    <div class="sm" style="margin-top:4px">A good record alone does <b>not</b> carry over: players at 90%+ hit ${pc(T.learning && T.learning['90%+'] && T.learning['90%+'].nextGameHit)} next game. The board now caps lines vs season average instead.</div>
+    <details style="margin-top:8px"><summary class="sm" style="cursor:pointer;padding:6px 0">Most reliable players and why misses happen ▸</summary>
+      ${rel}<div style="margin-top:8px"><b class="sm">Why targets were missed (all players):</b></div>${(T.missReasons || []).slice(0, 7).map(([w, c]) => `<div class="row sm" style="margin:1px 0"><span>${esc(w)}</span><span>${c}</span></div>`).join('')}</details>
+    ${odd ? `<details style="margin-top:4px"><summary class="sm" style="cursor:pointer;padding:6px 0">Unexplained drops, last 2 weeks (${(T.unexplained || []).length}) ▸</summary><div class="note" style="margin-bottom:6px">Normal minutes, close game, far below his target. Usually just a bad night. The daily board checks news, Reddit and X for players who show up here more than once.</div>${odd}</details>` : ''}
+    <div class="sm" style="margin-top:6px;opacity:.7">Updated ${T.updated ? new Date(T.updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'}</div></div>`;
 }
 // ================= start =================
 initChart();

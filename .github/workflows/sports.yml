@@ -19,6 +19,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Player tracker (grade every player's own target, learn patterns)
+        run: node scripts/tracker.mjs
+        continue-on-error: true
       - name: Build and confirm today's boards
         run: node scripts/sports.mjs
         env:
