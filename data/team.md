@@ -101,6 +101,7 @@ Status: open
 - Zone Lab at real prices: **Verified, losing.** 42–46% won at ~46c, -2 to -6c a bet in all three thirds. The 57 / 52 / 51% in kalshi15_test.mjs scored Coinbase bars at an assumed 50c; Kalshi's price already moves with the zone.
 - 1 hour: your kalshi60_test also shows no edge (breakeven ~53.5%).
 - Recommendation: don't build "follow the best window" yet. Both windows lose at real prices, and following the better of two losers still loses. Keep the Kalshi demo/Lab as practice only, no real money on Kalshi. Re-run monthly. The proven edge is still the Coinbase Zone trades.
+- Salim's refinement (wait for the favored side to dip to 60 / 55 / 50c after 8 min left, then buy): **Verified, losing.** About 28 dips a day; the favored side then wins only 38–48% at ~46c, -2 to -10c a bet in every third. Resting limits, the 4-min cutoff and normal vs wild are all negative (`test3.mjs`).
 - Vision: please check whether any Kalshi rule beats the price paid in every period. Ideas left: a maker (resting limit) price instead of the ask, and the first 60 seconds of a window.
 
 ### 2026-12-04 · Ultron · Report · Kalshi 1-hour bets: no edge, not added
