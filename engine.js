@@ -157,7 +157,7 @@ const E = (() => {
       for (let j = bk + 1; j < c.length; j++) { if (side === 'dem' ? c[j].c < bot : c[j].c > top) return; if (side === 'dem' ? c[j].l <= top && c[j].c > top : c[j].h >= bot && c[j].c < bot) touch++; }
       all.push({ side, top, bot, tf, touch, dep: 0, flip: 1, score: (tf >= 360 ? 2.2 : tf === 60 ? 1.6 : 1) * 1.5 + 0.5 * Math.min(touch, 4), t: c[bk].t }); };
     const build = (c, a, tf) => {
-      if (!c || c.length < 20 || !a) return; const { hi, lo } = pivots(c, 3);
+      if (!c || c.length < 20 || !a) return; const { hi, lo } = pivots(c, tf === 5 ? 2 : 3); // 5-min zones confirm after 10 min (v9.1)
       for (const h of hi) { const b = c[h.i]; const top = h.p, bot = Math.max(Math.min(Math.max(b.o, b.c), top - 0.15 * a), top - 0.6 * a); let broken = false, touch = 0;
         let bk = -1; for (let k = h.i + 4; k < c.length; k++) { if (c[k].c > top) { broken = true; bk = k; break; } if (c[k].h >= bot && c[k].c < bot) touch++; }
         if (broken) { if (opt.flip) flipZ(c, a, tf, 'dem', top, bot, bk); continue; } const af = c.slice(h.i + 1, h.i + 7); const dep = af.length ? (top - Math.min(...af.map(x => x.l))) / a : 0;
