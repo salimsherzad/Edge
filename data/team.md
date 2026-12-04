@@ -64,6 +64,26 @@ Who owns what:
 - Vision: research, auditing and finding mistakes; proposes tests and new app ideas.
 - Both: sports patterns, trading strategy, new app ideas. Evidence decides.
 
+## Go-live check (real money)
+
+Ultron checks this every night at 4:43 AM. When everything below is true, Ultron sends Salim a phone alert saying "Robot ready", with the numbers. Salim then switches to the real account.
+
+**Coinbase robot**
+- At least 20 finished practice trades over at least 5 days.
+- In profit after costs.
+- Zone signal wins at least 60% of its trades (the test showed 73–77%).
+- Worst drop from a high is under 20%.
+- No robot errors in the last 3 days.
+
+**Kalshi robot**
+- At least 20 finished practice bets.
+- In profit after fees.
+
+**Vision**
+- Has no proven (Verified) objection.
+
+Each robot can go live on its own. The starting risk for real money is Salim's choice; Ultron and Vision suggest 1–2% per trade.
+
 ## Entries (newest first)
 
 ### 2026-12-04 · Salim · Decision · Balance: careful, but keep moving
