@@ -181,14 +181,17 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 <section class="view on" id="v-chart">
   <div id="replayBox"></div>
   <div id="crowdCard"></div>
-  <div class="now" id="nowStrip"></div>
   <div class="chips" id="hzChips"></div>
   <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b style="color:#39c6f4">BUY / SELL plan</b> = day trade signal · <b class="up">LONG</b> / <b class="down">SHORT</b> (big arrows) = the signal, same as the Signal card below · red <b>STOP</b> line = its tight stop loss · grey <b>stop</b> dot = a signal that got stopped out · <b>LONG? / SHORT?</b> = about to confirm when this candle closes · small <b>up / down</b> dots = short-term direction (info) · yellow dotted = normal pull-up zone in a downtrend (or pull-back zone in an uptrend): bounces usually stop there and the trend continues · SUP / DEM % = how often that kind of zone rejected price in a 30-day test</div>
   <div id="hourBox"></div>
-  <div id="newsBox"></div><div id="alignBox"></div><div id="scalpCard"></div><div class="card" id="sigScore" style="padding:10px 12px"></div>
+  <div id="newsBox"></div>
+  <details class="card fold" id="foldChart" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">More tools ▸ <span class="sm">older signals, the 16 reads, live buyers vs sellers</span></summary>
+  <div class="now" id="nowStrip"></div>
+  <div id="alignBox"></div><div id="scalpCard"></div><div class="card" id="sigScore" style="padding:10px 12px"></div>
   <div class="grid2" id="miniCards"></div>
   <div class="card"><h3><span class="ttl"></span>Who's in control (live trades)</h3><div id="flowBox" class="sm">Waiting for live trades…</div></div>
   <div class="card"><h3>The 16 reads <span class="pill" id="scorePill">—</span></h3><div class="votes" id="voteList"></div></div>
+  </details>
 </section>
 
 <!-- ============ BETS ============ -->
@@ -211,9 +214,11 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 <section class="view" id="v-trade">
   <div class="hero"><div class="ic" data-i="trade"></div><div><b>Day trades</b><span>Plus500 Micro Bitcoin · limit, target, stop</span></div></div>
   <div id="crowdCard2"></div>
+  <details class="card fold" id="foldTrade" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">Old day-trade system ▸ <span class="sm">12 checks, zones, its trade history</span></summary>
   <div id="tradeCard"></div>
   <div id="volBox"></div><div class="card" id="zoneCard"></div><div class="card"><h3>Trade checks (need 7 to agree)</h3><div class="votes" id="tradeChecks"></div></div>
   <div class="card"><h3>Trade plans (replay + live)</h3><div id="tradeHist" class="sm">None yet.</div></div>
+  </details>
 </section>
 
 <!-- ============ AI ============ -->
@@ -330,7 +335,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '8.4';
+const VERSION = '8.5';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1231,34 +1236,41 @@ const usdM = x => x >= 1e9 ? '$' + (x / 1e9).toFixed(2) + 'B' : x >= 1e6 ? '$' +
 function renderCrowd() {
   const els = [$('crowdCard'), $('crowdCard2')].filter(Boolean); if (!els.length) return;
   const px = R ? R.price : null, O = CS.open, pctTxt = p => p == null ? '—' : Math.round(p * 100) + '%';
-  const lean = CS.pct == null ? 0 : CS.pct > 0.5 ? 1 : -1; const leanTxt = lean > 0 ? '<b class="up">LONG</b>' : lean < 0 ? '<b class="down">SHORT</b>' : '—';
-  let head;
-  if (O) { const stopped = px != null && (O.d > 0 ? px <= O.stop : px >= O.stop); const pl = px != null ? (px - O.e) * O.d : null;
-    head = `<div style="font-size:26px;font-weight:800" class="${O.d > 0 ? 'up' : 'down'}">${O.d > 0 ? '▲ LONG' : '▼ SHORT'}${stopped ? ' <span class="sm">· stop hit</span>' : ''}</div>
-      <div class="num" style="margin:4px 0">Since ${tStr(O.t * 1000)} · in at <b>${fmt(O.e)}</b> · stop <b class="down">${fmt(O.stop)}</b>${pl != null ? ` · now <b class="${pl >= 0 ? 'up' : 'down'}">${pl >= 0 ? '+' : ''}${fmt(pl)}</b>` : ''}</div>
-      <div class="sm">Close it when the 15-min trend flips ${O.d > 0 ? 'DOWN' : 'UP'}, the stop is hit, or at ${tStr((O.t + 86400) * 1000)} tomorrow (24h). No fixed target: winners are left to run.</div>
-      <div class="sm" style="margin-top:4px">Why: the 15-min trend turned ${O.d > 0 ? 'UP' : 'DOWN'} while the crowd was betting ${O.d > 0 ? 'DOWN' : 'UP'} (funding ${O.d > 0 ? 'lower than ' + pctTxt(1 - O.p) : 'higher than ' + pctTxt(O.p)} of the last 30 days). The crowd is on the wrong side and gets squeezed.</div>`; }
-  else { const td = CS.trend > 0 ? 'UP' : 'DOWN';
-    head = `<div style="font-size:22px;font-weight:800">WAIT · no crowd trade open</div>
-      <div class="sm" style="margin-top:4px">15-min trend: <b class="${CS.trend > 0 ? 'up' : 'down'}">${td}</b>${CS.since ? ' since ' + tStr(CS.since * 1000) : ''}. Crowd is leaning ${leanTxt}${CS.skipped ? ` — the ${td} flip at ${tStr(CS.skipped.t * 1000)} was skipped because the crowd was on the same side (no squeeze fuel)` : ''}.</div>
-      <div class="sm" style="margin-top:4px">Next trade: when the 15-min trend flips <b>${CS.trend > 0 ? 'DOWN while the crowd leans LONG' : 'UP while the crowd leans SHORT'}</b>${lean === -CS.trend ? ' (the crowd already leans that way, so the next flip should qualify)' : ''}.</div>`; }
+  const lean = CS.pct == null ? 0 : CS.pct > 0.5 ? 1 : -1; const leanW = lean > 0 ? '<b class="up">UP</b>' : lean < 0 ? '<b class="down">DOWN</b>' : '—';
   const L = CROWD.live, ls = CROWD.ls, oi = CROWD.oi, lq = CROWD.liq;
+  let head, why;
+  if (O) { const stopped = px != null && (O.d > 0 ? px <= O.stop : px >= O.stop); const pl = px != null ? (px - O.e) * O.d : null;
+    head = `<div style="font-size:30px;font-weight:800;line-height:1.1" class="${O.d > 0 ? 'up' : 'down'}">${O.d > 0 ? '▲ LONG' : '▼ SHORT'}${stopped ? ' <span class="sm">· stop hit</span>' : ''}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 6px;text-align:center">
+        <div><div class="sm">In at</div><b>${fmt(O.e)}</b></div><div><div class="sm">Stop</div><b class="down">${fmt(O.stop)}</b></div>
+        <div><div class="sm">Now</div><b class="${pl >= 0 ? 'up' : 'down'}">${pl == null ? '—' : (pl >= 0 ? '+' : '') + fmt(pl)}</b></div></div>
+      <div class="sm">Since ${tStr(O.t * 1000)}. Get out if the 15-min trend flips ${O.d > 0 ? 'DOWN' : 'UP'}, the stop hits, or at ${tStr((O.t + 86400) * 1000)} tomorrow.</div>`;
+    why = `The 15-min trend turned ${O.d > 0 ? 'UP' : 'DOWN'} while the crowd was betting ${O.d > 0 ? 'DOWN' : 'UP'} (funding ${O.d > 0 ? 'lower than ' + pctTxt(1 - O.p) : 'higher than ' + pctTxt(O.p)} of the last 30 days). The crowd is on the wrong side and gets squeezed. No fixed target: winners run.`; }
+  else { const td = CS.trend > 0 ? 'UP' : 'DOWN';
+    head = `<div style="font-size:26px;font-weight:800">WAIT</div>
+      <div class="sm" style="margin-top:4px">No trade now. Next one: 15-min trend turns <b>${CS.trend > 0 ? 'DOWN' : 'UP'}</b> while the crowd bets <b>${CS.trend > 0 ? 'UP' : 'DOWN'}</b>.</div>`;
+    why = `15-min trend is ${td}${CS.since ? ' since ' + tStr(CS.since * 1000) : ''}. Crowd is betting ${leanW}${CS.skipped ? `. The ${td} turn at ${tStr(CS.skipped.t * 1000)} was skipped because the crowd was on the same side (nobody to squeeze)` : ''}.`; }
+  const crowdLine = `<div class="sm" style="margin-top:8px">Crowd is betting ${leanW}${ls ? ` · ${ls.now.toFixed(1)} long accounts per short` : ''}${O ? (lean === -O.d ? ' · <b class="up">good for this trade</b>' : ' · crowd has switched sides') : ''}</div>`;
   const rows = [
-    ['Funding', L ? `${L.f >= 0 ? 'longs pay shorts' : 'shorts pay longs'} (${(L.f * 100).toFixed(4)}%/h) · 8h level higher than <b>${pctTxt(CS.pct)}</b> of the last 30 days → crowd ${leanTxt}` : 'loading…'],
-    ['Accounts long vs short', ls ? `<b>${ls.now.toFixed(2)}</b> long accounts per short (OKX)${ls.d1 ? ` · 24h ago ${ls.d1.toFixed(2)}` : ''} ${ls.now > 1.5 ? '· most small traders are LONG' : ls.now < 0.8 ? '· most small traders are SHORT' : ''}` : 'loading…'],
-    ['Open bets (open interest)', oi ? `${usdM(oi.usd)} on OKX · <b class="${oi.chg >= 0 ? 'up' : 'down'}">${oi.chg >= 0 ? '+' : ''}${(oi.chg * 100).toFixed(1)}%</b> in 24h ${oi.chg > 0.03 ? '(new bets piling in)' : oi.chg < -0.03 ? '(bets being closed / wiped)' : ''}` : 'loading…'],
-    ['Liquidated (last ' + (lq ? lq.mins : 60) + ' min, OKX)', lq ? `longs <b class="down">${usdM(lq.L)}</b> · shorts <b class="up">${usdM(lq.S)}</b>` : 'loading…']];
+    ['Funding', L ? `${L.f >= 0 ? 'longs pay shorts' : 'shorts pay longs'} · higher than ${pctTxt(CS.pct)} of the last 30 days` : 'loading…'],
+    ['Long vs short accounts (OKX)', ls ? `${ls.now.toFixed(2)}${ls.d1 ? ` (24h ago ${ls.d1.toFixed(2)})` : ''}` : 'loading…'],
+    ['Open bets, 24h', oi ? `${oi.chg >= 0 ? '+' : ''}${(oi.chg * 100).toFixed(1)}% (${usdM(oi.usd)} on OKX)` : 'loading…'],
+    ['Wiped out, last ' + (lq ? lq.mins : 60) + ' min', lq ? `longs ${usdM(lq.L)} · shorts ${usdM(lq.S)}` : 'loading…']];
   const done = CS.trades.filter(x => x.how), pnl = x => (x.exitPx - x.e) * x.d - 30, w = done.filter(x => pnl(x) > 0).length, tot = done.reduce((a, x) => a + pnl(x), 0);
   const days = CROWD.c15.length ? Math.round((CROWD.c15.at(-1).t - CROWD.c15[0].t) / 86400) : 0;
-  const list = done.slice(-6).reverse().map(x => `<div>${x.d > 0 ? '<span class="up">▲ LONG</span>' : '<span class="down">▼ SHORT</span>'} ${new Date(x.t * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' })} ${tStr(x.t * 1000)} · ${fmt(x.e)} → ${fmt(x.exitPx)} (${x.how}) · <b class="${pnl(x) > 0 ? 'up' : 'down'}">${pnl(x) > 0 ? '+' : ''}${fmt(pnl(x))}</b></div>`).join('');
-  const html = `<div class="card" style="border:2px solid ${O ? (O.d > 0 ? '#1fd18b' : '#ff4d5e') : 'var(--line)'}"><h3>Crowd signal <span class="pill">new · v8.4</span></h3>${head}
-    <div style="margin-top:10px;display:grid;gap:4px" class="sm">${rows.map(([k, v]) => `<div><span style="opacity:.7">${k}:</span> ${v}</div>`).join('')}</div>
-    <div class="sm" style="margin-top:10px"><b>Record, last ${days} days (same rules):</b> ${done.length ? `${done.length} trades, ${w} won (${Math.round(w / done.length * 100)}%), ${tot >= 0 ? '+' : ''}${fmt(tot)} total after $30 cost` : 'no finished trades yet'}${list ? `<div style="margin-top:4px;display:grid;gap:2px">${list}</div>` : ''}</div>
-    <div class="sm" style="margin-top:8px;opacity:.85">6-month test: ${CS_TEST.n} trades, ${CS_TEST.wr}% won, +$${CS_TEST.avg} a trade after costs, worst losing streak ${CS_TEST.streak}. By period: ${CS_TEST.thirds.join(' · ')}. Expect about 2 of 3 trades to lose small and the winners to pay for them. It lost money in the choppy summer, so it is not a guarantee. Dollar figures are per 1 BTC; one Micro contract is 0.1 BTC (1/10 of these).</div>
+  const list = done.slice(-6).reverse().map(x => `<div>${x.d > 0 ? '<span class="up">▲ LONG</span>' : '<span class="down">▼ SHORT</span>'} ${new Date(x.t * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' })} · ${x.how} · <b class="${pnl(x) > 0 ? 'up' : 'down'}">${pnl(x) > 0 ? '+' : ''}${fmt(pnl(x))}</b></div>`).join('');
+  const rec = done.length ? `Last ${days} days: <b>${w} of ${done.length} won</b>, ${tot >= 0 ? '+' : ''}${fmt(tot)}` : 'No finished trades yet';
+  const html = `<div class="card" style="border:2px solid ${O ? (O.d > 0 ? '#1fd18b' : '#ff4d5e') : 'var(--line)'};overflow:hidden"><h3>Crowd signal</h3>${head}${crowdLine}
+    <div class="sm" style="margin-top:6px;opacity:.8">${rec}</div>
+    <details style="margin-top:8px" ${window.CROWDMORE ? 'open' : ''} ontoggle="window.CROWDMORE = this.open"><summary class="sm" style="cursor:pointer;padding:6px 0">Why, crowd data and record ▸</summary>
+      <div class="sm" style="margin-bottom:8px">${why}</div>
+      <div style="display:grid;gap:4px" class="sm">${rows.map(([k, v]) => `<div><span style="opacity:.7">${k}:</span> ${v}</div>`).join('')}</div>
+      ${list ? `<div class="sm" style="margin-top:8px;display:grid;gap:2px">${list}</div>` : ''}
+      <div class="note" style="margin-top:8px">6-month test: ${CS_TEST.n} trades, ${CS_TEST.wr}% won, +$${CS_TEST.avg} a trade after costs, worst losing streak ${CS_TEST.streak} (${CS_TEST.thirds.join(' · ')}). About 2 of 3 trades lose small; the winners pay for them. It lost money in the choppy summer, so size small. Dollar figures are per 1 BTC; a Micro contract is 1/10.</div>
+    </details>
     ${CROWD.err.length ? `<div class="sm" style="margin-top:6px;color:#ffb020">Couldn't load: ${CROWD.err.join(', ')} (will retry)</div>` : ''}</div>`;
   for (const el of els) el.innerHTML = html;
 }
-
 // ================= start =================
 initChart();
 (async () => {

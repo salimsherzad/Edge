@@ -137,6 +137,8 @@ export function verifyPicks(list, facts, kind) {
 }
 
 // ---------- grading finished games ----------
+// Game state straight from ESPN (pre / in / post). Used so a board archived at midnight still gets graded once its games end.
+export async function gameState(eventId) { const j = await getJSON(`${SITE}/summary?event=${eventId}`); const c = j.header && j.header.competitions && j.header.competitions[0]; return c && c.status && c.status.type ? c.status.type.state : null; }
 export async function boxScore(eventId) {
   const j = await cached(`${SITE}/summary?event=${eventId}`);
   const out = {};

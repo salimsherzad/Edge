@@ -1,7 +1,8 @@
 // Sports robot: builds each day's board, keeps confirming players through the day, resets daily.
 // Runs on GitHub Actions (see .github/workflows/robots.yml). Writes data/sports/<SPORT>.json
 import { readJSON, writeJSON, getJSON, claude, parseJSON, nyDate, sleep, banFilter } from './lib.mjs';
-import { factSheet, verifyPicks, boxScore, grade, statType } from './nba.mjs';
+import { factSheet, verifyPicks, boxScore, grade, statType, gameState } from './nba.mjs';
+import fs from 'fs';
 
 const PATHS = { NBA: 'basketball/nba', NFL: 'football/nfl', NHL: 'hockey/nhl', MLB: 'baseball/mlb', NCAAB: 'basketball/mens-college-basketball', NCAAF: 'football/college-football', WNBA: 'basketball/wnba', Soccer: 'soccer/eng.1' };
 const cfg = readJSON('data/config.json', {});
@@ -31,7 +32,10 @@ const gradedIds = new Set(results.picks.map(p => p.key));
 async function gradeBoard(board) {
   if (board.sport !== 'NBA') return 0; let n = 0;
   for (const g of board.games || []) {
-    if (g.state !== 'post' || g.graded || !((g.solid || []).length + (g.safe || []).length + (g.elevated || []).length)) continue;
+    if (g.graded || !((g.solid || []).length + (g.safe || []).length + (g.elevated || []).length)) continue;
+    // FIX Dec 4: the board was archived at midnight with games still 'in'/'pre', so they were never graded. Ask ESPN directly once a game is 2.5h+ old.
+    if (g.state !== 'post' && g.start && Date.now() - Date.parse(g.start) > 2.5 * 3600e3) { try { const s = await gameState(g.id); if (s) g.state = s; } catch (e) { } }
+    if (g.state !== 'post') continue;
     let box; try { box = await boxScore(g.id); } catch (e) { console.log('box score fetch failed', g.short, e.message); continue; }
     if (!Object.keys(box).length) continue;
     for (const kind of ['solid', 'safe', 'elevated']) for (const p of g[kind] || []) {
@@ -80,6 +84,8 @@ async function runSport(sport) {
   const file = `data/sports/${sport}.json`;
   let board = readJSON(file, null);
   if (board && board.date !== today) { await gradeBoard(board); writeJSON(`data/sports/history/${sport}-${board.date}.json`, board); }
+  // also finish grading the last few archived boards (games that ended after midnight)
+  try { for (const f of fs.readdirSync('data/sports/history').filter(f => f.startsWith(sport + '-')).sort().slice(-3)) { const h = readJSON('data/sports/history/' + f, null); if (h && h.games && h.games.some(g => !g.graded && ((g.solid || []).length + (g.safe || []).length + (g.elevated || []).length))) { if (await gradeBoard(h)) writeJSON('data/sports/history/' + f, h); } } } catch (e) { console.log('history grading failed', e.message); }
   if (!board || board.date !== today) board = { sport, date: today, updated: null, games: [] };
   const ymd = today.replace(/-/g, '');
   let events = [];
