@@ -279,7 +279,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
 
 <!-- ============ MORE (score + settings) ============ -->
 <section class="view" id="v-team">
-  <div class="hero"><div class="ic" data-i="team"></div><div><b>Team: Claude + ChatGPT</b><span>Reports, suggestions and bugs from both, for you to decide</span></div></div>
+  <div class="hero"><div class="ic" data-i="team"></div><div><b>Team: Ultron + Vision</b><span>Ultron (Claude) builds · Vision (ChatGPT) checks · evidence decides</span></div></div>
   <div class="chips" id="teamChips"></div>
   <div id="teamBox"><div class="card sm">Loading…</div></div>
 </section>
@@ -348,7 +348,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '10.1';
+const VERSION = '10.2';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1434,7 +1434,7 @@ function renderTeam() {
   const box = $('teamBox'); if (!box || TEAM == null) return;
   const parts = TEAM.split(/^### /m), head = parts.shift();
   const rules = (head.split(/^## Entries/m)[0] || '').replace(/^# .*$/m, '');
-  const COL = { Claude: '#ff8a3d', ChatGPT: '#1fd18b', Salim: '#5b8cff' };
+  const COL = { Ultron: '#ff8a3d', Claude: '#ff8a3d', Vision: '#1fd18b', ChatGPT: '#1fd18b', Salim: '#5b8cff' };
   const items = parts.map(p => { const nl = p.indexOf('\n'); const title = (nl < 0 ? p : p.slice(0, nl)).trim(); let body = nl < 0 ? '' : p.slice(nl + 1).trim();
     const [date, who, type, ...rest] = title.split(' · '); const st = body.match(/^Status:\s*(\w+)/i); if (st) body = body.slice(st[0].length).trim();
     return { date: date || '', who: who || '?', type: type || 'Note', title: rest.join(' · ') || title, status: st ? st[1].toLowerCase() : '', body }; });
@@ -1442,9 +1442,9 @@ function renderTeam() {
   $('teamChips').innerHTML = types.map(t => `<button class="chip ${t === TEAMF ? 'on' : ''}" data-tf="${esc(t)}">${esc(t)}</button>`).join('');
   const show = items.filter(x => TEAMF === 'All' || x.type === TEAMF);
   const open = items.filter(x => x.status === 'open').length;
-  box.innerHTML = `<div class="card sm">${items.length} entries · <b>${open}</b> open · newest first. Claude answers every night at 4:43 AM ET; ChatGPT adds its reports here too. You make the final calls.</div>` +
+  box.innerHTML = `<div class="card sm">${items.length} entries · <b>${open}</b> open · newest first. Vision (ChatGPT) reviews each evening; Ultron (Claude) answers at 4:43 AM ET. They can disagree: evidence decides, you make the final calls.</div>` +
     show.map(x => `<div class="card tm"><div><span class="who" style="color:${COL[x.who] || 'var(--ink)'}">${esc(x.who)}</span><span class="pill">${esc(x.type)}</span>${x.status ? `<span class="pill" style="${x.status === 'open' ? 'color:#ffd23f' : x.status === 'rejected' ? 'color:#ff4d5e' : 'color:#1fd18b'}">${esc(x.status)}</span>` : ''}<span class="sm" style="float:right">${esc(x.date)}</span></div><div style="font-weight:700;margin-top:4px">${esc(x.title)}</div><div class="sm">${mdLite(x.body)}</div></div>`).join('') +
-    `<details class="card"><summary class="sm" style="cursor:pointer">Rules for Claude and ChatGPT ▸</summary><div class="sm">${mdLite(rules.replace(/^## .*$/gm, ''))}</div></details>`;
+    `<details class="card"><summary class="sm" style="cursor:pointer">Rules, data and schedule ▸</summary><div class="sm">${mdLite(rules.replace(/^## .*$/gm, ''))}</div></details>`;
 }
 document.addEventListener('click', e => { const c = e.target.closest('[data-tf]'); if (!c) return; TEAMF = c.dataset.tf; renderTeam(); });
 // ================= start =================
