@@ -47,6 +47,28 @@ const run = (script, extra) => new Promise(res => { const c = spawn(process.exec
 const read = f => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')); } catch { return null; } };
 const fingerprint = L => L ? [L.open.length, L.closed.length, (L.kalshi?.open || []).length, (L.kalshi?.closed || []).length].join('|') : '';
 
+// VISION TIMER (Dec 4, Salim): GitHub's own timer skips most scheduled runs, so the always-on server starts the Vision
+// review (the "Vision bridge" workflow, which holds the OpenAI key) every 2 hours, 8 AM to midnight New York time.
+// Needs the GITHUB_TOKEN to also have "Actions: Read and write"; without it, it logs one warning and the robot carries on.
+let visionSlot = '', visionOff = false;
+async function visionTick() {
+  if (!TOKEN || visionOff) return;
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const h = +p.hour, m = +p.minute;
+  if (!((h >= 8 && h % 2 === 0) || h === 0) || m < 7) return;
+  const slot = `${p.year}-${p.month}-${p.day} ${h}`; if (slot === visionSlot) return;
+  const H = { authorization: `Bearer ${TOKEN}`, accept: 'application/vnd.github+json', 'user-agent': 'edge-robot-server' };
+  try {
+    const runs = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/vision.yml/runs?per_page=1`, { headers: H });
+    if (runs.status === 403 || runs.status === 401) { visionOff = true; log('VISION TIMER OFF: the server GITHUB_TOKEN needs "Actions: Read and write" to start Vision'); return; }
+    const last = runs.ok ? ((await runs.json()).workflow_runs || [])[0] : null;
+    if (last && Date.now() - Date.parse(last.created_at) < 90 * 60e3) { visionSlot = slot; return; } // already ran this slot
+    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/vision.yml/dispatches`, { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ ref: BRANCH }) });
+    if (r.status === 403 || r.status === 401) { visionOff = true; log('VISION TIMER OFF: the server GITHUB_TOKEN needs "Actions: Read and write" to start Vision'); return; }
+    if (r.ok) { visionSlot = slot; log('started the Vision review for', slot); } else log('Vision start failed', r.status, (await r.text()).slice(0, 200));
+  } catch (e) { log('Vision start error', e.message); }
+}
+
 if (!TOKEN) log('WARNING: GITHUB_TOKEN is missing - the robot will run but the app will not see its results.');
 log(`robot server starting: checks every ${CHECK / 1000}s, saves at least every ${SAVE / 60e3} min, repo ${REPO}`);
 if (TOKEN) await pull();
@@ -59,6 +81,7 @@ for (;;) {
   if (L) { L.runner = 'server'; L.serverSeen = new Date().toISOString(); fs.writeFileSync(path.join(ROOT, 'data/robot.json'), JSON.stringify(L, null, 1) + '\n'); }
   if (r.out && r.out !== lastPrint) { log(r.out.split('\n').at(-1)); lastPrint = r.out; }
   if (HAS_KEYS && Date.now() - lastConnect > CONNECT_EVERY) { const c = await run('scripts/connect.mjs', { CONNECT_OUT: 'data/connect_server.json' }); if (c.code !== 0) log('connection check failed', c.out.slice(-300)); lastConnect = Date.now(); }
+  await visionTick();
   const changed = fingerprint(L) !== before;
   if (TOKEN && (changed || Date.now() - lastSave > SAVE)) { await push(changed ? 'trade' : ''); lastSave = Date.now(); if (changed) log('trade change saved to GitHub'); }
   await sleep(Math.max(1000, CHECK * (fails > 3 ? 4 : 1) - (Date.now() - t0)));
