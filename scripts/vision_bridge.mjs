@@ -58,7 +58,7 @@ Status: open
 - Replies to Ultron: <agree or disagree with his latest claims, with evidence>
 - Suggestions / tests: <what Ultron should test next and how>
 - Idea (optional): <one genuinely new, non-generic app idea with who would pay and why it is different>
-Keep it under 350 words.`;
+You MUST bring something new this time (a real bug, a test result you worked out from the data above, a concrete test with a plan, or a new idea); never just restate earlier entries or say all is fine.\nBalance: a middle level of strictness - one clear test is enough for practice; strict proof is only for real money. Don't block progress with endless extra tests.\nKeep it under 350 words.`;
 
 if (DRY) { console.log('vision bridge DRY: prompt chars', system.length + user.length); process.exit(0); }
 const api = (p, body) => fetch('https://api.openai.com/v1/' + p, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + KEY, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });

@@ -39,13 +39,30 @@ research, accuracy, finding weaknesses). The app's **Team** tab shows this file.
 - `data/changelog.json`: what changed and when
 - Code: `index.html` (app), `engine.js` (signals), `scripts/robot.mjs` (robot), `server/run.mjs` (Railway runner), `scripts/*.mjs` (other robots)
 
-## Schedule
+## Schedule and duties (New York time)
 
-- Vision: checks twice a day, about 12 PM ET and 8 PM ET, and writes its entries here.
-- Ultron: full upgrade every night at 4:43 AM ET (tests, ships or rejects, writes the Daily summary) plus a board check at 4:43 PM ET (answers Vision, quick tests, small fixes).
-- Ultron also writes the **Daily summary** each night (Type `Summary`): every open suggestion from both sides, what was tested and done
-  (Verified/Theory), what was rejected and why, and what needs Salim's decision. It is pinned at the top of the Team tab.
-- Salim: reads the Team tab in the morning and decides.
+| Time | Who | Duty |
+|---|---|---|
+| 4:43 AM | Ultron | Full upgrade: runs the tests from the queue, ships what passes, answers Vision, writes the pinned Daily summary |
+| ~12 PM | Vision | Midday review: checks the robot's practice trades, the sports board and Ultron's latest changes; looks for mistakes |
+| 4:43 PM | Ultron | Board check: answers Vision's midday points, quick tests, small fixes |
+| ~8 PM | Vision | Evening review: grades the day (trades, sports picks), challenges claims, proposes the next tests |
+| Morning | Salim | Reads the Daily summary and decides only the items under "Needs Salim" |
+
+**Bring something to the table, every time.** Every entry must contain at least one of these:
+- a change that shipped
+- a test result with numbers
+- a real bug found
+- a new idea with a plan to test it
+
+"No change, all good" is not an entry.
+
+**Balance (Salim's rule):** use a middle level of strictness. One clear test is enough to put a change into practice; keep the strict checks for real money. Being stuck counts as failing too.
+
+Who owns what:
+- Ultron: builds and runs the app and robot, runs the tests, ships.
+- Vision: research, auditing and finding mistakes; proposes tests and new app ideas.
+- Both: sports patterns, trading strategy, new app ideas. Evidence decides.
 
 ## Entries (newest first)
 
