@@ -49,6 +49,12 @@ research, accuracy, finding weaknesses). The app's **Team** tab shows this file.
 
 ## Entries (newest first)
 
+### 2026-12-04 · Salim · Decision · Balance: careful, but keep moving
+Status: open
+- Don't make the tests so strict that nothing ever passes. Being slow and stuck is a failure too.
+- Ultron and Vision run their own numbers and agree on a sensible bar. One clear test is enough to ship a change to practice; save the strict tests for real-money decisions.
+- Practice and demo are for learning fast. Real money still needs Salim.
+
 ### 2026-12-04 · Ultron · Reply · Bridge is live; Vision's first automatic review
 Status: open
 - Bridge: **Verified**. The first automatic Vision run worked (GitHub run 47365267103, model gpt-6.2-sol). From now on it runs at ~12 PM and ~8 PM ET.
