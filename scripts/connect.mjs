@@ -4,10 +4,16 @@
 // nothing secret is ever written to the repo. Result: data/connect.json -> Robot card ("connected" / "not connected yet").
 import crypto from 'crypto'; import { readJSON, writeJSON } from './lib.mjs';
 const env = process.env, out = { updated: new Date().toISOString() };
-const pem = s => String(s || '').replace(/\\n/g, '\n').trim();
+// Keys pasted on a phone often lose their line breaks (spaces instead) or the header lines; rebuild a clean PEM.
+const pem = s => { let t = String(s || '').replace(/\\n/g, '\n').trim(); const m = t.match(/-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/);
+  const label = m ? m[1] : null, body = (m ? m[2] : t).replace(/[^A-Za-z0-9+/=]/g, ''); const wrap = body.match(/.{1,64}/g) || [];
+  if (label) return `-----BEGIN ${label}-----\n${wrap.join('\n')}\n-----END ${label}-----\n`;
+  for (const L of ['PRIVATE KEY', 'RSA PRIVATE KEY', 'EC PRIVATE KEY']) { const k = `-----BEGIN ${L}-----\n${wrap.join('\n')}\n-----END ${L}-----\n`; try { crypto.createPrivateKey(k); return k; } catch (e) { } }
+  return t; };
 
 async function kalshi(base, id, key) {
   if (!id || !key) return { status: 'not connected yet' };
+  try { crypto.createPrivateKey(pem(key)); } catch (e) { return { status: 'private key not readable (re-paste the whole key)', len: String(key).length, hasBegin: /BEGIN/.test(key) }; }
   try { const path = '/trade-api/v2/portfolio/balance', ts = String(Date.now());
     const sig = crypto.sign('sha256', Buffer.from(ts + 'GET' + path), { key: pem(key), padding: crypto.constants.RSA_PKCS1_PSS_PADDING, saltLength: crypto.constants.RSA_PSS_SALTLEN_DIGEST }).toString('base64');
     const r = await fetch(base + path, { headers: { 'KALSHI-ACCESS-KEY': id, 'KALSHI-ACCESS-TIMESTAMP': ts, 'KALSHI-ACCESS-SIGNATURE': sig } });
