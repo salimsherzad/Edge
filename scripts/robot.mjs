@@ -73,6 +73,17 @@ try {
   K.closed = K.closed.slice(-400);
 } catch (e) { console.log('kalshi practice error', e.message); }
 
+// ---- LEARNING MEMORY (v9.7): the robot keeps the same kind of memory as the app. Every finished trade is tagged with its
+// situation (signal, grade, side, market session in New York time, how it ended) and the robot keeps win rates per situation.
+// The daily upgrade task reads this (plus data/learning.json) and only changes rules that pass a months-long test.
+const sess = t => { const h = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date(t * 1000)); return h < 3 ? 'Asia (8pm-3am ET)' : h < 8 ? 'London (3-8am ET)' : h < 16 ? 'New York (8am-4pm ET)' : h < 20 ? 'Evening (4-8pm ET)' : 'Asia (8pm-3am ET)'; };
+for (const P of L.closed) if (!P.tag) P.tag = { sig: P.sig, grade: P.grade || '-', side: P.d > 0 ? 'LONG' : 'SHORT', session: sess(P.t), how: P.how };
+{ const grp = f => { const m = {}; for (const P of L.closed) { const k = f(P); if (!k) continue; (m[k] ||= { n: 0, won: 0, pnl: 0 }); m[k].n++; if (P.pnl > 0) m[k].won++; m[k].pnl = +(m[k].pnl + P.pnl).toFixed(2); } for (const v of Object.values(m)) v.rate = +(v.won / v.n).toFixed(2); return m; };
+  const losses = L.closed.filter(P => P.pnl <= 0).slice(-20).map(P => ({ when: new Date(P.t * 1000).toISOString(), ...P.tag, pnl: P.pnl }));
+  const by = { signalGrade: grp(P => P.sig + ' ' + (P.grade || '')), side: grp(P => P.sig + ' ' + (P.d > 0 ? 'LONG' : 'SHORT')), session: grp(P => P.sig + ' · ' + sess(P.t)), exit: grp(P => P.sig + ' · ' + P.how) };
+  const notes = []; for (const [k, v] of Object.entries({ ...by.signalGrade, ...by.side, ...by.session })) if (v.n >= 8 && v.rate < 0.5 && v.pnl < 0) notes.push(`${k}: losing so far (${v.won}/${v.n} won, ${v.pnl}) - needs a months-long test before any rule change`);
+  L.learn = { updated: new Date().toISOString(), by, recentLosses: losses, notes }; }
+
 // ---- summary ----
 const st = xs => { const n = xs.length, w = xs.filter(x => x.pnl > 0).length; return { n, won: w, rate: n ? +(w / n).toFixed(2) : null, pnl: +xs.reduce((a, x) => a + x.pnl, 0).toFixed(2) }; };
 L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length };
