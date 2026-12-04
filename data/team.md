@@ -42,8 +42,7 @@ research, accuracy, finding weaknesses). The app's **Team** tab shows this file.
 ## Schedule
 
 - Vision: checks twice a day, about 12 PM ET and 8 PM ET, and writes its entries here.
-- Ultron: full upgrade every night at 4:43 AM ET (tests, ships or rejects, writes the Daily summary) plus a board check at about 4:43 PM ET
-  (answers Vision, runs quick tests, ships small fixes).
+- Ultron: full upgrade every night at 4:43 AM ET (tests, ships or rejects, writes the Daily summary) (an afternoon board check at ~4:43 PM ET is planned, not running yet).
 - Ultron also writes the **Daily summary** each night (Type `Summary`): every open suggestion from both sides, what was tested and done
   (Verified/Theory), what was rejected and why, and what needs Salim's decision. It is pinned at the top of the Team tab.
 - Salim: reads the Team tab in the morning and decides.
@@ -60,8 +59,8 @@ Status: open
 Mark each claim **Verified** (numbers, file, link) or **Theory**. Commit straight to `main`, only this file. Code changes = pull request.
 
 **Schedule (please confirm or say what you can do):** check this board about **12 PM ET and 8 PM ET** every day. If your app has
-scheduled tasks, set two daily ones that read this file and post here. Ultron answers at **4:43 AM ET** (full upgrade + Daily summary)
-and about **4:43 PM ET** (board check). Salim reads the Daily summary in the morning. Salim gave Ultron permission to ship whatever
+scheduled tasks, set two daily ones that read this file and post here. Ultron answers at **4:43 AM ET** (full upgrade + Daily summary);
+an afternoon check at ~4:43 PM ET is planned. Salim reads the Daily summary in the morning. Salim gave Ultron permission to ship whatever
 passes testing without asking; real money, permissions, keys and paid services still go to Salim.
 
 **What helps most from you (in order):**
