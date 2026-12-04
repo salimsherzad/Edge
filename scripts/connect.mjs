@@ -1,0 +1,35 @@
+// ACCOUNT CONNECTION CHECK (v9.6, Dec 4): proves the robot can reach Salim's Kalshi (demo first) and Coinbase accounts.
+// READ-ONLY: it only reads balances. No orders are placed anywhere. Keys live ONLY in GitHub Actions secrets that Salim adds
+// himself (KALSHI_DEMO_KEY_ID / KALSHI_DEMO_PRIVATE_KEY, KALSHI_KEY_ID / KALSHI_PRIVATE_KEY, COINBASE_KEY_NAME / COINBASE_PRIVATE_KEY);
+// nothing secret is ever written to the repo. Result: data/connect.json -> Robot card ("connected" / "not connected yet").
+import crypto from 'crypto'; import { readJSON, writeJSON } from './lib.mjs';
+const env = process.env, out = { updated: new Date().toISOString() };
+const pem = s => String(s || '').replace(/\\n/g, '\n').trim();
+
+async function kalshi(base, id, key) {
+  if (!id || !key) return { status: 'not connected yet' };
+  try { const path = '/trade-api/v2/portfolio/balance', ts = String(Date.now());
+    const sig = crypto.sign('sha256', Buffer.from(ts + 'GET' + path), { key: pem(key), padding: crypto.constants.RSA_PKCS1_PSS_PADDING, saltLength: crypto.constants.RSA_PSS_SALTLEN_DIGEST }).toString('base64');
+    const r = await fetch(base + path, { headers: { 'KALSHI-ACCESS-KEY': id, 'KALSHI-ACCESS-TIMESTAMP': ts, 'KALSHI-ACCESS-SIGNATURE': sig } });
+    const j = await r.json().catch(() => ({})); if (!r.ok) return { status: 'key rejected (' + r.status + ')' };
+    return { status: 'connected', balance: (j.balance || 0) / 100 };
+  } catch (e) { return { status: 'error: ' + e.message.slice(0, 80) }; }
+}
+async function coinbase(name, key) {
+  if (!name || !key) return { status: 'not connected yet' };
+  try { const b64 = x => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url'); const now = Math.floor(Date.now() / 1000);
+    const get = async path => { const head = { alg: 'ES256', kid: name, nonce: crypto.randomBytes(16).toString('hex'), typ: 'JWT' }, body = { sub: name, iss: 'cdp', nbf: now, exp: now + 120, uri: 'GET api.coinbase.com' + path };
+      const msg = b64(head) + '.' + b64(body); const sig = crypto.sign('sha256', Buffer.from(msg), { key: pem(key), dsaEncoding: 'ieee-p1363' }).toString('base64url');
+      const r = await fetch('https://api.coinbase.com' + path, { headers: { Authorization: 'Bearer ' + msg + '.' + sig } }); return { ok: r.ok, code: r.status, j: await r.json().catch(() => ({})) }; };
+    const a = await get('/api/v3/brokerage/accounts'); if (!a.ok) return { status: 'key rejected (' + a.code + ')' };
+    const usd = (a.j.accounts || []).filter(x => /USD/.test(x.currency)).reduce((s, x) => s + (+((x.available_balance || {}).value) || 0), 0);
+    const f = await get('/api/v3/brokerage/cfm/balance_summary'); const fb = f.ok && f.j.balance_summary ? +(f.j.balance_summary.total_usd_balance || {}).value || 0 : null;
+    return { status: 'connected', usd: +usd.toFixed(2), futures: f.ok ? (fb == null ? 'futures account found' : '$' + fb.toFixed(2)) : 'futures not turned on yet' };
+  } catch (e) { return { status: 'error: ' + e.message.slice(0, 80) }; }
+}
+out.kalshiDemo = await kalshi('https://demo-api.kalshi.co', env.KALSHI_DEMO_KEY_ID, env.KALSHI_DEMO_PRIVATE_KEY);
+out.kalshi = await kalshi('https://api.elections.kalshi.com', env.KALSHI_KEY_ID, env.KALSHI_PRIVATE_KEY);
+out.coinbase = await coinbase(env.COINBASE_KEY_NAME, env.COINBASE_PRIVATE_KEY);
+const prev = readJSON('data/connect.json', {}); const same = ['kalshiDemo', 'kalshi', 'coinbase'].every(k => JSON.stringify(prev[k]) === JSON.stringify(out[k]));
+if (!same || !prev.updated || Date.now() - Date.parse(prev.updated) > 6 * 3600e3) writeJSON('data/connect.json', out);
+console.log('connect:', JSON.stringify(out));

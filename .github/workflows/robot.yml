@@ -21,11 +21,21 @@ jobs:
           node-version: 20
       - name: Run practice robot
         run: node scripts/robot.mjs
+      - name: Check account connections (read-only, balances only)
+        run: node scripts/connect.mjs
+        continue-on-error: true
+        env:
+          KALSHI_DEMO_KEY_ID: ${{ secrets.KALSHI_DEMO_KEY_ID }}
+          KALSHI_DEMO_PRIVATE_KEY: ${{ secrets.KALSHI_DEMO_PRIVATE_KEY }}
+          KALSHI_KEY_ID: ${{ secrets.KALSHI_KEY_ID }}
+          KALSHI_PRIVATE_KEY: ${{ secrets.KALSHI_PRIVATE_KEY }}
+          COINBASE_KEY_NAME: ${{ secrets.COINBASE_KEY_NAME }}
+          COINBASE_PRIVATE_KEY: ${{ secrets.COINBASE_PRIVATE_KEY }}
       - name: Save
         run: |
           git config user.name "edge-robot"
           git config user.email "edge-robot@users.noreply.github.com"
-          git add data/robot.json
+          git add data/robot.json data/connect.json
           if ! git diff --cached --quiet; then
             git commit -m "Robot update"
             for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
