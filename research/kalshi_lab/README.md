@@ -23,3 +23,11 @@ Dec 4 result (5,721 markets, Oct 5 - Dec 4):
 New feature `kmom` (Kalshi price move over the last 2 min) and filters `kalshi lags` / `kalshi agrees`.
 - Back the buy/sell pressure when Kalshi has NOT moved yet: +0.4c (lost in 3 of 5 periods). At 8-10 or 5-6 min left: -3.6c / -3.3c.
 - K1 plus "Kalshi lagging": +1.2c, worse than K1 alone (+5.3c). Kalshi reprices fast; the lag idea is rejected.
+
+## Dec 4, run 3: Salim's timing by time of day, weekends, calm markets; favorite/long-shot bias
+- 12/8-min favorite (buy at 8 left, or on the dip to 60c/50c at 6-4 left), split by ET hour, weekday/weekend, normal/wild and combos:
+  nothing wins in all 3 periods. Small pockets (weekend night +1.6c, 5-9am dip to 50c +2.8c, late night calm dip to 50c +2.0c) each lose one period.
+- K1 holds across slices: wins all 3 periods overall, weekdays, normal AND wild markets; best 4-8pm (+11.0c) and 8pm-12am (+9.4c); weak 5-9am.
+  Frozen K6 = K1 limited to 4pm-12am ET.
+- Favorite/long-shot bias (buy 3-10c long shots, 10-25c, 75-90c or 90-97c favorites at 8/5/3/2 min left): none positive in all periods
+  (best +0.5c). Kalshi's BTC 15-min prices show no such bias.
