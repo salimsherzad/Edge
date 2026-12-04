@@ -40,9 +40,9 @@ const crowd = []; { const st = E.supertrend(c15).dir; let busy = 0;
 // Vision's audit (Dec 4): a candle merely touching the edge doesn't prove a fill. Retest: touch-only +$50/+$73/+$73 a trade;
 // trade-through 0.05 => 73-77% won, +$28/+$50/+$50; random timing -$28 to -$35.
 const FILL = 0.05, zoneWait = [];
-const zoneT = []; { const st60 = E.supertrend(c60).dir; const zones = new Map();
+let ZK = null; const zoneT = []; { const st60 = E.supertrend(c60).dir; const zones = new Map();
   for (let i = Math.max(120, c60.length - 24 * 7); i < c60.length; i++) { const t = c60[i].t + 3600, i15 = lb(c15, t, 900); if (i15 < 119) continue;
-    const K = E.keyZones(c15.slice(i15 - 119, i15 + 1), c60.slice(i - 119, i + 1), c60[i].c, null, null);
+    const K = E.keyZones(c15.slice(i15 - 119, i15 + 1), c60.slice(i - 119, i + 1), c60[i].c, null, null); ZK = K;
     for (const s of ['sup', 'dem']) for (const k of ['near', 'strong']) { const z = K[s][k]; if (!z) continue; const key = s + Math.round(z.top) + '|' + Math.round(z.bot); if (!zones.has(key)) zones.set(key, { ...z, side: s, seen: t, strong: k === 'strong' || z.score >= 6 }); } }
   for (const z of zones.values()) { if (!z.strong) continue; const d = z.side === 'dem' ? 1 : -1, edge = d > 0 ? z.top : z.bot, far = d > 0 ? z.bot : z.top, j0 = lb(c15, z.seen, 900) + 1;
     let done = false;
@@ -103,6 +103,27 @@ try {
   for (const b of [...K.open]) { if (Date.parse(b.close) > now) continue; const m = (await getJSON(`${KAPI}/markets/${b.ticker}`)).market || {}; if (!m.result) continue;
     const won = m.result === b.side, pay = won ? b.n : 0; K.balance = +(K.balance + pay).toFixed(2);
     K.closed.push({ ...b, result: m.result, won, pnl: +(pay - b.n * b.price - b.fee).toFixed(2), balanceAfter: K.balance }); K.open = K.open.filter(x => x.ticker !== b.ticker || x.k !== b.k); }
+  // KALSHI LAB (v10.7, Dec 4, Salim: "bet more on Kalshi, price plays between supply and demand"). Test on 6 months
+  // (research/kalshi15_test.mjs): guessing every 15 min = coin flip (48-52%, loses to fees); price opening NEAR a zone
+  // (inside or within 0.25 hourly moves) and betting the bounce: 57% / 52% / 51% right by thirds, ~10 a day; breakeven ~53.5%.
+  // Promising but not proven, so it runs as a separate LAB stream: $2 bets, Kalshi DEMO + its own ledger, never real money
+  // until live results beat 55% over 100+ bets.
+  const LB = (K.lab ||= { open: [], closed: [] }), tb15 = Math.floor(Tn / 900) * 900, a15 = atrMean(tb15);
+  if (ZK && a15 && !stale && Tn - tb15 <= 180) {
+    const dem = ZK.dem.strong || ZK.dem.near, sup = ZK.sup.strong || ZK.sup.near;
+    const nd = dem && live >= dem.bot && live <= dem.top + 0.25 * a15, ns = sup && live <= sup.top && live >= sup.bot - 0.25 * a15;
+    const d = nd && !ns ? 1 : ns && !nd ? -1 : 0;
+    if (d) { const mk = ((await getJSON(`${KAPI}/markets?series_ticker=KXBTC15M&status=open&limit=5`)).markets || []).filter(m => Date.parse(m.close_time) - now >= 10 * 60e3).sort((a, b) => Date.parse(a.close_time) - Date.parse(b.close_time))[0];
+      if (mk && !LB.open.concat(LB.closed).some(b => b.ticker === mk.ticker)) {
+        const yesAsk = +mk.yes_ask_dollars || null, yesBid = +mk.yes_bid_dollars || null;
+        if (yesAsk && yesBid) { const side = d > 0 ? 'yes' : 'no', price = side === 'yes' ? yesAsk : +(1 - yesBid).toFixed(2);
+          if (price > 0.6 || price <= 0.02) LB.closed.push({ k: 'lab:' + mk.ticker, ticker: mk.ticker, side, price, skipped: price > 0.6 ? 'price ' + Math.round(price * 100) + 'c is over 60c' : 'no real price yet', t: now });
+          else { const n = Math.max(1, Math.floor(2 / price)), fee = +(0.07 * n * price * (1 - price)).toFixed(2);
+            const bet = { k: 'lab:' + mk.ticker, why: d > 0 ? 'near demand zone' : 'near supply zone', ticker: mk.ticker, side, price, n, fee, close: mk.close_time, t: now };
+            bet.demo = await demoOrder(bet); LB.open.push(bet); } } } } }
+  for (const b of [...LB.open]) { if (Date.parse(b.close) > now) continue; const m = (await getJSON(`${KAPI}/markets/${b.ticker}`)).market || {}; if (!m.result) continue;
+    const won = m.result === b.side; LB.closed.push({ ...b, result: m.result, won, pnl: +((won ? b.n : 0) - b.n * b.price - b.fee).toFixed(2) }); LB.open = LB.open.filter(x => x.k !== b.k); }
+  LB.closed = LB.closed.slice(-600);
   K.closed = K.closed.slice(-400);
 } catch (e) { console.log('kalshi practice error', e.message); }
 
@@ -119,7 +140,7 @@ for (const P of L.closed) if (!P.tag) P.tag = { sig: P.sig, grade: P.grade || '-
 
 // ---- summary ----
 const st = xs => { const n = xs.length, w = xs.filter(x => x.pnl > 0).length; return { n, won: w, rate: n ? +(w / n).toFixed(2) : null, pnl: +xs.reduce((a, x) => a + x.pnl, 0).toFixed(2) }; };
-L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length };
+L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
 L.price = live; L.updated = new Date().toISOString();
 const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, 1]));
 writeJSON(FILE, L);

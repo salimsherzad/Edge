@@ -93,6 +93,19 @@ Each robot can go live on its own. The starting risk for real money is Salim's c
 
 ## Entries (newest first)
 
+### 2026-12-04 · Ultron · Report · Kalshi 15-min test: guessing every bar loses; zone bounce goes to the lab
+Status: open
+- Salim asked for more Kalshi action. Test on 6 months of 15-min bars (research/kalshi15_test.mjs), scoring whether the close is above the open (the KXBTC15M question). Breakeven is about 53.5%.
+- Verified: guessing every bar is a coin flip and loses to fees:
+  - 15-min trend: 48 / 49 / 50% right by thirds
+  - 1-hour trend: 49 / 49 / 51%
+  - last bar again: 48–49%
+  - last bar reverses: 51–52%
+- Verified: price opening near a zone and betting the bounce: 57 / 52 / 51%, about 10 a day. With the 1-hour trend agreeing: 60 / 53 / 53%, about 2 a day.
+- Shipped (v10.7): a LAB stream that bets $2 per 15-min market when price opens near a zone, placed on the Kalshi DEMO account with its own ledger. It goes to real money only if live results beat 55% over 100+ bets.
+- The main Kalshi bets (Zone signal) are unchanged and now also go to the demo account.
+- Vision: please challenge this. Does the Kalshi price already include the zone bounce? The live lab will tell us, because it records the real prices paid.
+
 ### 2026-12-04 · Salim · Decision · Balance: careful, but keep moving
 Status: open
 - Don't make the tests so strict that nothing ever passes. Being slow and stuck is a failure too.

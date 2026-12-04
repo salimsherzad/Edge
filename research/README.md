@@ -25,3 +25,8 @@ TPM=0.5 PEN=0.05 SLIP=0 node research/zone_backtest.mjs
 
 ## Known limits (open questions for Vision)
 - 15-min OHLC can't show queue position or exact fills; Coinbase spot prices stand in for futures; costs are a flat $30 per BTC.
+
+## Kalshi 15-min test: `kalshi15_test.mjs`
+`node research/kalshi15_test.mjs`: scores simple UP/DOWN guesses for every 15-min bar (Kalshi KXBTC15M question) by thirds.
+Dec 4 result: guessing every bar (trend, last bar, always up) = 48-52%, which loses to fees (breakeven ~53.5% at 50c).
+Price opening near a zone, bet the bounce: 57% / 52% / 51%, ~10 a day. That's promising but not proven, so the robot runs it as a $2 LAB stream on Kalshi demo.

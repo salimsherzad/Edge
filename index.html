@@ -353,7 +353,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '10.6';
+const VERSION = '10.7';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1421,6 +1421,7 @@ function renderRobot() {
   const ks = `<div class="card" style="border:2px solid #1fd18b"><h3>🟩 Kalshi robot <span class="pill">practice money</span></h3>
     <div class="sm">Bitcoin up/down in 15 minutes · started $100</div>${big(K.balance || 100, kch)}
     ${line('15-min bets', sm.kalshi)}
+    ${line('Lab: zone bounce bets ($2, demo)', sm.kalshiLab)}
     ${kop ? `<div style="margin-top:6px"><b class="sm">Open bets</b>${kop}</div>` : '<div class="sm" style="margin-top:6px">No open bet right now.</div>'}
     ${conn(C.kalshiDemo, C.kalshiDemo && C.kalshiDemo.balance != null ? ' · demo ' + fmt2(C.kalshiDemo.balance) : '')}
     <details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">Last bets and rules ▸</summary>${klast || '<div class="sm">None yet.</div>'}
