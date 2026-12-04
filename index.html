@@ -182,7 +182,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <div id="replayBox"></div>
   <div id="crowdCard"></div>
   <div class="chips" id="hzChips"></div>
-  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b style="color:#39c6f4">BUY / SELL plan</b> = day trade signal · <b class="up">LONG</b> / <b class="down">SHORT</b> (big arrows) = the signal, same as the Signal card below · red <b>STOP</b> line = its tight stop loss · grey <b>stop</b> dot = a signal that got stopped out · <b>LONG? / SHORT?</b> = about to confirm when this candle closes · small <b>up / down</b> dots = short-term direction (info) · yellow dotted = normal pull-up zone in a downtrend (or pull-back zone in an uptrend): bounces usually stop there and the trend continues · SUP / DEM % = how often that kind of zone rejected price in a 30-day test</div>
+  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b class="up">LONG</b> / <b class="down">SHORT</b> arrows = Crowd signal trades (dots show how each ended) · red <b>STOP</b> line = the open trade's stop · <b class="down">red boxes</b> = supply (sellers waited there), <b class="up">green boxes</b> = demand (buyers) · <b>FLIPPED</b> = a zone price broke through that now works the other way · % = how often that kind of zone pushed price back in a 30-day test</div>
   <div id="hourBox"></div>
   <div id="newsBox"></div>
   <details class="card fold" id="foldChart" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">More tools ▸ <span class="sm">older signals, the 16 reads, live buyers vs sellers</span></summary>
@@ -316,7 +316,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
   <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button>
 </nav>
 
-<script src="engine.js?v=20"></script>
+<script src="engine.js?v=22"></script>
 
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 
@@ -336,7 +336,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '8.6';
+const VERSION = '8.8';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -614,7 +614,7 @@ function drawZones() {
     const i = bars.findIndex(b => b.t >= z.t); let x = i <= 0 ? 0 : ts.logicalToCoordinate(i); if (x == null || x < 0) x = 0; if (x > W - 90) x = Math.max(0, W - 90);
     const strong = z === KZ[side].strong, sup = side === 'sup', col = sup ? '255,77,94' : '31,209,139';
     const top = Math.min(y1, y2), ht = Math.max(4, Math.abs(y2 - y1));
-    h += `<div style="position:absolute;left:${x}px;width:${Math.max(30, W - x)}px;top:${top}px;height:${ht}px;background:rgba(${col},${strong ? .22 : .13});border:1px solid rgba(${col},${strong ? .95 : .6})"><span style="position:absolute;right:4px;${sup ? 'top' : 'bottom'}:1px;font-size:9px;font-weight:800;letter-spacing:.5px;color:rgba(${col},1)">${strong ? 'STRONG ' : ''}${sup ? 'SUPPLY' : 'DEMAND'} ${strong ? OD.strong : OD.normal}%</span></div>`; }
+    h += `<div style="position:absolute;left:${x}px;width:${Math.max(30, W - x)}px;top:${top}px;height:${ht}px;background:rgba(${col},${strong ? .22 : .13});border:1px solid rgba(${col},${strong ? .95 : .6})"><span style="position:absolute;right:4px;${sup ? 'top' : 'bottom'}:1px;font-size:9px;font-weight:800;letter-spacing:.5px;color:rgba(${col},1)">${z.flip ? 'FLIPPED → ' : strong ? 'STRONG ' : ''}${sup ? 'SUPPLY' : 'DEMAND'}${z.flip || z.tf === 5 ? (z.tf === 5 ? ' · 5m' : '') : ' ' + (strong ? OD.strong : OD.normal) + '%'}</span></div>`; }
   layer.innerHTML = h;
 }
 
@@ -738,7 +738,7 @@ function tick() {
   // COOL-DOWN (fix Dec 3): after a losing trade, no new trade in the SAME direction for 4 hours. Stops the app re-selling every
   // bounce after being proven wrong. 120-day replay: +$127 a trade vs +$103, 53 stops vs 63, worst losing streak 7 vs 9, drawdown $3,587 vs $3,933;
   // 3, 5 and 6 hours all beat no cool-down too.
-  if (PLAN.dir && S.lossCool && S.lossCool.dir === PLAN.dir && now < S.lossCool.until) PLAN = Object.assign({}, PLAN, { dir: 0, skip: 'cool-down', why: `Checks say ${PLAN.dir > 0 ? 'BUY' : 'SELL'}, but the last ${PLAN.dir > 0 ? 'BUY' : 'SELL'} lost at ${tStr(S.lossCool.t)}. No new ${PLAN.dir > 0 ? 'BUY' : 'SELL'} until ${tStr(S.lossCool.until)} (4-hour cool-down after a loss)` }); KZ = E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, D.c6h.slice(-120), D.c1d);
+  if (PLAN.dir && S.lossCool && S.lossCool.dir === PLAN.dir && now < S.lossCool.until) PLAN = Object.assign({}, PLAN, { dir: 0, skip: 'cool-down', why: `Checks say ${PLAN.dir > 0 ? 'BUY' : 'SELL'}, but the last ${PLAN.dir > 0 ? 'BUY' : 'SELL'} lost at ${tStr(S.lossCool.t)}. No new ${PLAN.dir > 0 ? 'BUY' : 'SELL'} until ${tStr(S.lossCool.until)} (4-hour cool-down after a loss)` }); KZ = E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, D.c6h.slice(-120), D.c1d, { flip: true, c5: D.c5.slice(-150) });
   manageTrade(now);
   if (S.settings.auto > 0 && S.settings.key && now - lastAuto > S.settings.auto * 60000 && !aiBusy) { lastAuto = now; runAI(true); }
   render(); renderCrowd();

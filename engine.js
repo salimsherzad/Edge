@@ -149,17 +149,22 @@ const E = (() => {
   }
   // KEY ZONES for day trades: on each side one NEAR zone (closest to price) and one STRONG zone
   // (biggest score: 1-hour beats 15-min, sharp move away, rejections, still unbroken). Built from 15m + 1h candles.
-  function keyZones(c15, c60, price, c6h, c1d) {
+  function keyZones(c15, c60, price, c6h, c1d, opt = {}) {
     const a15 = atr(c15), a60 = atr(c60), a6 = c6h && c6h.length > 20 ? atr(c6h) : 0, aD = c1d && c1d.length > 20 ? atr(c1d) : 0; const all = [];
+    // FLIPPED ZONES (opt.flip, chart only, v8.6): a supply zone that price closes above turns into demand (and broken demand into
+    // supply), until price closes back through its far side. Not used by the trade logic.
+    const flipZ = (c, a, tf, side, top, bot, bk) => { let touch = 0;
+      for (let j = bk + 1; j < c.length; j++) { if (side === 'dem' ? c[j].c < bot : c[j].c > top) return; if (side === 'dem' ? c[j].l <= top && c[j].c > top : c[j].h >= bot && c[j].c < bot) touch++; }
+      all.push({ side, top, bot, tf, touch, dep: 0, flip: 1, score: (tf >= 360 ? 2.2 : tf === 60 ? 1.6 : 1) * 1.5 + 0.5 * Math.min(touch, 4), t: c[bk].t }); };
     const build = (c, a, tf) => {
       if (!c || c.length < 20 || !a) return; const { hi, lo } = pivots(c, 3);
       for (const h of hi) { const b = c[h.i]; const top = h.p, bot = Math.max(Math.min(Math.max(b.o, b.c), top - 0.15 * a), top - 0.6 * a); let broken = false, touch = 0;
-        for (let k = h.i + 4; k < c.length; k++) { if (c[k].c > top) { broken = true; break; } if (c[k].h >= bot && c[k].c < bot) touch++; }
-        if (broken) continue; const af = c.slice(h.i + 1, h.i + 7); const dep = af.length ? (top - Math.min(...af.map(x => x.l))) / a : 0;
+        let bk = -1; for (let k = h.i + 4; k < c.length; k++) { if (c[k].c > top) { broken = true; bk = k; break; } if (c[k].h >= bot && c[k].c < bot) touch++; }
+        if (broken) { if (opt.flip) flipZ(c, a, tf, 'dem', top, bot, bk); continue; } const af = c.slice(h.i + 1, h.i + 7); const dep = af.length ? (top - Math.min(...af.map(x => x.l))) / a : 0;
         all.push({ side: 'sup', top, bot, tf, touch, dep: +dep.toFixed(1), score: (tf >= 360 ? 2.2 : tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: h.t }); }
       for (const l of lo) { const b = c[l.i]; const bot = l.p, top = Math.min(Math.max(Math.min(b.o, b.c), bot + 0.15 * a), bot + 0.6 * a); let broken = false, touch = 0;
-        for (let k = l.i + 4; k < c.length; k++) { if (c[k].c < bot) { broken = true; break; } if (c[k].l <= top && c[k].c > top) touch++; }
-        if (broken) continue; const af = c.slice(l.i + 1, l.i + 7); const dep = af.length ? (Math.max(...af.map(x => x.h)) - bot) / a : 0;
+        let bk = -1; for (let k = l.i + 4; k < c.length; k++) { if (c[k].c < bot) { broken = true; bk = k; break; } if (c[k].l <= top && c[k].c > top) touch++; }
+        if (broken) { if (opt.flip) flipZ(c, a, tf, 'sup', top, bot, bk); continue; } const af = c.slice(l.i + 1, l.i + 7); const dep = af.length ? (Math.max(...af.map(x => x.h)) - bot) / a : 0;
         all.push({ side: 'dem', top, bot, tf, touch, dep: +dep.toFixed(1), score: (tf >= 360 ? 2.2 : tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: l.t }); }
     };
     // BASE zones (rally-base-drop / drop-base-rally): the small candle(s) right before a strong move away.
@@ -178,6 +183,7 @@ const E = (() => {
           if (!broken) { const dep = (highN - b.h) / a; all.push({ side: 'dem', top, bot, tf, touch, dep: +dep.toFixed(1), base: 1, score: (tf >= 360 ? 2.2 : tf === 60 ? 1.6 : 1) * (1 + Math.min(dep, 4)) + 0.5 * Math.min(touch, 4), t: b.t }); } }
       }
     };
+    if (opt.c5 && opt.c5.length > 40) build(opt.c5, atr(opt.c5), 5); // chart only (v8.7): small zones close to price
     build(c15, a15, 15); build(c60, a60, 60); if (a6) build(c6h, a6, 360); if (aD) build(c1d, aD, 1440); // 6h ~30 days, daily ~10 months
     if (!keyZones.noBase) { bases(c15, a15, 15); bases(c60, a60, 60); }
     // overlapping zones: keep the stronger one
@@ -188,7 +194,7 @@ const E = (() => {
       const near = list[0]; const STRONG = 6; // strong = closest zone past the nearest one that scores high (1h/6h, sharp move, held)
       let strong = list.slice(1).find(z => z.score >= Math.max(STRONG, near.score)) || null; if (!strong && near.score >= STRONG) strong = near; return { near, strong }; };
     const sup = pick(merged.filter(z => z.side === 'sup'), z => z.bot - price), dem = pick(merged.filter(z => z.side === 'dem'), z => price - z.top);
-    for (const z of [sup.near, sup.strong, dem.near, dem.strong]) if (z) z.label = (z.tf === 1440 ? 'daily' : z.tf === 360 ? '6-hour' : z.tf === 60 ? '1-hour' : '15-min') + (z.base ? ' base before a strong move' : '') + (z.touch ? `, held ${z.touch}x` : '') + (z.dep >= 2 ? ', sharp move away' : '');
+    for (const z of [sup.near, sup.strong, dem.near, dem.strong]) if (z) z.label = (z.flip ? 'flipped (broken ' + (z.side === 'dem' ? 'supply' : 'demand') + ') ' : '') + (z.tf === 1440 ? 'daily' : z.tf === 360 ? '6-hour' : z.tf === 60 ? '1-hour' : z.tf === 5 ? '5-min' : '15-min') + (z.base ? ' base before a strong move' : '') + (z.touch ? `, held ${z.touch}x` : '') + (z.dep >= 2 ? ', sharp move away' : '');
     return { sup, dem, a60 };
   }
   // TREND FLIP (Supertrend 10 x 3 ATR on closed 15-min candles): always LONG or SHORT, flips when price closes through the line.
