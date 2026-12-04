@@ -1,0 +1,39 @@
+name: Vision bridge
+# VISION (OpenAI) reviews Edge Desk twice a day and posts its report on the Team board (data/team.md).
+# Needs the OPENAI_API_KEY secret (Salim's; set a monthly spending limit at OpenAI). Without it, it skips.
+# ~12 PM and ~8 PM New York (winter); GitHub may start scheduled runs late.
+on:
+  schedule:
+    - cron: '7 17 * * *'
+    - cron: '7 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: edge-vision
+  cancel-in-progress: false
+jobs:
+  vision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Vision review
+        run: node scripts/vision_bridge.mjs
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          VISION_MODEL: ${{ vars.VISION_MODEL }}
+      - name: Save
+        run: |
+          git config user.name "vision-bridge"
+          git config user.email "vision-bridge@users.noreply.github.com"
+          git add data/team.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Vision report (automatic)"
+            for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+          fi

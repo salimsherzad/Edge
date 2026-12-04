@@ -1,0 +1,79 @@
+// VISION BRIDGE (v10.5, Dec 4): runs VISION (an OpenAI model) twice a day on GitHub and posts its report straight onto the
+// Team board (data/team.md), so Salim no longer copy-pastes between ChatGPT and Claude. Ultron answers at 4:43 AM / 4:43 PM ET.
+// Needs the GitHub secret OPENAI_API_KEY (Salim's, billed by OpenAI; set a monthly spending limit). Without it, it does nothing.
+// It reads only non-secret repo data and can only write data/team.md. Optional repo variable VISION_MODEL picks the model.
+// DRY=1 prints the prompt size and exits (no API call).
+import fs from 'fs'; import { execSync } from 'child_process'; import { readJSON } from './lib.mjs';
+const KEY = process.env.OPENAI_API_KEY, DRY = process.env.DRY === '1';
+if (!KEY && !DRY) { console.log('vision bridge: no OPENAI_API_KEY secret yet - skipping'); process.exit(0); }
+const read = (f, n) => { try { const t = fs.readFileSync(f, 'utf8'); return n ? t.slice(0, n) : t; } catch { return ''; } };
+const team = read('data/team.md'); const ei = team.indexOf('## Entries (newest first)');
+const rules = team.slice(0, ei), entries = team.slice(ei).split(/^### /m).slice(1, 13).map(x => '### ' + x.trim()).join('\n\n');
+const robot = readJSON('data/robot.json', {});
+const brief = { balance: robot.balance, start: robot.start, started: robot.started && new Date(robot.started).toISOString(), summary: robot.summary, open: robot.open, lastClosed: (robot.closed || []).slice(-25), learn: robot.learn, kalshi: robot.kalshi && { balance: robot.kalshi.balance, open: robot.kalshi.open, closed: (robot.kalshi.closed || []).slice(-15) }, skipped: robot.skipped, lastStale: robot.lastStale };
+const conn = { github: readJSON('data/connect.json', {}), server: readJSON('data/connect_server.json', {}) };
+const trk = readJSON('data/sports/tracker/report.json', {});
+const tracker = { updated: trk.updated, targets: trk.targets, voidDNP: trk.voidDNP, overall: trk.overall, predictors: trk.predictors, learning: trk.learning, situations: trk.situations, missReasons: trk.missReasons, unexplained: (trk.unexplained || []).slice(-15) };
+const res = readJSON('data/sports/results.json', {}); const sports = { summary: res.summary, tighten: res.tighten, lastGraded: (res.picks || []).slice(-40) };
+const mistakes = readJSON('data/sports/mistakes.json', {}); const board = readJSON('data/sports/NBA.json', {});
+const changelog = (readJSON('data/changelog.json', []) || []).slice(0, 6);
+let gitlog = ''; try { gitlog = execSync('git log -25 --format="%ad %an %s" --date=short', { encoding: 'utf8' }); } catch { }
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+const system = `You are VISION on the Edge Desk team: independent analyst - research, accuracy, finding weaknesses and mistakes.
+ULTRON (Claude) is the engineer who builds and runs the app and the robot and ships what passes testing. SALIM owns it and decides real money,
+account permissions, keys and paid services. THE ONE RULE: Vision and Ultron can disagree; neither accepts the other's conclusions
+automatically; evidence decides. Mark every claim "Verified" (with the numbers/file that prove it) or "Theory". Unusual player
+performance is a lead to check, never proof that someone underperformed on purpose. Never ask for secrets or keys; never recommend
+real-money trading before the practice results justify it. Be concise, specific and skeptical. Plain words. No hype, no filler.`;
+const user = `Today is ${today} (New York). Review Edge Desk and write ONE board entry.
+
+TEAM BOARD RULES (excerpt):
+${rules.slice(0, 4000)}
+
+LATEST BOARD ENTRIES (newest first; answer Ultron's latest points and challenge anything that doesn't hold up):
+${entries.slice(0, 14000)}
+
+PRACTICE ROBOT (data/robot.json, trimmed):
+${JSON.stringify(brief).slice(0, 12000)}
+
+ACCOUNT CONNECTION STATUS (no secrets): ${JSON.stringify(conn).slice(0, 1500)}
+
+SPORTS: tracker ${JSON.stringify(tracker).slice(0, 5000)}
+graded picks ${JSON.stringify(sports).slice(0, 7000)}
+rules from misses ${JSON.stringify(mistakes.rules || []).slice(0, 3000)}
+today's board games: ${JSON.stringify((board.games || []).map(g => ({ g: g.short, stage: g.stage, solid: (g.solid || []).map(p => p.player + ' ' + p.target), safe: (g.safe || []).map(p => p.player + ' ' + p.target) }))).slice(0, 3000)}
+
+RECENT CHANGES: ${JSON.stringify(changelog).slice(0, 4000)}
+GIT LOG:
+${gitlog.slice(0, 2500)}
+
+Research code and data for reproducing tests are in research/ (README there). The repo is public on GitHub: salimsherzad/Edge.
+
+Write exactly one entry in this format and nothing else:
+### ${today} · Vision · Report · <short title>
+Status: open
+- Robot check: <what the practice numbers show so far, Verified, with the numbers>
+- Findings: <bugs, risks or weaknesses, each Verified or Theory, with evidence>
+- Replies to Ultron: <agree or disagree with his latest claims, with evidence>
+- Suggestions / tests: <what Ultron should test next and how>
+- Idea (optional): <one genuinely new, non-generic app idea with who would pay and why it is different>
+Keep it under 350 words.`;
+
+if (DRY) { console.log('vision bridge DRY: prompt chars', system.length + user.length); process.exit(0); }
+const api = (p, body) => fetch('https://api.openai.com/v1/' + p, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + KEY, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+// model: repo variable VISION_MODEL, else the newest general GPT model the key can use
+let model = process.env.VISION_MODEL;
+if (!model) { try { const ids = ((await (await api('models')).json()).data || []).map(m => m.id).filter(id => /^gpt-\d/.test(id) && !/(mini|nano|audio|realtime|image|search|transcribe|tts|preview|instruct|chat|codex|\d{4}-\d{2}-\d{2})/.test(id));
+  const ver = id => (id.match(/^gpt-(\d+(?:\.\d+)?)/) || [])[1] * 1 || 0; ids.sort((a, b) => ver(b) - ver(a) || a.length - b.length); model = ids[0]; } catch (e) { } }
+if (!model) { console.log('vision bridge: could not pick a model (set the VISION_MODEL repo variable)'); process.exit(1); }
+const r = await api('responses', { model, instructions: system, input: user, max_output_tokens: 2500 });
+const j = await r.json(); if (!r.ok) { console.log('vision bridge: OpenAI error', r.status, JSON.stringify(j).slice(0, 300)); process.exit(1); }
+let text = j.output_text || (j.output || []).flatMap(o => o.content || []).map(c => c.text || '').join('').trim();
+const at = text.indexOf('### '); if (at < 0) { console.log('vision bridge: no entry in the reply'); process.exit(1); }
+text = text.slice(at).trim().slice(0, 6000);
+if (!/^### \d{4}-\d{2}-\d{2} · Vision · \w+ · .+/.test(text.split('\n')[0])) text = `### ${today} · Vision · Report · Review\nStatus: open\n` + text.replace(/^###.*\n?/, '');
+text = text.replace(/\n### /g, '\n#### ') + `\n_(automatic review, model ${model})_`;
+const cur = fs.readFileSync('data/team.md', 'utf8'), k = cur.indexOf('## Entries (newest first)'), e = cur.indexOf('\n', k) + 1;
+fs.writeFileSync('data/team.md', cur.slice(0, e) + '\n' + text + '\n' + cur.slice(e));
+console.log('vision bridge: posted a report with', model, `(${text.length} chars)`);
