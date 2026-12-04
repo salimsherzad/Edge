@@ -336,7 +336,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '8.8';
+const VERSION = '8.9';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1267,7 +1267,7 @@ function renderCrowd() {
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 6px;text-align:center">
         <div><div class="sm">In at</div><b>${fmt(O.e)}</b></div><div><div class="sm">Stop</div><b class="down">${fmt(O.stop)}</b></div>
         <div><div class="sm">Now</div><b class="${pl >= 0 ? 'up' : 'down'}">${pl == null ? '—' : (pl >= 0 ? '+' : '') + fmt(pl)}</b></div></div>
-      <div class="sm">Since ${tStr(O.t * 1000)}. Get out if the 15-min trend flips ${O.d > 0 ? 'DOWN' : 'UP'}, the stop hits, or at ${tStr((O.t + 86400) * 1000)} tomorrow.</div>`;
+      <div class="sm">Since ${tStr(O.t * 1000)}. Get out if the 15-min trend flips ${O.d > 0 ? 'DOWN' : 'UP'}, the stop hits, or at ${tStr((O.t + 86400) * 1000)} tomorrow.</div>${(() => { const z = KZ && (O.d > 0 ? KZ.sup.near : KZ.dem.near); if (!z || px == null) return ''; const lv = O.d > 0 ? z.bot : z.top; return `<div class="sm" style="margin-top:4px">Watch: ${O.d > 0 ? 'supply' : 'demand'} zone at <b>${fmt(lv)}</b> (${fmt(Math.abs(lv - px))} away), price may stall or bounce there. Info only: in a 6-month test, taking profit early made less than riding to the flip.</div>`; })()}`;
     why = `The 15-min trend turned ${O.d > 0 ? 'UP' : 'DOWN'} while the crowd was betting ${O.d > 0 ? 'DOWN' : 'UP'} (funding ${O.d > 0 ? 'lower than ' + pctTxt(1 - O.p) : 'higher than ' + pctTxt(O.p)} of the last 30 days). The crowd is on the wrong side and gets squeezed. No fixed target: winners run.`; }
   else { const td = CS.trend > 0 ? 'UP' : 'DOWN';
     head = `<div style="font-size:26px;font-weight:800">WAIT</div>
