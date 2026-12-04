@@ -180,6 +180,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 <!-- ============ CHART ============ -->
 <section class="view on" id="v-chart">
   <div id="replayBox"></div>
+  <div id="crowdCard"></div>
   <div class="now" id="nowStrip"></div>
   <div class="chips" id="hzChips"></div>
   <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b style="color:#39c6f4">BUY / SELL plan</b> = day trade signal · <b class="up">LONG</b> / <b class="down">SHORT</b> (big arrows) = the signal, same as the Signal card below · red <b>STOP</b> line = its tight stop loss · grey <b>stop</b> dot = a signal that got stopped out · <b>LONG? / SHORT?</b> = about to confirm when this candle closes · small <b>up / down</b> dots = short-term direction (info) · yellow dotted = normal pull-up zone in a downtrend (or pull-back zone in an uptrend): bounces usually stop there and the trend continues · SUP / DEM % = how often that kind of zone rejected price in a 30-day test</div>
@@ -209,6 +210,7 @@ nav button.on[data-v=more]{color:#1fd18b;box-shadow:inset 0 3px 0 #1fd18b}
 <!-- ============ TRADE ============ -->
 <section class="view" id="v-trade">
   <div class="hero"><div class="ic" data-i="trade"></div><div><b>Day trades</b><span>Plus500 Micro Bitcoin · limit, target, stop</span></div></div>
+  <div id="crowdCard2"></div>
   <div id="tradeCard"></div>
   <div id="volBox"></div><div class="card" id="zoneCard"></div><div class="card"><h3>Trade checks (need 7 to agree)</h3><div class="votes" id="tradeChecks"></div></div>
   <div class="card"><h3>Trade plans (replay + live)</h3><div id="tradeHist" class="sm">None yet.</div></div>
@@ -328,7 +330,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '8.3';
+const VERSION = '8.4';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -711,7 +713,7 @@ function tick() {
   if (PLAN.dir && S.lossCool && S.lossCool.dir === PLAN.dir && now < S.lossCool.until) PLAN = Object.assign({}, PLAN, { dir: 0, skip: 'cool-down', why: `Checks say ${PLAN.dir > 0 ? 'BUY' : 'SELL'}, but the last ${PLAN.dir > 0 ? 'BUY' : 'SELL'} lost at ${tStr(S.lossCool.t)}. No new ${PLAN.dir > 0 ? 'BUY' : 'SELL'} until ${tStr(S.lossCool.until)} (4-hour cool-down after a loss)` }); KZ = E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, D.c6h.slice(-120), D.c1d);
   manageTrade(now);
   if (S.settings.auto > 0 && S.settings.key && now - lastAuto > S.settings.auto * 60000 && !aiBusy) { lastAuto = now; runAI(true); }
-  render();
+  render(); renderCrowd();
 }
 function recal(H) { const b = S.bets[H].filter(x => x.won != null && !x.void).slice(-60); if (b.length < 20) { S.cal[H] = 0.6; return; } const wr = b.filter(x => x.won).length / b.length, ap = b.reduce((a, x) => a + x.p, 0) / b.length; S.cal[H] = E.clamp(0.6 + 3 * (wr - ap), 0, 1.5); save(); }
 function manageTrade(now) {
@@ -1184,6 +1186,79 @@ tfPaint();
 $('saveBtn').addEventListener('click', () => { Object.assign(S.settings, { key: $('sKey').value.trim(), model: $('sModel').value, auto: +$('sAuto').value, hide: +$('sHide').value, minMove: +$('sMin').value || 500, pMin: +$('sPmin').value || 55, pMax: +$('sPmax').value || 75, edge: +$('sEdge').value || 0 }); save(); $('saveMsg').textContent = 'Saved on this phone.' + (S.settings.key ? '' : ' Add your API key to use the AI and Sports tabs.'); });
 sndUI(); if (S.ai) renderAI(); renderSlip();
 
+// ================= CROWD SIGNAL (v8.4) =================
+// Live crowd positioning from free public exchange data (Hyperliquid funding/open interest, OKX long-short ratio, open interest, liquidations)
+// and the CROWD SIGNAL: a 15-min trend flip (supertrend 10,3 on closed candles) taken ONLY when funding shows the crowd leaning the other way
+// (8h avg funding below its 30-day median for a LONG = crowd short; above it for a SHORT = crowd long). Stop 1.5 hourly moves; exit on the
+// next 15-min flip or after 24h. 6-month test Dec 3 (Jun 2-Dec 3 2026, Coinbase 15-min candles, Hyperliquid funding, $30 cost a trade):
+// 181 trades, 34% win, +$86 a trade, worst losing streak 7. Plain trend flip: 354 trades, +$35, streak 12.
+// By thirds: Jun-Aug -$111 a trade (choppy), Aug-Oct +$106, Oct-Dec +$179. Shorts +$166, longs +$36.
+// Also tested and REJECTED: fading the crowd at liquidity sweeps ("trap" entries): lost in all 90 versions; fading funding extremes: lost.
+const CROWD = { at: 0, fundAt: 0, hist: [], live: null, ls: null, oi: null, liq: null, err: [], c15: [], c15At: 0 };
+const HLURL = 'https://api.hyperliquid.xyz/info', OKX = 'https://www.okx.com/api/v5/';
+const CS_TEST = { n: 181, wr: 34, avg: 86, streak: 7, thirds: ['Jun–Aug −$111', 'Aug–Oct +$106', 'Oct–Dec +$179'] };
+let CS = { trades: [], open: null, pct: null, trend: 0, since: null, skipped: null };
+async function hlInfo(body) { return getJSON(HLURL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
+async function loadCrowd() {
+  const now = Date.now(), err = [];
+  if (now - CROWD.fundAt > 30 * 60000 || !CROWD.hist.length) { try { let st = now - 32 * 86400e3; const out = []; for (let k = 0; k < 4; k++) { const a = await hlInfo({ type: 'fundingHistory', coin: 'BTC', startTime: st }); if (!a.length) break; for (const x of a) out.push({ t: Math.floor(x.time / 1000), f: +x.fundingRate }); if (a.length < 500) break; st = a.at(-1).time + 1; } if (out.length) { CROWD.hist = out; CROWD.fundAt = now; } } catch (e) { err.push('funding history'); } }
+  try { const [meta, ctx] = await hlInfo({ type: 'metaAndAssetCtxs' }); const i = meta.universe.findIndex(u => u.name === 'BTC'); const c = ctx[i]; CROWD.live = { f: +c.funding, oi: +c.openInterest, prem: +c.premium }; } catch (e) { err.push('live funding'); }
+  try { const c = await getJSON('data/crowd.json?t=' + now); CROWD.ls = c.ls; CROWD.oi = c.oi; } catch (e) { err.push('long/short ratio and open interest'); }
+  try { const j = await getJSON(OKX + 'public/liquidation-orders?instType=SWAP&uly=BTC-USDT&state=filled&limit=100'); let L = 0, Sh = 0, oldest = now; for (const g of j.data || []) for (const d of g.details || []) { const ts = +d.ts; oldest = Math.min(oldest, ts); if (ts < now - 3600e3) continue; const usd = +d.sz * 0.01 * +d.bkPx; if (d.posSide === 'long') L += usd; else if (d.posSide === 'short') Sh += usd; } CROWD.liq = { L, S: Sh, mins: Math.max(1, Math.min(60, Math.round((now - oldest) / 60000))) }; } catch (e) { err.push('liquidations'); }
+  if (now - CROWD.c15At > 4 * 60000 || !CROWD.c15.length) { try { CROWD.c15 = await candles('BTC', 900, 2100); CROWD.c15At = now; } catch (e) { err.push('15-min history'); } }
+  CROWD.err = err; CROWD.at = now; crowdCalc(); renderCrowd();
+}
+function crowdCalc() {
+  const H = CROWD.hist; if (H.length < 200) return; const Tn = Math.floor(Date.now() / 1000);
+  const c15 = E.closedSlice(CROWD.c15.length ? CROWD.c15 : D.c15, Tn, 900, 2100), c60 = E.closedSlice(D.c60, Tn, 3600, 300);
+  if (c15.length < 60 || c60.length < 30) return;
+  const avg8 = H.map((x, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 7); k <= i; k++) { s += H[k].f; n++; } return s / n; });
+  const idx = (arr, t) => { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+  const pct = t => { const i = idx(H, t); if (i < 0) return null; const w = avg8.slice(Math.max(0, i - 720), i + 1); if (w.length < 168) return null; return w.filter(x => x < avg8[i]).length / w.length; };
+  const at = []; { let v = 0; c60.forEach((b, i) => { const p = c60[i - 1]; const tr = p ? Math.max(b.h - b.l, Math.abs(b.h - p.c), Math.abs(b.l - p.c)) : b.h - b.l; v = i ? (v * 13 + tr) / 14 : tr; at.push({ t: b.t + 3600, v }); }); }
+  const atrAt = t => { const i = idx(at, t); return i >= 0 ? at[i].v : 0; };
+  const st = E.supertrend(c15).dir, out = []; let busy = 0, skipped = null;
+  for (let i = 40; i < c15.length; i++) { if (st[i] === st[i - 1]) continue; const d = st[i], tc = c15[i].t + 900; if (tc < busy) continue; const a = atrAt(tc); if (!a) continue; const p = pct(tc); if (p == null) continue;
+    if (d > 0 ? !(p < 0.5) : !(p > 0.5)) { skipped = { t: tc, d, p }; continue; }
+    const e = c15[i].c, stop = e - d * 1.5 * a; const T = { t: tc, d, e, stop, a, p, exitT: null, exitPx: null, how: null };
+    for (let j = i + 1; j < c15.length; j++) { const x = c15[j]; if (d > 0 ? x.l <= stop : x.h >= stop) { T.exitT = x.t + 900; T.exitPx = stop; T.how = 'stop'; break; } if (st[j] === -d) { T.exitT = x.t + 900; T.exitPx = x.c; T.how = 'trend flip'; break; } if (x.t + 900 - tc >= 86400) { T.exitT = x.t + 900; T.exitPx = x.c; T.how = '24 hours'; break; } }
+    out.push(T); if (!T.how) break; busy = T.exitT; }
+  let k = st.length - 1; while (k > 0 && st[k - 1] === st.at(-1)) k--;
+  CS = { trades: out, open: out.length && !out.at(-1).how ? out.at(-1) : null, pct: pct(Tn), trend: st.at(-1), since: c15[k].t + 900, skipped: skipped && skipped.t >= c15[k].t ? skipped : null };
+  if (CS.open && S.crowdSeen !== CS.open.t) { S.crowdSeen = CS.open.t; save(); if (Date.now() / 1000 - CS.open.t < 1800) { beep('trade'); const tq = $('sigToast'); if (tq) { tq.innerHTML = `${CS.open.d > 0 ? '▲ CROWD LONG' : '▼ CROWD SHORT'} at ${fmt(CS.open.e)} · stop ${fmt(CS.open.stop)}`; tq.style.display = 'block'; } } }
+}
+const usdM = x => x >= 1e9 ? '$' + (x / 1e9).toFixed(2) + 'B' : x >= 1e6 ? '$' + (x / 1e6).toFixed(1) + 'M' : x >= 1e3 ? '$' + Math.round(x / 1e3) + 'K' : '$' + Math.round(x);
+function renderCrowd() {
+  const els = [$('crowdCard'), $('crowdCard2')].filter(Boolean); if (!els.length) return;
+  const px = R ? R.price : null, O = CS.open, pctTxt = p => p == null ? '—' : Math.round(p * 100) + '%';
+  const lean = CS.pct == null ? 0 : CS.pct > 0.5 ? 1 : -1; const leanTxt = lean > 0 ? '<b class="up">LONG</b>' : lean < 0 ? '<b class="down">SHORT</b>' : '—';
+  let head;
+  if (O) { const stopped = px != null && (O.d > 0 ? px <= O.stop : px >= O.stop); const pl = px != null ? (px - O.e) * O.d : null;
+    head = `<div style="font-size:26px;font-weight:800" class="${O.d > 0 ? 'up' : 'down'}">${O.d > 0 ? '▲ LONG' : '▼ SHORT'}${stopped ? ' <span class="sm">· stop hit</span>' : ''}</div>
+      <div class="num" style="margin:4px 0">Since ${tStr(O.t * 1000)} · in at <b>${fmt(O.e)}</b> · stop <b class="down">${fmt(O.stop)}</b>${pl != null ? ` · now <b class="${pl >= 0 ? 'up' : 'down'}">${pl >= 0 ? '+' : ''}${fmt(pl)}</b>` : ''}</div>
+      <div class="sm">Close it when the 15-min trend flips ${O.d > 0 ? 'DOWN' : 'UP'}, the stop is hit, or at ${tStr((O.t + 86400) * 1000)} tomorrow (24h). No fixed target: winners are left to run.</div>
+      <div class="sm" style="margin-top:4px">Why: the 15-min trend turned ${O.d > 0 ? 'UP' : 'DOWN'} while the crowd was betting ${O.d > 0 ? 'DOWN' : 'UP'} (funding ${O.d > 0 ? 'lower than ' + pctTxt(1 - O.p) : 'higher than ' + pctTxt(O.p)} of the last 30 days). The crowd is on the wrong side and gets squeezed.</div>`; }
+  else { const td = CS.trend > 0 ? 'UP' : 'DOWN';
+    head = `<div style="font-size:22px;font-weight:800">WAIT · no crowd trade open</div>
+      <div class="sm" style="margin-top:4px">15-min trend: <b class="${CS.trend > 0 ? 'up' : 'down'}">${td}</b>${CS.since ? ' since ' + tStr(CS.since * 1000) : ''}. Crowd is leaning ${leanTxt}${CS.skipped ? ` — the ${td} flip at ${tStr(CS.skipped.t * 1000)} was skipped because the crowd was on the same side (no squeeze fuel)` : ''}.</div>
+      <div class="sm" style="margin-top:4px">Next trade: when the 15-min trend flips <b>${CS.trend > 0 ? 'DOWN while the crowd leans LONG' : 'UP while the crowd leans SHORT'}</b>${lean === -CS.trend ? ' (the crowd already leans that way, so the next flip should qualify)' : ''}.</div>`; }
+  const L = CROWD.live, ls = CROWD.ls, oi = CROWD.oi, lq = CROWD.liq;
+  const rows = [
+    ['Funding', L ? `${L.f >= 0 ? 'longs pay shorts' : 'shorts pay longs'} (${(L.f * 100).toFixed(4)}%/h) · 8h level higher than <b>${pctTxt(CS.pct)}</b> of the last 30 days → crowd ${leanTxt}` : 'loading…'],
+    ['Accounts long vs short', ls ? `<b>${ls.now.toFixed(2)}</b> long accounts per short (OKX)${ls.d1 ? ` · 24h ago ${ls.d1.toFixed(2)}` : ''} ${ls.now > 1.5 ? '· most small traders are LONG' : ls.now < 0.8 ? '· most small traders are SHORT' : ''}` : 'loading…'],
+    ['Open bets (open interest)', oi ? `${usdM(oi.usd)} on OKX · <b class="${oi.chg >= 0 ? 'up' : 'down'}">${oi.chg >= 0 ? '+' : ''}${(oi.chg * 100).toFixed(1)}%</b> in 24h ${oi.chg > 0.03 ? '(new bets piling in)' : oi.chg < -0.03 ? '(bets being closed / wiped)' : ''}` : 'loading…'],
+    ['Liquidated (last ' + (lq ? lq.mins : 60) + ' min, OKX)', lq ? `longs <b class="down">${usdM(lq.L)}</b> · shorts <b class="up">${usdM(lq.S)}</b>` : 'loading…']];
+  const done = CS.trades.filter(x => x.how), pnl = x => (x.exitPx - x.e) * x.d - 30, w = done.filter(x => pnl(x) > 0).length, tot = done.reduce((a, x) => a + pnl(x), 0);
+  const days = CROWD.c15.length ? Math.round((CROWD.c15.at(-1).t - CROWD.c15[0].t) / 86400) : 0;
+  const list = done.slice(-6).reverse().map(x => `<div>${x.d > 0 ? '<span class="up">▲ LONG</span>' : '<span class="down">▼ SHORT</span>'} ${new Date(x.t * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' })} ${tStr(x.t * 1000)} · ${fmt(x.e)} → ${fmt(x.exitPx)} (${x.how}) · <b class="${pnl(x) > 0 ? 'up' : 'down'}">${pnl(x) > 0 ? '+' : ''}${fmt(pnl(x))}</b></div>`).join('');
+  const html = `<div class="card" style="border:2px solid ${O ? (O.d > 0 ? '#1fd18b' : '#ff4d5e') : 'var(--line)'}"><h3>Crowd signal <span class="pill">new · v8.4</span></h3>${head}
+    <div style="margin-top:10px;display:grid;gap:4px" class="sm">${rows.map(([k, v]) => `<div><span style="opacity:.7">${k}:</span> ${v}</div>`).join('')}</div>
+    <div class="sm" style="margin-top:10px"><b>Record, last ${days} days (same rules):</b> ${done.length ? `${done.length} trades, ${w} won (${Math.round(w / done.length * 100)}%), ${tot >= 0 ? '+' : ''}${fmt(tot)} total after $30 cost` : 'no finished trades yet'}${list ? `<div style="margin-top:4px;display:grid;gap:2px">${list}</div>` : ''}</div>
+    <div class="sm" style="margin-top:8px;opacity:.85">6-month test: ${CS_TEST.n} trades, ${CS_TEST.wr}% won, +$${CS_TEST.avg} a trade after costs, worst losing streak ${CS_TEST.streak}. By period: ${CS_TEST.thirds.join(' · ')}. Expect about 2 of 3 trades to lose small and the winners to pay for them. It lost money in the choppy summer, so it is not a guarantee. Dollar figures are per 1 BTC; one Micro contract is 0.1 BTC (1/10 of these).</div>
+    ${CROWD.err.length ? `<div class="sm" style="margin-top:6px;color:#ffb020">Couldn't load: ${CROWD.err.join(', ')} (will retry)</div>` : ''}</div>`;
+  for (const el of els) el.innerHTML = html;
+}
+
 // ================= start =================
 initChart();
 (async () => {
@@ -1195,6 +1270,7 @@ async function checkUpdate() { try { const t = await (await fetch('index.html?u=
 setInterval(checkUpdate, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); }); setTimeout(checkUpdate, 5000);
   await loadRobot(); await loadAll(true); connectWS(); tick(); runReplay(); kalshi();
   setInterval(loadRobot, 30 * 60000); setInterval(async () => { try { NEWS = await getJSON('data/news.json?t=' + Date.now()); } catch (e) { } }, 10 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadAllBoards(); }, 10 * 60000);
+  loadCrowd(); setInterval(loadCrowd, 60000);
   setInterval(tick, 2000);
   setInterval(() => loadAll(false), 60000);
   setInterval(kalshi, 15000);

@@ -30,3 +30,13 @@ const seen = new Set(); const items = out.sort((a, b) => b.t - a.t).filter(x => 
 const prev = readJSON('data/news.json', { items: [] });
 writeJSON('data/news.json', { updated: new Date().toISOString(), items: items.length ? items : prev.items });
 console.log('saved', items.length, 'headlines');
+
+// Crowd data for the app's Crowd signal card (v8.4): OKX long/short account ratio and open interest block browsers (no CORS),
+// so the robot saves them every 30 minutes in data/crowd.json. The app fetches funding and liquidations live itself.
+try {
+  const ok = async u => { const r = await fetch('https://www.okx.com/api/v5/' + u, { headers: { 'user-agent': 'Mozilla/5.0 (EdgeDesk robot)' } }); const j = await r.json(); if (j.code !== '0') throw new Error(j.msg || j.code); return j.data || []; };
+  const ls = await ok('rubik/stat/contracts/long-short-account-ratio?ccy=BTC&period=1H');
+  const oi = await ok('rubik/stat/contracts/open-interest-history?instId=BTC-USDT-SWAP&period=1H&limit=30');
+  writeJSON('data/crowd.json', { updated: new Date().toISOString(), ls: ls.length ? { t: +ls[0][0], now: +ls[0][1], d1: ls[24] ? +ls[24][1] : null } : null, oi: oi.length > 24 ? { t: +oi[0][0], usd: +oi[0][3], chg: +oi[0][3] / +oi[24][3] - 1 } : null });
+  console.log('saved crowd data');
+} catch (e) { console.log('crowd data failed', e.message); }
