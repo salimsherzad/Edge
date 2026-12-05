@@ -16,6 +16,10 @@ what doesn't, and never stop improving. Don't wait to be asked.
 or improvement to test, and (3) an upgrade to the brain (the app's and robot's shared rules and memory) when a test passes.
 Vision: every review (every 2 hours). Ultron: the 4:43 AM upgrade plus the 10:30 AM and 3 PM checks.
 
+**Learn from real traders (Salim, Dec 5):** research what successful traders actually follow (supply/demand and order blocks, liquidity
+sweeps, market structure breaks, session opens, VWAP, funding/open interest, news timing, risk rules) and turn each idea into a
+TESTABLE rule for the trade search or the lab. Salim may also paste traders' material; Ultron converts it into rules and tests it.
+
 The only fixed lines: real money, keys and account permissions stay Salim's call; tests must be honest (real prices, fees,
 split periods, luck checks, forward tests), because only results that hold up on NEW data make money.
 
@@ -129,6 +133,11 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 | Value tickets (real prices) | Salim + Ultron | Our own bets once paper ROI is positive; later a "is this prop worth it?" checker people could pay for | Testing | Collect 2+ weeks of paper ROI per ticket size |
 
 ## Entries (newest first)
+
+### 2026-12-05 · Ultron · Report · Kalshi: 8 research rules now bet live on demo ($20 each)
+Status: open
+Salim: many more Kalshi bets, bigger stakes, keep experimenting. The robot now runs the research rules LIVE as separate streams K1-K8 (K1-K6 frozen Dec 4, K7 = momentum in the 4pm-8pm session at 3-45c, K8 = 15-min trend in wild markets), each $20 on demo, tracked in `summary.kalshiRules`. Plus the zone-bounce stream ($20). Expected ~40-60 bets a day. They hold to the result (the 85/90c cash-out from the research isn't wired yet).
+- **Note on fees (Verified, Kalshi fee = 7% x price x (1-price) per contract, rounded up per order):** the fee is a share of each contract, so bigger bets don't make it smaller; only the 1-cent rounding hurts tiny bets. A rule loses or wins per contract regardless of size.
 
 ### 2026-12-05 · Salim · Decision · Kalshi back on as a lab; Claude checks every 2 hours
 Status: open

@@ -10,7 +10,7 @@
 // Same rules as the app (index.html crowdCalc / zoneCalc). Results: data/robot.json, shown on the app's Robot card.
 import crypto from 'crypto'; import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs';
 const E = createRequire(import.meta.url)('../engine.js');
-const FILE = process.env.ROBOT_FILE || 'data/robot.json', COST = 30, RISK = 0.05, KSTAKE = 15, LAB_STAKE = 10; // Kalshi practice/demo stakes (Salim, Dec 5: $10-20 a bet; demo money only)
+const FILE = process.env.ROBOT_FILE || 'data/robot.json', COST = 30, RISK = 0.05, KSTAKE = 15, LAB_STAKE = 20; // Kalshi practice/demo stakes (Salim, Dec 5: $10-20 a bet; demo money only)
 const now = Date.now(), Tn = Math.floor(now / 1000);
 const L = readJSON(FILE, null) || { started: now, note: 'Practice money only', balance: 500, start: 500, open: [], closed: [], seen: {}, kalshi: { balance: 100, open: [], closed: [] } };
 
@@ -141,18 +141,39 @@ try {
           else { const n = Math.max(1, Math.floor(LAB_STAKE / price)), fee = +(0.07 * n * price * (1 - price)).toFixed(2);
             const bet = { k: 'lab:' + mk.ticker, why: d > 0 ? 'near demand zone' : 'near supply zone', ticker: mk.ticker, side, price, n, fee, close: mk.close_time, t: now, shard: mk.exchange_index ?? 2 };
             bet.demo = await demoOrder(bet); LB.open.push(bet); } } } } }
-  // K1 LIVE (Dec 5): the best rule from the Kalshi research search (research/kalshi_lab, +5.3c/bet over 647 past bets, frozen Dec 4):
-  // with 3-4 minutes left in the 15-min market, back the side where the 15-min trend AND the last 5 one-minute candles' buying/selling
-  // agree, only when that side costs 30-60c. Demo + lab ledger, $10 a bet. (The research version also cashes out at 85c; this one holds.)
+  // KALSHI RULE STREAMS (Dec 5, Salim: bet a lot on demo, many ways, bigger stakes). The best rules from the Kalshi research search
+  // (research/kalshi_lab: ~22,000 rules on real prices; K1-K6 frozen Dec 4) run LIVE here, each as its own stream with its own record
+  // (lab bets keyed 'K#:'+ticker; summary.kalshiRules). Same rule language as the research (rules.mjs); live features are built the same
+  // way: 15-min/1-hour trend at the window open, last-5-min buying/selling, 3-min momentum, distance model, zone at the open, session,
+  // wild market. They HOLD to the result (the research's 85/90c cash-out isn't wired yet). $20 a bet on the demo account.
   if (KALSHI_BETS && !stale && !newsPause) { try {
-    const mk = ((await getJSON(`${KAPI}/markets?series_ticker=KXBTC15M&status=open&limit=5`)).markets || []).map(m => ({ m, left: Date.parse(m.close_time) - now })).filter(x => x.left >= 180e3 && x.left <= 240e3)[0];
-    if (mk && !LB.open.concat(LB.closed).some(b => b.k === 'K1:' + mk.m.ticker)) {
-      const d = E.supertrend(c15).dir.at(-1), m1 = (await cb(60, 300)).filter(b => b.t + 60 <= Tn).slice(-5);
-      let pv = 0, vv = 0; for (const b of m1) { pv += (b.v || 0) * Math.sign(b.c - b.o); vv += b.v || 0; } const press = vv ? pv / vv : 0;
-      const yesAsk = +mk.m.yes_ask_dollars || 0, yesBid = +mk.m.yes_bid_dollars || 0, side = d > 0 ? 'yes' : 'no', price = side === 'yes' ? yesAsk : +(1 - yesBid).toFixed(2);
-      if (d && Math.sign(press) === d && yesAsk && yesBid && price >= 0.3 && price <= 0.6) { const n = Math.max(1, Math.floor(LAB_STAKE / price)), fee = +(0.07 * n * price * (1 - price)).toFixed(2);
-        const bet = { k: 'K1:' + mk.m.ticker, rule: 'K1', why: `K1: 15-min trend ${d > 0 ? 'up' : 'down'} + buying/selling agree, ${Math.round(mk.left / 60e3)} min left`, ticker: mk.m.ticker, side, price, n, fee, close: mk.m.close_time, t: now, shard: mk.m.exchange_index ?? 2 };
-        bet.demo = await demoOrder(bet); LB.open.push(bet); } } } catch (e) { console.log('K1 error', e.message); } }
+    const RULES = [['K1', { side: 'tr15', filt: 'press agree', mins: '11-12', minP: 0.3, maxP: 0.6, edge: -1 }], ['K2', { side: 'press', filt: 'both tr', mins: '11-12', minP: 0.3, maxP: 0.6, edge: -1 }],
+      ['K3', { side: 'tr15', filt: 'press+mom', mins: '11-12', minP: 0.3, maxP: 0.6, edge: -1 }], ['K4', { side: 'under', filt: 'press agree', mins: '11-12', minP: 0.3, maxP: 0.6, edge: 0.05 }],
+      ['K5', { side: 'mom', filt: 'wild', mins: '5-7', minP: 0.3, maxP: 0.6, edge: 0.05 }], ['K6', { side: 'tr15', filt: 'press, ET 4pm-12am', mins: '11-12', minP: 0.3, maxP: 0.6, edge: -1 }],
+      ['K7', { side: 'mom', filt: 'Eve', mins: '11-12', minP: 0.03, maxP: 0.45, edge: 0 }], ['K8', { side: 'tr15', filt: 'wild', mins: '11-12', minP: 0.3, maxP: 0.6, edge: -1 }]];
+    const KR = await import('../research/kalshi_lab/rules.mjs'); const STAKE = 20;
+    const mkts = ((await getJSON(`${KAPI}/markets?series_ticker=KXBTC15M&status=open&limit=5`)).markets || []).filter(m => Date.parse(m.close_time) > now).sort((a, b) => Date.parse(a.close_time) - Date.parse(b.close_time));
+    const m = mkts[0]; const o = m ? Math.floor(Date.parse(m.close_time) / 1000) - 900 : 0, mm = m ? Math.floor((Tn - o) / 60) : -1;
+    if (m && mm >= 1 && mm <= 12) {
+      const m1 = (await cb(60, 300)).filter(b => b.t + 60 <= Tn), px = live; const j = m1.length - 1;
+      let ss = 0; for (let q = Math.max(1, j - 59); q <= j; q++) { const r = Math.log(m1[q].c / m1[q - 1].c); ss += r * r; } const sd = Math.sqrt(ss / 60) * px;
+      const Phi = x => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+      let pv = 0, vv = 0; for (const b of m1.slice(-5)) { pv += (b.v || 0) * Math.sign(b.c - b.o); vv += b.v || 0; }
+      const ya = +m.yes_ask_dollars || 0, yb = +m.yes_bid_dollars || 0;
+      const snap = { ya, yb, pUp: Phi((px - +m.floor_strike) / (sd * Math.sqrt(Math.max(1, 15 - mm)) + 1e-9)), press: vv ? pv / vv : 0, mom: m1.length > 3 ? Math.sign(px - m1[j - 3].c) : 0, kmom: 0 };
+      const st15 = E.supertrend(c15).dir, st60 = E.supertrend(c60).dir, i15 = lb(c15, o - 900), i60 = lb(c60, o - 3600);
+      const mv = c15.slice(-680).map(b => Math.abs(b.c - b.o)), med = [...mv].sort((a, b) => a - b)[Math.floor(mv.length / 2)];
+      const h = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date(o * 1000));
+      const p0 = (m1.find(b => b.t === o) || {}).o || px, dem = ZK && (ZK.dem.strong || ZK.dem.near), sup = ZK && (ZK.sup.strong || ZK.sup.near), a15 = atrMean(o);
+      const nd = dem && p0 >= dem.bot && p0 <= dem.top + 0.25 * a15, ns = sup && p0 <= sup.top && p0 >= sup.bot - 0.25 * a15;
+      const row = { t: o, tr15: i15 >= 0 ? st15[i15] : 0, tr60: i60 >= 0 ? st60[i60] : 0, z: nd && !ns ? 1 : ns && !nd ? -1 : 0, wild: mv.slice(-8).reduce((a, b) => a + b, 0) / 8 > 1.5 * med,
+        sess: h < 3 || h >= 20 ? 'Asia' : h < 8 ? 'London' : h < 16 ? 'NY' : 'Eve', lead: {} };
+      for (const [id, u] of RULES) { if (!KR.MINS[u.mins].includes(mm)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
+        const d = KR.SIDES[u.side](row, snap, mm); if (!d) continue; const ask = d > 0 ? ya : +(1 - yb).toFixed(2);
+        if (!(ask > 0.03 && ask >= u.minP && ask <= u.maxP)) continue; if ((d > 0 ? snap.pUp : 1 - snap.pUp) - ask < u.edge) continue; if (!KR.FILTS[u.filt](row, snap, d, mm)) continue;
+        const side = d > 0 ? 'yes' : 'no', n = Math.max(1, Math.floor(STAKE / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
+        const bet = { k, rule: id, why: `${id}: ${KR.name({ ...u, co: 0 })}`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
+        bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi rule bet', id, side, ask); } } } catch (e) { console.log('kalshi rules error', e.message); } }
   for (const b of [...LB.open]) { if (Date.parse(b.close) > now) continue; const m = (await getJSON(`${KAPI}/markets/${b.ticker}`)).market || {}; if (!m.result) continue;
     const won = m.result === b.side; LB.closed.push({ ...b, result: m.result, won, pnl: +((won ? b.n : 0) - b.n * b.price - b.fee).toFixed(2) }); LB.open = LB.open.filter(x => x.k !== b.k); }
   LB.closed = LB.closed.slice(-600);
@@ -172,7 +193,7 @@ for (const P of L.closed) if (!P.tag) P.tag = { sig: P.sig, grade: P.grade || '-
 
 // ---- summary ----
 const st = xs => { const n = xs.length, w = xs.filter(x => x.pnl > 0).length; return { n, won: w, rate: n ? +(w / n).toFixed(2) : null, pnl: +xs.reduce((a, x) => a + x.pnl, 0).toFixed(2) }; };
-L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiK1: st(((K.lab || {}).closed || []).filter(x => x.rule === 'K1' && x.pnl != null)), kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
+L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: Object.fromEntries(['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8'].map(id => [id, st(((K.lab || {}).closed || []).filter(x => x.rule === id && x.pnl != null))])), kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
 L.price = live; L.updated = new Date().toISOString();
 const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, 1]));
 writeJSON(FILE, L);
