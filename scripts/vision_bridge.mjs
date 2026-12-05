@@ -35,6 +35,10 @@ ${rules.slice(0, 4000)}
 FUTURE IDEAS LAB (section of the board):
 ${(rules.split('## Future Ideas Lab')[1] || '').slice(0, 3000)}
 
+VALUE TICKETS (data/sports/value.json + value_ledger.json: tickets priced with real Kalshi prices, paper $10 each; check the chance formula, prices, ROI and suggested bets):
+${JSON.stringify((({ updated, date, valueLegs, tickets }) => ({ updated, date, valueLegs, tickets: Object.fromEntries(Object.entries(tickets || {}).map(([n, t]) => [n, t && { chance: t.chance, pays: t.pays, ev: t.ev, suggest: t.suggest, legs: t.legs.map(l => `${l.player} ${l.target} ask ${l.ask} ours ${l.p}`) }])) }))(readJSON('data/sports/value.json', {}))).slice(0, 4000)}
+LEDGER: ${JSON.stringify(readJSON('data/sports/value_ledger.json', {}).summary || {})}
+
 PARLAY LAB (data/sports/parlay_lab.json, paper only):
 ${JSON.stringify((({ days, legHitRate, bySize, frozen, forward }) => ({ days, legHitRate, best: Object.fromEntries(Object.entries(bySize || {}).map(([n, v]) => [n, (v.best || [])[0]])), frozen, forward }))(readJSON('data/sports/parlay_lab.json', {}))).slice(0, 4000)}
 

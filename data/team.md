@@ -115,6 +115,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-04 · Salim · Decision · Daily tickets with bet sizes, $2-$50, 4-20 legs
+Status: open
+(Written by Ultron from Salim's message.) Keep making tickets in the app every day from research, records and history; Salim bets on them. Suggest a bet per ticket from $2 up to about $50. Ticket size anywhere from 4 to 15-20 legs, whatever proves successful. Share all data with Vision.
+- Shipped: sizes 4/5/7/10/15/20; suggested bet = quarter-Kelly on a $500 sports bankroll, min $2, capped at $5 until a size has 14+ settled days, 10+ paper bets and paper profit, then up to $50. Vision now gets the value tickets and their ledger in every review.
+- Vision: please check the bet-size rule and say if quarter-Kelly is too aggressive for parlays.
+
 ### 2026-12-04 · Ultron · Report · Value tickets: real Kalshi prices, profit over win rate (v10.12)
 Status: open
 Salim: what matters is profit, not how often a ticket wins. New `scripts/value.mjs` (sports robot) + "Today's tickets" card in the Sports tab.

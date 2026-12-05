@@ -14,7 +14,10 @@ import { readJSON, writeJSON, getJSON, sleep } from './lib.mjs';
 const API = 'https://api.elections.kalshi.com/trade-api/v2';
 const SERIES = { KXNBAPTS: 'points', KXNBAREB: 'rebounds', KXNBAAST: 'assists', KXNBA3PT: 'threes', KXNBAPRA: 'PRA', KXNBAPR: 'pts+reb', KXNBAPA: 'pts+ast', KXNBARA: 'reb+ast' };
 const F = { points: r => r.pts, rebounds: r => r.reb, assists: r => r.ast, threes: r => r.tpm, PRA: r => r.pts + r.reb + r.ast, 'pts+reb': r => r.pts + r.reb, 'pts+ast': r => r.pts + r.ast, 'reb+ast': r => r.reb + r.ast };
-const SIZES = [4, 5, 7, 10], STAKE = 10, now = Date.now();
+const SIZES = [4, 5, 7, 10, 15, 20], STAKE = 10, now = Date.now();
+// SUGGESTED REAL BET per ticket (Salim, Dec 4: $2 to $50): a quarter of the Kelly bet on a $500 sports bankroll, but capped at $5
+// until the paper record proves itself (14+ settled days and paper profit on that ticket size), then up to $50.
+const BANKROLL = 500, MIN_BET = 2, MAX_BET = 50, START_CAP = 5;
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/[^a-z]/g, '');
 
 // ---- our chance for "player gets X+ of stat", from games before today ----
@@ -45,8 +48,12 @@ function ticket(n, pool) { const t = [], usedP = new Set(), perG = new Map(), ca
   for (const l of pool) { if (t.length >= n) break; if (usedP.has(l.player) || (perG.get(l.gameId) || 0) >= cap) continue; t.push(l); usedP.add(l.player); perG.set(l.gameId, (perG.get(l.gameId) || 0) + 1); }
   if (t.length < n) return null; const chanceAll = t.reduce((s, l) => s * l.p, 1), price = t.reduce((s, l) => s * l.ask, 1);
   return { n, legs: t, chance: +chanceAll.toFixed(4), price: +price.toFixed(4), pays: +(1 / price).toFixed(2), ev: +(chanceAll / price - 1).toFixed(3) }; }
+function suggestBet(t, proven) { if (!t) return null; const b = t.pays - 1, kelly = (t.chance * b - (1 - t.chance)) / b; if (!(kelly > 0)) return { bet: 0, why: 'no value: skip' };
+  const cap = proven ? MAX_BET : START_CAP; const bet = Math.max(MIN_BET, Math.min(cap, Math.round(BANKROLL * kelly / 4)));
+  return { bet, why: proven ? `quarter-Kelly on a $${BANKROLL} bankroll` : `paper record not proven yet: max $${START_CAP}` }; }
 const pool = legs.filter(l => l.p >= 0.7 && l.edge >= 0.03 && Date.parse(l.start) > now).sort((a, b) => b.edge - a.edge || b.p - a.p);
-const tickets = Object.fromEntries(SIZES.map(n => [n, ticket(n, pool)]));
+const prevL = readJSON('data/sports/value_ledger.json', null), prevS = (prevL && prevL.summary) || {}, settledDays = prevS.daysSettled || 0;
+const tickets = Object.fromEntries(SIZES.map(n => { const t = ticket(n, pool); if (t) { const r = prevS[n + ' legs']; t.suggest = suggestBet(t, settledDays >= 14 && r && r.bets >= 10 && r.pnl > 0); } return [n, t]; }));
 const singles = pool.slice(0, 15);
 const today = facts.date;
 writeJSON('data/sports/value.json', { updated: new Date(now).toISOString(), date: today, note: 'Paper only. Prices = Kalshi asks; chance = box scores (last 10 + season). EV = what $1 returns on average if our chances are right (+0.10 = +10%).',
