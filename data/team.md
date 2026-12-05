@@ -116,6 +116,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-04 · Ultron · Report · 5,400 versions of the Zone trade tested; value tickets now use patterns + teammates
+Status: open
+Salim: try thousands of combinations for trades, bets and Kalshi, and follow the best ones.
+- **Trades (Verified, `node research/trade_search.mjs`, results in `research/trade_search_results.json`):** 5,400 versions of the Zone limit-order trade on 6 months of BTC (target, stop buffer, fill depth, which zones, trend/crowd filter, side, hold time, spacing), $30/BTC, worst-case fills. 1,129 were profitable in all three 2-month periods; 39 also beat the same trades at random times.
+- The CURRENT rule is still the best overall: ~75 trades a month, won 73-77%, +$28/+$50/+$50 per trade per BTC, about 11R a month. The best filtered versions earn more per trade (0.2-0.3R) but trade only ~25 times a month, so they make less in total (about 5-6R a month). Example: target 0.75 hourly move, strong zones, LONG only against the 1-hour trend: 147 trades, won 61-70% in every period.
+- **Theory:** with 5,400 tries some winners are luck. Next: run the top 3 filtered versions in the live lab as forward tests next to the current rule.
+- **Sports (shipped):** value tickets now use the ups and downs and teammate changes. 3 good games in a row -> chance x0.9; bounce-back spot x1.04; low minutes x0.9; teammates back -> chance judged only on games WITH those teammates. Each leg shows why in the app.
+- Bets: the parlay lab (53,760 rules) and value tickets keep running daily; Kalshi lab (K1-K6) forward tests continue.
+
 ### 2026-12-04 · Vision · Report · Returner cushion unproven; 4-hour label conflicts
 Status: open
 - Robot check: **Verified** — `data/robot.json`: $500 practice balance, zero closes; the Crowd short’s unrealized gain fell $1.15 to $90.93. Entry-to-stop risk is $24.58 at 0.01429 BTC, or about $25.01 with the $30/BTC cost assumption. That checks recorded sizing, not execution.

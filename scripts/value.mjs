@@ -30,7 +30,7 @@ export function chance(games, stat, line) { const v = games.map(F[stat]); if (v.
 
 const facts = readJSON('data/sports/facts/NBA.json', { games: [] });
 const players = new Map(); // norm name -> {name, team, game}
-for (const g of facts.games || []) for (const p of g.players || []) if (!/out|doubtful/i.test(p.status || '')) players.set(norm(p.player), { name: p.player, team: p.teamAbbr, game: g });
+for (const g of facts.games || []) for (const p of g.players || []) if (!/out|doubtful/i.test(p.status || '')) players.set(norm(p.player), { name: p.player, team: p.teamAbbr, game: g, context: p.context || null, lines: p.lines || [] });
 
 // ---- today's Kalshi player markets ----
 const legs = [];
@@ -38,8 +38,15 @@ for (const [series, stat] of Object.entries(SERIES)) { let cursor = '', pages = 
   do { let j; try { j = await getJSON(`${API}/markets?series_ticker=${series}&status=open&limit=1000${cursor ? '&cursor=' + cursor : ''}`); } catch (e) { console.log('kalshi', series, e.message); break; }
     for (const m of j.markets || []) { const name = String(m.yes_sub_title || '').replace(/:\s*\d+\+?\s*$/, ''); const P = players.get(norm(name)); if (!P) continue;
       const ask = +m.yes_ask_dollars, bid = +m.yes_bid_dollars, line = Math.round(+m.floor_strike + 0.5); if (!(ask > 0.02 && ask < 0.99) || !line) continue;
-      const games = byP.get(norm(name)) || []; const p = chance(games, stat, line); if (p == null) continue;
-      legs.push({ ticker: m.ticker, player: P.name, team: P.team, game: P.game.short, gameId: P.game.id, start: P.game.start, stat, line, target: `${line}+ ${stat}`, ask, bid, p: +p.toFixed(3), edge: +(p - ask).toFixed(3) }); }
+      let games = byP.get(norm(name)) || []; const notes = [];
+      // TEAMMATES BACK (Dec 4 rule): for scoring stats, judge him only on games his returning teammates also played.
+      const scoring = /^(points|PRA|pts\+ast|pts\+reb)$/.test(stat), back = (P.context && P.context.teammatesReturning) || [];
+      if (scoring && back.length) { const withG = new Set(); for (const tm of back) for (const r of byP.get(norm(tm)) || []) withG.add(r.g); const w = games.filter(r => withG.has(r.g)); if (w.length >= 8) games = w; notes.push('teammates back: ' + back.join(', ')); }
+      let p = chance(games, stat, line); if (p == null) continue;
+      // UPS AND DOWNS: 3 good games in a row -> the next game hits less (54% vs ~61% in tests); bad last game on normal minutes -> small bounce-back (64%).
+      const pat = ((P.lines.find(l => l.stat === stat) || {}).pattern || {}).tag;
+      if (pat === 'HOT') { p *= 0.9; notes.push('due for a lower game (3 good in a row)'); } else if (pat === 'BOUNCE-BACK') { p = Math.min(0.97, p * 1.04); notes.push('bounce-back spot'); } else if (pat === 'LOW MINUTES') { p *= 0.9; notes.push('low minutes last game'); }
+      legs.push({ ticker: m.ticker, player: P.name, team: P.team, game: P.game.short, gameId: P.game.id, start: P.game.start, stat, line, target: `${line}+ ${stat}`, ask, bid, p: +p.toFixed(3), edge: +(p - ask).toFixed(3), notes: notes.join('; ') || null }); }
     cursor = j.cursor; pages++; if (cursor) await sleep(250); } while (cursor && pages < 5); }
 
 // ---- tickets: best value legs, one per player, spread over games, only legs we think hit 70%+ ----

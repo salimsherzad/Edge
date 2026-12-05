@@ -599,7 +599,7 @@ function renderTickets() { const box = $('ticketsBox'); if (!box) return; if (!V
   if (!sizes.length) h += `<div class="sm">No value tickets right now (${VALUE.valueLegs || 0} value legs). They appear a few hours before tip-off, once the board and Kalshi prices are in.</div>`;
   for (const n of sizes) { const t = T[n];
     h += `<details style="margin:8px 0"><summary><b>${n} legs</b> · our chance ${Math.round(t.chance * 100)}% · pays x${t.pays} at Kalshi prices · value ${t.ev >= 0 ? '+' : ''}${Math.round(t.ev * 100)}%</summary>
-      <div class="sm" style="margin:6px 0">${t.legs.map((l, i) => `${i + 1}. <b>${esc(l.player)}</b> ${esc(l.target)} <span style="opacity:.7">(${esc(l.game)}) · price ${Math.round(l.ask * 100)}c · ours ${Math.round(l.p * 100)}%</span>`).join('<br>')}</div>
+      <div class="sm" style="margin:6px 0">${t.legs.map((l, i) => `${i + 1}. <b>${esc(l.player)}</b> ${esc(l.target)} <span style="opacity:.7">(${esc(l.game)}) · price ${Math.round(l.ask * 100)}c · ours ${Math.round(l.p * 100)}%${l.notes ? ' · ' + esc(l.notes) : ''}</span>`).join('<br>')}</div>
       <div class="note">${t.suggest ? (t.suggest.bet ? `Suggested bet: <b>$${t.suggest.bet}</b> (${esc(t.suggest.why)}). ` : 'Skip this one. ') : ''}FanDuel: worth it only if the parlay pays at least <b>${amerOdds(1 / t.chance)}</b> (our break-even). Less than that = skip.</div>
       <button class="ghost" data-copyticket="${n}" style="margin-top:6px">Copy ${n}-leg ticket</button></details>`; }
   if (rec) h += `<div class="sm" style="margin-top:8px">Paper record ($10 each at Kalshi prices): ${rec}</div>`;
