@@ -129,6 +129,47 @@ for (const S of STRATS) {
     console.log(`lab ${S.id}: opened ${T.d > 0 ? 'LONG' : 'SHORT'} at ${live}`); }
   A.closed = A.closed.slice(-300); A.summary = stats(A.closed);
 }
+// ---- ZONE LIMIT SCALPS (Dec 5, Salim: more scalping on 15-min/5-min zones, more trades). Same entry method as the main robot's
+// tested Zone signal: a LIMIT order waits at the zone edge and only fills when price trades THROUGH it by pen x hourly move.
+// Versions from research/trade_search.mjs (6 months, all 3 periods positive, beat random) + one untested 5-min version.
+const ZL = [
+  { id: 'zl15a', name: '15-min zone scalp, more trades', tf: 900, src: 15, tpm: 0.5, sb: 0.25, pen: 0.05, filter: 'none', side: 0, hold: 24, space: 1,
+    desc: 'Limit order at strong 15-min/1-hour demand (buy) or supply (sell) zones; target half an hourly move; stop just past the zone; up to 1 trade per side per hour.' },
+  { id: 'zl15b', name: '15-min zone scalp with trend', tf: 900, src: 15, tpm: 0.5, sb: 0.5, pen: 0.05, filter: 'trend15', side: 0, hold: 24, space: 4,
+    desc: 'Same, only in the 15-min trend direction, wider stop. 6-month test: 130 trades, won 82-89% in every period.' },
+  { id: 'zl15c', name: '15-min dip buy at demand', tf: 900, src: 15, tpm: 0.75, sb: 0.25, pen: 0.05, filter: 'against60', side: 1, hold: 24, space: 4,
+    desc: 'Buy strong demand zones when the 1-hour trend is down (buy the dip). 6-month test: 147 trades, won 65-70% in every period.' },
+  { id: 'zl5', name: '5-min zone scalp (new)', tf: 300, src: 5, tpm: 0.5, sb: 0.25, pen: 0.05, filter: 'none', side: 0, hold: 6, space: 1,
+    desc: 'Experimental: zones from 5-min and 15-min candles, limit at the edge, target = one 15-min move; up to 1 per side per hour. Not tested yet.' },
+];
+const meanRange = (c, t, g) => { const i = lb(c, t - g); const a = c.slice(Math.max(0, i - 14), i + 1); return a.length ? a.reduce((s, b) => s + b.h - b.l, 0) / a.length : 0; };
+if (!BACKTEST && !LAB_DATA) for (const S of ZL) {
+  const A = (L.strats[S.id] ||= { name: S.name, tf: S.tf, desc: S.desc, balance: 500, start: 500, open: null, closed: [], seen: [], waiting: [], lastFill: {} });
+  Object.assign(A, { name: S.name, tf: S.tf, desc: S.desc }); A.waiting ||= []; A.lastFill ||= {};
+  const exitS = { exitFlip: false, tf: S.tf };
+  if (A.open) { const r = walk(A.open, exitS); if (r) { const T = Object.assign(A.open, r); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2); A.closed.push(T); A.open = null; changed++; console.log(`lab ${S.id}: closed ${T.d > 0 ? 'LONG' : 'SHORT'} (${T.how}) ${T.pnl >= 0 ? '+' : ''}$${T.pnl}`); }
+    else A.open.now = +(((live - A.open.e) * A.open.d - COST) * A.open.size).toFixed(2); }
+  // zones as of now (closed candles only)
+  const lo = S.src === 5 ? C[300] : C[900], hi = S.src === 5 ? C[900] : C[3600];
+  let K = null; try { K = E.keyZones(lo.slice(-120), hi.slice(-120), live, null, null); } catch (e) { }
+  const a = S.src === 5 ? meanRange(C[900], Tn, 900) * 2 : meanRange(C[3600], Tn, 3600); // "hourly move" (5-min version: two 15-min moves)
+  if (K && a) for (const side of ['dem', 'sup']) for (const k of ['near', 'strong']) { const z = K[side][k]; if (!z) continue; const strong = k === 'strong' || (z.score || 0) >= 6; if (S.src === 15 && !strong) continue;
+    const key = side + Math.round(z.top) + '|' + Math.round(z.bot); if (A.seen.includes(key) || A.waiting.some(w => w.key === key)) continue;
+    const d = side === 'dem' ? 1 : -1; if (S.side && S.side !== d) continue; A.waiting.push({ key, d, edge: d > 0 ? z.top : z.bot, far: d > 0 ? z.bot : z.top, seen: Tn }); }
+  // fills: 1-min candles since the zone was seen trade through the edge (or the live price does)
+  const keep = [];
+  for (const w of A.waiting) { if (Tn - w.seen > 4 * 86400) continue; let filled = null;
+    for (const b of C[60]) { if (b.t < w.seen) continue; if (w.d > 0 ? b.c < w.far : b.c > w.far) { filled = 'dead'; break; } if (w.d > 0 ? b.l <= w.edge - S.pen * a : b.h >= w.edge + S.pen * a) { filled = b.t + 60; break; } }
+    if (!filled && (w.d > 0 ? live <= w.edge - S.pen * a : live >= w.edge + S.pen * a)) filled = Tn;
+    if (filled === 'dead') { A.seen.push(w.key); continue; } if (!filled) { keep.push(w); continue; }
+    A.seen.push(w.key); A.seen = A.seen.slice(-200);
+    const t = filled, tr15 = trend15(t), tr60 = trend60(t);
+    if (S.filter === 'trend15' && tr15 !== w.d) continue; if (S.filter === 'against60' && tr60 === w.d) continue;
+    if (A.open || t < (A.lastFill[w.d] || 0) + S.space * 3600 || t * 1000 < L.started) continue;
+    const stop = w.far - w.d * S.sb * a, tp = w.edge + w.d * S.tpm * a, dist = Math.abs(w.edge - stop);
+    const T = { sig: S.id, k: S.id + ':' + w.key, t, d: w.d, e: w.edge, stop, tp, maxH: S.hold, size: +sizeFor(A.balance, dist).toFixed(5), riskUsd: +(A.balance * RISK).toFixed(2), opened: now, zone: [Math.round(Math.min(w.edge, w.far)), Math.round(Math.max(w.edge, w.far))] };
+    A.lastFill[w.d] = t; A.open = T; changed++; console.log(`lab ${S.id}: opened ${T.d > 0 ? 'LONG' : 'SHORT'} limit at ${Math.round(T.e)}`); }
+  A.waiting = keep.slice(-30); A.closed = A.closed.slice(-300); A.summary = stats(A.closed); }
 L.updated = new Date(now).toISOString(); L.price = live;
 L.summary = stats(Object.values(L.strats).flatMap(a => a.closed));
 writeJSON(FILE, L);

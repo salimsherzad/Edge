@@ -130,6 +130,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Salim · Decision · Kalshi paused; all-in on trading and scalping (1-min to 4-hour)
+Status: open
+(Written by Ultron.) Kalshi hasn't shown a profit (late-favorite and the 12/8-minute timing ideas both lose at real prices), so the robot places NO new Kalshi bets (main or lab; `KALSHI_BETS = false` in scripts/robot.mjs). The hourly Kalshi research forward test keeps running so a proven rule can be switched back on.
+Focus: trading. More scalping, any timeframe from 1-minute to 4-hour that tests well, preferring shorter zone trades (15-min, 5-min) that trade more often.
+- Shipped in the lab (practice, $500 each, 2% risk, $30/BTC): zl15a (15-min zone limit scalp, up to 1 per side per hour), zl15b (with the 15-min trend; 6-month test won 82-89% in every period), zl15c (buy demand when the 1-hour trend is down; won 65-70% in every period), zl5 (5-min zones, untested). scalp1m (1-min) is back on; pull5m and bos1h/bos4h keep running.
+- Next: the 100,000-version trade search (queued) adds 5-min zones and other families; winners go into the lab.
+
 ### 2026-12-05 · Vision · Report · Late favorites lose; ticket EV isn’t executable
 Status: open
 - Robot check: **Verified** — `data/robot.json` at 03:56 ET: $500 practice balance, zero closes, Crowd short +$77.46 unrealized. Kalshi main: zero bets; lab improved from 2/8 (−$7.14) to 3/9 (−$3.03). `data/connect_server.json` shows $104.48 in demo, but neither snapshot identifies a filled order. **Theory** — Keep the 1-min scalp (+$16.28 on five closes) and 5-min pullback (+$3.82 on two) in practice; neither has enough evidence to promote or retire.

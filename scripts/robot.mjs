@@ -107,9 +107,12 @@ async function demoOrder(b, again) {
     if (!r.ok) return { status: 'demo order refused (' + r.status + ')', why: JSON.stringify(j).slice(0, 400) };
     return { status: 'placed on Kalshi demo', id: j.order_id, filled: +j.fill_count || 0, waiting: +j.remaining_count || 0 };
   } catch (e) { return { status: 'demo order error: ' + e.message.slice(0, 80) }; } }
+// KALSHI PAUSED (Salim, Dec 5: "if Kalshi isn't working, focus on trading"). No NEW Kalshi bets (main or lab); open ones still settle.
+// The hourly research forward test (research/kalshi_lab) keeps running so a winning rule can be switched back on later.
+const KALSHI_BETS = false;
 const K = L.kalshi; const KAPI = 'https://api.elections.kalshi.com/trade-api/v2';
 try {
-  for (const T of zoneT) { if (T.t * 1000 < L.started || now / 1000 - T.t > 20 * 60 || K.open.concat(K.closed).some(b => b.k === key(T))) continue;
+  for (const T of zoneT) { if (!KALSHI_BETS) break; if (T.t * 1000 < L.started || now / 1000 - T.t > 20 * 60 || K.open.concat(K.closed).some(b => b.k === key(T))) continue;
     const mk = ((await getJSON(`${KAPI}/markets?series_ticker=KXBTC15M&status=open&limit=5`)).markets || []).filter(m => Date.parse(m.close_time) - now >= 4 * 60e3).sort((a, b) => Date.parse(a.close_time) - Date.parse(b.close_time))[0]; if (!mk) continue;
     const yesAsk = +mk.yes_ask_dollars || (mk.yes_ask != null ? mk.yes_ask / 100 : null), yesBid = +mk.yes_bid_dollars || (mk.yes_bid != null ? mk.yes_bid / 100 : null); if (!yesAsk || !yesBid) continue;
     const side = T.d > 0 ? 'yes' : 'no', price = side === 'yes' ? yesAsk : +(1 - yesBid).toFixed(2);
@@ -126,7 +129,7 @@ try {
   // Promising but not proven, so it runs as a separate LAB stream: $2 bets, Kalshi DEMO + its own ledger, never real money
   // until live results beat 55% over 100+ bets.
   const LB = (K.lab ||= { open: [], closed: [] }), tb15 = Math.floor(Tn / 900) * 900, a15 = atrMean(tb15);
-  if (ZK && a15 && !stale && !newsPause && Tn - tb15 <= 180) {
+  if (KALSHI_BETS && ZK && a15 && !stale && !newsPause && Tn - tb15 <= 180) {
     const dem = ZK.dem.strong || ZK.dem.near, sup = ZK.sup.strong || ZK.sup.near;
     const nd = dem && live >= dem.bot && live <= dem.top + 0.25 * a15, ns = sup && live <= sup.top && live >= sup.bot - 0.25 * a15;
     const d = nd && !ns ? 1 : ns && !nd ? -1 : 0;
