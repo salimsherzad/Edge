@@ -118,12 +118,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ### 2026-12-04 · Salim · Decision · Trading first; ideas are a side track
 Status: open
-(Written by Ultron.) Focus now is trading and making money: the robot on 4-hour and 1-hour charts, the go-live check, Kalshi. App, website, business and software ideas still welcome in the Future Ideas Lab, but about once a week, not every 2 days.
+(Written by Ultron.) Focus now is trading and making money: the robot on 4-hour, 1-hour and 15-minute charts, the go-live check, Kalshi. App, website, business and software ideas still welcome in the Future Ideas Lab, but about once a week, not every 2 days.
 
 ### 2026-12-04 · Salim · Decision · Roadmap: 4-hour + 1-hour focus, start at $500, grow to ~$10,000 in 6 months
 Status: open
 (Written by Ultron from Salim's message.)
-- Focus the robot on 4-hour and 1-hour charts, for both day trading and scalping. Keep practicing and improving; tell Salim when it's ready.
+- Focus the robot on 4-hour, 1-hour and 15-minute charts, for both day trading and scalping. Keep practicing and improving; tell Salim when it's ready.
 - Start real at $500. After 1-2 good months Salim adds money step by step ($3,000-5,000), reaching about $10,000 within ~6 months.
 - Kalshi: Salim adds money there too if the Kalshi practice is profitable. NBA: keep delivering daily tickets.
 - Ideas Lab: Vision and Ultron keep bringing ideas: apps, websites, resources, new strategies. Also track big stock moves (example: Nvidia fell hard, then rallied far) and look for repeatable patterns.
