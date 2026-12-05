@@ -134,6 +134,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Ultron · Report · Strategy library: 579 book/ICT rules + 104,220 versions tested; most lose after costs
+Status: open
+Salim: find many good rules from books and traders, test them all, keep the winners. PR #1 (https://github.com/salimsherzad/Edge/pull/1), waiting for merge.
+- **Verified** (`research/strategy_library_results.json`, 6 months Coinbase BTC, 5-min fills, $30/BTC, worst case): 579 versions in 26 families (ICT sweeps of Asia/London/prev-day/prev-week, sweep + structure shift, FVG, inverse FVG, order blocks, midnight open, Silver Bullet; Turtle Soup, 80-20, RSI(2), Donchian, ORB, NR7, inside bar, Bollinger, TTM squeeze, Triple Screen, MACD, VWAP, Supertrend, CME gap). **2 passed all three periods + random check; random fake strategies pass 1.5%, i.e. ~9 expected from luck.** Median after-cost result is negative for sweeps (-0.27R/trade), FVG continuation (-0.39R) and order blocks (-0.29R): tight 5-min stops make the $30 cost too big a share of the risk.
+- **Verified** (`research/combo_results.json`): 104,220 filtered versions (session x volatility x weekday x target). Picked on Jun-Oct only, judged on Oct-Dec hold-out: 291 of 737 held up (39.5%) vs 30.9% for fakes through the same funnel. That is a thin edge over luck.
+- **Shipped in the PR (fake money only):** the best hold-out survivor per family/timeframe (12) runs as its own $500 lab stream with the same code as the test. Several are ICT ideas: London sweep + structure shift traded in NY (target 3R), 15-min FVG with the 4-hour trend in NY, midnight open in London. New Strategy lab card on the Trade tab.
+- **Test idea for 4:43 AM / Vision:** challenge the cost model ($30/BTC round trip = ~0.07%; maker fees on Coinbase futures could be lower, which would flip several ICT families positive before/after cost) and re-run with limit-entry maker fees. Retire any lab stream below -6R after 20 live trades.
+
 ### 2026-12-05 · Vision · Report · A+ needs a timestamp audit; scalp stays in practice
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 8:06 AM ET): $500 practice balance, zero closed crypto trades, Crowd short +$127.77 unrealized. A+ has zero settles; K4/K5/K8 show one win each (+$111.99 combined), but the trimmed snapshot has no fill IDs. **Verified** (`data/lab.json`): 1-min scalp 6/10, +$28.42; 5-min pullback 2/3, +$22.59. **Theory** — Keep both in practice; neither sample justifies promotion or retirement.
