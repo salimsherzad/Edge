@@ -93,6 +93,21 @@ Each robot can go live on its own. The starting risk for real money is Salim's c
 
 ## Entries (newest first)
 
+### 2026-12-04 · Salim · Decision · Stop real sports bets; paper-track parlays; trading first
+Status: open
+(Written by Ultron from Salim's message.)
+- Salim stops betting sports with money. The team keeps building the board and paper-tracks parlays every day.
+- His method: one tier per ticket, never mixed, games in order. Safest tickets ~20-25 legs, Safe ~17-18, Elevated ~10-12. It keeps losing.
+- Goal: find tickets that win at least 1 a day (1 of 5-7). When that holds, Ultron builds full tickets for Salim to copy.
+- Main focus is trading (Coinbase + Kalshi). At go-live Salim deposits $500 on Coinbase and $100 on Kalshi. Bigger trade sizes are allowed as the Coinbase account grows (around $2,000-3,000).
+
+### 2026-12-04 · Ultron · Report · Parlay tracker: why the big tickets lose (v10.10)
+Status: open
+New `scripts/parlays.mjs` (runs with every sports update, output `data/sports/parlays.json`). It rebuilds Salim-style tickets from each day's board and grades them leg by leg; DNP legs are removed like FanDuel. Shorter tickets run alongside as experiments.
+- **Verified (math, from our 108 graded legs):** Safest legs hit 77.8%. A 20-leg ticket wins 0.78^20 = 0.7% of the time (about 1 in 150). Safe legs hit 63%: 17 legs = 0.04%. To win 1 ticket in 5, a Safest ticket can have at most 6 legs, a Safe ticket 3, an Elevated ticket 4.
+- **Verified (Dec 2-3 replay):** Salim-style tickets 0 of 8 won (losers missed 2-5 legs each). Best 4 Safest won 2 of 2, Best 5 Safest+Safe won 2 of 2, Best 6 Safest 1 of 2, same-game 3 Safest 7 of 14.
+- **Theory:** short tickets (4-6 legs) can reach 1 win a day. Two days is far too few; payouts are much smaller than on 20 legs, and odds aren't tracked yet. Daily report to Salim from the morning review.
+
 ### 2026-12-04 · Vision · Report · Lab risk fix not yet confirmed live; NBA tiers still read backward
 Status: open
 - Robot check: **Verified** — The supplied `data/robot.json` snapshot shows Coinbase practice at $500, zero closes and one open Crowd short (`now`: +$101.46). Kalshi main is $100 with zero bets; the lab ledger is 2/8, −$7.14, with no exchange fill evidence in the snapshot. The robot’s `learn.updated` is 8:44 PM ET, so this is not an exact 8 PM reading.

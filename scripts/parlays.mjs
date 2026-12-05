@@ -1,0 +1,57 @@
+// PARLAY TRACKER (v10.10, Dec 4, Salim): paper-tracks parlays built from each day's NBA board, NO money.
+// Salim stopped betting sports because his big parlays never hit. His method (style "salim"): walk the games in order and fill
+// one ticket per tier, never mixing tiers: Safest tickets of ~20-25 legs, Safe tickets of ~17-18, Elevated tickets of ~10-12.
+// Goal he set: a way to win at least 1 ticket a day (1 of 5-7). Math: 20 legs at 85% each hit only 0.85^20 = 4% of the time,
+// so the tracker also runs SHORTER tickets side by side to find a size and mix that actually wins.
+// Legs are graded from data/sports/results.json (the same box-score grades as the board). A DNP leg is removed, like FanDuel.
+// Output: data/sports/parlays.json. Run: node scripts/parlays.mjs (safe to run any time; rebuilds every day it can).
+import fs from 'fs';
+import { readJSON, writeJSON } from './lib.mjs';
+
+const results = readJSON('data/sports/results.json', { picks: [] });
+const grades = new Map(results.picks.map(p => [p.key, p]));
+const boards = [];
+try { for (const f of fs.readdirSync('data/sports/history').filter(f => /^NBA-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort()) boards.push(readJSON('data/sports/history/' + f, null)); } catch { }
+const cur = readJSON('data/sports/NBA.json', null); if (cur && cur.date && !boards.some(b => b && b.date === cur.date)) boards.push(cur);
+
+const TIERS = { solid: 'Safest', safe: 'Safe', elevated: 'Elevated' };
+const SIZE = { solid: 20, safe: 17, elevated: 11 }; // Salim's ticket sizes
+const legOf = (b, g, kind, p) => ({ key: b.date + '|' + g.id + '|' + p.player + '|' + p.target, player: p.player, target: p.target, game: g.short, kind, prob: p.hit_prob || null });
+
+// Salim's way: games in board order, one tier at a time, close a ticket once it has SIZE legs (finishing the game it's on).
+function salimTickets(b, kind) { const out = []; let cur = [];
+  for (const g of b.games || []) { for (const p of g[kind] || []) cur.push(legOf(b, g, kind, p)); if (cur.length >= SIZE[kind]) { out.push(cur); cur = []; } }
+  if (cur.length) { if (cur.length < Math.ceil(SIZE[kind] / 2) && out.length) out[out.length - 1].push(...cur); else out.push(cur); }
+  return out.map((legs, i) => ({ style: 'salim', name: `Salim-style ${TIERS[kind]} #${i + 1}`, tier: TIERS[kind], legs })); }
+// Shorter experiments: the strongest legs by chance, spread over different games.
+function best(b, kinds, n, name) { const all = []; for (const g of b.games || []) for (const k of kinds) for (const p of g[k] || []) all.push(legOf(b, g, k, p));
+  all.sort((x, y) => (y.prob || 0) - (x.prob || 0)); const legs = [], used = new Map();
+  for (const l of all) { if (legs.length >= n) break; if ((used.get(l.game) || 0) >= Math.ceil(n / Math.max(1, (b.games || []).length)) + 1) continue; if (legs.some(x => x.player === l.player)) continue; legs.push(l); used.set(l.game, (used.get(l.game) || 0) + 1); }
+  return legs.length >= Math.min(n, 2) ? [{ style: name.split(' ')[0].toLowerCase() + n, name, tier: kinds.map(k => TIERS[k]).join('+'), legs }] : []; }
+function perGame(b) { return (b.games || []).map(g => ({ g, legs: [...(g.solid || [])].sort((x, y) => (y.hit_prob || 0) - (x.hit_prob || 0)).slice(0, 3).map(p => legOf(b, g, 'solid', p)) }))
+  .filter(x => x.legs.length >= 2).map(x => ({ style: 'game3', name: `Same-game 3 Safest (${x.g.short})`, tier: 'Safest', legs: x.legs })); }
+
+function gradeTicket(T) { let hit = 0, miss = 0, voided = 0, open = 0; const missed = [];
+  for (const l of T.legs) { const r = grades.get(l.key); l.result = r ? r.result : null; l.actual = r ? r.actual : null; l.min = r ? r.min : null;
+    if (!r) open++; else if (r.result === 'hit') hit++; else if (r.result === 'miss') { miss++; missed.push(`${l.player} ${l.target} (got ${r.actual ?? '?'}${r.min != null ? ' in ' + r.min + ' min' : ''})`); } else voided++; }
+  const chance = T.legs.filter(l => l.prob).reduce((s, l) => s * l.prob, 1);
+  return Object.assign(T, { n: T.legs.length, hit, miss, voided, open, missed, chanceOnPaper: +chance.toFixed(4), result: miss ? 'lost' : open ? 'pending' : 'won' }); }
+
+const P = { updated: new Date().toISOString(), note: 'Paper parlays only (no money). Built from each day\'s published NBA board. "salim" = Salim\'s method; others are shorter experiments to find tickets that win.', days: {} };
+for (const b of boards) { if (!b || !b.date || !(b.games || []).length) continue;
+  const tickets = [...['solid', 'safe', 'elevated'].flatMap(k => salimTickets(b, k)), ...best(b, ['solid'], 4, 'Best 4 Safest'), ...best(b, ['solid'], 6, 'Best 6 Safest'), ...best(b, ['solid', 'safe'], 5, 'Best 5 Safest+Safe'), ...perGame(b)].map(gradeTicket);
+  P.days[b.date] = { games: b.games.length, tickets, won: tickets.filter(t => t.result === 'won').length, lost: tickets.filter(t => t.result === 'lost').length, pending: tickets.filter(t => t.result === 'pending').length }; }
+
+// Scoreboard per style: tickets, wins, days with at least one win, how many legs a losing ticket usually missed.
+const by = {}; for (const [d, D] of Object.entries(P.days)) for (const t of D.tickets) { if (t.result === 'pending') continue; const k = t.style === 'salim' ? 'salim ' + t.tier : t.style;
+  const s = (by[k] ||= { name: t.style === 'salim' ? 'Salim-style ' + t.tier : t.name.replace(/ \(.*\)$/, ''), tickets: 0, won: 0, avgLegs: 0, missedPerLoss: 0, days: new Set(), winDays: new Set() });
+  s.tickets++; s.avgLegs += t.n; s.days.add(d); if (t.result === 'won') { s.won++; s.winDays.add(d); } else s.missedPerLoss += t.miss; }
+P.summary = Object.fromEntries(Object.entries(by).map(([k, s]) => [k, { name: s.name, tickets: s.tickets, won: s.won, winRate: +(s.won / s.tickets).toFixed(3), avgLegs: +(s.avgLegs / s.tickets).toFixed(1),
+  missedPerLoss: s.tickets - s.won ? +(s.missedPerLoss / (s.tickets - s.won)).toFixed(1) : 0, days: s.days.size, daysWithAWin: s.winDays.size }]));
+// Leg hit rate by tier, to size tickets: a ticket of n legs at rate r wins about r^n of the time.
+const legs = results.picks.filter(p => p.result === 'hit' || p.result === 'miss'); const rate = k => { const a = legs.filter(p => p.kind === k); return a.length ? a.filter(p => p.result === 'hit').length / a.length : null; };
+P.legRates = Object.fromEntries(['solid', 'safe', 'elevated'].map(k => { const r = rate(k); return [TIERS[k], r == null ? null : { legHitRate: +r.toFixed(3), win20: +(r ** 20).toFixed(4), win10: +(r ** 10).toFixed(4), win6: +(r ** 6).toFixed(3), win4: +(r ** 4).toFixed(3),
+  maxLegsFor1in5: Math.max(1, Math.floor(Math.log(0.2) / Math.log(r))) }]; }));
+writeJSON('data/sports/parlays.json', P);
+for (const [d, D] of Object.entries(P.days)) console.log(d, `won ${D.won}, lost ${D.lost}, pending ${D.pending}`);
+console.log('leg rates', JSON.stringify(P.legRates)); console.log('styles', JSON.stringify(P.summary));

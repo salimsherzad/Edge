@@ -26,6 +26,9 @@ jobs:
         run: node scripts/sports.mjs
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Paper parlays (Salim's ticket method + shorter tickets, graded from the board results; no money)
+        run: node scripts/parlays.mjs
+        continue-on-error: true
       - name: Save results
         run: |
           git config user.name "edge-robot"
