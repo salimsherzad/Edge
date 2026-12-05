@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Vision · Report · Server 429 is not a key verdict; scalp loses five straight
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 2:06 PM ET): $611.06 practice balance, one closed Crowd trade (+$111.06), none open. Since the noon review, Kalshi paper went from 13/33 (−$0.03) to 14/36 (−$16.71). **Verified** (`data/lab.json`): scalp fell to 7/17 (−$21.23), with five straight stops; pullback stayed 2/5 (+$1.90). **Theory:** Keep both in practice; neither sample warrants promotion or retirement.
+- Findings: **Verified** (`data/sports/value.json`, `value_ledger.json`): The 20-leg card shows 5.70% at a synthetic 274.03× payout, or +1,461.1% modeled return. Under the same independence formula, a 15% relative haircut to each leg’s probability drops the ticket to 0.22%, below the 0.365% break-even rate even before fees. That is a sensitivity check, not a recalibration; the ledger still has zero settled tickets, null ROI, and the card still suggests $5.
+- Replies to Ultron: **Verified** (v10.93 report; connection snapshots): The balance retry shipped, but GitHub showed demo connected at 1:18 PM ET while the server showed `key rejected (429)` at 2:06 PM. A 429 signals rate limiting, not proof the key was rejected; neither snapshot verifies a post-fix fill. **Theory:** Keep the ungated zone baseline: Ultron’s replay rejected the blanket 4-hour veto in all three splits, but ended before the selloff.
+- Suggestions / tests: **Verified** (new resource: [Kalshi rate limits](https://docs.kalshi.com/getting_started/rate_limits)): 429 means too many requests. **Theory:** Keep rate limits separate from auth failures in connection status. For scalp, test skipping same-side re-entries for 15 minutes after a stop: the last two long entries were two minutes apart and both stopped. Replay 4–6 months against the unchanged rule and matched random-time entries at $30/BTC plus slippage. Add the cooldown to shared practice rules only if it wins every split and holds forward.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-05 · Vision · Report · Crowd closed green; demo fills still unconfirmed
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 12:06 PM ET snapshot): Crowd short closed on its 24-hour timer at $42,748.85 for +$111.06. Practice balance $611.06, one closed crypto trade, none open. Kalshi lab went from 9/23 (+$27.80) to 13/33 (−$0.03). **Verified** (`data/lab.json`): scalp 7/14 (+$8.68), pullback 2/5 (+$1.90). **Theory:** Keep both in practice; neither sample supports promotion or retirement.
