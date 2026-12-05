@@ -1,0 +1,76 @@
+// VALUE TICKETS (v10.12, Dec 4, Salim): build daily 4/5/7/10-leg tickets that can actually MAKE money, using REAL prices.
+// Salim: "even if we win fewer tickets we must still be in profit" -> what matters is our chance vs the price, not the win rate.
+// Prices: Kalshi's own NBA player markets (points, rebounds, assists, threes, PRA, pts+reb, pts+ast, reb+ast), free public API.
+//   A "Yes" at 80c means the market thinks 80%. We only want legs where OUR chance is clearly higher than the price.
+// Our chance: each player's real box scores this season (data/sports/tracker/games.json): last 10 games and the whole season,
+//   blended and shrunk toward the middle (no peeking at the game itself).
+// Only players on today's researched board facts (not out / doubtful) are used.
+// PAPER ONLY. Each game's picks are locked at the last run before tip-off; a $10 paper stake is placed on each ticket and on
+// each single leg at the Kalshi ask, and graded from Kalshi's own result (player didn't play -> refund, like FanDuel voids).
+// Tickets priced as Kalshi legs multiplied together; FanDuel parlay prices will differ (Salim can type the real FanDuel odds).
+// Output: data/sports/value.json (today) and data/sports/value_ledger.json (paper results). Run: node scripts/value.mjs
+import { readJSON, writeJSON, getJSON, sleep } from './lib.mjs';
+
+const API = 'https://api.elections.kalshi.com/trade-api/v2';
+const SERIES = { KXNBAPTS: 'points', KXNBAREB: 'rebounds', KXNBAAST: 'assists', KXNBA3PT: 'threes', KXNBAPRA: 'PRA', KXNBAPR: 'pts+reb', KXNBAPA: 'pts+ast', KXNBARA: 'reb+ast' };
+const F = { points: r => r.pts, rebounds: r => r.reb, assists: r => r.ast, threes: r => r.tpm, PRA: r => r.pts + r.reb + r.ast, 'pts+reb': r => r.pts + r.reb, 'pts+ast': r => r.pts + r.ast, 'reb+ast': r => r.reb + r.ast };
+const SIZES = [4, 5, 7, 10], STAKE = 10, now = Date.now();
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/[^a-z]/g, '');
+
+// ---- our chance for "player gets X+ of stat", from games before today ----
+const rows = (readJSON('data/sports/tracker/games.json', { rows: [] }).rows || []).filter(r => !r.dnp);
+const byP = new Map(); for (const r of rows) { const k = norm(r.p); if (!byP.has(k)) byP.set(k, []); byP.get(k).push(r); }
+for (const a of byP.values()) a.sort((x, y) => x.d < y.d ? 1 : -1); // newest first
+export function chance(games, stat, line) { const v = games.map(F[stat]); if (v.length < 8) return null; const l10 = v.slice(0, 10), h10 = l10.filter(x => x >= line).length, hs = v.filter(x => x >= line).length;
+  // weight: last 10 games count double; then pull toward 50% by 3 "imaginary" games so small samples don't look perfect
+  const hits = 2 * h10 + hs, n = 2 * l10.length + v.length; return (hits + 1.5) / (n + 3); }
+
+const facts = readJSON('data/sports/facts/NBA.json', { games: [] });
+const players = new Map(); // norm name -> {name, team, game}
+for (const g of facts.games || []) for (const p of g.players || []) if (!/out|doubtful/i.test(p.status || '')) players.set(norm(p.player), { name: p.player, team: p.teamAbbr, game: g });
+
+// ---- today's Kalshi player markets ----
+const legs = [];
+for (const [series, stat] of Object.entries(SERIES)) { let cursor = '', pages = 0;
+  do { let j; try { j = await getJSON(`${API}/markets?series_ticker=${series}&status=open&limit=1000${cursor ? '&cursor=' + cursor : ''}`); } catch (e) { console.log('kalshi', series, e.message); break; }
+    for (const m of j.markets || []) { const name = String(m.yes_sub_title || '').replace(/:\s*\d+\+?\s*$/, ''); const P = players.get(norm(name)); if (!P) continue;
+      const ask = +m.yes_ask_dollars, bid = +m.yes_bid_dollars, line = Math.round(+m.floor_strike + 0.5); if (!(ask > 0.02 && ask < 0.99) || !line) continue;
+      const games = byP.get(norm(name)) || []; const p = chance(games, stat, line); if (p == null) continue;
+      legs.push({ ticker: m.ticker, player: P.name, team: P.team, game: P.game.short, gameId: P.game.id, start: P.game.start, stat, line, target: `${line}+ ${stat}`, ask, bid, p: +p.toFixed(3), edge: +(p - ask).toFixed(3) }); }
+    cursor = j.cursor; pages++; if (cursor) await sleep(250); } while (cursor && pages < 5); }
+
+// ---- tickets: best value legs, one per player, spread over games, only legs we think hit 70%+ ----
+// Score = edge (our chance minus price). A ticket's chance and price are the legs multiplied (legs in different games).
+function ticket(n, pool) { const t = [], usedP = new Set(), perG = new Map(), cap = Math.max(1, Math.ceil(n / Math.max(1, new Set(pool.map(l => l.gameId)).size)) + 1);
+  for (const l of pool) { if (t.length >= n) break; if (usedP.has(l.player) || (perG.get(l.gameId) || 0) >= cap) continue; t.push(l); usedP.add(l.player); perG.set(l.gameId, (perG.get(l.gameId) || 0) + 1); }
+  if (t.length < n) return null; const chanceAll = t.reduce((s, l) => s * l.p, 1), price = t.reduce((s, l) => s * l.ask, 1);
+  return { n, legs: t, chance: +chanceAll.toFixed(4), price: +price.toFixed(4), pays: +(1 / price).toFixed(2), ev: +(chanceAll / price - 1).toFixed(3) }; }
+const pool = legs.filter(l => l.p >= 0.7 && l.edge >= 0.03 && Date.parse(l.start) > now).sort((a, b) => b.edge - a.edge || b.p - a.p);
+const tickets = Object.fromEntries(SIZES.map(n => [n, ticket(n, pool)]));
+const singles = pool.slice(0, 15);
+const today = facts.date;
+writeJSON('data/sports/value.json', { updated: new Date(now).toISOString(), date: today, note: 'Paper only. Prices = Kalshi asks; chance = box scores (last 10 + season). EV = what $1 returns on average if our chances are right (+0.10 = +10%).',
+  marketsMatched: legs.length, valueLegs: pool.length, tickets, singles, allLegs: legs.sort((a, b) => b.edge - a.edge).slice(0, 80) });
+
+// ---- paper ledger: lock each game's picks at the last run before tip, settle from Kalshi's result ----
+const L = readJSON('data/sports/value_ledger.json', null) || { started: new Date(now).toISOString(), note: 'Paper only: $10 per ticket and per single at the Kalshi ask.', days: {} };
+const D = (L.days[today] ||= { tickets: {}, singles: [] });
+const started = l => Date.parse(l.start) <= now;
+if (!D.locked) { // keep refreshing until the first game of the day starts, then freeze the day's tickets
+  const first = Math.min(...(facts.games || []).map(g => Date.parse(g.start)).filter(Boolean));
+  if (Number.isFinite(first) && now < first) { D.tickets = Object.fromEntries(Object.entries(tickets).filter(([, t]) => t).map(([n, t]) => [n, { ...t, stake: STAKE }])); D.singles = singles.map(l => ({ ...l, stake: STAKE })); D.lastPriced = new Date(now).toISOString(); }
+  else if (Number.isFinite(first) && D.lastPriced) D.locked = true; }
+async function result(tk) { try { const j = await getJSON(`${API}/markets/${tk}`); const m = j.market || {}; return m.status === 'finalized' || m.status === 'settled' || m.result ? (m.result || null) : null; } catch { return null; } }
+for (const [d, Day] of Object.entries(L.days)) { if (Day.settled) continue; let open = 0;
+  for (const l of [...Day.singles, ...Object.values(Day.tickets).flatMap(t => t.legs)]) { if (l.res) continue; const r = await result(l.ticker); await sleep(120); if (r === 'yes' || r === 'no') l.res = r; else if (r) l.res = 'void'; else open++; }
+  for (const s of Day.singles) if (s.res && s.pnl == null) s.pnl = s.res === 'void' ? 0 : s.res === 'yes' ? +(s.stake * (1 / s.ask - 1)).toFixed(2) : -s.stake;
+  for (const t of Object.values(Day.tickets)) { if (t.pnl != null) continue; const live = t.legs.filter(l => l.res !== 'void'); if (t.legs.some(l => l.res === 'no')) { t.result = 'lost'; t.pnl = -t.stake; }
+    else if (t.legs.every(l => l.res)) { const price = live.reduce((s, l) => s * l.ask, 1); t.result = live.length ? 'won' : 'void'; t.pnl = live.length ? +(t.stake * (1 / price - 1)).toFixed(2) : 0; } }
+  if (!open && Day.locked) Day.settled = true; }
+const sum = arr => { const done = arr.filter(x => x.pnl != null && x.result !== 'void' && x.res !== 'void'); const won = done.filter(x => x.pnl > 0).length, pnl = done.reduce((s, x) => s + x.pnl, 0);
+  return { bets: done.length, won, pnl: +pnl.toFixed(2), roi: done.length ? +(pnl / (done.length * STAKE)).toFixed(3) : null }; };
+const allDays = Object.values(L.days);
+L.summary = { singles: sum(allDays.flatMap(d => d.singles)), ...Object.fromEntries(SIZES.map(n => [n + ' legs', sum(allDays.map(d => d.tickets[n]).filter(Boolean))])),
+  daysWithAWinningTicket: allDays.filter(d => Object.values(d.tickets).some(t => t.result === 'won')).length, daysSettled: allDays.filter(d => d.settled).length };
+L.updated = new Date(now).toISOString(); writeJSON('data/sports/value_ledger.json', L);
+console.log(`value: ${legs.length} Kalshi legs matched, ${pool.length} with value; tickets ${SIZES.map(n => `${n}:${tickets[n] ? 'EV ' + tickets[n].ev + ', pays x' + tickets[n].pays : '-'}`).join(' ')}; ledger ${JSON.stringify(L.summary)}`);

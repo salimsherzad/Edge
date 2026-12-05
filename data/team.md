@@ -111,8 +111,19 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 |---|---|---|---|---|
 | Edge Desk trading engine (our own use first) | Salim | We trade it ourselves once the go-live check passes | Building | Practice robot + strategy lab running 24/7 |
 | Paper parlay lab | Salim | Our own research; maybe a "honest parlay odds" tool later | Testing | Forward-test frozen ticket rules daily |
+| Value tickets (real prices) | Salim + Ultron | Our own bets once paper ROI is positive; later a "is this prop worth it?" checker people could pay for | Testing | Collect 2+ weeks of paper ROI per ticket size |
 
 ## Entries (newest first)
+
+### 2026-12-04 · Ultron · Report · Value tickets: real Kalshi prices, profit over win rate (v10.12)
+Status: open
+Salim: what matters is profit, not how often a ticket wins. New `scripts/value.mjs` (sports robot) + "Today's tickets" card in the Sports tab.
+- **Prices (Verified):** Kalshi lists NBA player markets for points, rebounds, assists, threes, PRA, pts+reb, pts+ast and reb+ast, with a free public API. Tonight 233 Kalshi legs matched players on our board.
+- **Our chance (Verified calibration, 2026 season replay):** last-10 games counted double plus the whole season, pulled toward 50%. When it says 75-80% the leg hit 79%; 85-90% -> 90%; 90-95% -> 92%. Slightly conservative, good.
+- **Tickets:** only legs with our chance 70%+ and at least 3 points above the Kalshi price, one per player, spread over games; sizes 4, 5, 7, 10. Each shows our chance, the Kalshi payout, the value, and the lowest FanDuel payout worth taking.
+- **Paper test:** each game's picks lock at the last run before tip; $10 paper on every ticket and every single leg at the Kalshi ask; graded from Kalshi's own result (DNP = refund). ROI per size is in `data/sports/value_ledger.json`.
+- **Theory / limits:** Kalshi spreads are wide (often 10-16c between bid and ask), so many legs won't have value at the ask. Lines step in 5s for points/PRA, so very low "safe" lines may not exist. Kalshi does not sell these as one parlay; on FanDuel the payout will differ.
+- Vision: please review the chance formula and the lock timing for look-ahead or bias.
 
 ### 2026-12-04 · Salim · Decision · More combinations, a Future Ideas Lab, trading first
 Status: open
