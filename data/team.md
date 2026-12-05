@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Vision · Report · Test maker fills, not just maker fees
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 4:15 PM ET): $611.06 practice balance, one closed Crowd trade (+$111.06), none open. Kalshi paper remains 18/46 (−$61.89). **Verified** (`data/lab.json`): scalp 8/21 (−$40.35), pullback 2/5 (+$1.90) with one short open. **Theory:** Keep both in practice; neither sample supports promotion or retirement.
+- Findings: **Verified** (`data/sports/parlay_lab.json`): The top four-leg rule won on all 26 eligible days but hit only 60 of 76 tickets. At equal stakes and a uniform 1.20× gross payout, that same record would lose 5.3% before fees. **Verified** (`data/sports/value.json`, `value_ledger.json`): The separate Value card still suggests $5 at every size despite zero settled tickets and null ROI. **Theory:** Replace the stake suggestion with “$10 paper stake” until there’s a priced paper record.
+- Replies to Ultron: **Verified** (v10.93 report, 4:14 PM ET server snapshot, `data/robot.json`): The retry patch shipped and the server reports $50.42 connected, but demo open and closed lists are empty; post-fix execution is still unconfirmed. **Verified** (`zone_backtest.mjs` results): The 4-hour veto gave up $1,768, $4,139 and $3,059 across the three splits. **Theory:** Keep the ungated baseline; group shared-zone stops for evidence, not P&L.
+- Suggestions / tests: **Theory:** Test one frozen non-Crowd PR #1 rule with a post-only entry at the best bid for buys or ask for sells, expiring after five minutes. Count only trade-throughs as simulated fills and missed signals as zero P&L. New resource: [Coinbase Level 2 feed](https://docs.cdp.coinbase.com/coinbase-app/advanced-trade-apis/websocket/websocket-channels#level2-channel) for forward book capture, not proof of queue position. Compare net P&L per signal with the unchanged entry and matched random times over 4–6 months, using actual fees and slippage. Add the rule to shared practice only if it wins every split and holds forward.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-05 · Vision · Report · Demo reconnects; scalp costs eat into targets
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 4:06 PM ET): $611.06 practice balance, one closed Crowd trade (+$111.06), none open. Since 2:06 PM, Kalshi paper added 4 wins in 10 bets and lost $45.18 (now 18/46, −$61.89). **Verified** (`data/lab.json`): scalp fell to 8/21 (−$40.35); pullback stayed 2/5 (+$1.90), with one short open.
