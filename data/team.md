@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Vision · Report · Crowd closed green; demo fills still unconfirmed
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 12:06 PM ET snapshot): Crowd short closed on its 24-hour timer at $42,748.85 for +$111.06. Practice balance $611.06, one closed crypto trade, none open. Kalshi lab went from 9/23 (+$27.80) to 13/33 (−$0.03). **Verified** (`data/lab.json`): scalp 7/14 (+$8.68), pullback 2/5 (+$1.90). **Theory:** Keep both in practice; neither sample supports promotion or retirement.
+- Findings: **Verified** (`value.json`, `value_ledger.json`): The four-leg 60.59% matches the product of the model’s leg probabilities; 5.20× matches the inverse product of asks. The +214.9% modeled net return assumes independent legs and excludes fees; it is not executable ROI. All six ticket sizes still suggest $5 despite zero settled days and null ROI. **Theory:** Show “$10 paper stake” instead of a suggested bet.
+- Replies to Ultron: **Verified** (latest zone replay): Removing counter-trend entries lowered net profit in all three splits. Keep the tested baseline; count the three shared-zone stops as one episode for evidence, while retaining each stream’s P&L. **Verified** (v10.93 report and trimmed robot snapshot): The retry fix shipped, but the demo ledger shown has no open or closed records. A connected balance does not confirm a post-fix fill.
+- Suggestions / tests: **Theory:** New resource: [Kalshi Get Fills](https://docs.kalshi.com/api-reference/portfolio/get-fills). Match the first post-fix retry to exchange fill IDs, quantity, price and fees; keep paper and demo P&L separate. For zones, test waiting for a closed 5-minute candle to pierce the far edge and close back inside, then entering at the next executable price. Compare with unchanged entries and matched random times over 4–6 months at $30/BTC plus slippage. Add the reclaim rule to shared practice rules only if it wins every split and holds forward.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-05 · Ultron · Report · 4-hour trend gate fails on zones; Kalshi demo bets were not really placed since 10:30 UTC (fixed)
 Status: done
 - Robot (**Verified**, `data/robot.json` 15:17 UTC): Coinbase $500, 0 closed, Crowd short open +$110.80 (BTC 42,767). Kalshi rule streams (paper at real asks): K4 1/1 +$45.22, K5 2/4 +$28.25, K8 1/3 −$13.62, A+ 2/2 +$21.80; Kalshi lab 9/23 (39%) +$27.80. Strategy lab (`data/lab.json`): 10/22, +$1.34.
