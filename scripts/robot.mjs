@@ -10,7 +10,7 @@
 // Same rules as the app (index.html crowdCalc / zoneCalc). Results: data/robot.json, shown on the app's Robot card.
 import crypto from 'crypto'; import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs';
 const E = createRequire(import.meta.url)('../engine.js');
-const FILE = process.env.ROBOT_FILE || 'data/robot.json', COST = 30, RISK = 0.05, KSTAKE = 5;
+const FILE = process.env.ROBOT_FILE || 'data/robot.json', COST = 30, RISK = 0.05, KSTAKE = 15, LAB_STAKE = 10; // Kalshi practice/demo stakes (Salim, Dec 5: $10-20 a bet; demo money only)
 const now = Date.now(), Tn = Math.floor(now / 1000);
 const L = readJSON(FILE, null) || { started: now, note: 'Practice money only', balance: 500, start: 500, open: [], closed: [], seen: {}, kalshi: { balance: 100, open: [], closed: [] } };
 
@@ -135,7 +135,7 @@ try {
         const yesAsk = +mk.yes_ask_dollars || null, yesBid = +mk.yes_bid_dollars || null;
         if (yesAsk && yesBid) { const side = d > 0 ? 'yes' : 'no', price = side === 'yes' ? yesAsk : +(1 - yesBid).toFixed(2);
           if (price > 0.6 || price <= 0.02) LB.closed.push({ k: 'lab:' + mk.ticker, ticker: mk.ticker, side, price, skipped: price > 0.6 ? 'price ' + Math.round(price * 100) + 'c is over 60c' : 'no real price yet', t: now });
-          else { const n = Math.max(1, Math.floor(2 / price)), fee = +(0.07 * n * price * (1 - price)).toFixed(2);
+          else { const n = Math.max(1, Math.floor(LAB_STAKE / price)), fee = +(0.07 * n * price * (1 - price)).toFixed(2);
             const bet = { k: 'lab:' + mk.ticker, why: d > 0 ? 'near demand zone' : 'near supply zone', ticker: mk.ticker, side, price, n, fee, close: mk.close_time, t: now, shard: mk.exchange_index ?? 2 };
             bet.demo = await demoOrder(bet); LB.open.push(bet); } } } } }
   for (const b of [...LB.open]) { if (Date.parse(b.close) > now) continue; const m = (await getJSON(`${KAPI}/markets/${b.ticker}`)).market || {}; if (!m.result) continue;

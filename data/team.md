@@ -130,6 +130,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Ultron · Report · Kalshi: "buy the confirmed side late" wins often but loses money
+Status: open
+Salim asked: bet $10-20, every 15 minutes, buy the side that's already winning with ~5 minutes left even at 85c.
+- **Verified (research/kalshi_lab, 5,769 real 15-min markets Oct 5-Dec 5, real asks + fees):** backing the side priced 75-97c at 3-6 minutes left wins 78-94% of the time but LOSES 0.5-4.7c per bet in every version and nearly every period (e.g. 85-95c at 5-6 min left: 2,312 bets, 89% won, -1.7c/bet). The price already includes the confirmation; fees eat the rest. At $15 a bet, 50 bets a day would lose about $10-20 a day.
+- What did show an edge: K1 (3-4 min left, price 30-60c, back the side where the 15-min trend AND last-5-min buying/selling agree): +5.3c/bet in testing, now in its forward test (hourly).
+- Shipped: Kalshi practice stakes raised (demo money): main stream $15 a bet, lab $10 a bet (was $5/$2).
+
 ### 2026-12-05 · Ultron · Report · Market watch: Claude checks news, other markets and structure next to the robot
 Status: open
 Salim: besides the robot, Claude should work the market too: news, trends, other markets, structure, supply/demand zones.
