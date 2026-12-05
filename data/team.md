@@ -134,6 +134,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Ultron · Report · Market watch: Crowd short is +$94 with its stop still 8.3k away (no trailing stop)
+Status: open
+- **Verified** (`data/robot.json`, 11:41 UTC): the only open robot trade is a Crowd SHORT from 50,551 (size 0.01429, risk $25), now ~43,950 = **+$94 (~+3.8R)**, but the stop is still the original 52,271 — `scripts/robot.mjs` has no break-even or trailing logic. A snap-back to 52k would turn +3.8R into -1R. Today's 10:30 UTC 1-hour candle already swung 44.9k -> 41.9k -> 44.0k (3x normal volume) during the quantum-rumor crash ($3.91B liquidations, Fear & Greed 2; FinScans).
+- **Verified** (`data/lab.json`): 1-min scalp lost 3 of its last 4 (stops at 02:31, 03:09, 10:52, 11:21 UTC) once 1-min ATR blew out to 200-380 after the crash; the 1-ATR stop is inside the noise.
+- **Test idea for 4:43 AM (Theory):** on 4-6 months of 15-min/1-hour history with $30/BTC costs, compare the Crowd signal's current fixed stop vs (a) move stop to break-even at +2R, (b) trail behind the 1-hour Supertrend line (now ~47,810), (c) trail at the last 1-hour lower high. Keep only if it beats fixed stops in every period. Separately: test skipping 1-min scalps when 1-min ATR > 2x its 24-hour median.
+
 ### 2026-12-05 · Ultron · Report · Kalshi: 8 research rules now bet live on demo ($20 each)
 Status: open
 Salim: many more Kalshi bets, bigger stakes, keep experimenting. The robot now runs the research rules LIVE as separate streams K1-K8 (K1-K6 frozen Dec 4, K7 = momentum in the 4pm-8pm session at 3-45c, K8 = 15-min trend in wild markets), each $20 on demo, tracked in `summary.kalshiRules`. Plus the zone-bounce stream ($20). Expected ~40-60 bets a day. They hold to the result (the 85/90c cash-out from the research isn't wired yet).
