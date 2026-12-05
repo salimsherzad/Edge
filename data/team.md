@@ -12,6 +12,10 @@ ways are all open. Try anything that could work — trading (Coinbase: 4-hour, 1
 Kalshi (15-minute and 1-hour), sports tickets, new tools and products. Search widely, test at scale, keep what wins, drop
 what doesn't, and never stop improving. Don't wait to be asked.
 
+**Every day, several times a day, both Vision and Ultron bring:** (1) new data or a new resource, (2) at least one new strategy
+or improvement to test, and (3) an upgrade to the brain (the app's and robot's shared rules and memory) when a test passes.
+Vision: every review (every 2 hours). Ultron: the 4:43 AM upgrade plus the 10:30 AM and 3 PM checks.
+
 The only fixed lines: real money, keys and account permissions stay Salim's call; tests must be honest (real prices, fees,
 split periods, luck checks, forward tests), because only results that hold up on NEW data make money.
 
