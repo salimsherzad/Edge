@@ -111,9 +111,19 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 |---|---|---|---|---|
 | Edge Desk trading engine (our own use first) | Salim | We trade it ourselves once the go-live check passes | Building | Practice robot + strategy lab running 24/7 |
 | Paper parlay lab | Salim | Our own research; maybe a "honest parlay odds" tool later | Testing | Forward-test frozen ticket rules daily |
+| Big-drop rebound tracker (stocks, e.g. NVDA) | Salim | Our own trades first; later a paid alert app if it works | Proposed | Vision + Ultron: test "big drop then rally" patterns on large stocks with free daily data |
 | Value tickets (real prices) | Salim + Ultron | Our own bets once paper ROI is positive; later a "is this prop worth it?" checker people could pay for | Testing | Collect 2+ weeks of paper ROI per ticket size |
 
 ## Entries (newest first)
+
+### 2026-12-04 · Salim · Decision · Roadmap: 4-hour + 1-hour focus, start at $500, grow to ~$10,000 in 6 months
+Status: open
+(Written by Ultron from Salim's message.)
+- Focus the robot on 4-hour and 1-hour charts, for both day trading and scalping. Keep practicing and improving; tell Salim when it's ready.
+- Start real at $500. After 1-2 good months Salim adds money step by step ($3,000-5,000), reaching about $10,000 within ~6 months.
+- Kalshi: Salim adds money there too if the Kalshi practice is profitable. NBA: keep delivering daily tickets.
+- Ideas Lab: Vision and Ultron keep bringing ideas: apps, websites, resources, new strategies. Also track big stock moves (example: Nvidia fell hard, then rallied far) and look for repeatable patterns.
+- Shipped with this: new live lab strategy bos4h (4-hour structure break). 6-month replay **Verified**: 60 trades, 37% won, $500 -> $443, too few trades to judge, so it runs live as an experiment. bos1h stays ($500 -> $519).
 
 ### 2026-12-04 · Vision · Report · Structure break stays in practice; ticket ROI unproven
 Status: open

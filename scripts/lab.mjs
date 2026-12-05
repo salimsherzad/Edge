@@ -59,6 +59,10 @@ const STRATS = [
     sig: (X, i) => { if (i < 30) return null; const c = X.c, piv = (k, hi) => { for (let j = 1; j <= 3; j++) { if (hi ? c[k - j].h >= c[k].h || c[k + j].h > c[k].h : c[k - j].l <= c[k].l || c[k + j].l < c[k].l) return false; } return true; };
       let sh = null, sl = null; for (let k = i - 4; k >= i - 30 && (sh == null || sl == null); k--) { if (sh == null && piv(k, true)) sh = c[k].h; if (sl == null && piv(k, false)) sl = c[k].l; }
       const b = c[i], p = c[i - 1]; const d = sh != null && b.c > sh && p.c <= sh ? 1 : sl != null && b.c < sl && p.c >= sl ? -1 : 0; return d ? { d, stop: 1.5, tp: 2.5, maxH: 24 } : null; } },
+  { id: 'bos4h', name: '4-hour structure break', tf: 14400, desc: 'Market structure: a 1-hour close above the last swing high (buy) or below the last swing low (sell). Stop 1.5 ATR, target 2.5 ATR, max 4 days (Salim: 4-hour and 1-hour charts).',
+    sig: (X, i) => { if (i < 30) return null; const c = X.c, piv = (k, hi) => { for (let j = 1; j <= 3; j++) { if (hi ? c[k - j].h >= c[k].h || c[k + j].h > c[k].h : c[k - j].l <= c[k].l || c[k + j].l < c[k].l) return false; } return true; };
+      let sh = null, sl = null; for (let k = i - 4; k >= i - 30 && (sh == null || sl == null); k--) { if (sh == null && piv(k, true)) sh = c[k].h; if (sl == null && piv(k, false)) sl = c[k].l; }
+      const b = c[i], p = c[i - 1]; const d = sh != null && b.c > sh && p.c <= sh ? 1 : sl != null && b.c < sl && p.c >= sl ? -1 : 0; return d ? { d, stop: 1.5, tp: 2.5, maxH: 96 } : null; } },
 ];
 
 const need = BACKTEST ? { 60: 2880, 300: 900, 900: 400, 3600: 400 } : { 60: 300, 300: 300, 900: 300, 3600: 300 };
@@ -68,9 +72,11 @@ const C = {}; if (LAB_DATA) { const { default: fs } = await import('fs'); const 
 else for (const g of [60, 300, 900, 3600]) C[g] = await cb(g, need[g]);
 const live = BACKTEST ? C[60].at(-1).c : (await getJSON('https://api.exchange.coinbase.com/products/BTC-USD/ticker')).price * 1;
 const dirAt = (c, st) => t => { const k = lb(c, t - (c[1].t - c[0].t)); return k < 0 ? 0 : st[k]; }; // trend of the last candle CLOSED by time t
+// 4-hour candles built from closed 1-hour candles (UTC 00/04/08/12/16/20), only complete 4-hour blocks.
+{ const out = []; let cur = null; for (const b of C[3600]) { const k = Math.floor(b.t / 14400) * 14400; if (!cur || cur.t !== k) { if (cur && cur.n === 4) out.push(cur); cur = { t: k, o: b.o, h: b.h, l: b.l, c: b.c, n: 0 }; } cur.h = Math.max(cur.h, b.h); cur.l = Math.min(cur.l, b.l); cur.c = b.c; cur.n++; } if (cur && cur.n === 4) out.push(cur); C[14400] = out; }
 const st15 = E.supertrend(C[900]).dir, st60 = E.supertrend(C[3600]).dir;
 const trend15 = dirAt(C[900], st15), trend60 = dirAt(C[3600], st60);
-const X = {}; for (const g of [60, 300, 900, 3600]) { const c = C[g], x = c.map(b => b.c);
+const X = {}; for (const g of [60, 300, 900, 3600, 14400]) { const c = C[g], x = c.map(b => b.c);
   X[g] = { c, g, atr: atrS(c), e9: emaS(x, 9), e21: emaS(x, 21), e20: emaS(x, 20), rsi: rsiS(c), st: g === 3600 ? st60 : g === 900 ? st15 : E.supertrend(c).dir, trend15, trend60, c60upTo: t => C[3600].slice(0, lb(C[3600], t - 3600) + 1) }; }
 
 // Walk a trade forward on 1-min candles (and the live price) to see whether it's still open.
