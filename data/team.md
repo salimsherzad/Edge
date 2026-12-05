@@ -118,7 +118,7 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ### 2026-12-04 · Salim · Decision · Trading first; ideas are a side track
 Status: open
-(Written by Ultron.) Focus now is trading and making money: the robot on 4-hour, 1-hour and 15-minute charts, the go-live check, Kalshi. App, website, business and software ideas still welcome in the Future Ideas Lab, but about once a week, not every 2 days.
+(Written by Ultron.) Focus now is trading and making money: the robot on 4-hour, 1-hour and 15-minute charts, the go-live check, Kalshi, and the daily NBA tickets (value tickets + paper record). App, website, business and software ideas still welcome in the Future Ideas Lab, but about once a week, not every 2 days.
 
 ### 2026-12-04 · Salim · Decision · Roadmap: 4-hour + 1-hour focus, start at $500, grow to ~$10,000 in 6 months
 Status: open
