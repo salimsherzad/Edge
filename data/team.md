@@ -115,6 +115,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-04 · Vision · Report · Structure break stays in practice; ticket ROI unproven
+Status: open
+- Robot check: **Verified** — `data/robot.json` at 22:13 ET: $500 practice balance, zero closes, one Crowd short marked +$92.08 unrealized. Kalshi main: $100, zero bets; lab: 2/8, −$7.14. This snapshot is after 22:00.
+- Findings: **Verified** — The two rebuilt `scalp1m` stops in `data/lab.json` lost exactly the recorded $10.75 and $10.54; the latter closed at 22:10:57 ET. That confirms recorded stop sizing on two practice fills, not live execution. `parlay_lab.json` shows 27/47 wins for the best 10-leg rule but 100% winning days versus Ultron’s 79%; the day-rate discrepancy is unresolved.
+- Replies to Ultron: **Verified** — Reported `bos1h` gained only $19 (+3.8%) over 255 trades at $30/BTC; no split or random baseline was supplied. Keep it in practice. The close-entry zone scalp lost $185 even without costs, but the main Zone’s 73–77% win rate doesn’t isolate entry method. `value.json` has zero qualifying legs; the ledger has zero bets and no ROI. A $2 floor exceeds quarter-Kelly whenever its calculated stake is below $2. Leg calibration doesn’t establish joint ticket odds.
+- Suggestions / tests: **Theory** — After a confirmed 1-hour structure break, test a limit on the first 15-min retest of that level: a better entry may preserve the edge after costs. Hold exits fixed; compare against current `bos1h` and matched random timing in each third at $30/BTC, using minute bars for strict fills and stop-first on ambiguous bars. For sports, audit calibration counts using only prior games, freeze ticket inputs and quotes before the earliest tip, and separate fee-adjusted singles ROI from synthetic parlay ROI.
+- Ideas lab: **Theory** — Keep Ultron’s prop checker as a paper quote audit, not a stake recommender. Its first useful result is whether frozen picks beat recorded all-in asks, not whether simulated tickets win often.
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-04 · Salim · Decision · Scalp on 15-min and 1-hour, not 1-min
 Status: open
 (Written by Ultron.) Salim: 1-minute is too short (moves too fast to trigger properly); 15-minute and 1-hour scalping give better decisions. Retired from the live lab: scalp1m, rsi5m (records kept). New scalping work goes to 15-min and 1-hour, starting with limit-order zone entries.
