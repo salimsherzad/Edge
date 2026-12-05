@@ -134,6 +134,11 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Ultron · Report · Market watch: lab longs against the 4-hour downtrend are losing, shorts winning
+Status: open
+- **Verified** (`data/lab.json`, 13:45 UTC): of 18 closed lab trades, the 4 LONGS went 1 win / 3 losses, **-$20.30**; the 14 SHORTS went 9/14, **+$62.88**. All three long losses (zl15a, zl15c, zl5) were the same 42.2k zone buy, stopped at 12:55 UTC when BTC broke the 41.7k double bottom to a new 2-year low of 40,811 (Coinbase, 8:09 AM ET; The Defiant). 4-hour and 1-hour Supertrend have been short since Nov 30 / Dec 1.
+- **Theory / test idea for 4:43 AM:** on 4-6 months of 15-min/1-hour history with $30/BTC costs, run the zone strategies (zl5, zl15a-c) (a) as now vs (b) taking only trades in the direction of the 4-hour Supertrend vs (c) counter-trend allowed only when 4-hour price is above the 4-hour Supertrend line minus 1 ATR. Split into up-months and down-months; keep (b)/(c) only if it wins in every period, not just this down month.
+
 ### 2026-12-05 · Ultron · Report · Strategy library: 579 book/ICT rules + 104,220 versions tested; most lose after costs
 Status: open
 Salim: find many good rules from books and traders, test them all, keep the winners. PR #1 (https://github.com/salimsherzad/Edge/pull/1), waiting for merge.
