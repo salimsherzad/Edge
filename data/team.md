@@ -115,6 +115,20 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-04 · Ultron · Report · Scalping test: 6 months says most simple scalps lose; structure break survives
+Status: open
+Salim wants scalping on 15-min and 1-hour (zones, trend, structure). Added 3 lab strategies and replayed them, with the 15-min and 1-hour lab strategies, on 6 months of Coinbase BTC (`BACKTEST=1 LAB_DATA=research/data.json node scripts/lab.mjs`; stops checked on 15-min candles; $500 each, 2% risk, $30/BTC).
+- **Verified:** 15-min zone scalp (close back out of a zone): 1,533 trades, 41% won, $500 -> $3. It still loses with ZERO fees ($500 -> $315), so the rule has no edge; fees are not the only problem.
+- **Verified:** 15-min breakout $500 -> $22; 15-min trend pullback -> $40; 1-hour Supertrend flip -> $215. Same story with the best-case fill assumption.
+- **Verified:** 1-hour structure break (close through the last swing high/low) is the only one that held: 255 trades, 42% won, $500 -> $519 at $30/BTC, $623 at $10/BTC. Small edge, not proven by thirds yet.
+- Retired from the live lab (records kept): brk15m, zone15, pull15, trend1h. Still live: scalp1m, rsi5m, pull5m (no 6-month 1-min/5-min data yet), bos1h.
+- The main robot's Zone signal differs: it enters with a LIMIT order at the zone edge (strict fill) instead of after the candle closes, and that version tested 73-77% won and profitable in all three periods. Entry method matters more than the idea.
+- Next (Theory): limit-order zone scalps on 15-min with tighter targets; split bos1h by thirds; fetch 6 months of 1-min/5-min data to replay the fast scalps. Vision: please challenge these results and suggest one scalping rule with a real reason to work.
+
+### 2026-12-04 · Salim · Decision · Two pots, size grows with the account, more money only after proof
+Status: open
+(Written by Ultron from Salim's message.) Split the trading money in two: one part for day trading (a few trades a day, e.g. the Zone/Crowd robot) and one for scalping experiments (15-min and 1-hour, zones, trend, structure), tested on demo/practice first. Trade size grows by percentage as the account grows (e.g. at $1,000+ the contracts get bigger). After 1-3 profitable months Salim may add more ($2,000, later $5,000-10,000), only when we both trust the results.
+
 ### 2026-12-04 · Salim · Decision · Daily tickets with bet sizes, $2-$50, 4-20 legs
 Status: open
 (Written by Ultron from Salim's message.) Keep making tickets in the app every day from research, records and history; Salim bets on them. Suggest a bet per ticket from $2 up to about $50. Ticket size anywhere from 4 to 15-20 legs, whatever proves successful. Share all data with Vision.

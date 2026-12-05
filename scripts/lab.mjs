@@ -11,7 +11,7 @@
 import { getJSON, readJSON, writeJSON, sleep } from './lib.mjs';
 import { createRequire } from 'module';
 const E = createRequire(import.meta.url)('../engine.js');
-const FILE = process.env.LAB_FILE || 'data/lab.json', COST = 30, RISK = 0.02, BACKTEST = process.env.BACKTEST === '1';
+const FILE = process.env.LAB_FILE || 'data/lab.json', COST = +(process.env.LAB_COST || 30), RISK = 0.02, BACKTEST = process.env.BACKTEST === '1';
 const now = Date.now(), Tn = Math.floor(now / 1000);
 
 async function cb(g, need) { let all = [], end = now; for (let p = 0; p < Math.ceil(need / 300); p++) { const start = end - g * 300 * 1000;
@@ -38,27 +38,47 @@ const STRATS = [
     sig: (X, i) => { const b = X.c[i], e = X.e20[i], d = X.trend60(b.t + 300); if (!d) return null;
       const touch = d > 0 ? b.l <= e && b.c > e : b.h >= e && b.c < e; const away = d > 0 ? X.c[i - 1].l > X.e20[i - 1] : X.c[i - 1].h < X.e20[i - 1];
       return touch && away ? { d, stop: 1, tp: 2, maxH: 3 } : null; } },
-  { id: 'brk15m', name: '15-min breakout', tf: 900, desc: 'A 15-min close above the last 20 candles\' high (buy) or below their low (sell). Stop 1.5 ATR, target 2.5 ATR, max 12 hours.',
+  { id: 'brk15m', retired: '6-month replay (Jun-Dec 2026): 956 trades, 36% won, $500 -> $22', name: '15-min breakout', tf: 900, desc: 'A 15-min close above the last 20 candles\' high (buy) or below their low (sell). Stop 1.5 ATR, target 2.5 ATR, max 12 hours.',
     sig: (X, i) => { if (i < 21) return null; const p = X.c.slice(i - 20, i); const hi = Math.max(...p.map(b => b.h)), lo = Math.min(...p.map(b => b.l)), b = X.c[i];
       const d = b.c > hi ? 1 : b.c < lo ? -1 : 0; return d ? { d, stop: 1.5, tp: 2.5, maxH: 12 } : null; } },
-  { id: 'trend1h', name: '1-hour trend', tf: 3600, desc: 'Day trade the 1-hour trend flip (Supertrend). Stop 1.5 ATR, no target: exit when the trend flips back, max 48 hours.',
+  { id: 'trend1h', retired: '6-month replay: 96 trades, 19% won, $500 -> $215', name: '1-hour trend', tf: 3600, desc: 'Day trade the 1-hour trend flip (Supertrend). Stop 1.5 ATR, no target: exit when the trend flips back, max 48 hours.',
     sig: (X, i) => { const s = X.st; return s[i] !== s[i - 1] ? { d: s[i], stop: 1.5, tp: null, maxH: 48, exitFlip: true } : null; } },
+  // --- added Dec 4 (Salim: scalping on 15-min and 1-hour, demand/supply zones, trend and structure) ---
+  { id: 'zone15', retired: '6-month replay: 1,533 trades, 41% won, $500 -> $3 (loses even with zero fees)', name: '15-min zone scalp', tf: 900, desc: 'A 15-min candle dips into the nearest demand zone and closes back above it (buy), or pokes into supply and closes back below (sell). Stop just past the zone, target 1.5x the risk, max 6 hours.',
+    sig: (X, i) => { if (i < 120) return null; const c = X.c, b = c[i], t = b.t + 900; const c60 = X.c60upTo(t); if (c60.length < 60) return null;
+      const K = E.keyZones(c.slice(i - 119, i), c60.slice(-120), c[i - 1].c, null, null); const a = X.atr[i]; if (!a) return null;
+      for (const [d, z] of [[1, K.dem.near], [-1, K.sup.near]]) { if (!z) continue;
+        const ok = d > 0 ? b.l <= z.top && b.c > z.top : b.h >= z.bot && b.c < z.bot; if (!ok) continue;
+        const stopPx = d > 0 ? z.bot - 0.1 * a : z.top + 0.1 * a, sk = Math.abs(b.c - stopPx) / a; if (sk < 0.3 || sk > 3) continue;
+        return { d, stop: sk, tp: 1.5 * sk, maxH: 6 }; } return null; } },
+  { id: 'pull15', retired: '6-month replay: 512 trades, 37% won, $500 -> $40', name: '15-min trend pullback', tf: 900, desc: 'With the 1-hour trend, buy a 15-min dip to the 20 EMA that closes back above it (sell rallies in a downtrend). Stop 1 ATR, target 1.5 ATR, max 4 hours.',
+    sig: (X, i) => { const b = X.c[i], e = X.e20[i], d = X.trend60(b.t + 900); if (!d) return null;
+      const touch = d > 0 ? b.l <= e && b.c > e : b.h >= e && b.c < e; const away = d > 0 ? X.c[i - 1].l > X.e20[i - 1] : X.c[i - 1].h < X.e20[i - 1];
+      return touch && away ? { d, stop: 1, tp: 1.5, maxH: 4 } : null; } },
+  { id: 'bos1h', name: '1-hour structure break', tf: 3600, desc: 'Market structure: a 1-hour close above the last swing high (buy) or below the last swing low (sell). Stop 1.5 ATR, target 2.5 ATR, max 24 hours (about 4 trades a day at most across the lab).',
+    sig: (X, i) => { if (i < 30) return null; const c = X.c, piv = (k, hi) => { for (let j = 1; j <= 3; j++) { if (hi ? c[k - j].h >= c[k].h || c[k + j].h > c[k].h : c[k - j].l <= c[k].l || c[k + j].l < c[k].l) return false; } return true; };
+      let sh = null, sl = null; for (let k = i - 4; k >= i - 30 && (sh == null || sl == null); k--) { if (sh == null && piv(k, true)) sh = c[k].h; if (sl == null && piv(k, false)) sl = c[k].l; }
+      const b = c[i], p = c[i - 1]; const d = sh != null && b.c > sh && p.c <= sh ? 1 : sl != null && b.c < sl && p.c >= sl ? -1 : 0; return d ? { d, stop: 1.5, tp: 2.5, maxH: 24 } : null; } },
 ];
 
 const need = BACKTEST ? { 60: 2880, 300: 900, 900: 400, 3600: 400 } : { 60: 300, 300: 300, 900: 300, 3600: 300 };
-const C = {}; for (const g of [60, 300, 900, 3600]) C[g] = await cb(g, need[g]);
+// LAB_DATA=research/data.json: 6-month replay of the 15-min and 1-hour strategies (stops checked on 15-min candles, worst case).
+const LAB_DATA = process.env.LAB_DATA; let WALK = 60;
+const C = {}; if (LAB_DATA) { const { default: fs } = await import('fs'); const D = JSON.parse(fs.readFileSync(LAB_DATA, 'utf8')); C[900] = D.c15; C[3600] = D.c60; C[60] = D.c15; C[300] = D.c15; WALK = 900; }
+else for (const g of [60, 300, 900, 3600]) C[g] = await cb(g, need[g]);
 const live = BACKTEST ? C[60].at(-1).c : (await getJSON('https://api.exchange.coinbase.com/products/BTC-USD/ticker')).price * 1;
 const dirAt = (c, st) => t => { const k = lb(c, t - (c[1].t - c[0].t)); return k < 0 ? 0 : st[k]; }; // trend of the last candle CLOSED by time t
 const st15 = E.supertrend(C[900]).dir, st60 = E.supertrend(C[3600]).dir;
 const trend15 = dirAt(C[900], st15), trend60 = dirAt(C[3600], st60);
 const X = {}; for (const g of [60, 300, 900, 3600]) { const c = C[g], x = c.map(b => b.c);
-  X[g] = { c, g, atr: atrS(c), e9: emaS(x, 9), e21: emaS(x, 21), e20: emaS(x, 20), rsi: rsiS(c), st: g === 3600 ? st60 : g === 900 ? st15 : E.supertrend(c).dir, trend15, trend60 }; }
+  X[g] = { c, g, atr: atrS(c), e9: emaS(x, 9), e21: emaS(x, 21), e20: emaS(x, 20), rsi: rsiS(c), st: g === 3600 ? st60 : g === 900 ? st15 : E.supertrend(c).dir, trend15, trend60, c60upTo: t => C[3600].slice(0, lb(C[3600], t - 3600) + 1) }; }
 
 // Walk a trade forward on 1-min candles (and the live price) to see whether it's still open.
 function walk(T, S) { const m1 = C[60]; const from = lb(m1, T.t - 1) + 1; const flip = S.exitFlip ? X[S.tf] : null;
-  for (let j = from; j < m1.length; j++) { const b = m1[j], end = b.t + 60;
-    if (T.d > 0 ? b.l <= T.stop : b.h >= T.stop) return { how: 'stop', exitT: end, exitPx: T.stop };
-    if (T.tp != null && (T.d > 0 ? b.h >= T.tp : b.l <= T.tp)) return { how: 'target', exitT: end, exitPx: T.tp };
+  for (let j = from; j < m1.length; j++) { const b = m1[j], end = b.t + WALK;
+    const hitS = T.d > 0 ? b.l <= T.stop : b.h >= T.stop, hitT = T.tp != null && (T.d > 0 ? b.h >= T.tp : b.l <= T.tp);
+    if (hitT && (!hitS || process.env.LAB_OPTIMISTIC === '1')) return { how: 'target', exitT: end, exitPx: T.tp }; // test-only: best case when one candle hits both
+    if (hitS) return { how: 'stop', exitT: end, exitPx: T.stop };
     if (flip) { const k = lb(flip.c, end - S.tf); if (k >= 0 && flip.c[k].t + S.tf > T.t && flip.st[k] === -T.d) return { how: 'trend flip', exitT: end, exitPx: b.c }; }
     if (end - T.t >= T.maxH * 3600) return { how: 'time', exitT: end, exitPx: b.c }; }
   if (!BACKTEST) { if (T.d > 0 ? live <= T.stop : live >= T.stop) return { how: 'stop', exitT: Tn, exitPx: T.stop };
@@ -77,7 +97,7 @@ const sizeFor = (bal, dist) => Math.min(1, bal * RISK / (dist + COST));
 
 if (BACKTEST) {
   console.log(`BACKTEST on ${((C[60].at(-1).t - C[60][0].t) / 86400).toFixed(1)} days of Coinbase BTC candles, $${COST}/BTC cost, $500 each, risk ${RISK * 100}%:`);
-  for (const S of STRATS) { let bal = 500, busy = 0; const done = [];
+  for (const S of STRATS) { if (LAB_DATA && S.tf < 900) continue; let bal = 500, busy = 0; const done = [];
     for (const T of ideas(S, false)) { if (T.t < busy || T.t < C[60][0].t) continue; const r = walk(T, S); if (!r) break;
       T.size = sizeFor(bal, Math.abs(T.e - T.stop)); Object.assign(T, r); T.pnl = pnlOf(T); bal += T.pnl; busy = T.exitT; done.push(T); }
     const s = stats(done); console.log(S.id.padEnd(8), `trades ${s.n}, won ${s.won} (${s.winRate == null ? '-' : Math.round(s.winRate * 100)}%), P/L $${s.pnl}, end balance $${bal.toFixed(2)}`); }
@@ -88,6 +108,7 @@ if (BACKTEST) {
 const L = readJSON(FILE, null) || { started: now, note: 'Strategy lab: practice money only, one $500 practice account per strategy', strats: {} };
 let changed = 0;
 for (const S of STRATS) {
+  if (S.retired) { const A = L.strats[S.id]; if (A) { A.retired = S.retired; if (A.open) { A.open = null; } } continue; } // retired after a fair test: keep its record, no new trades
   const A = (L.strats[S.id] ||= { name: S.name, tf: S.tf, desc: S.desc, balance: 500, start: 500, open: null, closed: [], seen: [] });
   Object.assign(A, { name: S.name, tf: S.tf, desc: S.desc });
   if (A.open) { const r = walk(A.open, S); if (r) { const T = Object.assign(A.open, r); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2);
