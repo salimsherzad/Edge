@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 5",
+  "title": "Kalshi demo top-up fix, clearer ticket labels (v10.93)",
+  "items": [
+   "Kalshi demo: orders refused for 'insufficient balance' since 10:30 UTC now top up $100 of demo money (once an hour max) and retry",
+   "Tickets: value is labeled 'modeled, not a result'; payout is single prices multiplied, not a real parlay quote; bigger tickets share legs, so judge them as one slate",
+   "Strategy lab: the 4-hour structure break description now says it uses closed 4-hour candles (it always did)"
+  ]
+ },
+ {
+  "date": "Dec 5",
   "title": "Best tickets section",
   "items": [
    "Sports tab: new 'Best tickets' section at the top",
@@ -94,8 +103,8 @@
   "title": "Fewer bad A+ setups, honest-odds check (v9.4)",
   "items": [
    "Fixed: A+ setups were winning less than A setups (35% vs 51%). The cause was the 'premium/discount' point: over 7 days, setups with it won 41% vs 49% without, in every part of the week. It no longer adds points (still shown as info). In the replay A+ went from 38% to 42% won and roughly doubled its average gain",
-   "New 'Are the odds honest?' card on the Brain page: when the app says 70%, how often it really happened, for each window. Right now all three windows are honest (e.g. 15-min: said 65% \u2192 64%, said 75% \u2192 73%)",
-   "Safety net: if a window's odds turn too confident, the Kalshi fair price is pulled toward 50\u00a2 automatically so you don't overpay",
+   "New 'Are the odds honest?' card on the Brain page: when the app says 70%, how often it really happened, for each window. Right now all three windows are honest (e.g. 15-min: said 65% → 64%, said 75% → 73%)",
+   "Safety net: if a window's odds turn too confident, the Kalshi fair price is pulled toward 50¢ automatically so you don't overpay",
    "Tested and NOT added: 'first half-hour predicts the last half-hour' (a Bitcoin research paper). On 90 days of hourly BTC it was right only 48% of the time",
    "Self-test now checks every robot script and sports data file"
   ]
@@ -145,7 +154,7 @@
    "When price breaks through a supply zone it turns into a green FLIPPED demand box (and broken demand turns into supply), until price closes back through it",
    "Small 5-minute zones now form right next to price as new candles come in, alongside the bigger 15-min, 1-hour, 6-hour and daily zones",
    "Shorter chart legend",
-   "Tested and NOT added: Bucko-style graded scalp signals (11 checks, A/B/C). 120 days, ~4,300 signals: 44\u201355% right on the next 15 minutes and losing money after costs at every grade"
+   "Tested and NOT added: Bucko-style graded scalp signals (11 checks, A/B/C). 120 days, ~4,300 signals: 44–55% right on the next 15 minutes and losing money after costs at every grade"
   ]
  },
  {
@@ -172,7 +181,7 @@
   "items": [
    "New Crowd signal card at the top of Chart and Day trades: LONG/SHORT when the 15-min trend flips while the crowd is betting the other way (funding), stop 1.5 hourly moves, exit on the next flip or after 24h. It always shows something: an open trade, or WAIT with what the next trade needs",
    "Live crowd data: funding (who's paying), long vs short accounts, open interest change, and liquidations in the last hour, from free Hyperliquid and OKX data",
-   "6-month test (Jun\u2013Dec, $30 cost): 181 trades, 34% won, +$86 a trade, worst losing streak 7 (plain trend flips: +$35, streak 12). It lost money in the choppy summer, so it's not a guarantee",
+   "6-month test (Jun–Dec, $30 cost): 181 trades, 34% won, +$86 a trade, worst losing streak 7 (plain trend flips: +$35, streak 12). It lost money in the choppy summer, so it's not a guarantee",
    "Tested and rejected: fading the crowd at liquidity sweeps (trap entries) lost in all 90 versions; fading extreme funding lost too"
   ]
  },

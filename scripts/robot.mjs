@@ -92,10 +92,12 @@ async function demoReq(method, path, body) { const ts = String(Date.now());
   return { r, j: await r.json().catch(() => ({})) }; }
 // DEMO SHARD FUNDING (v10.8, Dec 4): Kalshi now splits an account into "shards"; crypto markets trade on shard 2 and API orders
 // are NOT funded automatically, so every demo order was refused ("insufficient shard balance"). On that error we move $50 of
-// DEMO money from shard 0 to the market's shard (at most once every 6 hours) and retry once. Demo host only (DEMO constant).
-async function demoFund(b) { const F = (L.kalshi.demoFund ||= {}); if (F.t && Date.now() - F.t < 6 * 3600e3) return false; F.t = Date.now();
-  try { const { r, j } = await demoReq('POST', '/trade-api/v2/portfolio/intra_exchange_instance_transfer', { source: 'event_contract', destination: 'event_contract', amount: 50 * 10000, client_transfer_id: crypto.randomUUID(), source_exchange_shard: 0, destination_exchange_shard: b.shard ?? 2 });
-    F.status = r.ok ? 'moved $50 demo money to shard ' + (b.shard ?? 2) : 'transfer refused (' + r.status + '): ' + JSON.stringify(j).slice(0, 200); return r.ok;
+// DEMO money from shard 0 to the market's shard and retry once. Demo host only (DEMO constant).
+// v10.93 (Dec 5): $50 ran out after 3 bets and every demo order from 10:30 UTC was refused with plain "insufficient_balance",
+// which did not trigger a top-up. Now either error tops up $100 of DEMO money, at most once an hour.
+async function demoFund(b) { const F = (L.kalshi.demoFund ||= {}); if (F.t && Date.now() - F.t < 3600e3) return false; F.t = Date.now();
+  try { const { r, j } = await demoReq('POST', '/trade-api/v2/portfolio/intra_exchange_instance_transfer', { source: 'event_contract', destination: 'event_contract', amount: 100 * 10000, client_transfer_id: crypto.randomUUID(), source_exchange_shard: 0, destination_exchange_shard: b.shard ?? 2 });
+    F.status = r.ok ? 'moved $100 demo money to shard ' + (b.shard ?? 2) : 'transfer refused (' + r.status + '): ' + JSON.stringify(j).slice(0, 200); return r.ok;
   } catch (e) { F.status = 'transfer error: ' + e.message.slice(0, 80); return false; } }
 async function demoOrder(b, again) {
   if (!DKEY || !DPEM) return { status: 'no demo keys here' };
@@ -103,7 +105,7 @@ async function demoOrder(b, again) {
     // new Kalshi order API trades the YES leg only: buying NO = selling YES at (1 - NO price).
     const yesPx = b.side === 'yes' ? b.price : 1 - b.price, body = { ticker: b.ticker, client_order_id: crypto.randomUUID(), side: b.side === 'yes' ? 'bid' : 'ask', count: b.n.toFixed(2), price: yesPx.toFixed(4), time_in_force: 'good_till_canceled', expiration_time: Math.floor(Date.parse(b.close) / 1000), self_trade_prevention_type: 'taker_at_cross' };
     const { r, j } = await demoReq('POST', path, body);
-    if (!r.ok && !again && /insufficient_shard_balance/.test(JSON.stringify(j)) && await demoFund(b)) { await new Promise(res => setTimeout(res, 3000)); return demoOrder(b, true); }
+    if (!r.ok && !again && /insufficient_(shard_)?balance/.test(JSON.stringify(j)) && await demoFund(b)) { await new Promise(res => setTimeout(res, 3000)); return demoOrder(b, true); }
     if (!r.ok) return { status: 'demo order refused (' + r.status + ')', why: JSON.stringify(j).slice(0, 400) };
     return { status: 'placed on Kalshi demo', id: j.order_id, filled: +j.fill_count || 0, waiting: +j.remaining_count || 0 };
   } catch (e) { return { status: 'demo order error: ' + e.message.slice(0, 80) }; } }

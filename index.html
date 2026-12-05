@@ -355,7 +355,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '10.92';
+const VERSION = '10.93';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -596,10 +596,10 @@ function amerOdds(dec) { return dec >= 2 ? '+' + Math.round((dec - 1) * 100) : '
 function renderTickets() { const box = $('ticketsBox'); if (!box) return; if (!VALUE) { box.innerHTML = ''; return; }
   const T = VALUE.tickets || {}, sizes = Object.keys(T).filter(n => T[n]);
   const sm = VLEDGER && VLEDGER.summary; const rec = sm ? Object.entries(sm).filter(([k, v]) => v && typeof v === 'object').map(([k, v]) => `${esc(k)}: ${v.won}/${v.bets}${v.bets ? ' (' + (v.pnl >= 0 ? '+' : '') + '$' + v.pnl + ')' : ''}`).join(' · ') : '';
-  let h = `<div class="card"><h3>Today's tickets (paper)</h3><div class="sm" style="margin:-4px 0 8px">Built from real Kalshi prices: only legs where our box-score chance beats the price. Paper-tested, no money yet. ${VALUE.date ? 'Board ' + esc(VALUE.date) : ''}</div>`;
+  let h = `<div class="card"><h3>Today's tickets (paper)</h3><div class="sm" style="margin:-4px 0 8px">Built from real Kalshi prices: only legs where our box-score chance beats the price. Paper only, no money yet. The bigger tickets reuse the smaller tickets' legs, so one miss can sink several sizes at once: judge them as one slate, not separate bets. ${VALUE.date ? 'Board ' + esc(VALUE.date) : ''}</div>`;
   if (!sizes.length) h += `<div class="sm">No value tickets right now (${VALUE.valueLegs || 0} value legs). They appear a few hours before tip-off, once the board and Kalshi prices are in.</div>`;
   for (const n of sizes) { const t = T[n];
-    h += `<details style="margin:8px 0"><summary><b>${n} legs</b> · our chance ${Math.round(t.chance * 100)}% · pays x${t.pays} at Kalshi prices · value ${t.ev >= 0 ? '+' : ''}${Math.round(t.ev * 100)}%</summary>
+    h += `<details style="margin:8px 0"><summary><b>${n} legs</b> · our chance ${Math.round(t.chance * 100)}% · pays ~x${t.pays} (single-leg prices multiplied, not a real parlay quote) · modeled value ${t.ev >= 0 ? '+' : ''}${Math.round(t.ev * 100)}% (not a result)</summary>
       <div class="sm" style="margin:6px 0">${t.legs.map((l, i) => `${i + 1}. <b>${esc(l.player)}</b> ${esc(l.target)} <span style="opacity:.7">(${esc(l.game)}) · price ${Math.round(l.ask * 100)}c · ours ${Math.round(l.p * 100)}%${l.notes ? ' · ' + esc(l.notes) : ''}</span>`).join('<br>')}</div>
       <div class="note">${t.suggest ? (t.suggest.bet ? `Suggested bet: <b>$${t.suggest.bet}</b> (${esc(t.suggest.why)}). ` : 'Skip this one. ') : ''}FanDuel: worth it only if the parlay pays at least <b>${amerOdds(1 / t.chance)}</b> (our break-even). Less than that = skip.</div>
       <button class="ghost" data-copyticket="${n}" style="margin-top:6px">Copy ${n}-leg ticket</button></details>`; }
