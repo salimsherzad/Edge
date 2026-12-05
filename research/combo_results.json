@@ -1,0 +1,940 @@
+{
+ "updated": "2026-12-05T13:13:11.392Z",
+ "data": "2026-06-10 to 2026-12-05 Coinbase BTC-USD (5-min fills)",
+ "method": "Picked on the first 4 months only (profitable in both 2-month halves, beat random); judged on the last 2 months (hold-out, never used to pick). $30/BTC cost, worst-case fills.",
+ "tested": 104220,
+ "discoveryPasses": 737,
+ "holdoutSurvivors": 291,
+ "holdoutSurvivalRate": 0.395,
+ "luck": {
+  "fakeVersions": 21600,
+  "fakeDiscoveryPasses": 608,
+  "fakeHoldoutSurvivors": 188,
+  "fakeSurvivalRate": 0.309,
+  "fakeDiscoveryRate": 0.0281,
+  "realDiscoveryRate": 0.0071
+ },
+ "survivors": [
+  {
+   "key": "fvg:tf=900,f=h4,min=0.3,e=edge,tp=opp,w=kz|{\"win\":\"ny\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"keep\"}",
+   "id": "fvg:tf=900,f=h4,min=0.3,e=edge,tp=opp,w=kz",
+   "W": {
+    "win": "ny",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "keep"
+   },
+   "fam": "Fair value gap continuation",
+   "tf": 900,
+   "desc": "15m: with the h4 trend, a strong candle leaves a fair value gap (>= 0.3 ATR); limit at the gap edge; stop past the gap; target the next liquidity; kz hours. Filter: New York morning (7 AM-noon); weekdays only.",
+   "trades": 49,
+   "perWeek": 1.9,
+   "won": 0.35,
+   "byPeriod": [
+    "17 tr +0.32R (random -0.36R)",
+    "14 tr +0.51R (random -0.10R)",
+    "18 tr +0.33R (random +0.17R)"
+   ],
+   "holdoutR": 0.333,
+   "money": "$500 -> $693 at 2% risk"
+  },
+  {
+   "key": "don:tf=900,n=55,sk=2,tp=0,f=h4,maxH=48|{\"win\":\"any\",\"vol\":\"lo\",\"day\":\"wkd\",\"tp\":\"keep\"}",
+   "id": "don:tf=900,n=55,sk=2,tp=0,f=h4,maxH=48",
+   "W": {
+    "win": "any",
+    "vol": "lo",
+    "day": "wkd",
+    "tp": "keep"
+   },
+   "fam": "Donchian / Turtle breakout",
+   "tf": 900,
+   "desc": "15m: close above the last 55 candles' high (buy) or below their low (sell); stop 2 ATR; exit when the trend flips; with h4 trend. Filter: only when volatility is below normal; weekdays only.",
+   "trades": 58,
+   "perWeek": 2.3,
+   "won": 0.4,
+   "byPeriod": [
+    "23 tr +0.31R (random +0.11R)",
+    "15 tr +3.61R (random -0.17R)",
+    "20 tr +0.82R (random +0.18R)"
+   ],
+   "holdoutR": 0.823,
+   "money": "$500 -> $1538 at 2% risk"
+  },
+  {
+   "key": "mopen:tf=900,f=h1,tp=2|{\"win\":\"lon\",\"vol\":\"lo\",\"day\":\"wkd\",\"tp\":\"1.5\"}",
+   "id": "mopen:tf=900,f=h1,tp=2",
+   "W": {
+    "win": "lon",
+    "vol": "lo",
+    "day": "wkd",
+    "tp": "1.5"
+   },
+   "fam": "Midnight open (ICT power of three)",
+   "tf": 900,
+   "desc": "15m: with the h1 trend, between 2 and 11 AM NY price trades below the midnight open (above it, for shorts) and a candle closes back through it; stop past the dip; target 2R. Filter: London hours (2-7 AM NY); only when volatility is below normal; weekdays only; target 1.5R.",
+   "trades": 46,
+   "perWeek": 1.8,
+   "won": 0.61,
+   "byPeriod": [
+    "20 tr +0.30R (random -0.24R)",
+    "17 tr +0.32R (random -0.32R)",
+    "9 tr +0.46R (random -0.10R)"
+   ],
+   "holdoutR": 0.457,
+   "money": "$500 -> $674 at 2% risk"
+  },
+  {
+   "key": "triple:tf=900,f=h4,z=30,sk=1.5,tp=2|{\"win\":\"lon\",\"vol\":\"any\",\"day\":\"wke\",\"tp\":\"3\"}",
+   "id": "triple:tf=900,f=h4,z=30,sk=1.5,tp=2",
+   "W": {
+    "win": "lon",
+    "vol": "any",
+    "day": "wke",
+    "tp": "3"
+   },
+   "fam": "Triple Screen (Elder)",
+   "tf": 900,
+   "desc": "15m: with the h4 trend, stochastic(14) leaves the 30/70 zone back toward the trend; stop 1.5 ATR; target 2 ATR. Filter: London hours (2-7 AM NY); weekends only; target 3R.",
+   "trades": 50,
+   "perWeek": 2,
+   "won": 0.46,
+   "byPeriod": [
+    "15 tr +0.72R (random -0.16R)",
+    "17 tr +0.45R (random -0.43R)",
+    "18 tr +0.29R (random -0.10R)"
+   ],
+   "holdoutR": 0.295,
+   "money": "$500 -> $783 at 2% risk"
+  },
+  {
+   "key": "triple:tf=900,f=h4,z=30,sk=1.5,tp=3|{\"win\":\"lon\",\"vol\":\"any\",\"day\":\"wke\",\"tp\":\"3\"}",
+   "id": "triple:tf=900,f=h4,z=30,sk=1.5,tp=3",
+   "W": {
+    "win": "lon",
+    "vol": "any",
+    "day": "wke",
+    "tp": "3"
+   },
+   "fam": "Triple Screen (Elder)",
+   "tf": 900,
+   "desc": "15m: with the h4 trend, stochastic(14) leaves the 30/70 zone back toward the trend; stop 1.5 ATR; target 3 ATR. Filter: London hours (2-7 AM NY); weekends only; target 3R.",
+   "trades": 50,
+   "perWeek": 2,
+   "won": 0.46,
+   "byPeriod": [
+    "15 tr +0.72R (random -0.27R)",
+    "17 tr +0.45R (random -0.22R)",
+    "18 tr +0.29R (random -0.27R)"
+   ],
+   "holdoutR": 0.295,
+   "money": "$500 -> $783 at 2% risk"
+  },
+  {
+   "key": "mopen:tf=900,f=h1,tp=opp|{\"win\":\"lon\",\"vol\":\"lo\",\"day\":\"wkd\",\"tp\":\"1.5\"}",
+   "id": "mopen:tf=900,f=h1,tp=opp",
+   "W": {
+    "win": "lon",
+    "vol": "lo",
+    "day": "wkd",
+    "tp": "1.5"
+   },
+   "fam": "Midnight open (ICT power of three)",
+   "tf": 900,
+   "desc": "15m: with the h1 trend, between 2 and 11 AM NY price trades below the midnight open (above it, for shorts) and a candle closes back through it; stop past the dip; target the next liquidity. Filter: London hours (2-7 AM NY); only when volatility is below normal; weekdays only; target 1.5R.",
+   "trades": 40,
+   "perWeek": 1.6,
+   "won": 0.6,
+   "byPeriod": [
+    "14 tr +0.29R (random +0.00R)",
+    "17 tr +0.32R (random -0.11R)",
+    "9 tr +0.46R (random -0.34R)"
+   ],
+   "holdoutR": 0.457,
+   "money": "$500 -> $648 at 2% risk"
+  },
+  {
+   "key": "mss:tf=900,lv=London,n=12,e=mkt,tp=2,f=none,w=any|{\"win\":\"ny\",\"vol\":\"any\",\"day\":\"all\",\"tp\":\"3\"}",
+   "id": "mss:tf=900,lv=London,n=12,e=mkt,tp=2,f=none,w=any",
+   "W": {
+    "win": "ny",
+    "vol": "any",
+    "day": "all",
+    "tp": "3"
+   },
+   "fam": "Sweep + structure shift",
+   "tf": 900,
+   "desc": "15m: sweep of London high/low, then a close through the last swing point (structure shift) within 12 candles; entry at that close; stop past the sweep; target 2R. Filter: New York morning (7 AM-noon); target 3R.",
+   "trades": 44,
+   "perWeek": 1.7,
+   "won": 0.45,
+   "byPeriod": [
+    "17 tr +0.28R (random -0.29R)",
+    "13 tr +0.24R (random -0.05R)",
+    "14 tr +0.33R (random +0.08R)"
+   ],
+   "holdoutR": 0.329,
+   "money": "$500 -> $632 at 2% risk"
+  },
+  {
+   "key": "don:tf=900,n=20,sk=2,tp=0,f=h4,maxH=48|{\"win\":\"lon\",\"vol\":\"lo\",\"day\":\"wkd\",\"tp\":\"3\"}",
+   "id": "don:tf=900,n=20,sk=2,tp=0,f=h4,maxH=48",
+   "W": {
+    "win": "lon",
+    "vol": "lo",
+    "day": "wkd",
+    "tp": "3"
+   },
+   "fam": "Donchian / Turtle breakout",
+   "tf": 900,
+   "desc": "15m: close above the last 20 candles' high (buy) or below their low (sell); stop 2 ATR; exit when the trend flips; with h4 trend. Filter: London hours (2-7 AM NY); only when volatility is below normal; weekdays only; target 3R.",
+   "trades": 45,
+   "perWeek": 1.8,
+   "won": 0.33,
+   "byPeriod": [
+    "20 tr +0.20R (random -0.13R)",
+    "12 tr +0.34R (random -0.45R)",
+    "13 tr +0.20R (random -0.16R)"
+   ],
+   "holdoutR": 0.197,
+   "money": "$500 -> $604 at 2% risk"
+  },
+  {
+   "key": "don:tf=900,n=20,sk=2,tp=3,f=h4,maxH=48|{\"win\":\"lon\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"3\"}",
+   "id": "don:tf=900,n=20,sk=2,tp=3,f=h4,maxH=48",
+   "W": {
+    "win": "lon",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "3"
+   },
+   "fam": "Donchian / Turtle breakout",
+   "tf": 900,
+   "desc": "15m: close above the last 20 candles' high (buy) or below their low (sell); stop 2 ATR; target 3 ATR; with h4 trend. Filter: London hours (2-7 AM NY); weekdays only; target 3R.",
+   "trades": 66,
+   "perWeek": 2.6,
+   "won": 0.33,
+   "byPeriod": [
+    "20 tr +0.27R (random +0.16R)",
+    "24 tr +0.23R (random +0.08R)",
+    "22 tr +0.19R (random +0.04R)"
+   ],
+   "holdoutR": 0.192,
+   "money": "$500 -> $653 at 2% risk"
+  },
+  {
+   "key": "mopen:tf=300,f=h4,tp=opp|{\"win\":\"any\",\"vol\":\"any\",\"day\":\"wke\",\"tp\":\"3\"}",
+   "id": "mopen:tf=300,f=h4,tp=opp",
+   "W": {
+    "win": "any",
+    "vol": "any",
+    "day": "wke",
+    "tp": "3"
+   },
+   "fam": "Midnight open (ICT power of three)",
+   "tf": 300,
+   "desc": "5m: with the h4 trend, between 2 and 11 AM NY price trades below the midnight open (above it, for shorts) and a candle closes back through it; stop past the dip; target the next liquidity. Filter: weekends only; target 3R.",
+   "trades": 43,
+   "perWeek": 1.7,
+   "won": 0.44,
+   "byPeriod": [
+    "19 tr +0.18R (random -0.07R)",
+    "12 tr +0.28R (random -0.08R)",
+    "12 tr +0.40R (random +0.12R)"
+   ],
+   "holdoutR": 0.403,
+   "money": "$500 -> $619 at 2% risk"
+  },
+  {
+   "key": "nr:tf=3600,k=ib,ttl=2,tp=2,f=h1|{\"win\":\"lon\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"1\"}",
+   "id": "nr:tf=3600,k=ib,ttl=2,tp=2,f=h1",
+   "W": {
+    "win": "lon",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "1"
+   },
+   "fam": "Inside bar breakout",
+   "tf": 3600,
+   "desc": "1h: an inside candle; buy stop above / sell stop below it for 2 candles; stop the other side; target 2R; with h1 trend. Filter: London hours (2-7 AM NY); weekdays only; target 1R.",
+   "trades": 47,
+   "perWeek": 1.8,
+   "won": 0.7,
+   "byPeriod": [
+    "18 tr +0.37R (random -0.14R)",
+    "12 tr +0.18R (random +0.00R)",
+    "17 tr +0.19R (random +0.05R)"
+   ],
+   "holdoutR": 0.186,
+   "money": "$500 -> $630 at 2% risk"
+  },
+  {
+   "key": "nr:tf=3600,k=ib,ttl=2,tp=3,f=h1|{\"win\":\"lon\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"1\"}",
+   "id": "nr:tf=3600,k=ib,ttl=2,tp=3,f=h1",
+   "W": {
+    "win": "lon",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "1"
+   },
+   "fam": "Inside bar breakout",
+   "tf": 3600,
+   "desc": "1h: an inside candle; buy stop above / sell stop below it for 2 candles; stop the other side; target 3R; with h1 trend. Filter: London hours (2-7 AM NY); weekdays only; target 1R.",
+   "trades": 47,
+   "perWeek": 1.8,
+   "won": 0.7,
+   "byPeriod": [
+    "18 tr +0.37R (random -0.25R)",
+    "12 tr +0.18R (random -0.25R)",
+    "17 tr +0.19R (random -0.18R)"
+   ],
+   "holdoutR": 0.186,
+   "money": "$500 -> $630 at 2% risk"
+  },
+  {
+   "key": "fvg:tf=900,f=h4,min=0.3,e=edge,tp=opp,w=any|{\"win\":\"ny\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"keep\"}",
+   "id": "fvg:tf=900,f=h4,min=0.3,e=edge,tp=opp,w=any",
+   "W": {
+    "win": "ny",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "keep"
+   },
+   "fam": "Fair value gap continuation",
+   "tf": 900,
+   "desc": "15m: with the h4 trend, a strong candle leaves a fair value gap (>= 0.3 ATR); limit at the gap edge; stop past the gap; target the next liquidity. Filter: New York morning (7 AM-noon); weekdays only.",
+   "trades": 59,
+   "perWeek": 2.3,
+   "won": 0.32,
+   "byPeriod": [
+    "20 tr +0.30R (random -0.26R)",
+    "19 tr +0.17R (random -0.01R)",
+    "20 tr +0.20R (random -0.25R)"
+   ],
+   "holdoutR": 0.2,
+   "money": "$500 -> $621 at 2% risk"
+  },
+  {
+   "key": "mopen:tf=900,f=h4,tp=2|{\"win\":\"any\",\"vol\":\"any\",\"day\":\"wke\",\"tp\":\"keep\"}",
+   "id": "mopen:tf=900,f=h4,tp=2",
+   "W": {
+    "win": "any",
+    "vol": "any",
+    "day": "wke",
+    "tp": "keep"
+   },
+   "fam": "Midnight open (ICT power of three)",
+   "tf": 900,
+   "desc": "15m: with the h4 trend, between 2 and 11 AM NY price trades below the midnight open (above it, for shorts) and a candle closes back through it; stop past the dip; target 2R. Filter: weekends only.",
+   "trades": 39,
+   "perWeek": 1.5,
+   "won": 0.59,
+   "byPeriod": [
+    "16 tr +0.17R (random -0.25R)",
+    "15 tr +0.33R (random -0.17R)",
+    "8 tr +0.99R (random -0.14R)"
+   ],
+   "holdoutR": 0.986,
+   "money": "$500 -> $673 at 2% risk"
+  },
+  {
+   "key": "don:tf=3600,n=20,sk=2,tp=4,f=none,maxH=240|{\"win\":\"ny\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"1.5\"}",
+   "id": "don:tf=3600,n=20,sk=2,tp=4,f=none,maxH=240",
+   "W": {
+    "win": "ny",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "1.5"
+   },
+   "fam": "Donchian / Turtle breakout",
+   "tf": 3600,
+   "desc": "1h: close above the last 20 candles' high (buy) or below their low (sell); stop 2 ATR; target 4 ATR. Filter: New York morning (7 AM-noon); weekdays only; target 1.5R.",
+   "trades": 64,
+   "perWeek": 2.5,
+   "won": 0.52,
+   "byPeriod": [
+    "20 tr +0.20R (random -0.03R)",
+    "23 tr +0.36R (random -0.01R)",
+    "21 tr +0.15R (random +0.05R)"
+   ],
+   "holdoutR": 0.154,
+   "money": "$500 -> $669 at 2% risk"
+  },
+  {
+   "key": "mopen:tf=300,f=h4,tp=2|{\"win\":\"any\",\"vol\":\"any\",\"day\":\"wke\",\"tp\":\"keep\"}",
+   "id": "mopen:tf=300,f=h4,tp=2",
+   "W": {
+    "win": "any",
+    "vol": "any",
+    "day": "wke",
+    "tp": "keep"
+   },
+   "fam": "Midnight open (ICT power of three)",
+   "tf": 300,
+   "desc": "5m: with the h4 trend, between 2 and 11 AM NY price trades below the midnight open (above it, for shorts) and a candle closes back through it; stop past the dip; target 2R. Filter: weekends only.",
+   "trades": 48,
+   "perWeek": 1.9,
+   "won": 0.5,
+   "byPeriod": [
+    "21 tr +0.15R (random -0.24R)",
+    "14 tr +0.32R (random -0.26R)",
+    "13 tr +0.45R (random +0.15R)"
+   ],
+   "holdoutR": 0.447,
+   "money": "$500 -> $645 at 2% risk"
+  },
+  {
+   "key": "don:tf=3600,n=20,sk=2,tp=0,f=none,maxH=240|{\"win\":\"ny\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"1.5\"}",
+   "id": "don:tf=3600,n=20,sk=2,tp=0,f=none,maxH=240",
+   "W": {
+    "win": "ny",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "1.5"
+   },
+   "fam": "Donchian / Turtle breakout",
+   "tf": 3600,
+   "desc": "1h: close above the last 20 candles' high (buy) or below their low (sell); stop 2 ATR; exit when the trend flips. Filter: New York morning (7 AM-noon); weekdays only; target 1.5R.",
+   "trades": 66,
+   "perWeek": 2.6,
+   "won": 0.48,
+   "byPeriod": [
+    "22 tr +0.14R (random -0.24R)",
+    "23 tr +0.20R (random -0.02R)",
+    "21 tr +0.18R (random -0.12R)"
+   ],
+   "holdoutR": 0.176,
+   "money": "$500 -> $618 at 2% risk"
+  },
+  {
+   "key": "triple:tf=3600,f=h4,z=20,sk=1.5,tp=3|{\"win\":\"ny\",\"vol\":\"any\",\"day\":\"all\",\"tp\":\"keep\"}",
+   "id": "triple:tf=3600,f=h4,z=20,sk=1.5,tp=3",
+   "W": {
+    "win": "ny",
+    "vol": "any",
+    "day": "all",
+    "tp": "keep"
+   },
+   "fam": "Triple Screen (Elder)",
+   "tf": 3600,
+   "desc": "1h: with the h4 trend, stochastic(14) leaves the 20/80 zone back toward the trend; stop 1.5 ATR; target 3 ATR. Filter: New York morning (7 AM-noon).",
+   "trades": 69,
+   "perWeek": 2.7,
+   "won": 0.46,
+   "byPeriod": [
+    "25 tr +0.12R (random +0.01R)",
+    "22 tr +0.22R (random -0.07R)",
+    "22 tr +0.29R (random +0.21R)"
+   ],
+   "holdoutR": 0.29,
+   "money": "$500 -> $648 at 2% risk"
+  },
+  {
+   "key": "bigbar:tf=900,k=follow,x=3,sk=1.5,tp=3,f=none|{\"win\":\"ny\",\"vol\":\"lo\",\"day\":\"wkd\",\"tp\":\"keep\"}",
+   "id": "bigbar:tf=900,k=follow,x=3,sk=1.5,tp=3,f=none",
+   "W": {
+    "win": "ny",
+    "vol": "lo",
+    "day": "wkd",
+    "tp": "keep"
+   },
+   "fam": "Momentum candle follow",
+   "tf": 900,
+   "desc": "15m: a candle bigger than 3 ATR; trade in its direction at the close; stop 1.5 ATR; target 3 ATR. Filter: New York morning (7 AM-noon); only when volatility is below normal; weekdays only.",
+   "trades": 66,
+   "perWeek": 2.6,
+   "won": 0.45,
+   "byPeriod": [
+    "34 tr +0.12R (random -0.12R)",
+    "16 tr +0.30R (random -0.19R)",
+    "16 tr +0.18R (random +0.02R)"
+   ],
+   "holdoutR": 0.177,
+   "money": "$500 -> $618 at 2% risk"
+  },
+  {
+   "key": "bbrev:tf=3600,sk=2.5,f=none|{\"win\":\"any\",\"vol\":\"lo\",\"day\":\"wke\",\"tp\":\"1\"}",
+   "id": "bbrev:tf=3600,sk=2.5,f=none",
+   "W": {
+    "win": "any",
+    "vol": "lo",
+    "day": "wke",
+    "tp": "1"
+   },
+   "fam": "Bollinger band reversion",
+   "tf": 3600,
+   "desc": "1h: a close back inside the 2-sigma band after closing outside; exit at the middle band; stop 2.5 ATR. Filter: only when volatility is below normal; weekends only; target 1R.",
+   "trades": 53,
+   "perWeek": 2.1,
+   "won": 0.79,
+   "byPeriod": [
+    "20 tr +0.12R (random -0.18R)",
+    "20 tr +0.21R (random -0.16R)",
+    "13 tr +0.14R (random -0.03R)"
+   ],
+   "holdoutR": 0.142,
+   "money": "$500 -> $590 at 2% risk"
+  },
+  {
+   "key": "stflip:tf=900,f=none,sk=2,maxH=48|{\"win\":\"pm\",\"vol\":\"any\",\"day\":\"all\",\"tp\":\"keep\"}",
+   "id": "stflip:tf=900,f=none,sk=2,maxH=48",
+   "W": {
+    "win": "pm",
+    "vol": "any",
+    "day": "all",
+    "tp": "keep"
+   },
+   "fam": "Supertrend flip",
+   "tf": 900,
+   "desc": "15m Supertrend(10,3) flips; stop 2 ATR; exit on the next flip, max 48h. Filter: New York afternoon/evening (noon-8 PM).",
+   "trades": 97,
+   "perWeek": 3.8,
+   "won": 0.34,
+   "byPeriod": [
+    "33 tr +0.15R (random -0.24R)",
+    "30 tr +0.12R (random -0.32R)",
+    "34 tr +0.36R (random +0.10R)"
+   ],
+   "holdoutR": 0.361,
+   "money": "$500 -> $699 at 2% risk"
+  },
+  {
+   "key": "orb:tf=300,s=orbL,st=mid,tp=1,f=h4|{\"win\":\"any\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"3\"}",
+   "id": "orb:tf=300,s=orbL,st=mid,tp=1,f=h4",
+   "W": {
+    "win": "any",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "3"
+   },
+   "fam": "Opening range breakout (Crabel)",
+   "tf": 300,
+   "desc": "London 3:00-3:30 AM range on 5-min; first close beyond it within 2 hours; stop at the range middle; target 1R; with h4 trend. Filter: weekdays only; target 3R.",
+   "trades": 49,
+   "perWeek": 1.9,
+   "won": 0.39,
+   "byPeriod": [
+    "14 tr +0.11R (random -0.05R)",
+    "16 tr +0.14R (random -0.26R)",
+    "19 tr +0.31R (random -0.22R)"
+   ],
+   "holdoutR": 0.312,
+   "money": "$500 -> $594 at 2% risk"
+  },
+  {
+   "key": "orb:tf=300,s=orbL,st=mid,tp=2,f=h4|{\"win\":\"any\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"3\"}",
+   "id": "orb:tf=300,s=orbL,st=mid,tp=2,f=h4",
+   "W": {
+    "win": "any",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "3"
+   },
+   "fam": "Opening range breakout (Crabel)",
+   "tf": 300,
+   "desc": "London 3:00-3:30 AM range on 5-min; first close beyond it within 2 hours; stop at the range middle; target 2R; with h4 trend. Filter: weekdays only; target 3R.",
+   "trades": 49,
+   "perWeek": 1.9,
+   "won": 0.39,
+   "byPeriod": [
+    "14 tr +0.11R (random -0.48R)",
+    "16 tr +0.14R (random -0.22R)",
+    "19 tr +0.31R (random -0.05R)"
+   ],
+   "holdoutR": 0.312,
+   "money": "$500 -> $594 at 2% risk"
+  },
+  {
+   "key": "ifvg:tf=300,tp=2,f=none|{\"win\":\"lon\",\"vol\":\"lo\",\"day\":\"wkd\",\"tp\":\"3\"}",
+   "id": "ifvg:tf=300,tp=2,f=none",
+   "W": {
+    "win": "lon",
+    "vol": "lo",
+    "day": "wkd",
+    "tp": "3"
+   },
+   "fam": "Inverse fair value gap",
+   "tf": 300,
+   "desc": "5m: a close through a recent fair value gap (it flips); trade the break; stop past the last swing; target 2R. Filter: London hours (2-7 AM NY); only when volatility is below normal; weekdays only; target 3R.",
+   "trades": 123,
+   "perWeek": 4.8,
+   "won": 0.37,
+   "byPeriod": [
+    "60 tr +0.19R (random -0.15R)",
+    "31 tr +0.11R (random -0.18R)",
+    "32 tr +0.39R (random -0.07R)"
+   ],
+   "holdoutR": 0.389,
+   "money": "$500 -> $810 at 2% risk"
+  },
+  {
+   "key": "ifvg:tf=300,tp=3,f=none|{\"win\":\"lon\",\"vol\":\"lo\",\"day\":\"wkd\",\"tp\":\"keep\"}",
+   "id": "ifvg:tf=300,tp=3,f=none",
+   "W": {
+    "win": "lon",
+    "vol": "lo",
+    "day": "wkd",
+    "tp": "keep"
+   },
+   "fam": "Inverse fair value gap",
+   "tf": 300,
+   "desc": "5m: a close through a recent fair value gap (it flips); trade the break; stop past the last swing; target 3R. Filter: London hours (2-7 AM NY); only when volatility is below normal; weekdays only.",
+   "trades": 123,
+   "perWeek": 4.8,
+   "won": 0.37,
+   "byPeriod": [
+    "60 tr +0.19R (random -0.20R)",
+    "31 tr +0.11R (random -0.20R)",
+    "32 tr +0.39R (random +0.01R)"
+   ],
+   "holdoutR": 0.389,
+   "money": "$500 -> $810 at 2% risk"
+  },
+  {
+   "key": "bbrev:tf=900,sk=1.5,f=h4|{\"win\":\"ny\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"3\"}",
+   "id": "bbrev:tf=900,sk=1.5,f=h4",
+   "W": {
+    "win": "ny",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "3"
+   },
+   "fam": "Bollinger band reversion",
+   "tf": 900,
+   "desc": "15m: a close back inside the 2-sigma band after closing outside; exit at the middle band; stop 1.5 ATR; with h4 trend. Filter: New York morning (7 AM-noon); weekdays only; target 3R.",
+   "trades": 94,
+   "perWeek": 3.7,
+   "won": 0.52,
+   "byPeriod": [
+    "35 tr +0.12R (random -0.04R)",
+    "34 tr +0.11R (random -0.14R)",
+    "25 tr +0.20R (random +0.07R)"
+   ],
+   "holdoutR": 0.196,
+   "money": "$500 -> $631 at 2% risk"
+  },
+  {
+   "key": "mss:tf=900,lv=null,n=12,e=mkt,tp=2,f=none,w=any|{\"win\":\"ny\",\"vol\":\"any\",\"day\":\"all\",\"tp\":\"3\"}",
+   "id": "mss:tf=900,lv=null,n=12,e=mkt,tp=2,f=none,w=any",
+   "W": {
+    "win": "ny",
+    "vol": "any",
+    "day": "all",
+    "tp": "3"
+   },
+   "fam": "Sweep + structure shift",
+   "tf": 900,
+   "desc": "15m: sweep of a session high/low, then a close through the last swing point (structure shift) within 12 candles; entry at that close; stop past the sweep; target 2R. Filter: New York morning (7 AM-noon); target 3R.",
+   "trades": 55,
+   "perWeek": 2.2,
+   "won": 0.44,
+   "byPeriod": [
+    "21 tr +0.11R (random -0.00R)",
+    "17 tr +0.10R (random -0.05R)",
+    "17 tr +0.16R (random +0.08R)"
+   ],
+   "holdoutR": 0.161,
+   "money": "$500 -> $563 at 2% risk"
+  },
+  {
+   "key": "mopen:tf=300,f=h1,tp=2|{\"win\":\"lon\",\"vol\":\"lo\",\"day\":\"wkd\",\"tp\":\"1\"}",
+   "id": "mopen:tf=300,f=h1,tp=2",
+   "W": {
+    "win": "lon",
+    "vol": "lo",
+    "day": "wkd",
+    "tp": "1"
+   },
+   "fam": "Midnight open (ICT power of three)",
+   "tf": 300,
+   "desc": "5m: with the h1 trend, between 2 and 11 AM NY price trades below the midnight open (above it, for shorts) and a candle closes back through it; stop past the dip; target 2R. Filter: London hours (2-7 AM NY); only when volatility is below normal; weekdays only; target 1R.",
+   "trades": 58,
+   "perWeek": 2.3,
+   "won": 0.67,
+   "byPeriod": [
+    "25 tr +0.13R (random -0.15R)",
+    "22 tr +0.10R (random -0.09R)",
+    "11 tr +0.47R (random -0.12R)"
+   ],
+   "holdoutR": 0.472,
+   "money": "$500 -> $615 at 2% risk"
+  },
+  {
+   "key": "vwap:tf=900,k=pull,f=h4,sk=1,tp=2|{\"win\":\"ny\",\"vol\":\"any\",\"day\":\"wke\",\"tp\":\"3\"}",
+   "id": "vwap:tf=900,k=pull,f=h4,sk=1,tp=2",
+   "W": {
+    "win": "ny",
+    "vol": "any",
+    "day": "wke",
+    "tp": "3"
+   },
+   "fam": "VWAP trend pullback",
+   "tf": 900,
+   "desc": "15m: with the h4 trend, price dips to the day's VWAP and closes back on the trend side; stop 1 ATR; target 2R. Filter: New York morning (7 AM-noon); weekends only; target 3R.",
+   "trades": 41,
+   "perWeek": 1.6,
+   "won": 0.41,
+   "byPeriod": [
+    "13 tr +0.10R (random -0.36R)",
+    "19 tr +0.23R (random -0.11R)",
+    "9 tr +0.35R (random -0.10R)"
+   ],
+   "holdoutR": 0.353,
+   "money": "$500 -> $585 at 2% risk"
+  },
+  {
+   "key": "bbrev:tf=3600,sk=1.5,f=none|{\"win\":\"any\",\"vol\":\"lo\",\"day\":\"wke\",\"tp\":\"1.5\"}",
+   "id": "bbrev:tf=3600,sk=1.5,f=none",
+   "W": {
+    "win": "any",
+    "vol": "lo",
+    "day": "wke",
+    "tp": "1.5"
+   },
+   "fam": "Bollinger band reversion",
+   "tf": 3600,
+   "desc": "1h: a close back inside the 2-sigma band after closing outside; exit at the middle band; stop 1.5 ATR. Filter: only when volatility is below normal; weekends only; target 1.5R.",
+   "trades": 56,
+   "perWeek": 2.2,
+   "won": 0.7,
+   "byPeriod": [
+    "21 tr +0.15R (random -0.23R)",
+    "20 tr +0.31R (random -0.01R)",
+    "15 tr +0.09R (random -0.26R)"
+   ],
+   "holdoutR": 0.093,
+   "money": "$500 -> $614 at 2% risk"
+  },
+  {
+   "key": "ifvg:tf=900,tp=2,f=h4|{\"win\":\"lon\",\"vol\":\"any\",\"day\":\"all\",\"tp\":\"keep\"}",
+   "id": "ifvg:tf=900,tp=2,f=h4",
+   "W": {
+    "win": "lon",
+    "vol": "any",
+    "day": "all",
+    "tp": "keep"
+   },
+   "fam": "Inverse fair value gap",
+   "tf": 900,
+   "desc": "15m: a close through a recent fair value gap (it flips); trade the break; stop past the last swing; target 2R; with h4 trend. Filter: London hours (2-7 AM NY).",
+   "trades": 83,
+   "perWeek": 3.3,
+   "won": 0.45,
+   "byPeriod": [
+    "26 tr +0.09R (random -0.08R)",
+    "28 tr +0.26R (random -0.10R)",
+    "29 tr +0.11R (random +0.05R)"
+   ],
+   "holdoutR": 0.105,
+   "money": "$500 -> $627 at 2% risk"
+  },
+  {
+   "key": "nr:tf=3600,k=ib,ttl=2,tp=2,f=h4|{\"win\":\"lon\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"1\"}",
+   "id": "nr:tf=3600,k=ib,ttl=2,tp=2,f=h4",
+   "W": {
+    "win": "lon",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "1"
+   },
+   "fam": "Inside bar breakout",
+   "tf": 3600,
+   "desc": "1h: an inside candle; buy stop above / sell stop below it for 2 candles; stop the other side; target 2R; with h4 trend. Filter: London hours (2-7 AM NY); weekdays only; target 1R.",
+   "trades": 45,
+   "perWeek": 1.8,
+   "won": 0.64,
+   "byPeriod": [
+    "19 tr +0.11R (random -0.41R)",
+    "16 tr +0.22R (random -0.09R)",
+    "10 tr +0.09R (random -0.17R)"
+   ],
+   "holdoutR": 0.09,
+   "money": "$500 -> $565 at 2% risk"
+  },
+  {
+   "key": "nr:tf=3600,k=ib,ttl=2,tp=3,f=h4|{\"win\":\"lon\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"1\"}",
+   "id": "nr:tf=3600,k=ib,ttl=2,tp=3,f=h4",
+   "W": {
+    "win": "lon",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "1"
+   },
+   "fam": "Inside bar breakout",
+   "tf": 3600,
+   "desc": "1h: an inside candle; buy stop above / sell stop below it for 2 candles; stop the other side; target 3R; with h4 trend. Filter: London hours (2-7 AM NY); weekdays only; target 1R.",
+   "trades": 45,
+   "perWeek": 1.8,
+   "won": 0.64,
+   "byPeriod": [
+    "19 tr +0.11R (random -0.19R)",
+    "16 tr +0.22R (random -0.04R)",
+    "10 tr +0.09R (random +0.02R)"
+   ],
+   "holdoutR": 0.09,
+   "money": "$500 -> $565 at 2% risk"
+  },
+  {
+   "key": "macross:tf=900,k=macd,f=ema200,sk=1.5,tp=3|{\"win\":\"ny\",\"vol\":\"lo\",\"day\":\"all\",\"tp\":\"keep\"}",
+   "id": "macross:tf=900,k=macd,f=ema200,sk=1.5,tp=3",
+   "W": {
+    "win": "ny",
+    "vol": "lo",
+    "day": "all",
+    "tp": "keep"
+   },
+   "fam": "MACD cross (Appel)",
+   "tf": 900,
+   "desc": "15m: MACD crosses its signal line in the direction of the ema200 trend; stop 1.5 ATR; target 3 ATR. Filter: New York morning (7 AM-noon); only when volatility is below normal.",
+   "trades": 89,
+   "perWeek": 3.5,
+   "won": 0.47,
+   "byPeriod": [
+    "40 tr +0.30R (random -0.18R)",
+    "25 tr +0.13R (random -0.11R)",
+    "24 tr +0.08R (random -0.04R)"
+   ],
+   "holdoutR": 0.083,
+   "money": "$500 -> $685 at 2% risk"
+  },
+  {
+   "key": "vwap:tf=900,k=pull,f=h4,sk=1.5,tp=2|{\"win\":\"ny\",\"vol\":\"lo\",\"day\":\"all\",\"tp\":\"3\"}",
+   "id": "vwap:tf=900,k=pull,f=h4,sk=1.5,tp=2",
+   "W": {
+    "win": "ny",
+    "vol": "lo",
+    "day": "all",
+    "tp": "3"
+   },
+   "fam": "VWAP trend pullback",
+   "tf": 900,
+   "desc": "15m: with the h4 trend, price dips to the day's VWAP and closes back on the trend side; stop 1.5 ATR; target 2R. Filter: New York morning (7 AM-noon); only when volatility is below normal; target 3R.",
+   "trades": 105,
+   "perWeek": 4.1,
+   "won": 0.39,
+   "byPeriod": [
+    "46 tr +0.12R (random -0.20R)",
+    "31 tr +0.08R (random -0.11R)",
+    "28 tr +0.54R (random -0.02R)"
+   ],
+   "holdoutR": 0.541,
+   "money": "$500 -> $758 at 2% risk"
+  },
+  {
+   "key": "soup:tf=900,n=20,tp=2,f=none|{\"win\":\"pm\",\"vol\":\"hi\",\"day\":\"all\",\"tp\":\"keep\"}",
+   "id": "soup:tf=900,n=20,tp=2,f=none",
+   "W": {
+    "win": "pm",
+    "vol": "hi",
+    "day": "all",
+    "tp": "keep"
+   },
+   "fam": "Turtle Soup (Raschke)",
+   "tf": 900,
+   "desc": "15m: price makes a new 20-candle low/high beyond one set >= 4 candles earlier, then closes back inside; stop past the wick; target 2R. Filter: New York afternoon/evening (noon-8 PM); only when volatility is above normal.",
+   "trades": 72,
+   "perWeek": 2.8,
+   "won": 0.46,
+   "byPeriod": [
+    "12 tr +0.43R (random -0.18R)",
+    "28 tr +0.08R (random +0.02R)",
+    "32 tr +0.13R (random -0.20R)"
+   ],
+   "holdoutR": 0.129,
+   "money": "$500 -> $615 at 2% risk"
+  },
+  {
+   "key": "vwap:tf=300,k=pull,f=h4,sk=1.5,tp=2|{\"win\":\"pm\",\"vol\":\"lo\",\"day\":\"wke\",\"tp\":\"keep\"}",
+   "id": "vwap:tf=300,k=pull,f=h4,sk=1.5,tp=2",
+   "W": {
+    "win": "pm",
+    "vol": "lo",
+    "day": "wke",
+    "tp": "keep"
+   },
+   "fam": "VWAP trend pullback",
+   "tf": 300,
+   "desc": "5m: with the h4 trend, price dips to the day's VWAP and closes back on the trend side; stop 1.5 ATR; target 2R. Filter: New York afternoon/evening (noon-8 PM); only when volatility is below normal; weekends only.",
+   "trades": 60,
+   "perWeek": 2.4,
+   "won": 0.52,
+   "byPeriod": [
+    "17 tr +0.24R (random -0.36R)",
+    "24 tr +0.20R (random -0.19R)",
+    "19 tr +0.08R (random +0.08R)"
+   ],
+   "holdoutR": 0.081,
+   "money": "$500 -> $607 at 2% risk"
+  },
+  {
+   "key": "triple:tf=3600,f=h4,z=20,sk=1.5,tp=2|{\"win\":\"ny\",\"vol\":\"any\",\"day\":\"all\",\"tp\":\"3\"}",
+   "id": "triple:tf=3600,f=h4,z=20,sk=1.5,tp=2",
+   "W": {
+    "win": "ny",
+    "vol": "any",
+    "day": "all",
+    "tp": "3"
+   },
+   "fam": "Triple Screen (Elder)",
+   "tf": 3600,
+   "desc": "1h: with the h4 trend, stochastic(14) leaves the 20/80 zone back toward the trend; stop 1.5 ATR; target 2 ATR. Filter: New York morning (7 AM-noon); target 3R.",
+   "trades": 68,
+   "perWeek": 2.7,
+   "won": 0.43,
+   "byPeriod": [
+    "25 tr +0.08R (random -0.23R)",
+    "21 tr +0.20R (random -0.14R)",
+    "22 tr +0.52R (random +0.14R)"
+   ],
+   "holdoutR": 0.52,
+   "money": "$500 -> $689 at 2% risk"
+  },
+  {
+   "key": "vwap:tf=900,k=rev,x=4,sk=1.5|{\"win\":\"pm\",\"vol\":\"any\",\"day\":\"wkd\",\"tp\":\"keep\"}",
+   "id": "vwap:tf=900,k=rev,x=4,sk=1.5",
+   "W": {
+    "win": "pm",
+    "vol": "any",
+    "day": "wkd",
+    "tp": "keep"
+   },
+   "fam": "VWAP stretch reversion",
+   "tf": 900,
+   "desc": "15m: price closes 4 ATR away from the day's VWAP; fade back toward VWAP; stop 1.5 ATR. Filter: New York afternoon/evening (noon-8 PM); weekdays only.",
+   "trades": 81,
+   "perWeek": 3.2,
+   "won": 0.44,
+   "byPeriod": [
+    "21 tr +0.08R (random -0.16R)",
+    "30 tr +0.30R (random -0.12R)",
+    "30 tr +0.18R (random +0.05R)"
+   ],
+   "holdoutR": 0.181,
+   "money": "$500 -> $668 at 2% risk"
+  },
+  {
+   "key": "nr:tf=3600,k=nr7,ttl=2,tp=2,f=h4|{\"win\":\"lon\",\"vol\":\"any\",\"day\":\"all\",\"tp\":\"3\"}",
+   "id": "nr:tf=3600,k=nr7,ttl=2,tp=2,f=h4",
+   "W": {
+    "win": "lon",
+    "vol": "any",
+    "day": "all",
+    "tp": "3"
+   },
+   "fam": "NR7 breakout (Crabel)",
+   "tf": 3600,
+   "desc": "1h: the narrowest candle of the last 7; buy stop above / sell stop below it for 2 candles; stop the other side; target 2R; with h4 trend. Filter: London hours (2-7 AM NY); target 3R.",
+   "trades": 63,
+   "perWeek": 2.5,
+   "won": 0.35,
+   "byPeriod": [
+    "25 tr +0.19R (random -0.33R)",
+    "18 tr +0.12R (random -0.32R)",
+    "20 tr +0.08R (random -0.28R)"
+   ],
+   "holdoutR": 0.078,
+   "money": "$500 -> $575 at 2% risk"
+  }
+ ],
+ "secs": 28
+}
