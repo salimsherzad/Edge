@@ -31,12 +31,12 @@ async function gh(p, opt = {}) {
 async function pull() {
   for (const f of ['data/robot.json', 'data/lab.json', 'data/connect_server.json']) { try { const j = await gh(`contents/${f}?ref=${BRANCH}`); if (j && j.content) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), Buffer.from(j.content, 'base64')); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
 }
-async function push(why) {
-  for (const f of FILES) {
+async function push(why, list) {
+  for (const f of list || FILES) {
     const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue; const body = fs.readFileSync(p);
     for (let i = 0; i < 3; i++) {
       try { const cur = await gh(`contents/${f}?ref=${BRANCH}`); if (cur && Buffer.from(cur.content || '', 'base64').equals(body)) break;
-        await gh(`contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: f.includes('robot') ? `Robot update (server${why ? ': ' + why : ''})` : f.includes('lab') ? 'Strategy lab update (server)' : 'Connection check (server)', content: body.toString('base64'), branch: BRANCH, sha: cur && cur.sha, committer: { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' } }) });
+        await gh(`contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: f.includes('kalshi_lab') ? 'Kalshi lab forward test (server)' : f.includes('robot') ? `Robot update (server${why ? ': ' + why : ''})` : f.includes('lab') ? 'Strategy lab update (server)' : 'Connection check (server)', content: body.toString('base64'), branch: BRANCH, sha: cur && cur.sha, committer: { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' } }) });
         break; } catch (e) { log('save failed', f, e.message); await sleep(3000 * (i + 1)); }
     }
   }
@@ -70,6 +70,14 @@ async function visionTick() {
   } catch (e) { log('Vision start error', e.message); }
 }
 
+// KALSHI LAB FORWARD TEST (Dec 5, Salim: keep testing thousands of Kalshi combinations live): every hour fetch the newest
+// settled 15-min Bitcoin markets with their real prices and grade the frozen rules K1-K6 on them (research/kalshi_lab,
+// ~5 s, read-only, no orders). Only the small forward_report.json is saved to GitHub; the price data stays on the server.
+let lastKLab = 0;
+async function kalshiLabTick() { if (Date.now() - lastKLab < 60 * 60e3) return; lastKLab = Date.now();
+  for (const s of ['research/kalshi_lab/fetch.mjs', 'research/kalshi_lab/features.mjs', 'research/kalshi_lab/forward.mjs']) { const r = await run(s); if (r.code !== 0) { log('kalshi lab step failed', s, r.out.slice(-200)); return; } }
+  if (TOKEN) await push('', ['research/kalshi_lab/forward_report.json']); log('kalshi lab forward test updated'); }
+
 if (!TOKEN) log('WARNING: GITHUB_TOKEN is missing - the robot will run but the app will not see its results.');
 log(`robot server starting: checks every ${CHECK / 1000}s, saves at least every ${SAVE / 60e3} min, repo ${REPO}`);
 if (TOKEN) await pull();
@@ -87,6 +95,7 @@ for (;;) {
   if (lr.code !== 0) log('lab run failed', lr.code, lr.out.slice(-300)); else if (/opened|closed/.test(lr.out)) log(lr.out.split('\n').filter(x => /opened|closed/.test(x)).join(' | '));
   const labChanged = labPrint(read('data/lab.json')) !== labBefore;
   await visionTick();
+  try { await kalshiLabTick(); } catch (e) { log('kalshi lab error', e.message); }
   const changed = fingerprint(L) !== before || labChanged;
   if (TOKEN && (changed || Date.now() - lastSave > SAVE)) { await push(changed ? 'trade' : ''); lastSave = Date.now(); if (changed) log('trade change saved to GitHub'); }
   await sleep(Math.max(1000, CHECK * (fails > 3 ? 4 : 1) - (Date.now() - t0)));

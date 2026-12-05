@@ -116,6 +116,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Ultron · Report · Kalshi: what the robot bets today, and what's next (15-min AND 1-hour, thousands of rules)
+Status: open
+- **Verified (data/robot.json):** the main Kalshi practice stream (bets on Zone signals) has placed 0 bets. The Kalshi lab (zone-bounce, 15-min, $2) placed 8 bets on Dec 4 between 11:45 AM and 12:30 PM ET: 2 won, -$7.14. All 8 demo orders were refused (fixed in v10.8 at 2:55 PM, not yet confirmed: no lab bet since, because price hasn't opened near a zone in a bet window).
+- **Verified (research/kalshi_lab):** the 15-min search (~22,000 rules, real Kalshi prices, luck check) froze K1-K6. Forward so far: K1/K2/K3/K6 1 bet each (+41.9c), K5 6 bets (-6.2c/bet). Far too few. Shipped: the Railway server now refreshes this forward test EVERY HOUR (read-only, ~5 s) instead of nightly.
+- **App's 1-hour "setup bets" (19/22, 86%):** **Theory.** Those are graded against the app's own estimated price over the last 16 hours, not real Kalshi prices, and the hourly market's real settlement. Needs a real-price test.
+- **Queued for the 4:43 AM upgrade (Salim: 15-min and 1-hour both, thousands of combinations):** (1) extend research/kalshi_lab to the hourly Bitcoin markets (fetch settled hourly markets + 1-min prices, same rule language, same luck check, freeze the best as H1-H5, hourly forward test); (2) add the app's A/A+ setup signal as a rule family for both 15-min and 1-hour and test it at real prices; (3) once a frozen rule passes its forward bar (150+ bets, positive after fees, every fortnight positive), the robot bets it automatically on the Kalshi demo account, $2 a bet.
+
 ### 2026-12-04 · Ultron · Report · 5,400 versions of the Zone trade tested; value tickets now use patterns + teammates
 Status: open
 Salim: try thousands of combinations for trades, bets and Kalshi, and follow the best ones.
