@@ -52,6 +52,36 @@ P.summary = Object.fromEntries(Object.entries(by).map(([k, s]) => [k, { name: s.
 const legs = results.picks.filter(p => p.result === 'hit' || p.result === 'miss'); const rate = k => { const a = legs.filter(p => p.kind === k); return a.length ? a.filter(p => p.result === 'hit').length / a.length : null; };
 P.legRates = Object.fromEntries(['solid', 'safe', 'elevated'].map(k => { const r = rate(k); return [TIERS[k], r == null ? null : { legHitRate: +r.toFixed(3), win20: +(r ** 20).toFixed(4), win10: +(r ** 10).toFixed(4), win6: +(r ** 6).toFixed(3), win4: +(r ** 4).toFixed(3),
   maxLegsFor1in5: Math.max(1, Math.floor(Math.log(0.2) / Math.log(r))) }]; }));
+// ---- BEST TICKETS (Dec 5, Salim: "a separate section with all the good tickets"): today's tickets built from the board's three
+// categories with the parlay lab's best tested rule for each ticket size (data/sports/parlay_lab.json, rules chosen on one half of
+// the season and checked on the other). Locked when the first game starts, then graded leg by leg like every other ticket.
+{ const LAB = readJSON('data/sports/parlay_lab.json', {}), BT = readJSON('data/sports/best_tickets.json', null) || { note: 'Paper only. Built from the published board with the parlay lab\'s best rule per size.', days: {} };
+  const facts = readJSON('data/sports/facts/NBA.json', { games: [] }); const fp = new Map(); for (const g of facts.games || []) for (const p of g.players || []) fp.set(p.player, p);
+  const COMBO = /^(PRA|pts\+reb|pts\+ast|reb\+ast)$/;
+  const legsOf = b => { const out = []; for (const g of b.games || []) for (const k of ['solid', 'safe', 'elevated']) for (const p of g[k] || []) {
+      const m = String(p.target).match(/^(\d+(?:\.\d+)?)\+\s*(.+)$/); if (!m) continue; const line = +m[1], stat = m[2].trim();
+      const F = fp.get(p.player), ln = F && (F.lines || []).find(l => l.stat === stat); const sa = ln && ln.season && ln.season.avg || (ln && ln.avg10) || null;
+      const v10 = ln && ln.vals10 || null; const r10 = v10 ? v10.filter(x => x >= line).length / v10.length : (p.hit_prob || 0);
+      out.push({ ...legOf(b, g, k, p), gameId: g.id, start: g.start, stat, line, ratio: sa ? line / sa : 1, r10, minAvg: p.minutes || (F && F.min5) || 0, starter: (p.minutes || (F && F.min5) || 0) >= 28, combo: COMBO.test(stat) }); }
+    return out; };
+  const build = (rule, legs, relax) => { const r = relax === 2 ? { ...rule, stats: 'all', cushion: 9, perGame: 99, minMin: 0, starters: false } : relax ? { ...rule, stats: 'all', cushion: 9 } : rule; // relax 1: any stat; relax 2: small slates
+    const pool = legs.filter(l => (r.tier === 'solid+safe' ? l.kind !== 'elevated' : l.kind === r.tier) && l.ratio <= r.cushion && l.minAvg >= r.minMin && (!r.starters || l.starter)
+      && (r.stats === 'all' || (r.stats === 'singles' ? !l.combo : r.stats === 'combos' ? l.combo : l.stat === r.stats)))
+      .sort(r.sort === 'cushion' ? (a, b) => a.ratio - b.ratio || b.r10 - a.r10 : (a, b) => b.r10 - a.r10 || a.ratio - b.ratio);
+    const t = [], usedP = new Set(), perG = new Map(); for (const l of pool) { if (t.length >= r.n) break; if (usedP.has(l.player) || (perG.get(l.gameId) || 0) >= r.perGame) continue; t.push(l); usedP.add(l.player); perG.set(l.gameId, (perG.get(l.gameId) || 0) + 1); }
+    return t.length >= r.n ? t : null; };
+  const cur = boards.at(-1);
+  if (cur && cur.date && LAB.bySize) { const first = Math.min(...(cur.games || []).map(g => Date.parse(g.start)).filter(Boolean)); const D = BT.days[cur.date];
+    if (!D || !D.locked) { if (Date.now() < first || process.env.BT_FORCE === "1") { /* BT_FORCE=1: test only */ const legs = legsOf(cur), tickets = [];
+        for (const [n, S] of Object.entries(LAB.bySize)) { const top = (S.best || [])[0]; if (!top || +n < 3) continue; let t = build(top.rule, legs, false), relaxed = false; if (!t) { t = build(top.rule, legs, 1); relaxed = true; } if (!t) t = build(top.rule, legs, 2); if (!t) continue;
+          tickets.push({ n: +n, rule: top.id, relaxed, record: `${top.all.won}/${top.all.tickets} tickets won in testing, a win on ${top.all.dayWin}% of days`, legs: t.map(l => ({ key: l.key, player: l.player, target: l.target, game: l.game, kind: l.kind })) }); }
+        BT.days[cur.date] = { built: new Date().toISOString(), tickets }; }
+      else if (D) D.locked = true; } }
+  for (const D of Object.values(BT.days)) for (const t of D.tickets || []) gradeTicket(t);
+  const done = Object.values(BT.days).flatMap(D => D.tickets || []).filter(t => t.result !== 'pending');
+  BT.summary = { tickets: done.length, won: done.filter(t => t.result === 'won').length, bySize: Object.fromEntries([...new Set(done.map(t => t.n))].sort((a, b) => a - b).map(n => { const a = done.filter(t => t.n === n); return [n, `${a.filter(t => t.result === 'won').length}/${a.length}`]; })) };
+  BT.updated = new Date().toISOString(); writeJSON('data/sports/best_tickets.json', BT);
+  console.log('best tickets', cur && cur.date, JSON.stringify((BT.days[cur && cur.date] || {}).tickets?.map(t => t.n + (t.relaxed ? 'r' : '')) || []), JSON.stringify(BT.summary)); }
 writeJSON('data/sports/parlays.json', P);
 for (const [d, D] of Object.entries(P.days)) console.log(d, `won ${D.won}, lost ${D.lost}, pending ${D.pending}`);
 console.log('leg rates', JSON.stringify(P.legRates)); console.log('styles', JSON.stringify(P.summary));

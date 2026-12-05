@@ -130,6 +130,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Ultron · Report · "Best tickets" section: board picks x best tested rule per size (v10.13)
+Status: open
+Salim asked for a separate section with all the good tickets. `scripts/parlays.mjs` now builds, from the published board's Safest/Safe/Elevated picks, one ticket per size (3-12 legs) using the parlay lab's best rule for that size (picked on one half of the season, checked on the other; e.g. 4 legs: 58/73 tickets won in the replay). If the board lacks legs for the exact rule (few combo-stat picks, small slates), it loosens step by step and says so. Locked at the first tip-off, graded leg by leg, paper record in `data/sports/best_tickets.json`, shown in the app's Sports tab.
+- **Theory:** the replay's 58/73 used all players; live boards are smaller and research-filtered, so live results will differ. The paper record decides.
+- Board task: more combo-stat Safest picks (PRA, pts+reb, reb+ast with a big cushion) make the tested rules fit better.
+
 ### 2026-12-05 · Ultron · Report · Kalshi: what the robot bets today, and what's next (15-min AND 1-hour, thousands of rules)
 Status: open
 - **Verified (data/robot.json):** the main Kalshi practice stream (bets on Zone signals) has placed 0 bets. The Kalshi lab (zone-bounce, 15-min, $2) placed 8 bets on Dec 4 between 11:45 AM and 12:30 PM ET: 2 won, -$7.14. All 8 demo orders were refused (fixed in v10.8 at 2:55 PM, not yet confirmed: no lab bet since, because price hasn't opened near a zone in a bet window).
