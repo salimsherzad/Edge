@@ -29,7 +29,7 @@ const lb = (arr, t) => { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= h
 // ---- the strategies: each looks at the candle that just closed (index i of its timeframe) and returns a trade idea or null ----
 // d = 1 long / -1 short; stop & tp in "ATR of that timeframe"; maxH = max hold in hours; exitFlip = close when that trend flips.
 const STRATS = [
-  { id: 'scalp1m', retired: "Salim, Dec 4: 1-min is too short (fees, slippage, the robot checks every 30 s); 2-day replay $500 -> $456", name: '1-min scalp', tf: 60, desc: '9/21 EMA cross on 1-min candles, only with the 15-min trend. Stop 1 ATR, target 1.5 ATR, max 1 hour.',
+  { id: 'scalp1m', name: '1-min scalp', tf: 60, desc: '9/21 EMA cross on 1-min candles, only with the 15-min trend. Stop 1 ATR, target 1.5 ATR, max 1 hour.',
     sig: (X, i) => { const { e9, e21 } = X; const up = e9[i] > e21[i] && e9[i - 1] <= e21[i - 1], dn = e9[i] < e21[i] && e9[i - 1] >= e21[i - 1];
       const d = up ? 1 : dn ? -1 : 0; return d && d === X.trend15(X.c[i].t + 60) ? { d, stop: 1, tp: 1.5, maxH: 1 } : null; } },
   { id: 'rsi5m', retired: "Salim, Dec 4: focus on 15-min and 1-hour; 2-day replay $500 -> $406", name: '5-min bounce', tf: 300, desc: 'RSI comes back above 30 (buy) or below 70 (sell) on 5-min candles. Stop 1.2 ATR, target 1.5 ATR, max 4 hours.',
