@@ -3,7 +3,7 @@
 // live which styles actually make money. Each strategy has its OWN fake $500, so a bad one can't hide inside a good one.
 //  - FAKE MONEY ONLY. Nothing here places an order anywhere. It does not touch data/robot.json (the tested robot).
 //  - Cost: $30 per BTC per round trip (same as the robot), so fast scalps must beat fees to show a profit.
-//  - Size: risk 2% of that strategy's balance per trade (stop distance), max 1 BTC. One open trade per strategy.
+//  - Size: a stop-out loses 2% of that strategy's balance INCLUDING costs, max 1 BTC. Entry, stop and target use the live price. One open trade per strategy.
 //  - Stops/targets are checked on 1-minute candles after the entry; if one candle hits both, the STOP counts (worst case).
 //  - None of these are proven. Older tests (research/) found 5-min scalps and "guess every bar" lost money after costs.
 //    The lab's job is to measure them live; Ultron keeps winners and retires losers each night (4:43 AM upgrade).
@@ -71,13 +71,15 @@ const stats = arr => { const n = arr.length, w = arr.filter(x => x.pnl > 0).leng
 // Ideas from the newest closed candle of each strategy (live), or from every candle (backtest).
 function ideas(S, onlyLast) { const x = X[S.tf], out = []; const i0 = onlyLast ? x.c.length - 1 : 60;
   for (let i = Math.max(30, i0); i < x.c.length; i++) { const s = S.sig(x, i); if (!s) continue; const a = x.atr[i], t = x.c[i].t + S.tf, e = x.c[i].c;
-    out.push({ sig: S.id, k: S.id + ':' + t, t, d: s.d, e, stop: e - s.d * s.stop * a, tp: s.tp == null ? null : e + s.d * s.tp * a, maxH: s.maxH }); } return out; }
+    out.push({ sig: S.id, k: S.id + ':' + t, t, d: s.d, e, atr: a, sk: s.stop, tk: s.tp, stop: e - s.d * s.stop * a, tp: s.tp == null ? null : e + s.d * s.tp * a, maxH: s.maxH }); } return out; }
+// Size so that a stop-out loses RISK of the balance INCLUDING the $30/BTC cost (Vision, Dec 4: cost was left out of the risk).
+const sizeFor = (bal, dist) => Math.min(1, bal * RISK / (dist + COST));
 
 if (BACKTEST) {
   console.log(`BACKTEST on ${((C[60].at(-1).t - C[60][0].t) / 86400).toFixed(1)} days of Coinbase BTC candles, $${COST}/BTC cost, $500 each, risk ${RISK * 100}%:`);
   for (const S of STRATS) { let bal = 500, busy = 0; const done = [];
     for (const T of ideas(S, false)) { if (T.t < busy || T.t < C[60][0].t) continue; const r = walk(T, S); if (!r) break;
-      T.size = Math.min(1, bal * RISK / Math.abs(T.e - T.stop)); Object.assign(T, r); T.pnl = pnlOf(T); bal += T.pnl; busy = T.exitT; done.push(T); }
+      T.size = sizeFor(bal, Math.abs(T.e - T.stop)); Object.assign(T, r); T.pnl = pnlOf(T); bal += T.pnl; busy = T.exitT; done.push(T); }
     const s = stats(done); console.log(S.id.padEnd(8), `trades ${s.n}, won ${s.won} (${s.winRate == null ? '-' : Math.round(s.winRate * 100)}%), P/L $${s.pnl}, end balance $${bal.toFixed(2)}`); }
   process.exit(0);
 }
@@ -93,9 +95,10 @@ for (const S of STRATS) {
     else A.open.now = +(((live - A.open.e) * A.open.d - COST) * A.open.size).toFixed(2); }
   if (!A.open) for (const T of ideas(S, true)) { if (A.open) break; if (A.seen.includes(T.k) || T.t < (L.started / 1000) || Tn - T.t > S.tf + 120) continue; // only fresh signals
     A.seen.push(T.k); A.seen = A.seen.slice(-50);
-    T.e = live; const dist = Math.abs(live - T.stop); if (T.d > 0 ? live <= T.stop : live >= T.stop) continue; // price already ran past the stop
-    if (T.tp != null && (T.d > 0 ? live >= T.tp : live <= T.tp)) continue; // already at the target: skip, don't chase
-    T.size = +Math.min(1, A.balance * RISK / dist).toFixed(5); T.riskUsd = +(A.balance * RISK).toFixed(2); T.opened = now; A.open = T; changed++;
+    // Enter at the LIVE price and rebuild stop/target from it (Vision, Dec 4: they were left anchored to the candle close).
+    T.signalPx = T.e; T.e = live; T.stop = live - T.d * T.sk * T.atr; T.tp = T.tk == null ? null : live + T.d * T.tk * T.atr;
+    const dist = Math.abs(live - T.stop);
+    T.size = +sizeFor(A.balance, dist).toFixed(5); T.riskUsd = +(A.balance * RISK).toFixed(2); T.opened = now; A.open = T; changed++;
     console.log(`lab ${S.id}: opened ${T.d > 0 ? 'LONG' : 'SHORT'} at ${live}`); }
   A.closed = A.closed.slice(-300); A.summary = stats(A.closed);
 }
