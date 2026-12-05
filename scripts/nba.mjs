@@ -86,11 +86,38 @@ export function pattern(vals, mins) {
   return { tag, note, flips };
 }
 
+// TEAMMATE CONTEXT (Dec 4, Salim's catch: Maxey 24+ missed when Embiid and LeBron came back). From the season box scores
+// (tracker games.json): which of a team's main scorers (15+ pts a game) MISSED some of the last 3 team games but are not ruled
+// out today (= RETURNING, their teammates' recent numbers are inflated), and which are OUT today after playing (= more usage
+// for others). For every player we also give his averages WITH vs WITHOUT each returning scorer this season.
+let TG = null; const tg = () => { if (!TG) { const rows = readJSON('data/sports/tracker/games.json', { rows: [] }).rows || []; const byTm = new Map(); for (const r of rows) { if (!byTm.has(r.tm)) byTm.set(r.tm, []); byTm.get(r.tm).push(r); } TG = byTm; } return TG; };
+const SF = { points: r => r.pts, rebounds: r => r.reb, assists: r => r.ast, PRA: r => r.pts + r.reb + r.ast, 'pts+ast': r => r.pts + r.ast, 'pts+reb': r => r.pts + r.reb };
+export function teamContext(abbr, injuries) {
+  const rows = tg().get(abbr) || []; if (!rows.length) return null;
+  const games = [...new Set(rows.map(r => r.d + '|' + r.g))].sort().reverse(); const last3 = new Set(games.slice(0, 3).map(x => x.split('|')[1])), last5 = new Set(games.slice(0, 5).map(x => x.split('|')[1]));
+  const byP = new Map(); for (const r of rows) { if (!byP.has(r.p)) byP.set(r.p, []); byP.get(r.p).push(r); }
+  const played = r => r && !r.dnp && (r.min || 0) > 0;
+  const stars = [...byP].map(([p, rs]) => { const pl = rs.filter(played); return { p, pts: pl.length ? pl.reduce((s, r) => s + r.pts, 0) / pl.length : 0, n: pl.length, gamesPlayed: new Set(pl.map(r => r.g)) }; }).filter(x => x.n >= 3 && x.pts >= 15);
+  const st = name => String((injuries || {})[name] || '');
+  const returning = stars.filter(x => [...last3].some(g => !x.gamesPlayed.has(g)) && !/out|doubtful|suspend/i.test(st(x.p)) && x.gamesPlayed.size >= 3)
+    .map(x => ({ name: x.p, ptsAvg: +x.pts.toFixed(1), missedOfLast3: [...last3].filter(g => !x.gamesPlayed.has(g)).length, status: st(x.p) || 'not on injury report' }));
+  const out = stars.filter(x => /out|doubtful|suspend/i.test(st(x.p)) && [...last5].filter(g => x.gamesPlayed.has(g)).length >= 2).map(x => ({ name: x.p, ptsAvg: +x.pts.toFixed(1), status: st(x.p) }));
+  // each player's averages with vs without each returning scorer
+  const split = name => { const mine = (byP.get(name) || []).filter(played); const res = {}; for (const R of returning) { if (R.name === name) continue; const g = stars.find(x => x.p === R.name).gamesPlayed;
+      const w = mine.filter(r => g.has(r.g)), wo = mine.filter(r => !g.has(r.g)); if (w.length < 2 || wo.length < 2) continue;
+      res[R.name] = Object.fromEntries(Object.entries(SF).map(([k, f]) => [k, { with: +(w.reduce((s, r) => s + f(r), 0) / w.length).toFixed(1), without: +(wo.reduce((s, r) => s + f(r), 0) / wo.length).toFixed(1) }])); res[R.name].games = { with: w.length, without: wo.length }; }
+    return res; };
+  return { returning, out, split };
+}
+
 export async function factSheet(game, solidBar = 0.8) {
   const out = { players: [], injuries: {} };
   out.injuries = await injuries(game.id);
+  out.teamNews = {};
   for (const side of ['away', 'home']) {
     const tm = game[side]; if (!tm || !tm.id) continue;
+    let TC = null; try { TC = teamContext(tm.abbr, out.injuries); } catch (e) { console.log('team context error', tm.abbr, e.message); }
+    if (TC && (TC.returning.length || TC.out.length)) out.teamNews[tm.abbr] = { returning: TC.returning, out: TC.out };
     let ro = []; try { ro = await roster(tm.id); } catch (e) { console.log('roster error', tm.name, e.message); continue; }
     for (const p of ro) {
       const status = out.injuries[p.name] || p.inj || '';
@@ -107,7 +134,10 @@ export async function factSheet(game, solidBar = 0.8) {
         if (solid || safe || elev) lines.push({ season, stat: s.name, last5: vals.slice(0, 5), vals10: vals, avg10: +avg10.toFixed(1), pattern: ['points', 'rebounds', 'assists', 'PRA'].includes(s.name) ? pattern(vals, g.map(x => x.min)) : null, solid: solid && { target: `${solid.t}+ ${s.name}`, l10: `${solid.h10}/10`, l5: `${solid.h5}/5`, rate: +solid.r10.toFixed(2) }, safe: safe ? { target: `${safe.t}+ ${s.name}`, l10: `${safe.h10}/10`, l5: `${safe.h5}/5`, rate: +safe.r10.toFixed(2) } : null, elevated: elev ? { target: `${elev.t}+ ${s.name}`, l10: `${elev.h10}/10`, l5: `${elev.h5}/5`, rate: +elev.r10.toFixed(2) } : null });
       }
       const odd = trk().odd.filter(x => x.p === p.name); if (odd.length) out.unexplainedDrops = (out.unexplainedDrops || []).concat(odd.map(x => `${p.name} ${x.d}: ${x.actual} ${x.stat} vs target ${x.target} in ${x.min} min`));
-      if (lines.length) out.players.push({ player: p.name, team: tm.name, teamAbbr: tm.abbr, position: p.pos, status: status || 'no injury listed', min5: +min5.toFixed(1), lines });
+      let context = null; if (TC && (TC.returning.length || TC.out.length)) { const sp = TC.split(p.name); const ret = TC.returning.filter(R => R.name !== p.name);
+        context = { teammatesReturning: ret.map(R => R.name), teammatesOut: TC.out.filter(O => O.name !== p.name).map(O => O.name), withWithout: sp,
+          note: [ret.length ? `${ret.map(R => R.name).join(' and ')} back (missed recent games): ` + (Object.entries(sp).map(([n, v]) => `${v.points.without} pts without ${n.split(' ').pop()}, ${v.points.with} with`).join('; ') || 'his recent numbers may be inflated') : '', TC.out.filter(O => O.name !== p.name).length ? `${TC.out.filter(O => O.name !== p.name).map(O => O.name).join(' and ')} out: more shots for others` : ''].filter(Boolean).join(' | ') }; }
+      if (lines.length) out.players.push({ player: p.name, team: tm.name, teamAbbr: tm.abbr, position: p.pos, status: status || 'no injury listed', min5: +min5.toFixed(1), context, lines });
     }
   }
   return out;
@@ -131,16 +161,22 @@ export function verifyPicks(list, facts, kind) {
     let want = parseFloat(m[1]); const statTxt = m[2].toLowerCase().replace('over', '').trim();
     const ln = fp.lines.find(l => statTxt.includes(l.stat.toLowerCase()) || (l.stat === 'threes' && /3|three/.test(statTxt)) || (l.stat === 'PRA' && /pra|pts\s*\+\s*reb\s*\+\s*ast/.test(statTxt)));
     if (!ln) continue;
+    // TEAMMATES RETURNING (mistakes rule, Dec 4): scoring props on a player whose main teammates are back: no Safe/Elevated; Safest only
+    // at or below 65% of what he averages WITH those teammates this season.
+    const scoring = /^(points|PRA|pts\+ast|pts\+reb)$/.test(ln.stat), back = fp.context && fp.context.teammatesReturning && fp.context.teammatesReturning.length;
+    if (scoring && back && kind !== 'solid') continue;
+    let withCap = null; if (scoring && back) { const ws = Object.values(fp.context.withWithout || {}).map(v => v[ln.stat] && v[ln.stat].with).filter(x => x > 0); if (ws.length) withCap = Math.floor(Math.min(...ws) * 0.65); }
     const ref = kind === 'solid' ? ln.solid : kind === 'safe' ? (ln.safe || ln.solid) : (ln.elevated || ln.safe || ln.solid); if (!ref) continue;
     const refT = parseFloat(ref.target); if (want > refT) continue; // never above what the box scores support
     // CUSHION (Dec 3 check of Dec 2 board): Solid picks with the line under 80% of the 10-game average hit 23/27,
     // Solid lines at 80%+ of the average hit only 4/11. Safe lines at 90%+ hit 50%. Lower the line instead of dropping the player.
     const capF = CUSHION[kind]; let lowered = null;
     if (capF && ln.avg10 > 0) { let cap = Math.floor(ln.avg10 * capF); const sc = kind === 'solid' && /^(points|pts\+ast)$/.test(ln.stat) ? SEASON_CAP.solidPoints : SEASON_CAP[kind]; if (sc && ln.season && ln.season.avg > 0 && ln.season.games >= 6) cap = Math.min(cap, Math.floor(ln.season.avg * sc)); if (want > cap && cap >= 1) { lowered = want; want = cap; } }
+    if (withCap != null && withCap >= 1 && want > withCap) { lowered = lowered ?? want; want = withCap; } // teammates back: line from his WITH-teammates average
     const v10 = ln.vals10 || ln.last5, v5 = v10.slice(0, 5);
     const h10 = v10.filter(v => v >= want).length, h5 = v5.filter(v => v >= want).length, r10 = h10 / v10.length;
-    const out = lowered == null ? pk : { ...pk, target: String(pk.target).replace(m[1], String(want)), why: `${pk.why ? pk.why + '; ' : ''}line lowered from ${lowered}+ for a safety cushion`, hit_prob: Math.max(+pk.hit_prob || 0, r10) };
-    res.push({ ...out, team: fp.team, position: fp.position, last10: `Hit ${h10}/${v10.length} last 10 · ${h5}/5 last 5 · last 5: ${v5.join(', ')} · avg ${ln.avg10}${ln.pattern && (ln.pattern.tag !== 'NORMAL' || ln.pattern.note) ? ` · Pattern: ${ln.pattern.tag}${ln.pattern.note ? ' (' + ln.pattern.note + ')' : ''}` : ''}`, pattern: ln.pattern ? ln.pattern.tag : null, minutes: fp.min5, hit_prob: +Math.min(+out.hit_prob || r10, r10 + 0.05).toFixed(2), verified: true });
+    const out = lowered == null ? pk : { ...pk, target: String(pk.target).replace(m[1], String(want)), why: `${pk.why ? pk.why + '; ' : ''}line lowered from ${lowered}+ for a safety cushion${withCap != null && want === withCap ? ' (teammates back)' : ''}`, hit_prob: Math.max(+pk.hit_prob || 0, r10) };
+    res.push({ ...out, team: fp.team, position: fp.position, teammates: fp.context ? fp.context.note : null, last10: `Hit ${h10}/${v10.length} last 10 · ${h5}/5 last 5 · last 5: ${v5.join(', ')} · avg ${ln.avg10}${ln.pattern && (ln.pattern.tag !== 'NORMAL' || ln.pattern.note) ? ` · Pattern: ${ln.pattern.tag}${ln.pattern.note ? ' (' + ln.pattern.note + ')' : ''}` : ''}`, pattern: ln.pattern ? ln.pattern.tag : null, minutes: fp.min5, hit_prob: +Math.min(+out.hit_prob || r10, r10 + 0.05).toFixed(2), verified: true });
   }
   return res;
 }

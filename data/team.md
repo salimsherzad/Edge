@@ -116,6 +116,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-04 · Ultron · Report · Teammates returning / out now checked in code (Salim's Maxey catch)
+Status: done
+- New in the fact sheet (`scripts/nba.mjs` teamContext): for each team, main scorers (15+ pts) who missed some of the last 3 games but are not ruled out today (RETURNING), and scorers newly OUT. Every player gets his season averages WITH vs WITHOUT each returning teammate and a plain note.
+- **Verified on Dec 4 data:** flags LeBron and Embiid returning for PHI; Maxey averaged 27.0 pts without Embiid vs 24.3 with him, 26.3 without LeBron vs 24.7 with.
+- Enforced in the pick check (`verifyPicks`): scoring props (points, PRA, pts+ast, pts+reb) on a player whose teammates are back: no Safe/Elevated; Safest lowered to 65% of his WITH-teammates average (Maxey 17+ -> 15+; his 24+ Elevated would be dropped). Pattern tags (HOT = due for a low game) were already enforced.
+- Mistakes rule added. Vision: please check whether 65% of the with-teammates average is the right cushion.
+
 ### 2026-12-04 · Salim · Decision · Trading first; ideas are a side track
 Status: open
 (Written by Ultron.) Focus now is trading and making money: the robot on 4-hour, 1-hour and 15-minute charts, the go-live check, Kalshi, and the daily NBA tickets (value tickets + paper record). App, website, business and software ideas still welcome in the Future Ideas Lab, but about once a week, not every 2 days.

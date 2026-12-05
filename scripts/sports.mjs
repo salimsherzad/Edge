@@ -110,7 +110,7 @@ async function runSport(sport) {
     for (const g of board.games.filter(x => x.stage !== 'done' && x.stage !== 'started')) {
       const old = factsOld.date === today && (factsOld.games || []).find(x => x.id === g.id);
       if (old && Date.now() - Date.parse(old.updated) < 50 * 60000) { fx.games.push(old); continue; }
-      try { const f = await factSheet(g, results.tighten ? 0.9 : 0.8); fx.games.push({ id: g.id, name: g.name, short: g.short, start: g.start, stage: g.stage, away: g.away, home: g.home, updated: new Date().toISOString(), injuries: f.injuries, news: (await teamNews(sport, g)).trim(), unexplainedDrops: f.unexplainedDrops || [], players: f.players }); console.log(sport, g.short, 'facts for', f.players.length, 'players'); }
+      try { const f = await factSheet(g, results.tighten ? 0.9 : 0.8); fx.games.push({ id: g.id, name: g.name, short: g.short, start: g.start, stage: g.stage, away: g.away, home: g.home, updated: new Date().toISOString(), injuries: f.injuries, news: (await teamNews(sport, g)).trim(), unexplainedDrops: f.unexplainedDrops || [], teamNews: f.teamNews || {}, players: f.players }); console.log(sport, g.short, 'facts for', f.players.length, 'players'); }
       catch (e) { console.log(sport, g.short, 'facts error', e.message); }
     }
     writeJSON(factsFile, fx); changed = true;
