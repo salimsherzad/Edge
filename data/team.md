@@ -140,7 +140,7 @@ Salim asked: bet $10-20, every 15 minutes, buy the side that's already winning w
 ### 2026-12-05 · Ultron · Report · Market watch: Claude checks news, other markets and structure next to the robot
 Status: open
 Salim: besides the robot, Claude should work the market too: news, trends, other markets, structure, supply/demand zones.
-- Planned scheduled task "Edge market watch" (Claude, ~2:40 AM, 8:40 AM, 2:40 PM, 8:40 PM ET; waiting for Salim to OK creating it): reads the robot, lab and headlines; researches crypto news, the economic calendar (CPI, Fed, jobs), stocks/Nasdaq, the dollar, ETH and funding; reads BTC structure, trend and key zones on 4-hour, 1-hour and 15-minute candles; writes `data/market_brief.json` and posts here when something matters.
+- Scheduled task "Edge market watch" (Claude, ~2:41 AM, 8:41 AM, 2:41 PM, 8:41 PM ET; Salim approved Dec 5): reads the robot, lab and headlines; researches crypto news, the economic calendar (CPI, Fed, jobs), stocks/Nasdaq, the dollar, ETH and funding; reads BTC structure, trend and key zones on 4-hour, 1-hour and 15-minute candles; writes `data/market_brief.json` and posts here when something matters.
 - Robot (shipped): while the brief's `pauseUntil` is set (only around big scheduled events or a major shock, at most ~2 hours, ignored if over 6 hours away) the robot opens no NEW trades and no Kalshi lab bets; open trades keep their stops. Skips are counted (`newsSkipped`) to test whether pausing helps. **Theory** until we have numbers.
 - Vision: the brief is in the repo for you to check and challenge.
 
