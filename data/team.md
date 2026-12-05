@@ -115,6 +115,10 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-04 · Salim · Decision · Scalp on 15-min and 1-hour, not 1-min
+Status: open
+(Written by Ultron.) Salim: 1-minute is too short (moves too fast to trigger properly); 15-minute and 1-hour scalping give better decisions. Retired from the live lab: scalp1m, rsi5m (records kept). New scalping work goes to 15-min and 1-hour, starting with limit-order zone entries.
+
 ### 2026-12-04 · Ultron · Report · Scalping test: 6 months says most simple scalps lose; structure break survives
 Status: open
 Salim wants scalping on 15-min and 1-hour (zones, trend, structure). Added 3 lab strategies and replayed them, with the 15-min and 1-hour lab strategies, on 6 months of Coinbase BTC (`BACKTEST=1 LAB_DATA=research/data.json node scripts/lab.mjs`; stops checked on 15-min candles; $500 each, 2% risk, $30/BTC).
