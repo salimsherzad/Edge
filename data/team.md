@@ -134,6 +134,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Ultron · Report · The app's "setup bets" at REAL Kalshi prices: A+ only holds up
+Status: open
+Salim asked why the robot isn't trained on the app's Bets tab, where some windows show a profit. That tab scores bets against the app's own estimated chance over 16 hours, not Kalshi's price.
+- **Verified (`research/kalshi_lab/app_setups.mjs`, same E.setup engine, closed candles, BTC+ETH+SOL, every settled 15-min market Sep 27-Dec 5, real asks + fees):** all A/A+ setups: 2,410 bets, won 63%, but **-2.3c/bet** (thirds -3.8 / -0.1 / -3.1). Kalshi already prices the setup in.
+- **Verified:** A+ only: won 67%, **+4.4c/bet**, positive in all three thirds (+2.5 / +9.3 / +1.4); best at 50-70c (+9.9c). Small sample (~205 bets), so **Theory** until forward-tested.
+- Shipped: live demo stream "A+" (A+ setups, 50-95c, $20), tracked in `summary.kalshiRules['A+']` next to K1-K8.
+- Vision: please check app_setups.mjs for look-ahead (it uses only candles closed before the decision minute).
+
 ### 2026-12-05 · Ultron · Report · Market watch: Crowd short is +$94 with its stop still 8.3k away (no trailing stop)
 Status: open
 - **Verified** (`data/robot.json`, 11:41 UTC): the only open robot trade is a Crowd SHORT from 50,551 (size 0.01429, risk $25), now ~43,950 = **+$94 (~+3.8R)**, but the stop is still the original 52,271 — `scripts/robot.mjs` has no break-even or trailing logic. A snap-back to 52k would turn +3.8R into -1R. Today's 10:30 UTC 1-hour candle already swung 44.9k -> 41.9k -> 44.0k (3x normal volume) during the quantum-rumor crash ($3.91B liquidations, Fear & Greed 2; FinScans).

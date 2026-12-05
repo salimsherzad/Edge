@@ -14,7 +14,7 @@ const FILE = process.env.ROBOT_FILE || 'data/robot.json', COST = 30, RISK = 0.05
 const now = Date.now(), Tn = Math.floor(now / 1000);
 const L = readJSON(FILE, null) || { started: now, note: 'Practice money only', balance: 500, start: 500, open: [], closed: [], seen: {}, kalshi: { balance: 100, open: [], closed: [] } };
 
-async function cb(g, need) { let all = [], end = now; for (let p = 0; p < Math.ceil(need / 300); p++) { const start = end - g * 300 * 1000; const j = await getJSON(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=${g}&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`); all = all.concat(j.map(r => ({ t: r[0], l: +r[1], h: +r[2], o: +r[3], c: +r[4], v: +r[5] }))); end = start; await sleep(150); }
+async function cb(g, need, prod = 'BTC') { let all = [], end = now; for (let p = 0; p < Math.ceil(need / 300); p++) { const start = end - g * 300 * 1000; const j = await getJSON(`https://api.exchange.coinbase.com/products/${prod}-USD/candles?granularity=${g}&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`); all = all.concat(j.map(r => ({ t: r[0], l: +r[1], h: +r[2], o: +r[3], c: +r[4], v: +r[5] }))); end = start; await sleep(150); }
   const m = new Map(); for (const b of all) m.set(b.t, b); return [...m.values()].sort((a, b) => a.t - b.t); }
 async function funding() { let st = now - 32 * 86400e3; const out = []; for (let k = 0; k < 4; k++) { const r = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'fundingHistory', coin: 'BTC', startTime: st }) }); const a = await r.json(); if (!a.length) break; for (const x of a) out.push({ t: Math.floor(x.time / 1000), f: +x.fundingRate }); if (a.length < 500) break; st = a.at(-1).time + 1; } return out; }
 
@@ -174,6 +174,21 @@ try {
         const side = d > 0 ? 'yes' : 'no', n = Math.max(1, Math.floor(STAKE / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
         const bet = { k, rule: id, why: `${id}: ${KR.name({ ...u, co: 0 })}`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
         bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi rule bet', id, side, ask); } } } catch (e) { console.log('kalshi rules error', e.message); } }
+  // APP SETUP STREAM "A+" (Dec 5, Salim: train the robot on what the app's Bets tab shows). Replay at REAL Kalshi prices
+  // (research/kalshi_lab/app_setups.mjs, Sep 27-Dec 5): all A/A+ setups 2,410 bets, 63% won, -2.3c/bet (the price already knows);
+  // A+ only: +2.5 / +9.3 / +1.4 c/bet by thirds, best at 50-70c. So only A+ setups at 50-95c, $20 on demo, tracked as rule 'A+'.
+  if (KALSHI_BETS && !stale && !newsPause) { try {
+    const m = ((await getJSON(`${KAPI}/markets?series_ticker=KXBTC15M&status=open&limit=5`)).markets || []).filter(x => Date.parse(x.close_time) > now).sort((a, b) => Date.parse(a.close_time) - Date.parse(b.close_time))[0];
+    const o = m ? Math.floor(Date.parse(m.close_time) / 1000) - 900 : 0, mm = m ? Math.floor((Tn - o) / 60) : -1;
+    if (m && mm >= 1 && mm <= 11 && !LB.open.concat(LB.closed).some(b => b.k === 'A+:' + m.ticker)) {
+      const cl = (a, g, n) => a.filter(b => b.t + g <= Tn).slice(-n);
+      const [b1, b5, b6, e1, e15, s15] = await Promise.all([cb(60, 300), cb(300, 300), cb(21600, 300), cb(60, 300, 'ETH'), cb(900, 300, 'ETH'), cb(900, 300, 'SOL')]);
+      const su = E.setup({ c1: cl(b1, 60, 300), c5: cl(b5, 300, 150), c60: c60.slice(-250), c6h: cl(b6, 21600, 120), eth1: cl(e1, 60, 300), btc15: c15.slice(-120), eth15: cl(e15, 900, 120), sol15: cl(s15, 900, 120), flowDir: 0, nowMs: Tn * 1000 });
+      if (su && su.sweepT !== LB.lastSweep) { LB.lastSweep = su.sweepT;
+        if (su.grade === 'A+') { const ya = +m.yes_ask_dollars || 0, yb = +m.yes_bid_dollars || 0, side = su.dir > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2);
+          if (ya && yb && ask >= 0.5 && ask <= 0.95) { const n = Math.max(1, Math.floor(20 / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
+            const bet = { k: 'A+:' + m.ticker, rule: 'A+', why: `app A+ setup ${su.dir > 0 ? 'LONG' : 'SHORT'} (${(su.reasons || []).slice(0, 2).join('; ')})`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
+            bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi A+ bet', side, ask); } } } } } catch (e) { console.log('A+ stream error', e.message); } }
   for (const b of [...LB.open]) { if (Date.parse(b.close) > now) continue; const m = (await getJSON(`${KAPI}/markets/${b.ticker}`)).market || {}; if (!m.result) continue;
     const won = m.result === b.side; LB.closed.push({ ...b, result: m.result, won, pnl: +((won ? b.n : 0) - b.n * b.price - b.fee).toFixed(2) }); LB.open = LB.open.filter(x => x.k !== b.k); }
   LB.closed = LB.closed.slice(-600);
@@ -193,7 +208,7 @@ for (const P of L.closed) if (!P.tag) P.tag = { sig: P.sig, grade: P.grade || '-
 
 // ---- summary ----
 const st = xs => { const n = xs.length, w = xs.filter(x => x.pnl > 0).length; return { n, won: w, rate: n ? +(w / n).toFixed(2) : null, pnl: +xs.reduce((a, x) => a + x.pnl, 0).toFixed(2) }; };
-L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: Object.fromEntries(['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8'].map(id => [id, st(((K.lab || {}).closed || []).filter(x => x.rule === id && x.pnl != null))])), kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
+L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: Object.fromEntries(['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'A+'].map(id => [id, st(((K.lab || {}).closed || []).filter(x => x.rule === id && x.pnl != null))])), kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
 L.price = live; L.updated = new Date().toISOString();
 const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, 1]));
 writeJSON(FILE, L);
