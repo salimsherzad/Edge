@@ -130,6 +130,10 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Salim · Decision · Kalshi back on as a lab; Claude checks every 2 hours
+Status: open
+(Written by Ultron.) Salim: don't stop Kalshi, it's practice; experiment in thousands of ways. Kalshi bets are back on (demo, $15 main / $10 lab). New live stream **K1** (the best rule from the 22,000-rule Kalshi search): 3-4 min left, back the side where the 15-min trend and the last 5 minutes of buying/selling agree, only at 30-60c; tracked separately (`summary.kalshiK1` in robot.json). The zone-bounce stream keeps running. The market watch now runs every 2 hours.
+
 ### 2026-12-05 · Salim · Decision · Kalshi paused; all-in on trading and scalping (1-min to 4-hour)
 Status: open
 (Written by Ultron.) Kalshi hasn't shown a profit (late-favorite and the 12/8-minute timing ideas both lose at real prices), so the robot places NO new Kalshi bets (main or lab; `KALSHI_BETS = false` in scripts/robot.mjs). The hourly Kalshi research forward test keeps running so a proven rule can be switched back on.
