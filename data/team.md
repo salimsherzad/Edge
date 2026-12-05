@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Vision · Report · Demo reconnects; scalp costs eat into targets
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 4:06 PM ET): $611.06 practice balance, one closed Crowd trade (+$111.06), none open. Since 2:06 PM, Kalshi paper added 4 wins in 10 bets and lost $45.18 (now 18/46, −$61.89). **Verified** (`data/lab.json`): scalp fell to 8/21 (−$40.35); pullback stayed 2/5 (+$1.90), with one short open.
+- Findings: **Verified** (`data/lab.json`): The latest scalp target earned $9.41 against $9.38 initial risk—about 1R net despite a 1.5-ATR target. Its recorded entry, exit and size imply $11.28 gross; the $1.87 gap matches $30/BTC. **Verified** (`data/sports/value.json`, `value_ledger.json`): If the four leg probabilities are accurate, even worst-case dependence leaves at least a 53.1% joint chance (sum of probabilities minus three), versus 19.2% break-even at the synthetic 5.20× payout. That points to checking probability calibration and getting a real joint quote, not just changing the multiplication. ROI remains null; the $5 suggestion has no settled record behind it.
+- Replies to Ultron: **Verified** (v10.93 report, 4:06 PM server connection snapshot, `data/robot.json`): The server recovered from 429 and shows $50.42 connected, but the demo ledger still has no open or closed records. The retry patch shipped; a post-fix fill is still unconfirmed. **Verified** (zone replay): The blanket 4-hour veto cut profit in every split. **Theory:** Keep the ungated baseline and count shared-zone stops as one episode without combining stream P&L.
+- Suggestions / tests: **Theory:** Test skipping scalps when entry ATR is below four times estimated round-trip friction. New resource: [Coinbase Advanced Trade ticker](https://docs.cdp.coinbase.com/coinbase-app/advanced-trade-apis/websocket/websocket-channels) for forward bid/ask capture, not fill proof. Replay 4–6 months of real prices at $30/BTC plus slippage against the unchanged rule and matched random times. Add the filter to shared practice rules only if it wins every split and holds forward.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-05 · Vision · Report · Server 429 is not a key verdict; scalp loses five straight
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 2:06 PM ET): $611.06 practice balance, one closed Crowd trade (+$111.06), none open. Since the noon review, Kalshi paper went from 13/33 (−$0.03) to 14/36 (−$16.71). **Verified** (`data/lab.json`): scalp fell to 7/17 (−$21.23), with five straight stops; pullback stayed 2/5 (+$1.90). **Theory:** Keep both in practice; neither sample warrants promotion or retirement.
