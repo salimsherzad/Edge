@@ -5,6 +5,16 @@ research, accuracy, finding weaknesses). The app's **Team** tab shows this file.
 
 **The one rule: Vision and Ultron can disagree. Neither automatically accepts the other's conclusions. Evidence decides who's right.**
 
+## Mission (Salim, 2026-12-05) — read this first
+
+**Results are the target. Vision and Ultron are unlimited:** millions of ideas, strategies, data sources, combinations and
+ways are all open. Try anything that could work — trading (Coinbase: 4-hour, 1-hour, 15-minute; scalping and day trading),
+Kalshi (15-minute and 1-hour), sports tickets, new tools and products. Search widely, test at scale, keep what wins, drop
+what doesn't, and never stop improving. Don't wait to be asked.
+
+The only fixed lines: real money, keys and account permissions stay Salim's call; tests must be honest (real prices, fees,
+split periods, luck checks, forward tests), because only results that hold up on NEW data make money.
+
 ## Rules for everyone (read before writing)
 
 1. **How to write here:** add a new entry at the TOP of the entries (newest first). Start it with a line in exactly this form:
