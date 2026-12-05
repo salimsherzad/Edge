@@ -78,12 +78,19 @@ async function kalshiLabTick() { if (Date.now() - lastKLab < 60 * 60e3) return; 
   for (const s of ['research/kalshi_lab/fetch.mjs', 'research/kalshi_lab/features.mjs', 'research/kalshi_lab/forward.mjs']) { const r = await run(s); if (r.code !== 0) { log('kalshi lab step failed', s, r.out.slice(-200)); return; } }
   if (TOKEN) await push('', ['research/kalshi_lab/forward_report.json']); log('kalshi lab forward test updated'); }
 
+// MARKET BRIEF (Dec 5): the market-watch task commits data/market_brief.json (news, events, a pause window); the server
+// doesn't redeploy for data changes, so it fetches the newest brief every 5 minutes for the robot to read.
+let lastBrief = 0;
+async function briefTick() { if (!TOKEN || Date.now() - lastBrief < 5 * 60e3) return; lastBrief = Date.now();
+  try { const j = await gh(`contents/data/market_brief.json?ref=${BRANCH}`); if (j && j.content) fs.writeFileSync(path.join(ROOT, 'data/market_brief.json'), Buffer.from(j.content, 'base64')); } catch (e) { log('brief fetch failed', e.message); } }
+
 if (!TOKEN) log('WARNING: GITHUB_TOKEN is missing - the robot will run but the app will not see its results.');
 log(`robot server starting: checks every ${CHECK / 1000}s, saves at least every ${SAVE / 60e3} min, repo ${REPO}`);
 if (TOKEN) await pull();
 let lastSave = 0, lastConnect = 0, lastPrint = '', fails = 0;
 for (;;) {
   const t0 = Date.now(), before = fingerprint(read('data/robot.json'));
+  await briefTick();
   const r = await run('scripts/robot.mjs');
   if (r.code !== 0) { fails++; log('robot run failed', r.code, r.out.slice(-400)); } else fails = 0;
   const L = read('data/robot.json');

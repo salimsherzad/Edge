@@ -61,9 +61,15 @@ const key = T => T.sig + ':' + T.d + ':' + T.t;
 // SAFETY (Vision's audit, Dec 4): risk includes the $30/BTC cost; at most MAX_OPEN positions at once; no new entries when the
 // price data is stale (last closed 15-min candle older than 30 minutes).
 const MAX_OPEN = 2, stale = Tn - (c15.at(-1).t + 900) > 1800; if (stale) L.lastStale = new Date().toISOString();
+// NEWS PAUSE (Dec 5, Salim: trade with the news in mind). The market-watch task (Claude, a few times a day) writes
+// data/market_brief.json; it sets pauseUntil only around big scheduled events (CPI, Fed decision, jobs report) or a major shock,
+// for at most ~2 hours. While paused the robot opens no NEW trades (open trades keep their stops/targets). Skips are counted
+// (L.newsSkipped) so we can check later whether pausing helped.
+const BRIEF = readJSON('data/market_brief.json', {}), newsPause = BRIEF.pauseUntil && Date.parse(BRIEF.pauseUntil) > now && Date.parse(BRIEF.pauseUntil) - now < 6 * 3600e3;
 const lookup = new Map([...crowd, ...zoneT].map(x => [key(x), x]));
 const openAt = t => [...L.open, ...L.closed].filter(P => P.t <= t && (() => { const x = lookup.get(P.k); const end = P.exitT || (x && x.exitT); return !end || end > t; })()).length;
 for (const T of [...crowd, ...zoneT].sort((a, b) => a.t - b.t)) { if (T.t * 1000 < L.started || L.seen[key(T)]) continue;
+  if (newsPause) { L.seen[key(T)] = 'news pause'; L.newsSkipped = (L.newsSkipped || 0) + 1; L.lastNewsSkip = { t: T.t, sig: T.sig, d: T.d, why: BRIEF.pauseWhy || '' }; continue; }
   if (stale || openAt(T.t) >= MAX_OPEN) { L.seen[key(T)] = 'skipped'; L.skipped = (L.skipped || 0) + 1; continue; } L.seen[key(T)] = 1;
   const size = (L.balance * RISK) / (Math.abs(T.e - T.stop) + COST); L.open.push({ ...T, k: key(T), size: +size.toFixed(5), riskUsd: +(L.balance * RISK).toFixed(2), opened: now }); }
 for (const P of [...L.open]) { const T = [...crowd, ...zoneT].find(x => key(x) === P.k);
@@ -120,7 +126,7 @@ try {
   // Promising but not proven, so it runs as a separate LAB stream: $2 bets, Kalshi DEMO + its own ledger, never real money
   // until live results beat 55% over 100+ bets.
   const LB = (K.lab ||= { open: [], closed: [] }), tb15 = Math.floor(Tn / 900) * 900, a15 = atrMean(tb15);
-  if (ZK && a15 && !stale && Tn - tb15 <= 180) {
+  if (ZK && a15 && !stale && !newsPause && Tn - tb15 <= 180) {
     const dem = ZK.dem.strong || ZK.dem.near, sup = ZK.sup.strong || ZK.sup.near;
     const nd = dem && live >= dem.bot && live <= dem.top + 0.25 * a15, ns = sup && live <= sup.top && live >= sup.bot - 0.25 * a15;
     const d = nd && !ns ? 1 : ns && !nd ? -1 : 0;
