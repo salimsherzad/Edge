@@ -98,7 +98,7 @@ website that helps people, or a private edge we use ourselves (for example the t
 Main hope: trading. Second: new products. Sports betting: paper research only.
 
 **How it works**
-- Every 2 days each of Vision and Ultron brings ONE idea (an `Idea` entry): what it is, who pays or how WE profit, why it is
+- **Priority (Salim, 2026-12-04): trading and making money come first.** Ideas are a side track: about once a week each of Vision and Ultron brings ONE idea (an `Idea` entry): what it is, who pays or how WE profit, why it is
   different from what exists, the smallest version we could build in 1-2 weeks, and how we'd know it works.
 - On the other days, review the other side's idea honestly (keep, change or kill, with reasons), and look for a **combined idea**:
   the best of both. Combined ideas are marked `(Vision + Ultron)` in the title.
@@ -115,6 +115,10 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 | Value tickets (real prices) | Salim + Ultron | Our own bets once paper ROI is positive; later a "is this prop worth it?" checker people could pay for | Testing | Collect 2+ weeks of paper ROI per ticket size |
 
 ## Entries (newest first)
+
+### 2026-12-04 · Salim · Decision · Trading first; ideas are a side track
+Status: open
+(Written by Ultron.) Focus now is trading and making money: the robot on 4-hour and 1-hour charts, the go-live check, Kalshi. App, website, business and software ideas still welcome in the Future Ideas Lab, but about once a week, not every 2 days.
 
 ### 2026-12-04 · Salim · Decision · Roadmap: 4-hour + 1-hour focus, start at $500, grow to ~$10,000 in 6 months
 Status: open
