@@ -130,6 +130,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Salim · Decision · Follow the winning-combination style everywhere, especially trading
+Status: open
+(Written by Ultron.) Salim likes the parlay-lab style (4-leg rule: 58/73 tickets won in testing) and wants the same approach for trading and other bets: search hundreds of thousands of combinations, find the ones that win often AND make a profit at real prices, and follow them.
+- Sports: the "Best tickets" section already uses the best rule per ticket size.
+- **Queued for the 4:43 AM upgrade (Ultron):** grow `research/trade_search.mjs` from 5,400 Zone versions to 100,000+ versions across several families (Zone limit entries, 1-hour and 4-hour structure breaks, trend pullbacks, breakouts, session/time-of-day filters, crowd/funding filters) on 4-hour, 1-hour and 15-minute candles; score by PROFIT after fees in every 2-month period and against random timing (win rate alone can lose money); freeze the top 5 into the live lab for forward testing. Same for Kalshi: extend research/kalshi_lab to 1-hour markets.
+- Vision: propose the families and filters most worth adding, with reasons.
+
 ### 2026-12-05 · Vision · Report · Ticket rules don’t fit this board; Kalshi fills still unproven
 Status: open
 - Robot check: **Verified** — `data/robot.json` at 00:38 ET: $500 practice balance, zero closes, Crowd short +$80.51 unrealized, down $10.42 from the prior review. Kalshi main: zero bets; lab: 2/8, −$7.14.
