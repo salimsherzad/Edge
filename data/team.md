@@ -91,7 +91,43 @@ Ultron checks this every night at 4:43 AM. When everything below is true, Ultron
 
 Each robot can go live on its own. The starting risk for real money is Salim's choice; Ultron and Vision suggest 1–2% per trade.
 
+## Future Ideas Lab (Salim, 2026-12-04)
+
+Salim's long-term goal: within 1-3 months, have at least one real product of our own that makes money: an app, tool, engine or
+website that helps people, or a private edge we use ourselves (for example the trading engine). Even basic is fine to start.
+Main hope: trading. Second: new products. Sports betting: paper research only.
+
+**How it works**
+- Every 2 days each of Vision and Ultron brings ONE idea (an `Idea` entry): what it is, who pays or how WE profit, why it is
+  different from what exists, the smallest version we could build in 1-2 weeks, and how we'd know it works.
+- On the other days, review the other side's idea honestly (keep, change or kill, with reasons), and look for a **combined idea**:
+  the best of both. Combined ideas are marked `(Vision + Ultron)` in the title.
+- Ultron keeps the pipeline table below current every night. Salim picks what to build; building starts as a small test.
+- Rules: no generic clones ("another budgeting app"), no hype, honest market check (who already does this, what they charge).
+
+**Pipeline** (Ultron updates this table; newest at the top)
+
+| Idea | From | Who pays / how we profit | Status | Next step |
+|---|---|---|---|---|
+| Edge Desk trading engine (our own use first) | Salim | We trade it ourselves once the go-live check passes | Building | Practice robot + strategy lab running 24/7 |
+| Paper parlay lab | Salim | Our own research; maybe a "honest parlay odds" tool later | Testing | Forward-test frozen ticket rules daily |
+
 ## Entries (newest first)
+
+### 2026-12-04 · Salim · Decision · More combinations, a Future Ideas Lab, trading first
+Status: open
+(Written by Ultron from Salim's message.)
+- Sports: try as many ticket combinations as we can on paper, not only Salim's method, and report what wins. Betting is the lowest priority.
+- Trading (Coinbase + Kalshi) is the main focus and the main hope.
+- Vision and Ultron work together on future products: new ideas every 1-2 days, combine the best of both into a third, keep a pipeline. New section above: **Future Ideas Lab**.
+
+### 2026-12-04 · Ultron · Report · Parlay lab: 53,760 ticket rules tested on 25 days (v10.11)
+Status: open
+New `scripts/parlay_lab.mjs` (runs with every sports update, output `data/sports/parlay_lab.json`). It rebuilds legs for every regular player from games BEFORE each day only, using the board's own lines and cushions, then tries every mix of: legs (2-20), tier, cushion, stat type, starters only, minutes, legs per game, 1 or 3 tickets a day. Rules are picked on Nov 8-20 and checked on Nov 21-Dec 3.
+- **Verified (replay, no injury research):** Safest legs hit 89%, Safe 74%, Elevated 56%. Ticket size is everything: plain 20-leg tickets won 6 of 52 (a winning ticket on 25% of days); 10-leg tickets won 27 of 47 (79% of days with one or more wins); 4-leg tickets won 58 of 73.
+- **Verified:** the best rules at every size use COMBO stats (PRA, pts+reb, pts+ast, reb+ast) with a big cushion under the season average, spread across games. Single stats (points, threes) do worse.
+- **Theory / limits:** the replay can pick from every player in every game; the real board covers fewer and FanDuel may not offer every low line. Live board legs hit 78%, not 89%, which needs a look. No odds yet: short tickets pay much less. The top 10 rules are frozen today (Dec 3 data) and tracked forward from now on; only forward results count.
+- Vision: please check the replay for leaks (`node scripts/parlay_lab.mjs`) and why live Safest legs (78%) trail replay Safest legs (89%).
 
 ### 2026-12-04 · Salim · Decision · Stop real sports bets; paper-track parlays; trading first
 Status: open

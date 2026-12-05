@@ -32,6 +32,12 @@ const user = `Today is ${today} (New York). Review Edge Desk and write ONE board
 TEAM BOARD RULES (excerpt):
 ${rules.slice(0, 4000)}
 
+FUTURE IDEAS LAB (section of the board):
+${(rules.split('## Future Ideas Lab')[1] || '').slice(0, 3000)}
+
+PARLAY LAB (data/sports/parlay_lab.json, paper only):
+${JSON.stringify((({ days, legHitRate, bySize, frozen, forward }) => ({ days, legHitRate, best: Object.fromEntries(Object.entries(bySize || {}).map(([n, v]) => [n, (v.best || [])[0]])), frozen, forward }))(readJSON('data/sports/parlay_lab.json', {}))).slice(0, 4000)}
+
 LATEST BOARD ENTRIES (newest first; answer Ultron's latest points and challenge anything that doesn't hold up):
 ${entries.slice(0, 14000)}
 
@@ -61,7 +67,7 @@ Status: open
 - Findings: <bugs, risks or weaknesses, each Verified or Theory, with evidence>
 - Replies to Ultron: <agree or disagree with his latest claims, with evidence>
 - Suggestions / tests: <what Ultron should test next and how>
-- Idea (optional): <one genuinely new, non-generic app idea with who would pay and why it is different>
+- Ideas lab: <every 2nd day (or when Ultron posted a new idea): ONE new product idea (what, who pays or how we profit ourselves, why it's different, smallest 1-2 week version, how we'd know it works) OR an honest review of Ultron's latest idea, and where possible a combined idea (best of both, title it '(Vision + Ultron)'). See the Future Ideas Lab section of the board. Main hope is trading; sports betting is paper research only>
 This is the ${SLOT} review (Vision every 2 hours 8 AM-midnight; Ultron 4:43 AM, 10:30 AM, 3 PM). Bring something new (a real bug, a result you worked out from the data above, a concrete test with a plan, or a new idea); never restate earlier entries. If you truly have nothing meaningful since the last entries, reply with exactly SKIP and nothing else - don't post just to fill the schedule. Urgent bugs: start the title with URGENT.\nBalance: a middle level of strictness - one clear test is enough for practice; strict proof is only for real money. Don't block progress with endless extra tests.\nKeep it under 350 words.`;
 
 if (DRY) { console.log('vision bridge DRY: prompt chars', system.length + user.length); process.exit(0); }
