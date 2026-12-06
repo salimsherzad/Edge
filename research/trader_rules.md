@@ -357,3 +357,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - End of the Asia session: be careful as London prepares to open (session transitions are risky).
 - Promo and card-pack content ignored.
 - Robot: skip most setups (grade A/B only, hard cap), and reduce size or skip near session opens (London 12am ET, NY 9:30am ET).
+
+## Rule 49 (Salim, Dec 6; creator's video notes: basics and theta)
+- Price to beat is set every 15 minutes; finish above or below it. Long = up, short = down.
+- The percentage is the premium: buying at 86% is expensive, less profit potential than at a lower price. Matches the 60-75c band.
+- Theta: with less time left, a contract loses value fast if price does not move your way. Late in the window you need strong momentum; a bounce against you near expiry means the trade is cooked.
+- 15-minute preferred over 5-minute (5-minute only for quick trades or hedging); more time and room to scale.
+- If you feel scared, the size is too big: scale down to an amount you can lose 100%.
+- Robot: entry window minutes 5-10 (already), exit early if price bounces against the position late in the window; 5-minute markets off.
