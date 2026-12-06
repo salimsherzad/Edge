@@ -34,3 +34,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Sizing by conviction/velocity: clear momentum toward a supply or demand zone with high conviction may justify risking $50-$100 a trade (paper robot: small by default, scale up only on the strongest confluence and after the paper account has grown).
 - A successful scalp = a signal + clear price continuation. Do not hold when both are not present.
 - Setups: price hits a supply zone and FAILS to break -> short opportunity; if price persists and breaks through the zone, the trend likely continues the other way (up). Same mirrored for demand.
+
+## Rule 6 (Salim, Dec 6; creator's video notes)
+- His tool (Bucko) combines supply and demand zones, ORDER FLOW and momentum to guide decisions. Robot equivalents: our zones, buy/sell pressure (last 5 min taker flow), momentum.
+- Prefers scalping: in and out fast, not holding.
+- Wait for CONTINUATION and confirmation before entering; do not guess from the first move.
+- Sentiment can flip fast (long to short); keep watching order flow and exit/skip when it flips.
+- The same kind of market exists on Kalshi and Robinhood (our robot paper-bets Kalshi).
