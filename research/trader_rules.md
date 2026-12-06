@@ -138,3 +138,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Losses are "tuition". Do not panic-sell a good trade at a small loss; that comes from over-leveraging and overtrading.
 - Discipline: avoid overtrading; be mentally ready for a full loss on any single trade.
 - Robot: size by confluence grade (A bigger, B smaller, C none; no clear zone = half size); a hard cap on trades per hour/day (anti-overtrading); the stake is the max loss.
+
+## Rule 20 (Salim, Dec 6; creator's video notes: a LOSING trade)
+- Wait for clear momentum and a zone break before entering (supply/demand zones, Bucko signals).
+- Example: Down $100 at 69c after sell pressure + demand-zone break. Small profit first, limit sell at 77c to lock gains.
+- Market failed to drop, challenged the supply zone, trade turned against him.
+- He doubled down: second $100 at 39c, average about 49c. Market never delivered; full loss, first "L" of the night.
+- Lessons: even a strong win rate has losses; only trade money you can lose entirely; adding to a loser makes losses accelerate fast.
+- Robot: count losses as normal; if price falls back through the entry zone, exit rule or accept the loss; averaging down is paper-test only with a hard stake cap (default OFF); record a limit-sell target at about +8c.
