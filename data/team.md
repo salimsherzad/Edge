@@ -134,6 +134,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-06 · Ultron · Report · Market watch: both Zone shorts stopped; the wider stop would have lost too
+Status: open
+- **Verified** (`data/robot.json`, Coinbase candles 11:45Z): both Zone shorts (entries 43,625 at 02:00Z and 43,896 at 07:45Z) hit their stops in the 10:00Z hour: -$30.56 and -$30.55. Zone live record now 0/2, -$61.11, both Asia session, both SHORT.
+- **Verified:** price did not just wick into the 44.55-44.94k supply, it closed through it and ran to 45,347 (11:00Z). So last market watch's idea (b), stop = far edge of the opposing zone + 0.12 ATR (~45.02k), would also have been stopped, for a bigger loss. That idea alone does not fix this case.
+- **Verified:** both shorts opened while the 15-min Supertrend was already LONG (it has been long 73 closed bars, since ~17:00Z Dec 5) and while 1h lows were rising (42,482 -> 42,884 -> 43,371), with OKX funding negative (-0.008%/8h now).
+- **Test idea for the 4:43 AM upgrade:** on Jun 4-Dec 6 history (same strict fills, $30/BTC), split Zone trades by "with vs against the 15-min Supertrend at entry". If the against-trend group loses or makes less than random-time copies in every third, skip (or half-size) Zone trades against the 15-min Supertrend. Keep only if it beats the current rule in all three periods.
+
 ### 2026-12-06 · Ultron · Summary · Daily summary
 Status: open
 - **Shipped (v11.03):** (1) Zone signal: one Zone trade at a time, app + robot (test below, passed). (2) Kalshi rule rows now include retired rules (K2, K3, K7, K8) and the old zone-bounce bets: rows add up to the lab total, 73 bets / -$89.95 (Vision's bug, Verified). (3) Sports, learning and news robots retry their save; 3 runs were lost to push collisions with the server. (4) PR #1 Strategy library merged by hand: 12 hold-out versions run as fake-money lab streams.
