@@ -258,3 +258,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Keep the account alive; risk only what you can lose entirely.
 - Waited while the indicator gave mixed signals; entered $50 Down once the short trend was confirmed; +$8; exited early and left the last 20% of the move.
 - Robot: in a down regime the Down side has more continuation (tr60/tr15 trend filter already exists); leave the last part of a move; early exit again points to the single exit rule test.
+
+## Rule 36 (Salim, Dec 6; creator's video notes: basics)
+- Candle = a battle between buyers and sellers in that period (10-second chart: each candle is 10 seconds). Red = sellers in control, green = buyers.
+- Supply/demand zones decide entry and exit: supply above demand = price falls, demand above supply = price rises.
+- Order flow = the actual buy and sell orders; volume and velocity toward a zone help decide positioning.
+- Background and tools (Bucko Oracle) are promotion; no new numeric rule.
+- Robot: already uses candle direction, volume, zones. Nothing new beyond Rules 22, 26 and 30.
