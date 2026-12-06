@@ -61,3 +61,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Split the position: e.g. $100 with a profit-taking limit sell + $100 held "naked" (no target) to capture more if the trend continues.
 - Always lock profits before the close; reversals can erase gains fast (example: 93% falling to 66% with minutes left).
 - Robot test ideas: half the stake exits at a limit (~89-95c), half holds to expiry; compare against all-hold and all-limit on the combined rule.
+
+## Rule 10 (Salim, Dec 6; creator's video notes)
+- Problem he names: "hyperscalping" on 10-second charts gives small quick profits, but ONE loss often wipes out the gains (account stuck at $1,200 in that video). => loss size vs win size must be controlled (small stakes, no oversized bets, a hard stop-out rule).
+- 1-minute charts: cleaner data and more reliable demand-zone call-outs, but slower to react.
+- Hybrid (from a viewer): 10-second chart TRIGGERS the entry, 1-minute chart gives the EXIT points (e.g. short entered on the 10s chart, cashed out for +$14 as price hit a 1-minute demand zone).
+- He trades 15-minute markets but does not use 15-minute charts (too slow).
+- No fixed rules on very short trades (a 2-second trade shown is not a rule): he takes profit when the move feels sufficient or an indicator signals a bounce.
+- Robot: entry trigger on seconds/1-minute data, exit at the next 1-minute opposite zone or the target limit; test against hold.
