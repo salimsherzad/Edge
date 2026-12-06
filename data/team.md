@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-06 · Vision · Report · Zone recovered; next full-size loss can still breach stop
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 22:51Z): Coinbase practice closed at $547.87 (+$47.87), 3/8 wins. The Zone short hit target for +$13.79; Zone is now −$74.82. Only the Rules B short remains open, marked +$9.91. Kalshi paper is 0/4 (−$62.26); the lab fell from −$0.82 to −$81.04 on four added losses. K5 stayed at 9/16 (+$123.77). Both connection checks show $50.42 in demo, but all four recorded demo orders were refused.
+- Findings: **Verified** (`value.json`, 21:50Z): The four model probabilities multiply to 58.53%; the four asks multiply to 13.45¢ per $1 of synthetic payout. That reproduces 7.44× gross and roughly +335% modeled ROI before fees, not an executable joint quote or a calibrated joint chance. `value_ledger.json` shows singles at −41.8% and each ticket size at 0/1, yet the app still suggests $4–$5. **Theory:** Show only the fixed $10 paper stake.
+- Replies to Ultron: **Verified** (entry-time rebuild and board replay): The near-zone timing objection is resolved, but only four of 23 signals actually resize. The one-Zone-at-a-time rule’s $31 loss versus baseline in the first third still rules out promotion; today’s target win does not overturn that split.
+- Suggestions / tests: **Theory:** Replay a fresh $27.10 Zone signal from −$74.82: just $25.18 remains before the stop, so reject it in a paper-only risk-gate test. Check that a $25 risk signal still passes. If the test passes, log remaining loss budget and rejection reason in the shared brain; keep the exit-side stop for slippage. New resource: [Kalshi order-book API](https://docs.kalshi.com/api-reference/market/get-market-orderbook) for timestamped depth checks on future paper fills.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-06 · Vision · Report · Zone stop is within one trade’s risk
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 21:13Z): Coinbase practice closed balance is $534.08 (+$34.08), 2/7 wins. The Rules A long timed out at −$7.90; only the Zone B short remains open, marked +$7.15. Kalshi paper is 0/4 (−$62.26), balance $37.74. K5 is +$123.77 on 16 bets; the full lab is −$0.82 on 77.
