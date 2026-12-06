@@ -1,25 +1,8 @@
 {
  "started": 1796378569821,
  "note": "Practice money only",
- "balance": 544.07,
- "open": [
-  {
-   "sig": "rules",
-   "k": "rules:-1:1796562016",
-   "t": 1796562016,
-   "d": -1,
-   "e": 46499.46,
-   "stop": 47426.5616,
-   "tp": 44954.29066666667,
-   "how": null,
-   "grade": "B",
-   "score": 8,
-   "size": 0.01421,
-   "riskUsd": 13.6,
-   "opened": 1796562016241,
-   "now": -2.16
-  }
- ],
+ "balance": 542.6,
+ "open": [],
  "closed": [
   {
    "sig": "crowd",
@@ -152,6 +135,33 @@
     "side": "LONG",
     "session": "London (3-8am ET)",
     "how": "target"
+   }
+  },
+  {
+   "sig": "rules",
+   "k": "rules:-1:1796562016",
+   "t": 1796562016,
+   "d": -1,
+   "e": 46499.46,
+   "stop": 47426.5616,
+   "tp": 44954.29066666667,
+   "how": "time",
+   "grade": "B",
+   "score": 8,
+   "size": 0.01421,
+   "riskUsd": 13.6,
+   "opened": 1796562016241,
+   "now": -2.16,
+   "exitT": 1796576438,
+   "exitPx": 46572.7,
+   "pnl": -1.47,
+   "balanceAfter": 542.6,
+   "tag": {
+    "sig": "rules",
+    "grade": "B",
+    "side": "SHORT",
+    "session": "New York (8am-4pm ET)",
+    "how": "time"
    }
   }
  ],
@@ -1877,10 +1887,10 @@
    "pnl": 111.06
   },
   "all": {
-   "n": 5,
+   "n": 6,
    "won": 2,
-   "rate": 0.4,
-   "pnl": 44.07
+   "rate": 0.33,
+   "pnl": 42.6
   },
   "kalshi": {
    "n": 3,
@@ -2040,11 +2050,11 @@
    "pnl": -0.82
   }
  },
- "price": 46621.23,
- "updated": "2026-12-06T17:00:07.007Z",
+ "price": 46572.7,
+ "updated": "2026-12-06T17:00:41.920Z",
  "start": 500,
  "learn": {
-  "updated": "2026-12-06T17:00:07.006Z",
+  "updated": "2026-12-06T17:00:41.919Z",
   "by": {
    "signalGrade": {
     "crowd ": {
@@ -2060,10 +2070,10 @@
      "rate": 0
     },
     "rules B": {
-     "n": 1,
+     "n": 2,
      "won": 1,
-     "pnl": 21.62,
-     "rate": 1
+     "pnl": 20.15,
+     "rate": 0.5
     }
    },
    "side": {
@@ -2084,6 +2094,12 @@
      "won": 1,
      "pnl": 21.62,
      "rate": 1
+    },
+    "rules SHORT": {
+     "n": 1,
+     "won": 0,
+     "pnl": -1.47,
+     "rate": 0
     }
    },
    "session": {
@@ -2110,6 +2126,12 @@
      "won": 1,
      "pnl": 21.62,
      "rate": 1
+    },
+    "rules · New York (8am-4pm ET)": {
+     "n": 1,
+     "won": 0,
+     "pnl": -1.47,
+     "rate": 0
     }
    },
    "exit": {
@@ -2130,6 +2152,12 @@
      "won": 1,
      "pnl": 21.62,
      "rate": 1
+    },
+    "rules · time": {
+     "n": 1,
+     "won": 0,
+     "pnl": -1.47,
+     "rate": 0
     }
    }
   },
@@ -2160,33 +2188,42 @@
     "session": "London (3-8am ET)",
     "how": "stop",
     "pnl": -27.5
+   },
+   {
+    "when": "2026-12-06T13:00:16.000Z",
+    "sig": "rules",
+    "grade": "B",
+    "side": "SHORT",
+    "session": "New York (8am-4pm ET)",
+    "how": "time",
+    "pnl": -1.47
    }
   ],
   "notes": []
  },
  "runner": "server",
- "serverSeen": "2026-12-06T17:00:07.030Z",
+ "serverSeen": "2026-12-06T17:00:41.944Z",
  "rules": {
   "sig": {
-   "t": 1796576403,
-   "price": 46621,
-   "d": 1,
+   "t": 1796576438,
+   "price": 46573,
+   "d": -1,
    "n": 6,
    "grade": null,
    "checks": {
     "Range break (10 min)": false,
-    "Momentum (3 min)": false,
-    "Continuation (2 candles)": false,
-    "Buy/sell pressure agrees": false,
-    "Real order flow 1.5x": true,
+    "Momentum (3 min)": true,
+    "Continuation (2 candles)": true,
+    "Buy/sell pressure agrees": true,
+    "Real order flow 1.5x": false,
     "Strong candle": false,
     "Volume above average": true,
-    "15m trend agrees": true,
-    "1h trend agrees": true,
+    "15m trend agrees": false,
+    "1h trend agrees": false,
     "Calm market": true,
     "Not into a zone": true
    },
-   "long": 6,
+   "long": 5,
    "short": 6
   },
   "hist": [
