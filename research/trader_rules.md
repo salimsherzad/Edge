@@ -100,3 +100,12 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Check overall sentiment (buy-side vs sell-side pressure) before entering.
 - Limit sell orders set right after entry to secure profit (or limit loss) automatically.
 - NOTE (Ultron): averaging down is the one rule that can turn a small loss into a big one. TEST it on paper separately (cap total stake per 15-minute market) before using it live; never on real money without a hard cap.
+
+## Rule 15 (Salim, Dec 6; creator's video notes)
+- Skip the first trade you see: gauge market speed and volatility first.
+- Take profits when they appear ("you can't go broke taking profits").
+- His tool is a CONFLUENCE CALCULATOR: market movement, order flow, volume, direction, for entry and exit; an indicator plus an "oracle" for live data.
+- Demand and supply zones = where price may bounce or get rejected.
+- 10-second Bitcoin chart for fast short-term action (intense).
+- Example: a short signal with 6 of 11 confluences hitting, while watching buy-side vs sell-side pressure and reactions at liquidity levels. (Earlier rule: A-grade = 7 of 11; so 6 of 11 is below A.)
+- Robot: build an 11-point confluence score (zone, trend, momentum, continuation, pressure, volume, volatility, price band, session, news, structure); bet only at A/B (about 6-7 or more of 11), skip C.
