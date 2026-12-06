@@ -63,6 +63,18 @@ const STRATS = [
     sig: (X, i) => { if (i < 30) return null; const c = X.c, piv = (k, hi) => { for (let j = 1; j <= 3; j++) { if (hi ? c[k - j].h >= c[k].h || c[k + j].h > c[k].h : c[k - j].l <= c[k].l || c[k + j].l < c[k].l) return false; } return true; };
       let sh = null, sl = null; for (let k = i - 4; k >= i - 30 && (sh == null || sl == null); k--) { if (sh == null && piv(k, true)) sh = c[k].h; if (sl == null && piv(k, false)) sl = c[k].l; }
       const b = c[i], p = c[i - 1]; const d = sh != null && b.c > sh && p.c <= sh ? 1 : sl != null && b.c < sl && p.c >= sl ? -1 : 0; return d ? { d, stop: 1.5, tp: 2.5, maxH: 96 } : null; } },
+  // --- added Dec 5 (Salim: split the practice money about half and half; every trade has a stop AND a target) ---
+  // SCALPING sleeve = trades held up to ~1-4 hours; SWING sleeve = trades held 4-8 hours.
+  { id: 'scalp5m', sleeve: 'scalp', name: '5-min scalp', tf: 300, desc: '9/21 EMA cross on 5-min candles, only with the 15-min trend. Stop 1 ATR, target 1.5 ATR, max 90 minutes.',
+    sig: (X, i) => { const { e9, e21 } = X; const up = e9[i] > e21[i] && e9[i - 1] <= e21[i - 1], dn = e9[i] < e21[i] && e9[i - 1] >= e21[i - 1];
+      const d = up ? 1 : dn ? -1 : 0; return d && d === X.trend15(X.c[i].t + 300) ? { d, stop: 1, tp: 1.5, maxH: 1.5 } : null; } },
+  { id: 'sw1hEma', sleeve: 'swing', start: 800, name: '1-hour EMA swing', tf: 3600, desc: '21/55 EMA cross on 1-hour candles. Stop 1.5 ATR, target 3 ATR, max 8 hours.',
+    sig: (X, i) => { const { e21, e55 } = X; const d = e21[i] > e55[i] && e21[i - 1] <= e55[i - 1] ? 1 : e21[i] < e55[i] && e21[i - 1] >= e55[i - 1] ? -1 : 0; return d ? { d, stop: 1.5, tp: 3, maxH: 8 } : null; } },
+  { id: 'sw1hDonch', retired: '6-month replay (Dec 5): 216 trades, 36% won, $500 -> $260', sleeve: 'swing', start: 800, name: '1-hour breakout swing', tf: 3600, desc: '1-hour close beyond the last 24 candles high/low, only with the 1-hour trend. Stop 1.5 ATR, target 3 ATR, max 6 hours.',
+    sig: (X, i) => { if (i < 25) return null; const p = X.c.slice(i - 24, i), hi = Math.max(...p.map(b => b.h)), lo = Math.min(...p.map(b => b.l)), b = X.c[i];
+      const d = b.c > hi ? 1 : b.c < lo ? -1 : 0; return d && d === X.st[i] ? { d, stop: 1.5, tp: 3, maxH: 6 } : null; } },
+  { id: 'sw4h', sleeve: 'swing', start: 800, name: '4-hour trend swing', tf: 14400, desc: '4-hour Supertrend flip. Stop 1.5 ATR, target 3 ATR, max 8 hours.',
+    sig: (X, i) => { const s = X.st; return s[i] !== s[i - 1] ? { d: s[i], stop: 1.5, tp: 3, maxH: 8 } : null; } },
 ];
 
 const need = BACKTEST ? { 60: 2880, 300: 900, 900: 400, 3600: 400 } : { 60: 300, 300: 300, 900: 300, 3600: 300 };
@@ -77,7 +89,7 @@ const dirAt = (c, st) => t => { const k = lb(c, t - (c[1].t - c[0].t)); return k
 const st15 = E.supertrend(C[900]).dir, st60 = E.supertrend(C[3600]).dir;
 const trend15 = dirAt(C[900], st15), trend60 = dirAt(C[3600], st60);
 const X = {}; for (const g of [60, 300, 900, 3600, 14400]) { const c = C[g], x = c.map(b => b.c);
-  X[g] = { c, g, atr: atrS(c), e9: emaS(x, 9), e21: emaS(x, 21), e20: emaS(x, 20), rsi: rsiS(c), st: g === 3600 ? st60 : g === 900 ? st15 : E.supertrend(c).dir, trend15, trend60, c60upTo: t => C[3600].slice(0, lb(C[3600], t - 3600) + 1) }; }
+  X[g] = { c, g, atr: atrS(c), e9: emaS(x, 9), e21: emaS(x, 21), e55: emaS(x, 55), e20: emaS(x, 20), rsi: rsiS(c), st: g === 3600 ? st60 : g === 900 ? st15 : E.supertrend(c).dir, trend15, trend60, c60upTo: t => C[3600].slice(0, lb(C[3600], t - 3600) + 1) }; }
 
 // Walk a trade forward on 1-min candles (and the live price) to see whether it's still open.
 function walk(T, S) { const m1 = C[60]; const from = lb(m1, T.t - 1) + 1; const flip = S.exitFlip ? X[S.tf] : null;
@@ -115,8 +127,8 @@ const L = readJSON(FILE, null) || { started: now, note: 'Strategy lab: practice 
 let changed = 0;
 for (const S of STRATS) {
   if (S.retired) { const A = L.strats[S.id]; if (A) { A.retired = S.retired; if (A.open) { A.open = null; } } continue; } // retired after a fair test: keep its record, no new trades
-  const A = (L.strats[S.id] ||= { name: S.name, tf: S.tf, desc: S.desc, balance: 500, start: 500, open: null, closed: [], seen: [] });
-  Object.assign(A, { name: S.name, tf: S.tf, desc: S.desc });
+  const A = (L.strats[S.id] ||= { name: S.name, tf: S.tf, desc: S.desc, balance: S.start || 500, start: S.start || 500, open: null, closed: [], seen: [] });
+  Object.assign(A, { name: S.name, tf: S.tf, desc: S.desc, sleeve: S.sleeve || (S.hold || S.maxH > 4 ? 'swing' : 'scalp') });
   if (A.open) { const r = walk(A.open, S); if (r) { const T = Object.assign(A.open, r); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2);
       A.closed.push(T); A.open = null; changed++; console.log(`lab ${S.id}: closed ${T.d > 0 ? 'LONG' : 'SHORT'} (${T.how}) ${T.pnl >= 0 ? '+' : ''}$${T.pnl}`); }
     else A.open.now = +(((live - A.open.e) * A.open.d - COST) * A.open.size).toFixed(2); }
@@ -170,6 +182,12 @@ if (!BACKTEST && !LAB_DATA) for (const S of ZL) {
     const T = { sig: S.id, k: S.id + ':' + w.key, t, d: w.d, e: w.edge, stop, tp, maxH: S.hold, size: +sizeFor(A.balance, dist).toFixed(5), riskUsd: +(A.balance * RISK).toFixed(2), opened: now, zone: [Math.round(Math.min(w.edge, w.far)), Math.round(Math.max(w.edge, w.far))] };
     A.lastFill[w.d] = t; A.open = T; changed++; console.log(`lab ${S.id}: opened ${T.d > 0 ? 'LONG' : 'SHORT'} limit at ${Math.round(T.e)}`); }
   A.waiting = keep.slice(-30); A.closed = A.closed.slice(-300); A.summary = stats(A.closed); }
+// SLEEVES (Salim, Dec 5): about half the practice money in SCALPING (1-min to 1-hour charts, held up to ~4 hours) and half in SWING trades (held 4-8+ hours).
+// Every trade has a stop and a target (or a trend-flip exit); each strategy risks 2% of its own account per trade, so no single trade holds the money.
+const SWING = new Set(['bos1h', 'bos4h', 'sw1hEma', 'sw1hDonch', 'sw4h', 'trend1h']);
+L.sleeves = {}; for (const [id, a] of Object.entries(L.strats)) { if (STRATS.find(x => x.id === id && x.retired)) continue; const k = SWING.has(id) ? 'swing' : 'scalp'; a.sleeve = k;
+  const z = (L.sleeves[k] ||= { strategies: 0, budget: 0, balance: 0, trades: 0, won: 0, pnl: 0, open: 0 }); z.strategies++; z.budget += a.start || 500; z.balance += a.balance; z.trades += a.closed.length; z.won += a.closed.filter(x => x.pnl > 0).length; z.pnl = +(z.pnl + a.closed.reduce((s, x) => s + x.pnl, 0)).toFixed(2); if (a.open) z.open++; }
+for (const z of Object.values(L.sleeves)) z.balance = +z.balance.toFixed(2);
 L.updated = new Date(now).toISOString(); L.price = live;
 L.summary = stats(Object.values(L.strats).flatMap(a => a.closed));
 writeJSON(FILE, L);
