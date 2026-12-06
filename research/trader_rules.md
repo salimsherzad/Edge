@@ -194,3 +194,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Tools: Bucko indicator = confluence calculator (direction); Oracle = order flow, buy vs sell pressure.
 - Examples: $50 entry on a clear continuation aiming for about $5 (10%). Waiting too long for confirmation also missed entries or lost to slow reaction: the cost of patience is real, test the confirmation delay.
 - Robot: add a 10-second price series for 15m markets (we only have 1-minute now), confirmation window limit, $50-style small size at about 10% target.
+
+## Rule 27 (Salim, Dec 6; creator's video notes: order flow at supply, Oracle upgrade, accuracy)
+- You cannot know demand strength at a supply zone for sure; use order flow (buy vs sell pressure) for an educated read.
+- Do not enter exactly at a key level; wait for a confirmed breakout through it.
+- Oracle upgrade: order flow shown with 15-second, 1-minute, 3-minute and 15-minute charts for easy multi-timeframe alignment. A single 10s chart missed a $200 BTC drop that the 15s chart had flagged as a B-grade short.
+- Reads are not infallible: flow can lean down while price rises, and even 3 timeframes agreeing can fail.
+- Strong signal = 15s, 1m, 3m all agree (high confidence long).
+- Robot: multi-timeframe agreement count (15s/1m/3m/15m) as part of the grade; B-grade is tradable (smaller size); no entry at the level itself, only after the break.
