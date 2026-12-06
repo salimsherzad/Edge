@@ -129,3 +129,12 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Examples: clear trend = e.g. $643K of buying blasting through a supply zone; equilibrium = e.g. $135K vs $144K (about 50/50) = coin flip, NO trade; reversal = momentum runs out, e.g. a long rejected by a $100K wall of selling.
 - Risk only what you can lose completely; this lets you hold through drawdowns while the thesis plays out.
 - Robot: flow ratio gate (buy:sell near 50/50 = skip; strong imbalance in the trade direction = go), zone touch count (we already have "held Nx" in zones), wall/rejection check.
+
+## Rule 19 (Salim, Dec 6; creator's video notes)
+- "Entry is the stop-loss": invest only what you are 100% willing to lose; no traditional stop. Prevents emotional trading.
+- Risk management is 90% of trading: small sizes aligned with what you can comfortably lose.
+- If you feel fear, the size is too big: cut it a lot and treat the money as already lost the moment the trade opens.
+- Go smaller ($50 instead of $100) when confidence is low or when a clear supply/demand zone is missing.
+- Losses are "tuition". Do not panic-sell a good trade at a small loss; that comes from over-leveraging and overtrading.
+- Discipline: avoid overtrading; be mentally ready for a full loss on any single trade.
+- Robot: size by confluence grade (A bigger, B smaller, C none; no clear zone = half size); a hard cap on trades per hour/day (anti-overtrading); the stake is the max loss.
