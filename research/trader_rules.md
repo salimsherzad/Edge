@@ -407,3 +407,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - 15-minute gives a buffer for a mistimed entry.
 - Passed on a short signal because there was no bearish momentum; one green candle would cancel it.
 - Robot: do not rush entries, expensive-price entries are skipped (above 75c); a mixed-confluence entry (6 of 11) is a B/C at small size; cancel-and-hold decisions are not automated.
+
+## Rule 56 (Salim, Dec 6; creator's video notes: skip four setups, stop after a win)
+- Highly selective: four setups seen in one session, none taken.
+- Core rule: stop trading once the session is in profit; step away, relax, no emotional decisions. Already live as the daily lock (+$40) from Rule 53.
+- Position size is the stop loss; comfortable losing it entirely.
+- Indicator = intra-candle confluence calculator, 11 confluences, any timeframe.
+- Late scalps are high risk: theta erodes late-market contracts. Robot: no new entries after minute 10 (already).
