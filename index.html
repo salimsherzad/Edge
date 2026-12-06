@@ -182,6 +182,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
 <!-- ============ CHART ============ -->
 <section class="view on" id="v-chart">
   <div id="replayBox"></div>
+  <div id="rulesCard"></div>
   <div id="crowdCard"></div>
   <div id="zsigCard"></div>
   <div class="chips" id="hzChips"></div>
@@ -297,6 +298,13 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div class="card"><h3>Scoreboard: what actually wins</h3><div id="scoreBox"></div>
     <div style="margin-top:10px" class="grid2"><button class="ghost" id="replayBtn">Re-run 16h replay</button><button class="ghost" id="resetBtn">Reset live scores</button></div>
   </div>
+  <details class="card fold" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">Salim's trading rules (57 rules, simply) ▸</summary><div class="sm" style="line-height:1.55;margin-top:8px">
+  <b>Enter only when ALL are true</b><br>1. A signal AND continuation: the next candle moves the same way with real size.<br>2. Wait for the zone to BREAK. No guessing a bounce, no entering at the level.<br>3. Real buy/sell pressure agrees (about 1.5x). 50/50 or mixed flow = no trade.<br>4. Time frames agree (15s, 1m, 3m, 15m).<br>5. Count the 11 checks. A (9+) and B (7+) only. C is skipped.<br>6. Skip coin flips, slow or hesitating markets, and price trapped between two zones.<br>
+  <b>Price and time</b><br>7. Kalshi: buy at 60-75c, never above about 85c, no 2c lottery tickets.<br>8. Enter in minutes 5-10 of the 15 minute market. 15 minute only, never 5 minute.<br>9. Check the distance to the price to beat. Far behind with little time left needs violent momentum.<br>10. Our chance must be higher than the price paid.<br>
+  <b>Size and risk</b><br>11. The stake is the stop loss: only bet what you can lose 100%.<br>12. Never everything in one trade. Bigger when confident, smaller when unsure.<br>13. No doubling down to chase losses.<br>14. Max 6 bets an hour, 25 a day. Stop for the day after +$40 or -$30.<br>15. One side per market. No flipping.<br>
+  <b>Exit</b><br>16. Take profits. "You can't go broke taking profits." Limit sells at a target.<br>17. Your wish: hold to 96-100c. The robot records both and the data decides.<br>18. Do not let anyone talk you into holding or cutting.<br>
+  <b>Context</b><br>19. Be careful at session opens: London 12am ET, New York 9:30am ET. Weekends are slow.<br>20. Zones weaken each time they are tested.<br>
+  <i>Practice and demo money only. Nothing here is proof of profit.</i></div></details>
   <div class="card"><h3>Best and worst hours (New York time)</h3><div id="hoursBox" class="sm"></div></div>
   <div class="card">
     <h3>Settings</h3>
@@ -728,6 +736,7 @@ function drawChart(R, fc) {
   // CROWD SIGNAL marks: entry arrows + exit dots, and the open trade's IN / STOP lines
   for (const x of CS.trades || []) { const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: x.d > 0 ? '#1fd18b' : '#ff4d5e', shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: x.d > 0 ? 'LONG' : 'SHORT', size: 1.4 });
     if (x.how) { const te = bk(x.exitT * 1000) - G; const pn = (x.exitPx - x.e) * x.d - 30; if (te >= t0) mk.push({ time: te, position: x.d > 0 ? 'aboveBar' : 'belowBar', color: pn > 0 ? '#1fd18b' : '#8a99ab', shape: 'circle', text: (pn > 0 ? '+' : '') + fmt(pn), size: 0.7 }); } }
+  for (const x of (ROBOT && ROBOT.rules && ROBOT.rules.hist) || []) { const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: x.grade === 'A' ? '#ffd23f' : '#39c6f4', shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: 'RULES ' + x.grade + (x.d > 0 ? ' LONG' : ' SHORT'), size: 1.6 }); }
   for (const x of ZS.trades || []) { const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: x.d > 0 ? '#7ee8c0' : '#ff9aa5', shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: 'Z' + x.grade, size: 1 }); }
   for (const x of (ZS.trades || []).filter(x => !x.how)) { pl(x.stop, '#ff4d5e', 'Z stop', 2, 1); pl(x.tp, '#1fd18b', 'Z target', 2, 1); }
   if (CS.open) { pl(CS.open.e, CS.open.d > 0 ? '#1fd18b' : '#ff4d5e', (CS.open.d > 0 ? 'LONG' : 'SHORT') + ' in', 1, 1); pl(CS.open.stop, '#ff4d5e', 'STOP', 0, 2); }
@@ -1457,7 +1466,18 @@ function renderLab() {
     <div class="note" style="margin-top:6px">Updated ${L.updated ? tStr(Date.parse(L.updated)) : '—'}. A strategy moves to the real robot only after it keeps winning on NEW trades here.</div></div>`;
 }
 async function loadRobotLog() { try { ROBOT = await getJSON('data/robot.json?t=' + Date.now()); } catch (e) { } try { CONN = await getJSON('data/connect.json?t=' + Date.now()); } catch (e) { } try { CONNS = await getJSON('data/connect_server.json?t=' + Date.now()); } catch (e) { CONNS = null; } renderRobot(); }
+function renderRules() {
+  const el = $('rulesCard'); if (!el) return; const R_ = ROBOT && ROBOT.rules; if (!R_ || !R_.sig) { el.innerHTML = ''; return; } const g = R_.sig, h = (R_.hist || []).slice(-6).reverse(), ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
+  const live = g.grade, col = !live ? 'var(--mut,#8a99ab)' : g.grade === 'A' ? '#ffd23f' : '#39c6f4', dirTxt = g.d > 0 ? 'LONG ▲' : 'SHORT ▼';
+  el.innerHTML = `<div class="card" style="border:2px solid ${col}"><h3>Rules signal <span class="pill" style="background:${col};color:#06121a">${live ? g.grade + ' GRADE' : 'WAITING'}</span></h3>
+    <div style="font-weight:800;font-size:18px">${live ? dirTxt + ' now · ' + g.n + '/11 checks' : 'No A or B signal yet'}</div>
+    <div class="sm" style="margin:4px 0 8px">${live ? 'All your rules met. The robot follows it (practice): A = full size, B = half size.' : 'Closest: ' + (g.d > 0 ? 'LONG' : 'SHORT') + ' with ' + g.n + '/11. B needs 7 plus a range break, momentum and continuation. Long ' + g.long + ' · Short ' + g.short + '.'}</div>
+    <div class="votes">${Object.entries(g.checks || {}).map(([k, v]) => `<div class="sm">${v ? '✅' : '⬜'} ${k}</div>`).join('')}</div>
+    ${h.length ? `<div class="sm" style="margin-top:8px"><b>Recent signals</b><br>${h.map(x => `${x.grade} ${x.d > 0 ? '▲ LONG' : '▼ SHORT'} at ${fmt(x.price)} · ${x.n}/11 · ${ago(x.t)}${x.followed ? ' · robot took it' : ''}`).join('<br>')}</div>` : ''}</div>`;
+  const last = h[0]; if (last && S.rulesSeen !== last.t) { S.rulesSeen = last.t; save(); if (Date.now() / 1000 - last.t < 1800) { beep('trade'); const tq = $('sigToast'); if (tq) { tq.innerHTML = `RULES ${last.grade}: ${last.d > 0 ? '▲ LONG' : '▼ SHORT'} at ${fmt(last.price)} · ${last.n}/11`; tq.style.display = 'block'; } } }
+}
 function renderRobot() {
+  try { renderRules(); } catch (e) { }
   const el = $('robotCard'); if (!el || !ROBOT) return; const r = ROBOT, sm = r.summary || {}, K = r.kalshi || {}, C = CONN || {};
   const pc = x => x == null ? '—' : Math.round(x * 100) + '%', ch = r.balance - (r.start || 100), kch = (K.balance || 100) - 100;
   const days = Math.max(0, (Date.now() - r.started) / 864e5), upd = r.updated ? tStr(Date.parse(r.updated)) : '—';

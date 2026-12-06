@@ -80,6 +80,37 @@ for (const T of [...crowd, ...zoneT].sort((a, b) => a.t - b.t)) { if (T.t * 1000
 for (const P of [...L.open]) { const T = [...crowd, ...zoneT].find(x => key(x) === P.k);
   if (T && T.how) { const pnl = (T.exitPx - P.e) * P.d * P.size - COST * P.size; L.balance = +(L.balance + pnl).toFixed(2); L.closed.push({ ...P, how: T.how, exitT: T.exitT, exitPx: T.exitPx, pnl: +pnl.toFixed(2), balanceAfter: L.balance }); L.open = L.open.filter(x => x.k !== P.k); }
   else if (!T && now - P.opened > 3 * 86400e3) { L.open = L.open.filter(x => x.k !== P.k); } } // safety: drop anything that vanished for 3 days
+// ---- RULES SIGNAL (Salim, Dec 6: all trader rules as ONE signal, A and B grades shown in the app and followed by the robot) ----
+// 11 checks per direction on the live 1-minute data + real order flow. A break of the last 10 minutes' range, momentum and continuation are required,
+// then B = 7+ checks, A = 9+ checks. Paper only. The robot follows A and B: B at half risk, A at full risk, stop 1.2x and target 2x the 15-min ATR, time exit 4h,
+// one rules trade open at a time, news pause and stale-data rules apply, 20 minutes between signals of the same direction.
+const RS = L.rules ||= { sig: null, hist: [] };
+try {
+  const m1 = (await cb(60, 150)).filter(b => b.t + 60 <= Tn), j = m1.length - 1;
+  // manage open rules trades first (stop, target, 4h time exit) using the 1-minute candles since entry
+  for (const P of [...L.open].filter(x => x.sig === 'rules')) { let how = null, px = null, et = null;
+    for (const x of m1) { if (x.t * 1000 + 60000 <= P.opened) continue; if (P.d > 0 ? x.l <= P.stop : x.h >= P.stop) { how = 'stop'; px = P.stop; et = x.t + 60; break; } if (P.d > 0 ? x.h >= P.tp : x.l <= P.tp) { how = 'target'; px = P.tp; et = x.t + 60; break; } }
+    if (!how && now - P.opened > 4 * 3600e3) { how = 'time'; px = live; et = Tn; }
+    if (how) { const pnl = (px - P.e) * P.d * P.size - COST * P.size; L.balance = +(L.balance + pnl).toFixed(2); L.closed.push({ ...P, how, exitT: et, exitPx: px, pnl: +pnl.toFixed(2), balanceAfter: L.balance }); L.open = L.open.filter(x => x.k !== P.k); } }
+  if (j >= 30 && !stale) {
+    const tape = await TOOLS.tradeTape(now), a15 = atrMean(Tn) || 0, stc = E.supertrend(c15).dir.at(-1), st6 = E.supertrend(c60).dir.at(-1);
+    let hi = -1e9, lo = 1e9; for (let q = j - 10; q < j; q++) { hi = Math.max(hi, m1[q].h); lo = Math.min(lo, m1[q].l); } let ar = 0, va = 0; for (let q = j - 14; q < j; q++) { ar += (m1[q].h - m1[q].l) / 14; va += (m1[q].v || 0) / 14; }
+    let pv = 0, vv = 0; for (const b of m1.slice(-5)) { pv += (b.v || 0) * Math.sign(b.c - b.o); vv += b.v || 0; } const press = vv ? pv / vv : 0;
+    const mvs = c15.slice(-680).map(b => Math.abs(b.c - b.o)), med = [...mvs].sort((x, y) => x - y)[Math.floor(mvs.length / 2)], wild = mvs.slice(-8).reduce((x, y) => x + y, 0) / 8 > 1.5 * med;
+    const c = m1[j].c, o1 = m1[j].o, ev = {};
+    for (const d of [1, -1]) { const zOpp = ZK && (d > 0 ? ZK.sup : ZK.dem), zz = zOpp && (zOpp.strong || zOpp.near), into = zz && live >= zz.bot - 0.25 * a15 && live <= zz.top + 0.25 * a15;
+      const ck = { 'Range break (10 min)': d > 0 ? c > hi + 0.3 * ar : c < lo - 0.3 * ar, 'Momentum (3 min)': d * (c - m1[j - 3].c) > 0, 'Continuation (2 candles)': d * (c - m1[j - 1].c) > 0 && d * (m1[j - 1].c - m1[j - 2].c) > 0,
+        'Buy/sell pressure agrees': d * press > 0, 'Real order flow 1.5x': d > 0 ? tape.ratio >= 1.5 : tape.ratio > 0 && tape.ratio <= 1 / 1.5, 'Strong candle': Math.abs(c - o1) >= 0.6 * ar, 'Volume above average': (m1[j].v || 0) > va,
+        '15m trend agrees': d * stc > 0, '1h trend agrees': d * st6 > 0, 'Calm market': !wild, 'Not into a zone': !into };
+      const n = Object.values(ck).filter(Boolean).length, core = ck['Range break (10 min)'] && ck['Momentum (3 min)'] && ck['Continuation (2 candles)'];
+      ev[d] = { d, n, ck, grade: core && n >= 9 ? 'A' : core && n >= 7 ? 'B' : null }; }
+    const best = ev[1].n >= ev[-1].n ? ev[1] : ev[-1]; RS.sig = { t: Tn, price: Math.round(live), d: best.d, n: best.n, grade: best.grade, checks: best.ck, long: ev[1].n, short: ev[-1].n };
+    if (best.grade) { const last = RS.hist.filter(x => x.d === best.d).at(-1);
+      if (!last || Tn - last.t > 20 * 60) { const sg = { t: Tn, d: best.d, grade: best.grade, n: best.n, price: Math.round(live), why: Object.entries(best.ck).filter(([, v]) => v).map(([k]) => k) }; RS.hist.push(sg); RS.hist = RS.hist.slice(-60);
+        const open = L.open.filter(x => x.sig === 'rules').length;
+        if (!newsPause && open < 1 && L.open.length < MAX_OPEN && a15) { const risk = L.balance * RISK * (best.grade === 'A' ? 1 : 0.5), stop = live - best.d * 1.2 * a15, tp = live + best.d * 2 * a15, size = risk / (Math.abs(live - stop) + COST);
+          L.open.push({ sig: 'rules', k: 'rules:' + best.d + ':' + Tn, t: Tn, d: best.d, e: live, stop, tp, how: null, grade: best.grade, score: best.n, size: +size.toFixed(5), riskUsd: +risk.toFixed(2), opened: now }); sg.followed = true; } } } }
+} catch (e) { console.log('rules signal error', e.message); }
 for (const P of L.open) P.now = +(((live - P.e) * P.d - COST) * P.size).toFixed(2);
 L.closed.sort((a, b) => (a.exitT || 0) - (b.exitT || 0)); L.closed = L.closed.slice(-400);
 
