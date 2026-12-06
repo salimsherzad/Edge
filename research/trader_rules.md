@@ -177,3 +177,12 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Skip when the market is rangebound or when the price is too high (priced out at 85%+), even with a signal.
 - Patience is a muscle: wait for ideal conditions.
 - Robot: candle-body strength gate (last 2-3 one-minute bodies above a fraction of ATR), range filter, 85c hard ceiling (already 75c).
+
+## Rule 25 (Salim, Dec 6; creator's video notes: scalp definition, profit discipline, the $171 lesson)
+- Scalp = quick short trade: watch, wait for a signal, small size, exit as soon as profit is there.
+- Creator takes profit immediately rather than holding to the end; avoids losses when markets flip.
+- "Picking up pennies in front of a steamroller": works only with high accuracy and caution.
+- Use limit orders to automate exits at a set percentage.
+- Hold time depends on time left and distance from the price to beat; no magic ratio.
+- $171 lesson: held against his judgment, was +$26, market flipped, went to zero. Do not let others talk you into holding; follow the exit rule.
+- CONFLICT to test, not guess: Salim's Kalshi rule says hold to 96-100c, this rule says take profit early. Test both as ONE exit rule: limit-sell part at a profit target, hold the rest, on the 66 days of data.
