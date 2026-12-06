@@ -216,3 +216,12 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Prefers slower, less volatile markets for this approach.
 - Scaling in is allowed ONLY after a rejection at a zone, never blind. Contrast with Rule 20 (doubling down with no confirmation lost everything).
 - Robot: paper test of "add once after zone rejection", cap total at about 3x the first stake, volatility filter (skip wild markets), compare with and without the add on the 66 days.
+
+## Rule 30 (Salim, Dec 6; creator's video notes: the one rule)
+- The one rule: AI gives long/short calls, but enter only on continuation: the next candle moves with significant volume and velocity.
+- Scalp, do not hold; never trade slowdowns or hesitations in price.
+- Focus on supply/demand zones for reversals or breakouts; confluence calculator = order flow + volume + directional pressure for entry and exit.
+- Calls are not guarantees; watch for confirmation.
+- High confluence with 50/50 order flow needs strong follow-through to be viable.
+- When price is far from the price to beat, one contrary candle (green) can cancel a short.
+- Robot: continuation test = next 1-minute candle volume above the recent average and body above a fraction of ATR; skip if flow is near 50/50 unless follow-through is strong; distance-to-strike matters against one contrary candle.
