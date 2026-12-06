@@ -218,6 +218,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
 <section class="view" id="v-trade">
   <div class="hero"><div class="ic" data-i="trade"></div><div><b>Day trades</b><span>Plus500 Micro Bitcoin · limit, target, stop</span></div></div>
   <div id="robotCard"></div>
+  <div id="labCard"></div>
   <div id="crowdCard2"></div>
   <div id="zsigCard2"></div>
   <details class="card fold" id="foldTrade" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">Old day-trade system ▸ <span class="sm">12 checks, zones, its trade history</span></summary>
@@ -1432,8 +1433,16 @@ function renderZoneSig() {
 }
 
 // ================= PRACTICE ROBOT CARD (v9.4) =================
-let ROBOT = null, CONN = null, CONNS = null;
-async function loadRobotLog() { try { ROBOT = await getJSON('data/robot.json?t=' + Date.now()); } catch (e) { } try { CONN = await getJSON('data/connect.json?t=' + Date.now()); } catch (e) { } try { CONNS = await getJSON('data/connect_server.json?t=' + Date.now()); } catch (e) { CONNS = null; } renderRobot(); }
+let ROBOT = null, CONN = null, CONNS = null, LAB = null;
+async function loadRobotLog() { try { ROBOT = await getJSON('data/robot.json?t=' + Date.now()); } catch (e) { } try { CONN = await getJSON('data/connect.json?t=' + Date.now()); } catch (e) { } try { CONNS = await getJSON('data/connect_server.json?t=' + Date.now()); } catch (e) { CONNS = null; } try { LAB = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } renderRobot(); renderLab(); }
+function renderLab() {
+  const el = $('labCard'); if (!el || !LAB || !LAB.strats) return; const rows = Object.entries(LAB.strats).map(([id, s]) => { const c = s.closed || [], w = c.filter(x => x.pnl > 0).length, p = c.reduce((a, x) => a + x.pnl, 0); return { id, s, n: c.length, w, p, c }; });
+  const all = rows.flatMap(r => r.c.map(x => ({ ...x, nm: r.s.name }))).sort((a, b) => (b.exitT || 0) - (a.exitT || 0)).slice(0, 8);
+  const tn = rows.reduce((a, r) => a + r.n, 0), tp = rows.reduce((a, r) => a + r.p, 0), tw = rows.reduce((a, r) => a + r.w, 0);
+  const body = rows.map(r => `<div class="row sm" style="margin:2px 0"><span>${esc(r.s.name)}${r.s.retired ? ' (retired)' : ''}${r.s.open ? ' · <b>OPEN ' + (r.s.open.d > 0 ? 'LONG' : 'SHORT') + '</b>' : ''}</span><span>${r.n ? r.w + '/' + r.n + ' won · ' : 'no trades · '}<b class="${r.p >= 0 ? 'up' : 'down'}">${r.p >= 0 ? '+' : ''}${fmt2(r.p)}</b></span></div>`).join('');
+  const last = all.map(x => `<div class="row sm" style="margin:2px 0"><span>${esc(x.nm)} ${x.d > 0 ? 'LONG' : 'SHORT'} ${Math.round(x.e)}</span><span><b class="${x.pnl >= 0 ? 'up' : 'down'}">${x.pnl >= 0 ? '+' : ''}${fmt2(x.pnl)}</b> · ${esc(x.how || '')}</span></div>`).join('');
+  el.innerHTML = `<div class="card"><b>Strategy lab (practice money)</b><div class="sm" style="margin:4px 0">${tn} finished trades · ${tw} won · <b class="${tp >= 0 ? 'up' : 'down'}">${tp >= 0 ? '+' : ''}${fmt2(tp)}</b> total · each strategy has its own fake $500</div>${body}<div class="sm" style="margin-top8px"><b>Latest trades</b></div>${last}</div>`.replace('margin-top8px','margin-top:8px');
+}
 function renderRobot() {
   const el = $('robotCard'); if (!el || !ROBOT) return; const r = ROBOT, sm = r.summary || {}, K = r.kalshi || {}, C = CONN || {};
   const pc = x => x == null ? '—' : Math.round(x * 100) + '%', ch = r.balance - (r.start || 100), kch = (K.balance || 100) - 100;
