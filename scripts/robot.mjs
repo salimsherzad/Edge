@@ -152,7 +152,9 @@ try {
     const RULES = [['K1', { side: 'tr15', filt: 'press agree', mins: '11-12', minP: 0.3, maxP: 0.6, edge: -1 }], ['K2', { side: 'press', filt: 'both tr', mins: '11-12', minP: 0.3, maxP: 0.6, edge: -1 }],
       ['K3', { side: 'tr15', filt: 'press+mom', mins: '11-12', minP: 0.3, maxP: 0.6, edge: -1 }], ['K4', { side: 'under', filt: 'press agree', mins: '11-12', minP: 0.3, maxP: 0.6, edge: 0.05 }],
       ['K5', { side: 'mom', filt: 'wild', mins: '5-7', minP: 0.3, maxP: 0.6, edge: 0.05 }], ['K6', { side: 'tr15', filt: 'press, ET 4pm-12am', mins: '11-12', minP: 0.3, maxP: 0.6, edge: -1 }],
-      ['K7', { side: 'mom', filt: 'Eve', mins: '11-12', minP: 0.03, maxP: 0.45, edge: 0 }], ['K8', { side: 'tr15', filt: 'wild', mins: '11-12', minP: 0.3, maxP: 0.6, edge: -1 }]];
+      ['K7', { side: 'mom', filt: 'Eve', mins: '11-12', minP: 0.03, maxP: 0.45, edge: 0 }], ['K8', { side: 'tr15', filt: 'wild', mins: '11-12', minP: 0.3, maxP: 0.6, edge: -1 }],
+      // K9/K10 (Dec 6, Salim: buy 60-75c, pick the side around minute 9-10, hold to the end): ~3.4 bets/day each in the Oct-Dec replay, +3c/bet, positive in 4-5 of 5 periods
+      ['K9', { side: 'tr15', filt: 'press, ET 4pm-12am', mins: '9-10', minP: 0.6, maxP: 0.75, edge: -1 }], ['K10', { side: 'press', filt: 'Eve', mins: '9-10', minP: 0.6, maxP: 0.75, edge: -1 }]];
     const KR = await import('../research/kalshi_lab/rules.mjs'); const STAKE = 20;
     const mkts = ((await getJSON(`${KAPI}/markets?series_ticker=KXBTC15M&status=open&limit=5`)).markets || []).filter(m => Date.parse(m.close_time) > now).sort((a, b) => Date.parse(a.close_time) - Date.parse(b.close_time));
     const m = mkts[0]; const o = m ? Math.floor(Date.parse(m.close_time) / 1000) - 900 : 0, mm = m ? Math.floor((Tn - o) / 60) : -1;
@@ -221,7 +223,7 @@ for (const P of L.closed) if (!P.tag) P.tag = { sig: P.sig, grade: P.grade || '-
 
 // ---- summary ----
 const st = xs => { const n = xs.length, w = xs.filter(x => x.pnl > 0).length; return { n, won: w, rate: n ? +(w / n).toFixed(2) : null, pnl: +xs.reduce((a, x) => a + x.pnl, 0).toFixed(2) }; };
-L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: Object.fromEntries(['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K11', 'K12', 'A+'].map(id => [id, st(((K.lab || {}).closed || []).filter(x => x.rule === id && x.pnl != null))])), kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
+L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: Object.fromEntries(['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K9', 'K10', 'K11', 'K12', 'A+'].map(id => [id, st(((K.lab || {}).closed || []).filter(x => x.rule === id && x.pnl != null))])), kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
 L.price = live; L.updated = new Date().toISOString();
 const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, 1]));
 writeJSON(FILE, L);
