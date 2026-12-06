@@ -109,3 +109,9 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - 10-second Bitcoin chart for fast short-term action (intense).
 - Example: a short signal with 6 of 11 confluences hitting, while watching buy-side vs sell-side pressure and reactions at liquidity levels. (Earlier rule: A-grade = 7 of 11; so 6 of 11 is below A.)
 - Robot: build an 11-point confluence score (zone, trend, momentum, continuation, pressure, volume, volatility, price band, session, news, structure); bet only at A/B (about 6-7 or more of 11), skip C.
+
+## Rule 16 (Salim, Dec 6; creator's video notes)
+- Trade the 15-MINUTE Bitcoin market, not the 5-minute one. 15 minutes gives wiggle room: he has been wrong for the first 6 minutes and still finished profitable, impossible in a 5-minute market.
+- 5-minute markets are "dirty, nasty, messy": prices can swing 14% -> 60% -> 1% inside one minute.
+- He once "full ported" (whole account) on a 5-minute trade and lost it. 5-minute only rarely, small, and for fun ($5 scalp for +$1).
+- Robot: only the 15-minute market (KXBTC15M); no 5-minute markets.
