@@ -280,3 +280,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Remaining time: with 9-12 minutes left a lot can happen, so odds rarely jump to 90-100% early; do not assume an early lean is settled.
 - Market later broke the demand zones down; ran out of volume and pressure at the close.
 - Robot: no entry while price sits between a nearby supply and demand zone (trapped); require remaining-time-adjusted probability (pUp already does this).
+
+## Rule 39 (Salim, Dec 6; creator's video notes: distance and time left)
+- Two most critical checks before any trade: (1) distance from the price to beat, (2) time remaining.
+- Over 14 minutes left = risky / only a scalp. Price far past the target with seconds left (e.g. $109 above, 50 seconds) = market is done; beware over-leveraging.
+- Far under the target with 5 minutes left ($68 under) needs "violence" (very strong momentum); without it the trade is unlikely to win.
+- Example reversal: a position went from 1% to 100% on strong momentum and a demand-zone break, so keep watching continuation.
+- Robot: gate = distance in sd units vs minutes left (pUp already); do not buy the far-behind side unless momentum is extreme (tested on 66 days); minutes 5-10 only.
