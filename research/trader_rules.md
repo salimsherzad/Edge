@@ -92,3 +92,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Tool maps supply and demand zones, FAIR VALUE GAPS, key levels, plus real-time order flow (buy vs sell pressure).
 - SKIP example: he saw a short signal but never got continuation; market "boring", buyers "relentless" answering every sell, coin-flip behavior -> NO TRADE. Staying out was right because his criteria were never met.
 - Robot: no trade when momentum/velocity is weak or when flow keeps flipping (coin flip). Add fair value gaps as a zone feature to test.
+
+## Rule 14 (Salim, Dec 6; creator's video notes)
+- No traditional stop-loss: the TRADE SIZE is the stop-loss. Only enter with an amount you can lose 100%. "Marathon, not a sprint", stay alive.
+- Confidence-based sizing: lower confidence = smaller entry.
+- Drawdowns: when a trade goes against him he may "weasel out" by ADDING to the position (averaging down) to lower cost basis if he thinks momentum may shift.
+- Check overall sentiment (buy-side vs sell-side pressure) before entering.
+- Limit sell orders set right after entry to secure profit (or limit loss) automatically.
+- NOTE (Ultron): averaging down is the one rule that can turn a small loss into a big one. TEST it on paper separately (cap total stake per 15-minute market) before using it live; never on real money without a hard cap.
