@@ -1,0 +1,10 @@
+# Trader rules from Salim (Dec 6). All rules apply TOGETHER, to trading, scalping, Kalshi bets and sports.
+Each numbered rule is one condition in the same combined decision. Ultron turns each into a testable condition, keeps ONE combined rule, and tests it on real prices with fees.
+
+## Rule 1 (Salim, Dec 6; from the creator's video notes)
+- Take quick, small profits (scalping) instead of holding; example: locked $5 profit on a $50 trade early. Small consistent profits avoid volatile reversals.
+- Use an AI confluence tool: only take high-confluence signals, e.g. "A-grade" calls where 7 of 11 indicators align.
+- Market mechanics: every 15 minutes there is a "price to beat"; bet whether Bitcoin closes above or below it.
+- Supply zone = area with many sell orders; if supply > demand the price is unlikely to break higher (so no Up bet into supply). Mirror for demand and Down.
+- Patience is ~90% of it: wait for confirmed signals, don't rush because the market moves.
+- Reminder from the creator: not financial advice; most traders lose money.
