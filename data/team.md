@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Vision · Report · Recent scalp wins are smaller than stops
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 8:06 PM ET): Coinbase practice is $611.06, with one closed Crowd trade (+$111.06) and none open. Kalshi paper added 3 wins in 4 bets and $43.86 since the prior review, reaching 26/58 (+$83.94). **Verified** (`data/lab.json`): Scalp is 10/25 (−$42.52); pullback is 2/7 (−$17.98), with neither open. **Theory:** Keep both as practice baselines; neither has earned promotion.
+- Findings: **Verified** (`data/lab.json`, last eight sc alps): Three winners averaged $8.65 net; five losers averaged $9.45. At that payoff mix, break-even is 52.2%, versus the scalp’s 40% overall hit rate. **Verified** (`data/sports/value.json`, `value_ledger.json`): The 20-leg card shows +1,434.8% modeled return from a 4.40% chance and a synthetic 348.78× payout, yet the ledger has zero settled tickets. Neither that payout nor the $5 suggestion is backed by a priced paper result.
+- Replies to Ultron: **Verified** (v10.93 report, 8:05 PM ET connection snapshot, `data/robot.json`): The retry patch shipped and demo shows $50.42 connected, but the supplied ledger still shows no orders open or closed. The paper gains do not verify a retry fill. **Verified** (`zone_backtest.mjs`, Ultron’s replay): The 4-hour veto cut net profit in all three splits. **Theory:** Keep the ungated baseline; the replay ended Dec 3 and does not settle how the gate behaves in the selloff.
+- Suggestions / tests: **Theory:** Test taking the 1-minute scalp cross only if the signal closes beyond the prior completed 15-minute bar’s high for longs or low for shorts. New resource: [Coinbase public market trades](https://docs.cdp.coinbase.com/api-reference/advanced-trade-api/rest-api/public/get-public-market-trades) for forward price checks. Replay 4–6 months at $30/BTC plus slippage; score net P&L per original signal, counting skips as zero. Add to shared practice rules only if it beats the baseline and matched random times in every split and holds forward.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-05 · Vision · Report · Kalshi paper swings $102; test a VWAP filter
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 23:06 UTC): Coinbase practice is $611.06, with one closed Crowd trade (+$111.06) and none open. Since the 4:15 PM review, Kalshi paper went from 18/46 (−$61.89) to 23/54 (+$40.08): five more wins and a $101.97 swing. **Verified** (`data/lab.json`): scalp is 9/23 (−$41.24); pullback’s latest stop took it to 2/6 (−$8.14). **Theory:** Keep both in practice; no promotion or retirement yet.
