@@ -1274,7 +1274,7 @@
     "size": 0.00561,
     "riskUsd": 9.8,
     "opened": 1796529637562,
-    "now": -0.19
+    "now": 1.14
    },
    "closed": [
     {
@@ -1351,7 +1351,7 @@
      43625,
      44391
     ],
-    "now": -4.44
+    "now": -6.55
    },
    "closed": [
     {
@@ -2094,7 +2094,23 @@
    "desc": "Experimental: zones from 5-min and 15-min candles, limit at the edge, target = one 15-min move; up to 1 per side per hour. Not tested yet.",
    "balance": 446.26,
    "start": 500,
-   "open": null,
+   "open": {
+    "sig": "zl5",
+    "k": "zl5:sup44182|44082",
+    "t": 1796549700,
+    "d": -1,
+    "e": 44082.40142857143,
+    "stop": 44322.142,
+    "tp": 43802.37742857143,
+    "maxH": 6,
+    "size": 0.03309,
+    "riskUsd": 8.93,
+    "opened": 1796550593206,
+    "zone": [
+     44082,
+     44182
+    ]
+   },
    "closed": [
     {
      "sig": "zl5",
@@ -2494,9 +2510,6 @@
     }
    ],
    "seen": [
-    "dem42387|42110",
-    "dem42385|42110",
-    "dem42376|42110",
     "dem42374|42110",
     "dem42367|42110",
     "dem42361|42110",
@@ -2693,7 +2706,15 @@
     "sup44061|43972",
     "dem43870|43784",
     "dem43815|43790",
-    "dem43681|43528"
+    "dem43681|43528",
+    "sup44182|44082",
+    "sup44182|44083",
+    "sup44182|44085",
+    "sup44182|44092",
+    "sup44182|44096",
+    "sup44182|44100",
+    "sup44182|44099",
+    "sup44182|44101"
    ],
    "waiting": [
     {
@@ -2802,27 +2823,6 @@
      "seen": 1796546748
     },
     {
-     "key": "sup44182|44082",
-     "d": -1,
-     "edge": 44082.40142857143,
-     "far": 44182.13,
-     "seen": 1796546893
-    },
-    {
-     "key": "sup44182|44083",
-     "d": -1,
-     "edge": 44083.34642857143,
-     "far": 44182.13,
-     "seen": 1796547016
-    },
-    {
-     "key": "sup44182|44085",
-     "d": -1,
-     "edge": 44084.91328571428,
-     "far": 44182.13,
-     "seen": 1796547308
-    },
-    {
      "key": "dem43524|43371",
      "d": 1,
      "edge": 43524.05714285714,
@@ -2844,13 +2844,6 @@
      "seen": 1796547793
     },
     {
-     "key": "sup44182|44092",
-     "d": -1,
-     "edge": 44091.83342857142,
-     "far": 44182.13,
-     "seen": 1796548356
-    },
-    {
      "key": "dem43046|42884",
      "d": 1,
      "edge": 43045.58485714286,
@@ -2865,32 +2858,11 @@
      "seen": 1796548521
     },
     {
-     "key": "sup44182|44096",
-     "d": -1,
-     "edge": 44096.155999999995,
-     "far": 44182.13,
-     "seen": 1796548590
-    },
-    {
      "key": "dem43697|43614",
      "d": 1,
      "edge": 43696.83128571428,
      "far": 43614.45,
      "seen": 1796548833
-    },
-    {
-     "key": "sup44182|44100",
-     "d": -1,
-     "edge": 44099.74871428571,
-     "far": 44182.13,
-     "seen": 1796548833
-    },
-    {
-     "key": "sup44182|44099",
-     "d": -1,
-     "edge": 44099.142714285714,
-     "far": 44182.13,
-     "seen": 1796549101
     },
     {
      "key": "dem43696|43614",
@@ -2900,16 +2872,30 @@
      "seen": 1796549413
     },
     {
-     "key": "sup44182|44101",
+     "key": "dem43988|43900",
+     "d": 1,
+     "edge": 43987.51285714286,
+     "far": 43900.14,
+     "seen": 1796550593
+    },
+    {
+     "key": "sup44591|44419",
      "d": -1,
-     "edge": 44100.848,
-     "far": 44182.13,
-     "seen": 1796549413
+     "edge": 44418.771428571425,
+     "far": 44590.92,
+     "seen": 1796550593
+    },
+    {
+     "key": "sup45175|45003",
+     "d": -1,
+     "edge": 45003.311428571425,
+     "far": 45175.46,
+     "seen": 1796550593
     }
    ],
    "lastFill": {
     "1": 1796547637,
-    "-1": 1796541314
+    "-1": 1796549700
    },
    "summary": {
     "n": 18,
@@ -2918,10 +2904,274 @@
     "pnl": -53.74,
     "avg": -2.99
    }
+  },
+  "lib_f70skg": {
+   "name": "Fair value gap continuation (15m)",
+   "tf": 900,
+   "desc": "15m: with the h4 trend, a strong candle leaves a fair value gap (>= 0.3 ATR); limit at the gap edge; stop past the gap; target the next liquidity; kz hours. Filter: New York morning (7 AM-noon); weekdays only.",
+   "balance": 500,
+   "start": 500,
+   "open": null,
+   "pending": null,
+   "closed": [],
+   "seen": [
+    "lib_f70skg:1796550300"
+   ],
+   "lib": 1,
+   "test": "49 trades in 6 months; 17 tr +0.32R (random -0.36R) | 14 tr +0.51R (random -0.10R) | 18 tr +0.33R (random +0.17R); $500 -> $693 at 2% risk",
+   "summary": {
+    "n": 0,
+    "won": 0,
+    "winRate": null,
+    "pnl": 0,
+    "avg": null
+   }
+  },
+  "lib_1t3zie6": {
+   "name": "Donchian / Turtle breakout (15m)",
+   "tf": 900,
+   "desc": "15m: close above the last 55 candles' high (buy) or below their low (sell); stop 2 ATR; exit when the trend flips; with h4 trend. Filter: only when volatility is below normal; weekdays only.",
+   "balance": 500,
+   "start": 500,
+   "open": null,
+   "pending": null,
+   "closed": [],
+   "seen": [
+    "lib_1t3zie6:1796550300"
+   ],
+   "lib": 1,
+   "test": "58 trades in 6 months; 23 tr +0.31R (random +0.11R) | 15 tr +3.61R (random -0.17R) | 20 tr +0.82R (random +0.18R); $500 -> $1538 at 2% risk",
+   "summary": {
+    "n": 0,
+    "won": 0,
+    "winRate": null,
+    "pnl": 0,
+    "avg": null
+   }
+  },
+  "lib_1ppzx0y": {
+   "name": "Midnight open (ICT power of three) (15m)",
+   "tf": 900,
+   "desc": "15m: with the h1 trend, between 2 and 11 AM NY price trades below the midnight open (above it, for shorts) and a candle closes back through it; stop past the dip; target 2R. Filter: London hours (2-7 AM NY); only when volatility is below normal; weekdays only; target 1.5R.",
+   "balance": 500,
+   "start": 500,
+   "open": null,
+   "pending": null,
+   "closed": [],
+   "seen": [
+    "lib_1ppzx0y:1796550300"
+   ],
+   "lib": 1,
+   "test": "46 trades in 6 months; 20 tr +0.30R (random -0.24R) | 17 tr +0.32R (random -0.32R) | 9 tr +0.46R (random -0.10R); $500 -> $674 at 2% risk",
+   "summary": {
+    "n": 0,
+    "won": 0,
+    "winRate": null,
+    "pnl": 0,
+    "avg": null
+   }
+  },
+  "lib_8ma3sw": {
+   "name": "Triple Screen (Elder) (15m)",
+   "tf": 900,
+   "desc": "15m: with the h4 trend, stochastic(14) leaves the 30/70 zone back toward the trend; stop 1.5 ATR; target 2 ATR. Filter: London hours (2-7 AM NY); weekends only; target 3R.",
+   "balance": 500,
+   "start": 500,
+   "open": null,
+   "pending": null,
+   "closed": [],
+   "seen": [
+    "lib_8ma3sw:1796550300"
+   ],
+   "lib": 1,
+   "test": "50 trades in 6 months; 15 tr +0.72R (random -0.16R) | 17 tr +0.45R (random -0.43R) | 18 tr +0.29R (random -0.10R); $500 -> $783 at 2% risk",
+   "summary": {
+    "n": 0,
+    "won": 0,
+    "winRate": null,
+    "pnl": 0,
+    "avg": null
+   }
+  },
+  "lib_ar69xx": {
+   "name": "Sweep + structure shift (15m)",
+   "tf": 900,
+   "desc": "15m: sweep of London high/low, then a close through the last swing point (structure shift) within 12 candles; entry at that close; stop past the sweep; target 2R. Filter: New York morning (7 AM-noon); target 3R.",
+   "balance": 500,
+   "start": 500,
+   "open": null,
+   "pending": null,
+   "closed": [],
+   "seen": [
+    "lib_ar69xx:1796550300"
+   ],
+   "lib": 1,
+   "test": "44 trades in 6 months; 17 tr +0.28R (random -0.29R) | 13 tr +0.24R (random -0.05R) | 14 tr +0.33R (random +0.08R); $500 -> $632 at 2% risk",
+   "summary": {
+    "n": 0,
+    "won": 0,
+    "winRate": null,
+    "pnl": 0,
+    "avg": null
+   }
+  },
+  "lib_1i44ju0": {
+   "name": "Midnight open (ICT power of three) (5m)",
+   "tf": 300,
+   "desc": "5m: with the h4 trend, between 2 and 11 AM NY price trades below the midnight open (above it, for shorts) and a candle closes back through it; stop past the dip; target the next liquidity. Filter: weekends only; target 3R.",
+   "balance": 500,
+   "start": 500,
+   "open": null,
+   "pending": null,
+   "closed": [],
+   "seen": [
+    "lib_1i44ju0:1796550300"
+   ],
+   "lib": 1,
+   "test": "43 trades in 6 months; 19 tr +0.18R (random -0.07R) | 12 tr +0.28R (random -0.08R) | 12 tr +0.40R (random +0.12R); $500 -> $619 at 2% risk",
+   "summary": {
+    "n": 0,
+    "won": 0,
+    "winRate": null,
+    "pnl": 0,
+    "avg": null
+   }
+  },
+  "lib_mhz9ld": {
+   "name": "Inside bar breakout (1h)",
+   "tf": 3600,
+   "desc": "1h: an inside candle; buy stop above / sell stop below it for 2 candles; stop the other side; target 2R; with h1 trend. Filter: London hours (2-7 AM NY); weekdays only; target 1R.",
+   "balance": 500,
+   "start": 500,
+   "open": null,
+   "pending": null,
+   "closed": [],
+   "seen": [
+    "lib_mhz9ld:1796547600"
+   ],
+   "lib": 1,
+   "test": "47 trades in 6 months; 18 tr +0.37R (random -0.14R) | 12 tr +0.18R (random +0.00R) | 17 tr +0.19R (random +0.05R); $500 -> $630 at 2% risk",
+   "summary": {
+    "n": 0,
+    "won": 0,
+    "winRate": null,
+    "pnl": 0,
+    "avg": null
+   }
+  },
+  "lib_6ypthp": {
+   "name": "Donchian / Turtle breakout (1h)",
+   "tf": 3600,
+   "desc": "1h: close above the last 20 candles' high (buy) or below their low (sell); stop 2 ATR; target 4 ATR. Filter: New York morning (7 AM-noon); weekdays only; target 1.5R.",
+   "balance": 500,
+   "start": 500,
+   "open": null,
+   "pending": null,
+   "closed": [],
+   "seen": [
+    "lib_6ypthp:1796547600"
+   ],
+   "lib": 1,
+   "test": "64 trades in 6 months; 20 tr +0.20R (random -0.03R) | 23 tr +0.36R (random -0.01R) | 21 tr +0.15R (random +0.05R); $500 -> $669 at 2% risk",
+   "summary": {
+    "n": 0,
+    "won": 0,
+    "winRate": null,
+    "pnl": 0,
+    "avg": null
+   }
+  },
+  "lib_w2fp6g": {
+   "name": "Triple Screen (Elder) (1h)",
+   "tf": 3600,
+   "desc": "1h: with the h4 trend, stochastic(14) leaves the 20/80 zone back toward the trend; stop 1.5 ATR; target 3 ATR. Filter: New York morning (7 AM-noon).",
+   "balance": 500,
+   "start": 500,
+   "open": null,
+   "pending": null,
+   "closed": [],
+   "seen": [
+    "lib_w2fp6g:1796547600"
+   ],
+   "lib": 1,
+   "test": "69 trades in 6 months; 25 tr +0.12R (random +0.01R) | 22 tr +0.22R (random -0.07R) | 22 tr +0.29R (random +0.21R); $500 -> $648 at 2% risk",
+   "summary": {
+    "n": 0,
+    "won": 0,
+    "winRate": null,
+    "pnl": 0,
+    "avg": null
+   }
+  },
+  "lib_82msil": {
+   "name": "Momentum candle follow (15m)",
+   "tf": 900,
+   "desc": "15m: a candle bigger than 3 ATR; trade in its direction at the close; stop 1.5 ATR; target 3 ATR. Filter: New York morning (7 AM-noon); only when volatility is below normal; weekdays only.",
+   "balance": 500,
+   "start": 500,
+   "open": null,
+   "pending": null,
+   "closed": [],
+   "seen": [
+    "lib_82msil:1796550300"
+   ],
+   "lib": 1,
+   "test": "66 trades in 6 months; 34 tr +0.12R (random -0.12R) | 16 tr +0.30R (random -0.19R) | 16 tr +0.18R (random +0.02R); $500 -> $618 at 2% risk",
+   "summary": {
+    "n": 0,
+    "won": 0,
+    "winRate": null,
+    "pnl": 0,
+    "avg": null
+   }
+  },
+  "lib_1qpy61": {
+   "name": "Bollinger band reversion (1h)",
+   "tf": 3600,
+   "desc": "1h: a close back inside the 2-sigma band after closing outside; exit at the middle band; stop 2.5 ATR. Filter: only when volatility is below normal; weekends only; target 1R.",
+   "balance": 500,
+   "start": 500,
+   "open": null,
+   "pending": null,
+   "closed": [],
+   "seen": [
+    "lib_1qpy61:1796547600"
+   ],
+   "lib": 1,
+   "test": "53 trades in 6 months; 20 tr +0.12R (random -0.18R) | 20 tr +0.21R (random -0.16R) | 13 tr +0.14R (random -0.03R); $500 -> $590 at 2% risk",
+   "summary": {
+    "n": 0,
+    "won": 0,
+    "winRate": null,
+    "pnl": 0,
+    "avg": null
+   }
+  },
+  "lib_1tcsveu": {
+   "name": "Supertrend flip (15m)",
+   "tf": 900,
+   "desc": "15m Supertrend(10,3) flips; stop 2 ATR; exit on the next flip, max 48h. Filter: New York afternoon/evening (noon-8 PM).",
+   "balance": 500,
+   "start": 500,
+   "open": null,
+   "pending": null,
+   "closed": [],
+   "seen": [
+    "lib_1tcsveu:1796550300"
+   ],
+   "lib": 1,
+   "test": "97 trades in 6 months; 33 tr +0.15R (random -0.24R) | 30 tr +0.12R (random -0.32R) | 34 tr +0.36R (random +0.10R); $500 -> $699 at 2% risk",
+   "summary": {
+    "n": 0,
+    "won": 0,
+    "winRate": null,
+    "pnl": 0,
+    "avg": null
+   }
   }
  },
- "updated": "2026-12-06T09:34:41.229Z",
- "price": 44097.46,
+ "updated": "2026-12-06T09:49:53.206Z",
+ "price": 44335.41,
  "summary": {
   "n": 72,
   "won": 26,
