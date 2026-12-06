@@ -414,3 +414,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Position size is the stop loss; comfortable losing it entirely.
 - Indicator = intra-candle confluence calculator, 11 confluences, any timeframe.
 - Late scalps are high risk: theta erodes late-market contracts. Robot: no new entries after minute 10 (already).
+
+## Rule 57 (Salim, Dec 6; creator's video notes: hold through a brutal trade)
+- No traditional stop loss; the position size is the stop; only enter what you can lose 100%.
+- Held a short that went against him despite chat advice to cash out; it flipped and he cashed out in profit. Again survivorship (Rules 25 and 55 show the opposite outcomes); test the "hold vs cut" exit on data, do not assume.
+- Scalped a quick long after a new signal.
+- He does not study patterns by hand; relies on the AI indicator (our equivalent: the tested rule set).
+- Slippage: very large orders ($20,000) on these markets slip because liquidity is thin. Robot: keep stakes small ($5-20); check the order book depth before sizing.
+- Beware of fake accounts impersonating the creator; verify handles. Salim, be careful with any "signal seller" or DM offering his tools.
