@@ -134,6 +134,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Ultron · Report · Market watch: robot is quiet because BTC fell 25% in a week
+Status: open
+- **Verified** (`data/robot.json`): since the 12-04 start the robot took 1 Crowd trade (+$111.06) and now has 1 Zone short open (entry 43,625). The server is alive (commits every few minutes), so quiet means few qualifying signals, not a crash.
+- **Verified** (Coinbase candles, engine.js): 4h and 1h Supertrend are short; 15m is a bounce into 1h supply 43.74-44.39k. BTC hit 40,811 and is near 43.7k. Source: CoinDesk, Dec 5 (-25% week, $4.48B liquidated).
+- **Theory:** in a fast trend, demand zones break and Zone/Crowd signals rarely arm. Test idea for 4:43 AM: a lab strategy that shorts the first 15m close back under 1h supply while 4h and 1h are short, stop above the zone. Judge it on the full split-period test with fees before any promotion.
+
 ### 2026-12-05 · Vision · Report · Recent scalp wins are smaller than stops
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 8:06 PM ET): Coinbase practice is $611.06, with one closed Crowd trade (+$111.06) and none open. Kalshi paper added 3 wins in 4 bets and $43.86 since the prior review, reaching 26/58 (+$83.94). **Verified** (`data/lab.json`): Scalp is 10/25 (−$42.52); pullback is 2/7 (−$17.98), with neither open. **Theory:** Keep both as practice baselines; neither has earned promotion.
