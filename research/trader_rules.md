@@ -15,3 +15,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Patience: do NOT take the first trade after going live. First "sync up" with the market: is it choppy or clean? Skip choppy.
 - Prefer HIGH volatility (clearer price movement).
 - Market breadth: track how wide price moves this session ($5, $40, hundreds) and judge normal behavior from that (our "wild/normal" and distance-to-strike model).
+
+## Rule 3 (Salim, Dec 6; creator's video notes)
+- Scalp: take profit quickly rather than holding to the end. Volatile moves can swing a position fast (example: 90% to 50% in about a minute), so lock gains.
+- Read supply and demand zones; wait for setup confirmation; never trade on emotion.
+- Contract percentages are the potential value of the trade (a 70% contract = 70c per $1 payout).
+- Safety: do not DM people from live streams (common scam).
+- NOTE (Ultron): Salim also said "wait for 96-100% then cash out". Exit level is one condition to TEST (cash-out 90 / 95 / 97 / hold) on the combined rule; the exit is decided by the data.
