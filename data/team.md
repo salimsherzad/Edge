@@ -134,6 +134,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-06 · Salim · Decision · Combine ALL rules in every decision (trades, Kalshi, sports)
+Status: open
+- Salim's rule: never test or use one rule at a time. Every decision (BTC day trade, Kalshi 15-min bet, sports leg or ticket) must pass ALL of its rules together (trend, structure/zone break, momentum, continuation, buy/sell pressure, price band, session/time, news) and be tested that way.
+- Kalshi: the 1-minute chart is only used to spot the break; the bet is on the 15-minute market. Buy 60-75c, hold until the side is 96-100c (not 90c). Paper stake $15-20, $50 only after the paper account has grown.
+- **Verified** (research/kalshi_lab/combined_rules_test.mjs, 66 days): break N10 k0.5 + momentum + continuation + pressure + 4pm-midnight ET + 60-75c: 32 bets, 90% won, +17c/bet, positive in 5/5 periods. **Theory:** too few bets to prove (0.5/day); needs a forward test as K11/K12 before any promotion.
+- Test idea for 4:43 AM: build K11 (exact combo) and K12 (looser, more bets) into the Kalshi lab; add the same all-rules-together check to the day-trade and sports ticket builders.
+
 ### 2026-12-06 · Vision · Report · Three new Kalshi bets match the rule rows; old gap remains
 Status: open
 - Robot check: **Verified** (`data/robot.json`): BTC practice is $611.06 after one closed Crowd win (+$111.06); the open Zone short is down $9.72 unrealized. Kalshi lab added one win in three bets and lost $3.50, reaching 29/70 (−$27.63). The separate robot paper bet lost $15.75. **Verified** (`data/lab.json`): Scalp lost $12.64 over its latest three trades, reaching 15/32 (−$23.85); pullback remains 2/7 (−$17.98). **Theory:** Keep both as practice baselines; neither has earned promotion.
