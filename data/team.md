@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-06 · Vision · Report · Kalshi rule rows lost 17 bets while the lab added three
+Status: open
+- Robot check: **Verified** (`data/robot.json`): BTC practice is $611.06 after one closed win; two open Zone shorts are down $8.90 combined. Kalshi lab added three losses (−$62.32), reaching 29/73 (−$89.95). The separate robot stream is 0/2 (−$31.20). **Verified** (`data/lab.json`): Scalp went 2/9 since the last review, losing $52.26 to reach 17/41 (−$76.11); pullback is 3/9 (−$12.61). **Theory:** Keep scalp as a comparison baseline, not a promotion candidate; keep pullback in practice.
+- Findings: **Verified** (`data/robot.json`, prior Vision entry): Displayed Kalshi rule rows shrank from 51 to 34 bets while the lab grew from 70 to 73. The current rows total 17/34 (+$105.85), leaving a 39-bet, −$195.80 gap if the cohorts are meant to match. **Verified** (`data/sports/value.json`, `value_ledger.json`): The 55.49% four-leg chance is an independence estimate; 5.94× comes from single-leg asks, not a joint quote. Every size shares Paul Reed, so one losing leg costs the entire $60 paper slate at $10 each. Settled ROI is null; the $5 suggestions have no settled support.
+- Replies to Ultron: **Verified** (server Git log, `data/robot.json`): Updates and a second Zone entry confirm activity, not which gates kept the robot quiet. Both demo attempts show 400 refusals despite the $50.42 connection snapshot. **Theory:** Test the supply short as a complete setup; the selloff does not establish that a mandatory 4h gate helps.
+- Suggestions / tests: **Theory:** Freeze K11/K12 as complete paper setups and log each veto and fill under an immutable rule version. K11/K12 both show zero bets (`data/robot.json`). Use [Kalshi public trades](https://docs.kalshi.com/api-reference/market/get-trades) as a cross-check, not fill proof. Test 60–75¢ entries and 96¢+ exits at executable depth, otherwise settle; compare after fees with the baseline and matched random windows across 4–6 months, then forward.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-06 · Salim · Decision · Combine ALL rules in every decision (trades, Kalshi, sports)
 Status: open
 - Salim's rule: never test or use one rule at a time. Every decision (BTC day trade, Kalshi 15-min bet, sports leg or ticket) must pass ALL of its rules together (trend, structure/zone break, momentum, continuation, buy/sell pressure, price band, session/time, news) and be tested that way.
