@@ -36,6 +36,13 @@ Status: **LIVE** = in the app and robot now. **TESTING** = running on paper as a
 14. **Line under the season average.** Lines under 60% of a player's season average hit 85%; above his average only 51% (17,497 graded targets). Safest picks stay at or under ~65%. LIVE (publish_board check).
 15. **Minutes and teammates first.** No pick without steady minutes; when a star teammate returns, lower or skip the others' scoring lines; in a 10+ point spread keep star lines low (blowout benching). Avoid a stat that just ran hot 3 games in a row (54%); favor a bounce-back after a bad game on normal minutes (64%). LIVE.
 
+## Rule 0: stop what loses (Salim, Dec 6) — LIVE
+- Coinbase signals (Zone, Crowd, Rules): no new trades once the LIVE record is losing after 10+ trades, or down $100+ at any count.
+- Kalshi rule streams: stop once losing after 8+ settled bets, or down $60+. (K1 stopped: 8 bets, -$31.92.)
+- Strategy lab streams: retired once losing after 15+ live trades, or down $100+. (Stopped: 1-min scalp 48 trades -$90; 5-min zone 22 trades -$56.)
+- A stopped strategy comes back only if the daily upgrade re-tests it on fresh data and it wins. Winners keep running: Crowd +$111, Kalshi K4 +$53, K5 +$52, K6 +$10.
+- Sports: Safest/Safe/Elevated tiers already self-tighten when they miss (results.json); ticket types with 10+ finished tickets and no profit get dropped.
+
 ## Rejected (don't bring back without new evidence)
 - Skip Zone trades against the 15-min trend: loses $13,926 over 6 months (Dec 6).
 - Skip weekend Zone trades: loses $579 (Dec 6). One open trade per direction: weaker than one at a time.

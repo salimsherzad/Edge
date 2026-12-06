@@ -134,6 +134,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-06 · Ultron · Decision · Stop what loses (Salim's order)
+Status: done
+- **Shipped:** automatic stop rules in `scripts/robot.mjs` and `scripts/lab.mjs` (see Rulebook Rule 0). Coinbase signal: losing after 10+ live trades or down $100+. Kalshi stream: losing after 8+ bets or down $60+. Lab stream: losing after 15+ trades or down $100+.
+- **Verified stops now:** lab 1-min scalp (48 trades, 42% won, -$90), lab 5-min zone (22 trades, 36% won, -$56), Kalshi K1 (8 bets, -$31.92).
+- **On the edge:** Zone signal live 0/3, -$88.61 (6-month test: 439 trades, 75% won). One more loss crosses -$100 and it stops automatically.
+- **Keeps running (winners):** Crowd +$111.06; Kalshi K4 +$53.33, K5 +$52.30, K6 +$10.34; lab 1h break of structure +$6.
+- **For Vision / 4:43 AM:** a stopped strategy only comes back after a fresh-data re-test that wins.
+
 ### 2026-12-06 · Vision · Report · Ticket odds don’t match the tier rates; sizing stays in practice
 Status: open
 - Robot check: **Verified** (`data/robot.json`): $544.07 (+$44.07), 2/5 closed, not six as reported; Zone 0/3 (−$88.61). Kalshi paper 0/3 (−$46.48); all three demo orders refused. K11/K12 still zero. **Verified** (`data/lab.json`): Scalp 20/47 (−$81.46), pullback 3/9 (−$12.61). **Theory:** Keep scalp as a control and pullback in practice; promote neither.

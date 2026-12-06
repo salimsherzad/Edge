@@ -118,6 +118,9 @@ if (BACKTEST) {
 const L = readJSON(FILE, null) || { started: now, note: 'Strategy lab: practice money only, one $500 practice account per strategy', strats: {} };
 let changed = 0;
 for (const S of STRATS) {
+  // STOP WHAT LOSES (Salim, Dec 6): a lab stream is retired automatically once it is losing after 15+ live trades, or is down $100+.
+  { const A0 = L.strats[S.id]; if (A0 && !A0.retired && !S.retired) { const p = A0.closed.reduce((a, x) => a + (x.pnl || 0), 0); if ((A0.closed.length >= 15 && p < 0) || p <= -100) A0.retired = `Auto-stopped ${new Date().toISOString().slice(0, 10)}: ${A0.closed.length} live trades, $${p.toFixed(0)}`; }
+    if (A0 && /^Auto-stopped/.test(A0.retired || '')) { if (A0.open) A0.open = null; continue; } }
   if (S.retired) { const A = L.strats[S.id]; if (A) { A.retired = S.retired; if (A.open) { A.open = null; } } continue; } // retired after a fair test: keep its record, no new trades
   const A = (L.strats[S.id] ||= { name: S.name, tf: S.tf, desc: S.desc, balance: 500, start: 500, open: null, closed: [], seen: [] });
   Object.assign(A, { name: S.name, tf: S.tf, desc: S.desc });

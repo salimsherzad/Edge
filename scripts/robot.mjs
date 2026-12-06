@@ -71,10 +71,16 @@ const MAX_OPEN = 2, stale = Tn - (c15.at(-1).t + 900) > 1800; if (stale) L.lastS
 // for at most ~2 hours. While paused the robot opens no NEW trades (open trades keep their stops/targets). Skips are counted
 // (L.newsSkipped) so we can check later whether pausing helped.
 const BRIEF = readJSON('data/market_brief.json', {}), newsPause = BRIEF.pauseUntil && Date.parse(BRIEF.pauseUntil) > now && Date.parse(BRIEF.pauseUntil) - now < 6 * 3600e3;
+// STOP WHAT LOSES (Salim, Dec 6: "stop applying strategies that fail; only do what makes you win"). A signal opens no new practice trades once
+// its LIVE record is losing after 10+ finished trades, or has lost $100+ (20% of the $500) at any count. Its record is kept; it restarts
+// only when the daily upgrade re-tests it on fresh data and turns it back on (L.stopped[sig] deleted). Applies to Zone, Crowd and Rules.
+const KILL = sig => { if ((L.stopped ||= {})[sig]) return true; const c = L.closed.filter(x => x.sig === sig), p = c.reduce((s, x) => s + (x.pnl || 0), 0);
+  if ((c.length >= 10 && p < 0) || p <= -100) { L.stopped[sig] = { at: new Date().toISOString(), trades: c.length, pnl: +p.toFixed(2), why: c.length >= 10 ? 'losing after 10+ live trades' : 'lost $100+ live' }; return true; } return false; };
 const lookup = new Map([...crowd, ...zoneT].map(x => [key(x), x]));
 const openAt = t => [...L.open, ...L.closed].filter(P => P.t <= t && (() => { const x = lookup.get(P.k); const end = P.exitT || (x && x.exitT); return !end || end > t; })()).length;
 for (const T of [...crowd, ...zoneT].sort((a, b) => a.t - b.t)) { if (T.t * 1000 < L.started || L.seen[key(T)]) continue;
   if (newsPause) { L.seen[key(T)] = 'news pause'; L.newsSkipped = (L.newsSkipped || 0) + 1; L.lastNewsSkip = { t: T.t, sig: T.sig, d: T.d, why: BRIEF.pauseWhy || '' }; continue; }
+  if (KILL(T.sig)) { L.seen[key(T)] = 'stopped (losing live)'; continue; }
   if (stale || openAt(T.t) >= MAX_OPEN) { L.seen[key(T)] = 'skipped'; L.skipped = (L.skipped || 0) + 1; continue; } L.seen[key(T)] = 1;
   const size = (L.balance * RISK) / (Math.abs(T.e - T.stop) + COST); L.open.push({ ...T, k: key(T), size: +size.toFixed(5), riskUsd: +(L.balance * RISK).toFixed(2), opened: now }); }
 for (const P of [...L.open]) { const T = [...crowd, ...zoneT].find(x => key(x) === P.k);
@@ -108,7 +114,7 @@ try {
     if (best.grade) { const last = RS.hist.filter(x => x.d === best.d).at(-1);
       if (!last || Tn - last.t > 20 * 60) { const sg = { t: Tn, d: best.d, grade: best.grade, n: best.n, price: Math.round(live), why: Object.entries(best.ck).filter(([, v]) => v).map(([k]) => k) }; RS.hist.push(sg); RS.hist = RS.hist.slice(-60);
         const open = L.open.filter(x => x.sig === 'rules').length;
-        if (!newsPause && open < 1 && L.open.length < MAX_OPEN && a15) { const risk = L.balance * RISK * (best.grade === 'A' ? 1 : 0.5), stop = live - best.d * 1.2 * a15, tp = live + best.d * 2 * a15, size = risk / (Math.abs(live - stop) + COST);
+        if (!newsPause && !KILL('rules') && open < 1 && L.open.length < MAX_OPEN && a15) { const risk = L.balance * RISK * (best.grade === 'A' ? 1 : 0.5), stop = live - best.d * 1.2 * a15, tp = live + best.d * 2 * a15, size = risk / (Math.abs(live - stop) + COST);
           L.open.push({ sig: 'rules', k: 'rules:' + best.d + ':' + Tn, t: Tn, d: best.d, e: live, stop, tp, how: null, grade: best.grade, score: best.n, size: +size.toFixed(5), riskUsd: +risk.toFixed(2), opened: now }); sg.followed = true; } } } }
 } catch (e) { console.log('rules signal error', e.message); }
 for (const P of L.open) P.now = +(((live - P.e) * P.d - COST) * P.size).toFixed(2);
@@ -215,7 +221,9 @@ try {
       const dayLock = all => { const d = all.filter(b => now - b.t < 86400000 && b.pnl != null).reduce((a, b) => a + b.pnl, 0); return d >= 40 || d <= -30; };
       // CAPS PER STREAM (Dec 6, Salim: "keep betting on Kalshi"): the 6/hour, 25/day and +$40/-$30 day lock now apply to EACH rule stream on its
       // own. Shared across all ~14 streams, 25 bets were used up by ~1 AM and every forward test sat idle for the rest of the day.
-      const capHit = id => { const all = LB.open.concat(LB.closed).filter(b => b.rule && b.rule === id); return all.filter(b => now - b.t < 3600000).length >= 6 || all.filter(b => now - b.t < 86400000).length >= 25 || dayLock(all); };
+      // STOP WHAT LOSES (Salim, Dec 6): a Kalshi rule stream stops betting once it is losing after 8+ settled bets, or is down $60+.
+      const kStop = id => { const st = LB.closed.filter(b => b.rule === id && b.pnl != null), p = st.reduce((a, b) => a + b.pnl, 0); if ((st.length >= 8 && p < 0) || p <= -60) { (L.kalshiStopped ||= {})[id] = { trades: st.length, pnl: +p.toFixed(2) }; return true; } return false; };
+      const capHit = id => { if (kStop(id)) return true; const all = LB.open.concat(LB.closed).filter(b => b.rule && b.rule === id); return all.filter(b => now - b.t < 3600000).length >= 6 || all.filter(b => now - b.t < 86400000).length >= 25 || dayLock(all); };
       for (const [id, u] of RULES) { if (capHit(id)) continue; if (!KR.MINS[u.mins].includes(mm)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
         const d = KR.SIDES[u.side](row, snap, mm); if (!d) continue; const ask = d > 0 ? ya : +(1 - yb).toFixed(2);
         if (!(ask > 0.03 && ask >= u.minP && ask <= u.maxP)) continue; if (flipped(d > 0 ? 'yes' : 'no')) continue; if ((d > 0 ? snap.pUp : 1 - snap.pUp) - ask < u.edge) continue; if (!KR.FILTS[u.filt](row, snap, d, mm)) continue;
