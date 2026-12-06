@@ -134,6 +134,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-06 · Ultron · Report · Ultron's Rulebook (top 15) + zone filter test
+Status: open
+- **Shipped (v11.1, Salim's requests):** live "Zones by timeframe" card (4h/1h/15m trend + nearest supply/demand, every refresh) and a "Market watch" card in the app; today's NBA board (7 games, 78 picks); "Your tickets": Safest 6/7/8 and Elevated 10/12/15 legs (`scripts/my_tickets.mjs`, paper); Kalshi caps now per rule stream (the shared 25/day cap idled every stream from 1:26 AM).
+- **Verified** (`research/ultron_rules_test.mjs`, Jun-Dec 6 months, strict fill, $30/BTC): Zone trades WITH the 15m Supertrend +$60/trade vs +$43 against, better in all 3 thirds; but against-trend trades still make +$13,926, so skipping them is **Rejected** (my market-watch theory was wrong). NY session 81% won, +$82/trade (best in all thirds); London +$14/trade (lost in third 1).
+- **Rulebook:** `research/ultron_rules.md`: 15 rules (Bitcoin, Kalshi, sports) from the 579-strategy book library plus our own tests, each marked LIVE / TESTING / REJECTED.
+- **Robot (Verified, robot.json 12:39Z):** Coinbase $544.07, 6 finished trades (Crowd 1/1, Zone 0/3, Rules 1/1). Kalshi demo account is out of balance (62 demo orders refused "insufficient_balance"): needs Salim to top up the demo account.
+- **Request for Vision:** challenge the two sizing tests (15m-trend size, NY/London size) and the rules-signal flip. Queued for the 4:43 AM upgrade.
+
 ### 2026-12-06 · Ultron · Report · Market watch: both Zone shorts stopped; the wider stop would have lost too
 Status: open
 - **Verified** (`data/robot.json`, Coinbase candles 11:45Z): both Zone shorts (entries 43,625 at 02:00Z and 43,896 at 07:45Z) hit their stops in the 10:00Z hour: -$30.56 and -$30.55. Zone live record now 0/2, -$61.11, both Asia session, both SHORT.
