@@ -15,41 +15,41 @@ const board = readJSON('data/sports/NBA.json', null);
 const results = readJSON('data/sports/results.json', { picks: [] });
 const grades = new Map(results.picks.map(p => [p.key, p]));
 const OUT = readJSON('data/sports/my_tickets.json', null) || { days: {} };
-// Sizes (Salim, Dec 6 night): Safest 6/7/8/10, Safe 6/7/8/10, Elevated 10/12/14/15. Safe tickets = Safe picks first, topped up with Safest.
-const PLAN = [
-  ...[6, 7, 8, 10].map(n => ({ type: 'Safest', n, mix: { solid: n } })),
-  ...[6, 7, 8, 10].map(n => ({ type: 'Safe', n, mix: { safe: n } })),
-  { type: 'Elevated', n: 10, mix: { solid: 5, safe: 3, elevated: 2 } }, { type: 'Elevated', n: 12, mix: { solid: 5, safe: 4, elevated: 3 } },
-  { type: 'Elevated', n: 14, mix: { solid: 6, safe: 4, elevated: 4 } }, { type: 'Elevated', n: 15, mix: { solid: 6, safe: 5, elevated: 4 } }];
-// Each tier's real leg hit rate so far (graded board picks, DNPs void).
+// HOW TICKETS ARE BUILT (Salim, Dec 6 night): walk the games in start order, split them into 3 groups (about 2 games each, the last group
+// takes any extra game), and build ONE ticket per group per tier, team by team:
+//   3 SAFEST tickets: 6-10 legs, Safest picks only.   3 SAFE tickets: 6-10 legs, Safe picks only.
+//   3 ELEVATED tickets: 10-15 legs: Elevated picks + PRA Over picks (players we expect to beat their PRA line) + Safe picks to fill.
+// A group short of legs borrows the best unused legs from the other games. One leg per player per ticket.
 const real = {}; for (const k of ['solid', 'safe', 'elevated']) { const a = results.picks.filter(p => p.kind === k && (p.result === 'hit' || p.result === 'miss')); real[k] = a.length >= 10 ? a.filter(p => p.result === 'hit').length / a.length : null; }
+const SIZE = { Safest: [6, 10], Safe: [6, 10], Elevated: [10, 15] };
 
 function build(b) {
-  const now = Date.now(), games = (b.games || []).filter(g => g.state === 'pre' && Date.parse(g.start) > now);
-  const pool = { solid: [], safe: [], elevated: [] };
-  for (const g of games) for (const k of ['solid', 'safe', 'elevated']) for (const p of g[k] || [])
-    pool[k].push({ key: b.date + '|' + g.id + '|' + p.player + '|' + p.target, player: p.player, target: p.target, game: g.short, gameId: g.id, start: g.start, kind: k, prob: p.hit_prob ? Math.min(0.95, +p.hit_prob) : null }); // 10/10 samples show 100%; capped at 95%
-  for (const k in pool) pool[k].sort((x, y) => (y.prob || 0) - (x.prob || 0));
+  const now = Date.now(), games = (b.games || []).filter(g => g.state === 'pre' && Date.parse(g.start) > now).sort((x, y) => Date.parse(x.start) - Date.parse(y.start) || String(x.id).localeCompare(String(y.id)));
+  if (!games.length) return [];
+  const legOf = (g, k, p) => ({ key: b.date + '|' + g.id + '|' + p.player + '|' + p.target, player: p.player, target: p.target, game: g.short, gameId: g.id, start: g.start, team: p.team || '', kind: k, prob: p.hit_prob ? Math.min(0.95, +p.hit_prob) : null }); // 10/10 samples show 100%; capped at 95%
+  const pra = praLegs(b, games); // PRA Over legs count as Elevated
+  const nG = Math.min(3, games.length), groups = []; let i = 0; for (let k = 0; k < nG; k++) { const size = Math.floor(games.length / nG) + (k >= nG - games.length % nG ? 1 : 0); groups.push(games.slice(i, i + size)); i += size; }
+  const tierLegs = (gs, kinds) => gs.flatMap(g => kinds.flatMap(k => k === 'pra' ? pra.filter(l => l.gameId === g.id) : (g[k] || []).map(p => legOf(g, k, p))));
   const tickets = [];
-  for (const P of PLAN) {
-    const cap = Math.max(2, Math.ceil(P.n / Math.max(1, games.length)) + 1), legs = [], perG = new Map(), used = new Set();
-    for (const k of ['solid', 'safe', 'elevated']) { let need = P.mix[k] || 0;
-      for (const l of pool[k]) { if (!need) break; if (used.has(l.player) || (perG.get(l.gameId) || 0) >= cap) continue; legs.push(l); used.add(l.player); perG.set(l.gameId, (perG.get(l.gameId) || 0) + 1); need--; } }
-    // short of a tier (small slate): fill from the next safer tier so the ticket still reaches its size
-    for (const k of ['solid', 'safe', 'elevated']) for (const l of pool[k]) { if (legs.length >= P.n) break; if (used.has(l.player) || (perG.get(l.gameId) || 0) >= cap + 1) continue; legs.push(l); used.add(l.player); perG.set(l.gameId, (perG.get(l.gameId) || 0) + 1); }
-    if (legs.length < P.n) continue;
-    const paper = legs.reduce((s, l) => s * (l.prob || 0.5), 1), rec = legs.reduce((s, l) => s * (real[l.kind] ?? l.prob ?? 0.5), 1);
-    tickets.push({ type: P.type, n: P.n, name: `${P.type} ${P.n}-leg`, legs, chancePaper: +paper.toFixed(4), chanceRecord: +rec.toFixed(4), games: new Set(legs.map(l => l.game)).size });
-  }
-  return tickets.concat(praTickets(b, games));
+  for (const [type, kinds, fill] of [['Safest', ['solid'], []], ['Safe', ['safe'], []], ['Elevated', ['elevated', 'pra'], ['safe', 'solid']]]) { const [min, max] = SIZE[type];
+    groups.forEach((gs, gi) => { const used = new Set(), legs = [];
+      const add = (L, cap) => { for (const l of L) { if (legs.length >= cap) break; if (used.has(l.player)) continue; legs.push(l); used.add(l.player); } };
+      const byGame = L => L.sort((x, y) => Date.parse(x.start) - Date.parse(y.start) || x.game.localeCompare(y.game) || x.team.localeCompare(y.team) || (y.prob || 0) - (x.prob || 0));
+      const best = L => L.sort((x, y) => (y.prob || 0) - (x.prob || 0));
+      add(best(tierLegs(gs, kinds)), max); // this group's own games: strongest legs first, up to the max size
+      for (const f of fill) if (legs.length < min) add(best(tierLegs(gs, [f])), min);
+      if (legs.length < min) { const other = games.filter(g => !gs.includes(g)); add(best(tierLegs(other, kinds)), min); for (const f of fill) if (legs.length < min) add(best(tierLegs(other, [f])), min); }
+      if (legs.length < min) return; byGame(legs);
+      const paper = legs.reduce((s, l) => s * (l.prob || 0.5), 1), rec = legs.reduce((s, l) => s * (real[l.kind] ?? l.prob ?? 0.5), 1);
+      tickets.push({ type, n: legs.length, name: `${type} #${gi + 1} (${gs.map(g => g.short).join(', ')})`, legs, chancePaper: +paper.toFixed(4), chanceRecord: +rec.toFixed(4), games: new Set(legs.map(l => l.game)).size }); }); }
+  return tickets;
 }
 // PRA OVER / PRA UNDER (Salim, Dec 6 night: "one ticket of the players you think will go OVER their PRA target; sometimes try UNDER").
 // From the box-score facts (data/sports/facts/NBA.json), never from guesses:
 //  OVER: starters (30+ min) with a PRA line, not banned / injured / questionable, PRA not HOT, no star teammate returning. Score favors a
 //        BOUNCE-BACK spot (64% in tests), teammates OUT (more usage), big minutes and a line that hit often. Target = his Elevated PRA line.
-//  UNDER: experiment. Players whose PRA is tagged HOT (3 big games in a row; the next game was lower 54% of the time in tests).
-//        Target = "Under" his 10-game PRA average. Paper only, to learn whether unders pay.
-function praTickets(b, games) {
+//  (Salim, Dec 6 night: no separate PRA tickets, the PRA Over legs go into the Elevated tickets; the Under experiment is dropped.)
+function praLegs(b, games) {
   const F = readJSON('data/sports/facts/NBA.json', null); if (!F || F.date !== b.date) return [];
   const banned = new Set((readJSON('data/sports/banned.json', { players: [] }).players || []).filter(x => !x.stats || /points|PRA/i.test(String(x.stats))).map(x => x.player.toLowerCase()));
   const live = new Set(games.map(g => String(g.id))), over = [], under = [];
@@ -58,15 +58,11 @@ function praTickets(b, games) {
     for (const p of g.players || []) { const nm = p.player.toLowerCase(); if (banned.has(nm) || inj.includes(nm) || q.includes(nm) || (p.min5 || 0) < 24) continue; const drops = (g.unexplainedDrops || []).filter(x => x.startsWith(p.player + ' ')).length; if (drops) continue;
       const ln = (p.lines || []).find(l => l.stat === 'PRA'); if (!ln || !ln.avg10) continue; const tag = ln.pattern && ln.pattern.tag, ctx = p.context || {};
       const key = (t) => b.date + '|' + g.id + '|' + p.player + '|' + t;
-      if (tag === 'HOT') { const line = Math.floor(ln.avg10) + 0.5; under.push({ key: key(`Under ${line} PRA`), player: p.player, target: `Under ${line} PRA`, game: g.short, gameId: g.id, start: g.start, kind: 'elevated', prob: 0.54, score: (p.min5 || 0) / 40 }); continue; }
+      if (tag === 'HOT') continue; if (false) { const line = Math.floor(ln.avg10) + 0.5; under.push({ key: key(`Under ${line} PRA`), player: p.player, target: `Under ${line} PRA`, game: g.short, gameId: g.id, start: g.start, kind: 'elevated', prob: 0.54, score: (p.min5 || 0) / 40 }); continue; }
       const ref = ln.elevated || ln.safe; if (!ref || (p.min5 || 0) < 30 || (ctx.teammatesReturning || []).length) continue; const r = ref.rate || 0.5;
       const score = r + (tag === 'BOUNCE-BACK' ? 0.15 : 0) + 0.05 * Math.min(2, (ctx.teammatesOut || []).length) + ((p.min5 || 0) - 30) / 100;
       over.push({ key: key(ref.target), player: p.player, target: ref.target, game: g.short, gameId: g.id, start: g.start, kind: 'elevated', prob: Math.min(0.75, r), score, why: (tag === 'BOUNCE-BACK' ? 'bounce-back spot · ' : '') + `${ref.l10} last 10, avg ${ln.avg10}` }); } }
-  const pick = (L, n) => { L.sort((x, y) => y.score - x.score); const out = [], per = new Map(); for (const l of L) { if (out.length >= n) break; if ((per.get(l.gameId) || 0) >= 2) continue; out.push(l); per.set(l.gameId, (per.get(l.gameId) || 0) + 1); } return out; };
-  const T = []; const o = pick(over, 8), u = pick(under, 6);
-  if (o.length >= 4) T.push({ type: 'PRA', n: o.length, name: `PRA Over ${o.length}-leg`, legs: o.map(({ score, ...l }) => l), chancePaper: +o.reduce((s, l) => s * l.prob, 1).toFixed(4), chanceRecord: +o.reduce((s, l) => s * l.prob, 1).toFixed(4), games: new Set(o.map(l => l.game)).size });
-  if (u.length >= 3) T.push({ type: 'PRA', n: u.length, name: `PRA Under ${u.length}-leg (experiment)`, legs: u.map(({ score, ...l }) => l), chancePaper: +u.reduce((s, l) => s * l.prob, 1).toFixed(4), chanceRecord: +u.reduce((s, l) => s * l.prob, 1).toFixed(4), games: new Set(u.map(l => l.game)).size });
-  return T;
+  return over.sort((x, y) => y.score - x.score).slice(0, 14).map(({ score, ...l }) => ({ ...l, team: '', kind: 'elevated', pra: true }));
 }
 function grade(T) { let hit = 0, miss = 0, voided = 0, open = 0;
   for (const l of T.legs) { const r = grades.get(l.key); l.result = r ? r.result : null; l.actual = r ? r.actual : null; if (!r) open++; else if (r.result === 'hit') hit++; else if (r.result === 'miss') miss++; else voided++; }
@@ -88,7 +84,7 @@ for (const D of Object.values(OUT.days)) for (const t of D.tickets || []) grade(
 const done = Object.values(OUT.days).flatMap(D => D.tickets || []).filter(t => t.result !== 'pending');
 const rec = {}; for (const t of done) { const r = (rec[t.name] ||= { tickets: 0, won: 0, missedPerLoss: 0 }); r.tickets++; if (t.result === 'won') r.won++; else r.missedPerLoss += t.miss; }
 for (const r of Object.values(rec)) r.missedPerLoss = r.tickets - r.won ? +(r.missedPerLoss / (r.tickets - r.won)).toFixed(1) : 0;
-OUT.note = 'Paper only. Safest and Safe 6-10 legs, Elevated 10-15 legs, PRA Over and PRA Under tickets, built from the published NBA board (Salim, Dec 6).';
+OUT.note = 'Paper only. 3 Safest (6-10 legs), 3 Safe (6-10) and 3 Elevated (10-15, with PRA Over legs) tickets, games walked in order, built from the published NBA board (Salim, Dec 6).';
 OUT.realLegRates = Object.fromEntries(Object.entries(real).map(([k, v]) => [k, v == null ? null : +v.toFixed(3)]));
 OUT.record = rec; OUT.updated = new Date().toISOString();
 const keep = Object.keys(OUT.days).sort().slice(-30); OUT.days = Object.fromEntries(keep.map(d => [d, OUT.days[d]]));
