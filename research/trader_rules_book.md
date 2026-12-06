@@ -11,7 +11,8 @@ Source: research/trader_rules.md (Rules 1-22, still growing). Practice and demo 
 6. Grade the setup (confluence A/B/C); only A and B bet; smaller size when confidence is low or no clear zone.
 7. Skip coin flips: price near 50c or price right on the price to beat. Check flow, levels, zones, distance to the price to beat, Up vs Down premium together (Rule 23).
 8. A signal is not enough: decisive candles only (no limping), skip rangebound markets, skip when priced out above 85c (Rule 24).
-9. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
+9. Chart clock: 10-second candles for 15-minute markets, 5-second for 5-minute markets (Rule 26; our data is 1-minute, 10-second feed to build). Continuation is the most important rule: no continuation, no trade; but confirm fast, late confirmation costs entries.
+10. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
 
 ## Chapter 2. Risk
 - The stake is the stop-loss: only money you can lose entirely. Never all capital in one trade ("full porting").

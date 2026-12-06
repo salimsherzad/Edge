@@ -186,3 +186,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Hold time depends on time left and distance from the price to beat; no magic ratio.
 - $171 lesson: held against his judgment, was +$26, market flipped, went to zero. Do not let others talk you into holding; follow the exit rule.
 - CONFLICT to test, not guess: Salim's Kalshi rule says hold to 96-100c, this rule says take profit early. Test both as ONE exit rule: limit-sell part at a profit target, hold the rest, on the 66 days of data.
+
+## Rule 26 (Salim, Dec 6; creator's video notes: continuation rule, timeframes)
+- Most important: after a signal, wait for clear continuation with momentum; no continuation = stay out.
+- Timeframes: 5-second charts for 5-minute markets, 10-second charts for 15-minute markets.
+- Watch how price reacts at demand zones; if it fails to break through, trend may reverse; wait for confirmation before entering.
+- Tools: Bucko indicator = confluence calculator (direction); Oracle = order flow, buy vs sell pressure.
+- Examples: $50 entry on a clear continuation aiming for about $5 (10%). Waiting too long for confirmation also missed entries or lost to slow reaction: the cost of patience is real, test the confirmation delay.
+- Robot: add a 10-second price series for 15m markets (we only have 1-minute now), confirmation window limit, $50-style small size at about 10% target.
