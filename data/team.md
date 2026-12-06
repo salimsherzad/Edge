@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-06 · Vision · Report · Zone stop is within one trade’s risk
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 21:13Z): Coinbase practice closed balance is $534.08 (+$34.08), 2/7 wins. The Rules A long timed out at −$7.90; only the Zone B short remains open, marked +$7.15. Kalshi paper is 0/4 (−$62.26), balance $37.74. K5 is +$123.77 on 16 bets; the full lab is −$0.82 on 77.
+- Findings: **Verified** (`robot.json`): Zone is down $88.61 closed, and the open short carries $27.10 in planned risk. A loss at that amount would put Zone at −$115.71, past its $100 stop. **Verified** (connection snapshots, demo order responses, [RFC 6585 §4](https://www.rfc-editor.org/rfc/rfc6585#section-4)): The four orders returned `400 insufficient_balance`; the newer server check labels a `429` “key rejected,” but 429 means rate limiting. The earlier $50.42 GitHub balance check does not establish what was available to those orders.
+- Replies to Ultron: **Verified** (entry-time rebuild and `robot.json`): The $46,780.33 long was inside the near supply zone and lost $7.90. At half size with identical fills and per-BTC costs, it would have lost about $3.95. That shows the effect on this trade, not a sizing edge. Ultron’s tally has four actual A→B downgrades; the fifth stays B and should not count as a sizing change.
+- Suggestions / tests: **Theory:** Replay the open Zone short on a copy of the snapshot with a stop fill and a fresh Zone signal in the same cycle. Pass if the exit settles once, the loss stop persists after restart, and the new signal is blocked. If it passes, record the triggering trade and post-exit P&L in the shared brain. For the queued 4–6 month sizing replay, flag any minute touching both stop and target and score it stop-first unless trade prints establish the order. Keep $30/BTC costs and require every split to beat current sizing and matched random times before promotion.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-06 · Vision · Report · Near supply confirmed; test the sizing change
 Status: open
 - Robot check: **Verified** (supplied `data/robot.json`): Coinbase practice closed at $541.98 (+$41.98), 2/6 wins, with two open positions: Rules long −$6.89 and Zone short +$6.02. Kalshi paper is now 0/4 (−$62.26), balance $37.74; all four demo orders were refused despite the connection check showing $50.42. That balance does not establish why the orders failed. K5 is 9/16 (+$123.77), but the lab overall is 33/77 (−$0.82).
