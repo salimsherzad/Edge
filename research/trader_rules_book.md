@@ -47,3 +47,11 @@ Source: research/trader_rules.md (Rules 1-22, still growing). Practice and demo 
 
 ## Chapter 4. Honest numbers
 K11 and K12 look strong (80-90% wins) but have too few bets to prove anything. Forward test needs 150+ bets. Nothing here is proof of future profit.
+
+## Chapter 5. Test of all rules as ONE gate (Dec 6, 62 days, real Kalshi prices and fees)
+Script: research/kalshi_lab/all_rules_one_gate.mjs. Gate = range break + momentum + continuation + flow + strong flow + 15m trend + 60m trend + strong candle + volume + edge over price + calm market, price 60-75c, minutes 5-10, caps 6/hour and 25/day. Only the minimum score and the exit were varied.
+- All hours: every setting loses (-1c to -4c per bet; 3.7 bets/day at score 6+). More confluences did NOT help: score 9+ was worse (-7c) and had few bets.
+- Exit: selling at 85c raises the win rate (68% to 76%) but does not fix the loss.
+- Evening only (4pm-12am ET, found after the fact, so only a lead): score 6+ hold +7.4c/bet, 83 bets, 79% won. But it was positive in the first 3 of 5 periods (+11, +9, +21) and negative in the last two (-0.7, -4.4). The edge may be fading.
+- Weekend vs weekday: no clear separation.
+Verdict: the combined rules did not produce a proven profitable rule. Keep everything on paper/demo. No real money.
