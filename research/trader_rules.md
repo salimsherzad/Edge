@@ -387,3 +387,9 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - No stop loss: the whole entry is the risk ("my loss is my entry"); a $100 trade with a $50 stop equals $50 with no stop, with less stress. Tight stops cause panic and overtrading. Robot: the stake is the stop; no stop-out inside the 15-minute window, except the optional late-window bounce exit under test.
 - Do not full port at 97% for tiny returns: bad odds (matches the 60-75c band).
 - Robot stake ladder (paper): A = 4 units, B = 2, C = 1 unit; unit = $5.
+
+## Rule 53 (Salim, Dec 6; creator's video notes: options-like decay, FOMO, log off after a win)
+- 15-minute BTC markets behave like options: value decays with theta; one red candle can wipe gains; FOMO is dangerous.
+- His claimed records: best day +$46,000 (Nvidia calls), worst about -$23,000 in a day. Personal details ignored. He does not signal entries to his audience.
+- Told a viewer who had just made $498 to log off: a win's dopamine causes overconfidence, overtrading, and giving back profits.
+- Robot: daily profit lock. After a profit goal for the day (about +$40 on the $100 paper account, or a big gain) the robot stops betting until the next day; also stop after a daily loss limit (about -$30). Adds to the existing 6/hour, 25/day cap.

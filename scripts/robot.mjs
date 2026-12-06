@@ -180,7 +180,9 @@ try {
         sess: h < 3 || h >= 20 ? 'Asia' : h < 8 ? 'London' : h < 16 ? 'NY' : 'Eve', lead: {} };
       // Rules 19/21 (Salim): anti-overtrading cap, a hard limit of bets per hour and per day across all Kalshi rule streams (paper/demo)
       const flipped = (side) => LB.open.concat(LB.closed).some(b => b.ticker === m.ticker && b.rule && b.side !== side); // Rule 42: no ping pong, one side per market
-      const capHit = () => { const all = LB.open.concat(LB.closed).filter(b => b.rule); return all.filter(b => now - b.t < 3600000).length >= 6 || all.filter(b => now - b.t < 86400000).length >= 25; };
+      // Rule 53: daily lock, stop betting after +$40 (log off after a win) or -$30 in the last 24h (paper/demo)
+      const dayLock = all => { const d = all.filter(b => now - b.t < 86400000 && b.pnl != null).reduce((a, b) => a + b.pnl, 0); return d >= 40 || d <= -30; };
+      const capHit = () => { const all = LB.open.concat(LB.closed).filter(b => b.rule); return all.filter(b => now - b.t < 3600000).length >= 6 || all.filter(b => now - b.t < 86400000).length >= 25 || dayLock(all); };
       for (const [id, u] of RULES) { if (capHit()) break; if (!KR.MINS[u.mins].includes(mm)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
         const d = KR.SIDES[u.side](row, snap, mm); if (!d) continue; const ask = d > 0 ? ya : +(1 - yb).toFixed(2);
         if (!(ask > 0.03 && ask >= u.minP && ask <= u.maxP)) continue; if (flipped(d > 0 ? 'yes' : 'no')) continue; if ((d > 0 ? snap.pUp : 1 - snap.pUp) - ask < u.edge) continue; if (!KR.FILTS[u.filt](row, snap, d, mm)) continue;
