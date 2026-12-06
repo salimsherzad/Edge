@@ -334,3 +334,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Supply zone weakens with each test. Signal came when sell-side pressure rose; wait for continuation and confirmation (Shark Tank mindset).
 - Takes profit early despite chat criticism: "you can't go broke taking profit".
 - Note: Rule 43 says no doubling down, this rule says scale in. They conflict; both stay OFF in the live robot. Paper test only: one add, capped, after a zone rejection, compared with no add.
+
+## Rule 46 (Salim, Dec 6; creator's video notes: filtering signals, pump fakes)
+- Tool is intra-candle, non-lagging: real-time analysis on 11 confluences plus zone map. Our robot reads on the minute close, so it lags more; a 10-second feed is on the to-build list.
+- Never enter on the signal alone; wait for continuation and momentum.
+- Filter out C-grade (3 of 11): low quality, though they sometimes win.
+- Pump fakes: signal appears, price does not follow; avoided by requiring confirmation.
+- Only risk capital you can lose fully.
+- Robot: C = skip on live paper; pump-fake check = the next candle must continue in the signal's direction or the signal is void.
