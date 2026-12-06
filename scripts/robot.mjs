@@ -175,7 +175,18 @@ try {
         if (!(ask > 0.03 && ask >= u.minP && ask <= u.maxP)) continue; if ((d > 0 ? snap.pUp : 1 - snap.pUp) - ask < u.edge) continue; if (!KR.FILTS[u.filt](row, snap, d, mm)) continue;
         const side = d > 0 ? 'yes' : 'no', n = Math.max(1, Math.floor(STAKE / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
         const bet = { k, rule: id, why: `${id}: ${KR.name({ ...u, co: 0 })}`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
-        bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi rule bet', id, side, ask); } } } catch (e) { console.log('kalshi rules error', e.message); } }
+        bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi rule bet', id, side, ask); }
+      // K11 / K12 (Dec 6, Salim: every decision uses ALL rules together). Research: research/kalshi_lab/combined_rules_test.mjs (Oct 5-Dec 6, 66 days):
+      // a 1-minute close breaks the last 10 minutes' range + momentum (3 min) + continuation (2 closes in a row) + the last 5 minutes' buy/sell pressure agree,
+      // 4pm-midnight ET only, price 60-75c, HOLD to the result. K11 (break 0.5 ATR): 32 bets, 90% won, +17c/bet. K12 (break 0.3 ATR): 56 bets, 80% won, +7.6c/bet.
+      // Both positive in 5 of 5 periods but TOO FEW BETS to be proven: they run live on paper/demo as a forward test, never real money.
+      if ([5, 7, 9, 10].includes(mm) && h >= 16 && j >= 15) for (const [id, kk] of [['K11', 0.5], ['K12', 0.3]]) { const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
+        let hi = -1e9, lo = 1e9; for (let q = j - 10; q < j; q++) { hi = Math.max(hi, m1[q].h); lo = Math.min(lo, m1[q].l); } let ar = 0; for (let q = j - 14; q < j; q++) ar += (m1[q].h - m1[q].l) / 14;
+        const c = m1[j].c, dn = c < lo - kk * ar && c < m1[j - 3].c && c < m1[j - 1].c && m1[j - 1].c < m1[j - 2].c && snap.press < 0, up = c > hi + kk * ar && c > m1[j - 3].c && c > m1[j - 1].c && m1[j - 1].c > m1[j - 2].c && snap.press > 0;
+        const d = dn ? -1 : up ? 1 : 0; if (!d) continue; const ask = d > 0 ? ya : +(1 - yb).toFixed(2); if (!(ask >= 0.6 && ask <= 0.75)) continue;
+        const side = d > 0 ? 'yes' : 'no', n = Math.max(1, Math.floor(STAKE / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
+        const bet = { k, rule: id, why: `${id}: 1-min break ${kk} ATR + momentum + continuation + pressure | ET 4pm-12am | 60-75c | hold`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
+        bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi combo bet', id, side, ask); } } } catch (e) { console.log('kalshi rules error', e.message); } }
   // APP SETUP STREAM "A+" (Dec 5, Salim: train the robot on what the app's Bets tab shows). Replay at REAL Kalshi prices
   // (research/kalshi_lab/app_setups.mjs, Sep 27-Dec 5): all A/A+ setups 2,410 bets, 63% won, -2.3c/bet (the price already knows);
   // A+ only: +2.5 / +9.3 / +1.4 c/bet by thirds, best at 50-70c. So only A+ setups at 50-95c, $20 on demo, tracked as rule 'A+'.
@@ -210,7 +221,7 @@ for (const P of L.closed) if (!P.tag) P.tag = { sig: P.sig, grade: P.grade || '-
 
 // ---- summary ----
 const st = xs => { const n = xs.length, w = xs.filter(x => x.pnl > 0).length; return { n, won: w, rate: n ? +(w / n).toFixed(2) : null, pnl: +xs.reduce((a, x) => a + x.pnl, 0).toFixed(2) }; };
-L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: Object.fromEntries(['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'A+'].map(id => [id, st(((K.lab || {}).closed || []).filter(x => x.rule === id && x.pnl != null))])), kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
+L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: Object.fromEntries(['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K11', 'K12', 'A+'].map(id => [id, st(((K.lab || {}).closed || []).filter(x => x.rule === id && x.pnl != null))])), kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
 L.price = live; L.updated = new Date().toISOString();
 const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, 1]));
 writeJSON(FILE, L);
