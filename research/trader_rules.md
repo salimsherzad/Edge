@@ -209,3 +209,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Example: $50 Down, limit sell at 74c, +18% (about $9).
 - No counter-trend scalp on a green candle without a technical reason; ignore chat suggestions.
 - Robot: accumulation/range detector = skip; limit-sell about +18% target tested as part of the single exit rule (Rule 25); no counter-trend trades.
+
+## Rule 29 (Salim, Dec 6; creator's video notes: scaling in at a supply zone, won)
+- $50 Down first. Stayed patient when it moved against him (no panic sell), only money he can lose entirely.
+- Price approached a supply zone; after a clear rejection he added $99 to lower the cost basis, then price fell, limit sell, +$31.
+- Prefers slower, less volatile markets for this approach.
+- Scaling in is allowed ONLY after a rejection at a zone, never blind. Contrast with Rule 20 (doubling down with no confirmation lost everything).
+- Robot: paper test of "add once after zone rejection", cap total at about 3x the first stake, volatility filter (skip wild markets), compare with and without the add on the 66 days.

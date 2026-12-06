@@ -14,11 +14,12 @@ Source: research/trader_rules.md (Rules 1-22, still growing). Practice and demo 
 9. Chart clock: 10-second candles for 15-minute markets, 5-second for 5-minute markets (Rule 26; our data is 1-minute, 10-second feed to build). Continuation is the most important rule: no continuation, no trade; but confirm fast, late confirmation costs entries.
 10. Multi-timeframe agreement: 15s, 1m, 3m, 15m all point the same way = highest grade; one chart alone can miss moves (Rule 27). Never enter AT the level, only after the confirmed break. Even full agreement can lose, so size stays capped.
 11. Accumulation (no momentum on any timeframe) = no trade; AI suggestions without confirmation are ignored; no counter-trend trade without a technical reason (Rule 28). Example exit: limit sell at 74c after entering near 63c, about +18%.
-12. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
+12. Scaling in: one add only, after a clear rejection at a zone, total capped at about 3x the first stake, paper-test only (Rule 29 won, Rule 20 lost: confirmation is the difference). Prefer slow, low-volatility markets.
+13. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
 
 ## Chapter 2. Risk
 - The stake is the stop-loss: only money you can lose entirely. Never all capital in one trade ("full porting").
-- No averaging down in live logic (paper test only, capped).
+- No averaging down in live logic (paper test only, capped; allowed only after a zone rejection).
 - Hard cap on bets: max 6 per hour, 25 per day (live in scripts/robot.mjs now).
 - Losses are tuition; one loss changes nothing about the rule.
 
