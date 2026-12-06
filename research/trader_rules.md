@@ -28,3 +28,9 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Do not rush: wait for clear VELOCITY and CONTINUATION signals, then take profit quickly to avoid reversals.
 - Risk: keep trade sizes small; only risk what you can fully lose.
 - Exits: use a LIMIT order at a target price so the position closes automatically when that price is reached (robot: a resting sell at the target, not a manual market sell).
+
+## Rule 5 (Salim, Dec 6; creator's video notes)
+- Scalping = in and out fast. If price movement slows, the contract's value is "destroyed" (time decay), so speed and momentum are critical; do not hold when they fade.
+- Sizing by conviction/velocity: clear momentum toward a supply or demand zone with high conviction may justify risking $50-$100 a trade (paper robot: small by default, scale up only on the strongest confluence and after the paper account has grown).
+- A successful scalp = a signal + clear price continuation. Do not hold when both are not present.
+- Setups: price hits a supply zone and FAILS to break -> short opportunity; if price persists and breaks through the zone, the trend likely continues the other way (up). Same mirrored for demand.
