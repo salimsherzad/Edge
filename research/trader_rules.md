@@ -310,3 +310,12 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Indicator settings matter: 10-second chart, "requires bias alignment" OFF. Our rule: log the settings with every test so results can be reproduced.
 - Careful with short calls when the price is far above the price to beat with little time left; a big move is needed to be a viable scalp.
 - No "ping pong": do not keep flipping sides. Robot: one side per market, no reversal bet in the same market (K-streams already one bet per rule per market; add a cross-rule check).
+
+## Rule 43 (Salim, Dec 6; creator's video notes: grades, exits, no doubling)
+- "You can't go broke taking profits": small consistent profits over holding for the max.
+- No doubling down, no chasing losses (calls it crazy and irresponsible). This overrides the scale-in idea in Rule 29: scale-in stays OFF in the live robot, paper test only.
+- Raw indicator signal vs broader AI analysis are different; do not mix them up.
+- Trade 1: $100 long near 50c, limit sell 55c, +$6.30. Trade 2: $200 short on a C-grade signal (only 3 of 11 confluences) near 79c, cashed out at 94c with about 2 minutes left, +$34. Do not full port a C grade.
+- Grades: C = 3 of 11 confluences (tradable only small). The score ladder to build: A high, B middle, C 3 of 11.
+- Fade the market only with order flow and zones backing it.
+- Live example: Up spiked above 90c in the final seconds but settled Down by 3 cents: early cash-out wins. Supports an exit target around 90-95c instead of holding to 100 (conflicts with Salim's 96-100c: test both).
