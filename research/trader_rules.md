@@ -379,3 +379,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Patience: moving too fast or missing criteria cost him trades. No forced scalps without a valid signal and confirmation, even if it might have been profitable.
 - If a trade does not meet the "pitch" criteria (Shark Tank), skip it; protect the money.
 - Robot: all four checklist items must be true together = one combined gate; "violence" = the last candle body above 1.5x its recent average with volume above average.
+
+## Rule 52 (Salim, Dec 6; creator's video notes: sizing ladder, no stop loss)
+- Size by feeling: $25 fearful, $50 lukewarm, $100 confident (ladder 1 : 2 : 4). Matches Rules 19 and 33.
+- Averaging down when the trade moves against him (second position lowers cost basis). Example: $50 short, +$50 add, cashed out +7% in under 15 minutes. Same conflict as Rules 43/45: paper-test only.
+- You can't go broke taking profits (+7% example).
+- No stop loss: the whole entry is the risk ("my loss is my entry"); a $100 trade with a $50 stop equals $50 with no stop, with less stress. Tight stops cause panic and overtrading. Robot: the stake is the stop; no stop-out inside the 15-minute window, except the optional late-window bounce exit under test.
+- Do not full port at 97% for tiny returns: bad odds (matches the 60-75c band).
+- Robot stake ladder (paper): A = 4 units, B = 2, C = 1 unit; unit = $5.
