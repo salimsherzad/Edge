@@ -30,18 +30,26 @@ function build(b) {
   const pra = praLegs(b, games); // PRA Over legs count as Elevated
   const nG = Math.min(3, games.length), groups = []; let i = 0; for (let k = 0; k < nG; k++) { const size = Math.floor(games.length / nG) + (k >= nG - games.length % nG ? 1 : 0); groups.push(games.slice(i, i + size)); i += size; }
   const tierLegs = (gs, kinds) => gs.flatMap(g => kinds.flatMap(k => k === 'pra' ? pra.filter(l => l.gameId === g.id) : (g[k] || []).map(p => legOf(g, k, p))));
-  const tickets = [];
+  // NO OVERLAP (Salim, Dec 6 night): the 3 Safest tickets never share a player, nor do the 3 Safe tickets, so one bad game can't sink
+  // two tickets at once. Safe tickets also try to avoid the Safest players first. Only if a slate is too small, a player may come back
+  // with a DIFFERENT target. Elevated tickets share a small CORE (the 3 legs we're most confident about) and are different otherwise.
+  const tickets = [], best = L => L.sort((x, y) => (y.prob || 0) - (x.prob || 0)), allPlayers = {};
+  const byGame = L => L.sort((x, y) => Date.parse(x.start) - Date.parse(y.start) || x.game.localeCompare(y.game) || x.team.localeCompare(y.team) || (y.prob || 0) - (x.prob || 0));
   for (const [type, kinds, fill] of [['Safest', ['solid'], []], ['Safe', ['safe'], []], ['Elevated', ['elevated', 'pra'], ['safe', 'solid']]]) { const [min, max] = SIZE[type];
+    const takenP = new Set(), takenK = new Set(), soft = type === 'Safe' ? (allPlayers.Safest || new Set()) : new Set();
+    const core = type === 'Elevated' ? best(tierLegs(games, kinds)).filter((l, i, A) => A.findIndex(x => x.player === l.player || x.gameId === l.gameId) === i).slice(0, 3).map(l => ({ ...l, core: true })) : [];
     groups.forEach((gs, gi) => { const used = new Set(), legs = [];
-      const add = (L, cap) => { for (const l of L) { if (legs.length >= cap) break; if (used.has(l.player)) continue; legs.push(l); used.add(l.player); } };
-      const byGame = L => L.sort((x, y) => Date.parse(x.start) - Date.parse(y.start) || x.game.localeCompare(y.game) || x.team.localeCompare(y.team) || (y.prob || 0) - (x.prob || 0));
-      const best = L => L.sort((x, y) => (y.prob || 0) - (x.prob || 0));
-      add(best(tierLegs(gs, kinds)), max); // this group's own games: strongest legs first, up to the max size
-      for (const f of fill) if (legs.length < min) add(best(tierLegs(gs, [f])), min);
-      if (legs.length < min) { const other = games.filter(g => !gs.includes(g)); add(best(tierLegs(other, kinds)), min); for (const f of fill) if (legs.length < min) add(best(tierLegs(other, [f])), min); }
+      const add = (L, cap, lvl) => { for (const l of L) { if (legs.length >= cap) break; if (used.has(l.player) || takenK.has(l.key)) continue; if (lvl >= 1 && takenP.has(l.player)) continue; if (lvl >= 2 && soft.has(l.player)) continue; legs.push(l); used.add(l.player); } };
+      add(core, max, 0);
+      const other = games.filter(g => !gs.includes(g));
+      // own games first (Safe: players not on a Safest ticket, then any), then other games, then (last resort) a reused player on a new target
+      for (const lvl of [2, 1]) { add(best(tierLegs(gs, kinds)), max, lvl); for (const f of fill) if (legs.length < min) add(best(tierLegs(gs, [f])), min, lvl); }
+      for (const lvl of [2, 1, 0]) { if (legs.length >= min) break; add(best(tierLegs(other, kinds)), min, lvl); for (const f of fill) if (legs.length < min) add(best(tierLegs(other, [f])), min, lvl); }
       if (legs.length < min) return; byGame(legs);
+      for (const l of legs) if (!l.core) { takenP.add(l.player); takenK.add(l.key); }
       const paper = legs.reduce((s, l) => s * (l.prob || 0.5), 1), rec = legs.reduce((s, l) => s * (real[l.kind] ?? l.prob ?? 0.5), 1);
-      tickets.push({ type, n: legs.length, name: `${type} #${gi + 1} (${gs.map(g => g.short).join(', ')})`, legs, chancePaper: +paper.toFixed(4), chanceRecord: +rec.toFixed(4), games: new Set(legs.map(l => l.game)).size }); }); }
+      tickets.push({ type, n: legs.length, name: `${type} #${gi + 1} (${gs.map(g => g.short).join(', ')})`, legs, chancePaper: +paper.toFixed(4), chanceRecord: +rec.toFixed(4), games: new Set(legs.map(l => l.game)).size }); });
+    allPlayers[type] = takenP; }
   return tickets;
 }
 // PRA OVER / PRA UNDER (Salim, Dec 6 night: "one ticket of the players you think will go OVER their PRA target; sometimes try UNDER").
