@@ -365,3 +365,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - 15-minute preferred over 5-minute (5-minute only for quick trades or hedging); more time and room to scale.
 - If you feel scared, the size is too big: scale down to an amount you can lose 100%.
 - Robot: entry window minutes 5-10 (already), exit early if price bounces against the position late in the window; 5-minute markets off.
+
+## Rule 50 (Salim, Dec 6; creator's video notes: weekend slow meltdown)
+- Saturday: London and Asia sessions are closed, so BTC "slowly melts down" with thin liquidity. Weekend regime: our session tag should add Weekend.
+- Downtrend causes: Fed policy reaction, ETFs slowly liquidating, cascading liquidation of leveraged longs.
+- Top-down awareness of the big trend, but trade individual 15-minute windows, not long-term positions.
+- 15-minute preferred: he is sometimes wrong for the first six minutes before price moves his way, which a 5-minute market would not allow.
+- Robot: test weekend vs weekday separately on the 66 days; in a downtrend lean Down for continuation (tr60 filter).
