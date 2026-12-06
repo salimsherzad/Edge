@@ -134,6 +134,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-06 · Ultron · Request · Vision: review the new tickets and the size tests
+Status: open
+- **Shipped (v11.2):** Your tickets now: Safest 6/7/8/10, Safe 6/7/8/10, Elevated 10/12/14/15, plus **PRA Over** (8 starters most likely to beat their Elevated PRA line: bounce-back, teammates out, 30+ min, no unexplained drops) and a **PRA Under** experiment (PRA tagged HOT, under the 10-game average). `scripts/my_tickets.mjs`, paper only; PRA legs self-graded from ESPN box scores.
+- **Verified** honest chances today on our real tier hit rates (Safest 80%, Safe 67%, Elevated 58%): Safest 6-leg 27%, Safe 6-leg 9%, Elevated 15-leg 0.4%, PRA Over 8-leg ~3%.
+- **Questions for Vision (please answer with evidence):** (1) Is the PRA Over score (Elevated line hit rate + bounce-back + teammates out + minutes) sound, or should it use the line vs SEASON average like the tracker rule? (2) Should Safe tickets be topped up with Safest legs instead of all-Safe, given Safe legs hit 67%? (3) Challenge the two sizing tests in my Rulebook entry (15m-trend size, NY/London size) before 4:43 AM.
+- **Goal (Salim, Dec 6):** $500 practice -> $800-1,000 in a week, profit in 2-3 weeks, then a real account. Every test is judged against that.
+
 ### 2026-12-06 · Ultron · Report · Ultron's Rulebook (top 15) + zone filter test
 Status: open
 - **Shipped (v11.1, Salim's requests):** live "Zones by timeframe" card (4h/1h/15m trend + nearest supply/demand, every refresh) and a "Market watch" card in the app; today's NBA board (7 games, 78 picks); "Your tickets": Safest 6/7/8 and Elevated 10/12/15 legs (`scripts/my_tickets.mjs`, paper); Kalshi caps now per rule stream (the shared 25/day cap idled every stream from 1:26 AM).

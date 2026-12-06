@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.1';
+const VERSION = '11.2';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -635,16 +635,16 @@ function renderMyTickets() { const box = $('myTixBox'); if (!box) return; if (!M
   const col = k => k === 'solid' ? 'var(--up)' : k === 'safe' ? 'var(--gold)' : 'var(--purple)', tier = k => k === 'solid' ? 'Safest' : k === 'safe' ? 'Safe' : 'Elevated', pc = x => x >= 0.1 ? Math.round(x * 100) + '%' : (x * 100).toFixed(1) + '%';
   const R = MYT.record || {}, rec = Object.keys(R).length ? 'Paper record: ' + Object.entries(R).map(([k, v]) => `${k} ${v.won}/${v.tickets}`).join(' · ') : 'Paper record starts with the first finished day.';
   const lr = MYT.realLegRates || {};
-  let h = `<div class="card"><h3>Your tickets (6-15 legs)</h3><div class="sm" style="margin:-4px 0 8px">Safest tickets 6-8 legs (Safest picks only) and Elevated tickets 10-15 legs (Safest base + Safe + Elevated picks). Spread over different games, one leg per player. Paper only. Board ${esc(day || '')}.</div>`;
+  let h = `<div class="card"><h3>Your tickets (6-15 legs)</h3><div class="sm" style="margin:-4px 0 8px">Safest and Safe tickets 6-10 legs, Elevated tickets 10-15 legs (Safest base + Safe + Elevated picks), and PRA tickets: players we expect to beat their PRA line (Over) and an Under experiment on players due for a low game. Spread over different games, one leg per player. Paper only. Board ${esc(day || '')}.</div>`;
   if (!T.length) h += `<div class="sm">No tickets yet: they're built once today's board is out, before the first game.</div>`;
-  for (const ty of ['Safest', 'Elevated']) { const L = T.filter(t => t.type === ty); if (!L.length) continue; h += `<div style="margin-top:8px"><b style="color:${ty === 'Safest' ? 'var(--up)' : 'var(--purple)'}">${ty} tickets</b></div>`;
+  for (const ty of ['Safest', 'Safe', 'Elevated', 'PRA']) { const L = T.filter(t => t.type === ty); if (!L.length) continue; h += `<div style="margin-top:8px"><b style="color:${ty === 'Safest' ? 'var(--up)' : ty === 'Safe' ? 'var(--gold)' : 'var(--purple)'}">${ty === 'PRA' ? 'PRA Over / Under tickets (who beats his PRA line)' : ty + ' tickets'}</b></div>`;
     for (const t of L) { const res = t.result === 'won' ? ' · <b class="up">WON</b>' : t.result === 'lost' ? ` · <b class="down">LOST</b> (${t.miss} missed)` : '';
-      h += `<details style="margin:6px 0"><summary><b>${t.n} legs</b> · ${t.games} games · chance ${pc(t.chanceRecord)} on our real record (${pc(t.chancePaper)} on paper)${res}</summary>
+      h += `<details style="margin:6px 0"><summary><b>${t.type === 'PRA' ? esc(t.name) : t.n + ' legs'}</b> · ${t.games} games · chance ${pc(t.chanceRecord)} on our real record (${pc(t.chancePaper)} on paper)${res}</summary>
         <div class="sm" style="margin:6px 0">${t.legs.map((l, i) => `${i + 1}. <b>${esc(l.player)}</b> ${esc(l.target)} <span style="color:${col(l.kind)}">${tier(l.kind)}</span> <span style="opacity:.7">(${esc(l.game)})</span>${l.result === 'hit' ? ' ✓' : l.result === 'miss' ? ' ✗' + (l.actual != null ? ' (' + l.actual + ')' : '') : l.result === 'void' ? ' (DNP, removed)' : ''}`).join('<br>')}</div>
-        <button class="ghost" data-copymy="${t.n}" style="margin-top:6px">Copy ${t.n}-leg ticket</button></details>`; } }
+        <button class="ghost" data-copymy="${esc(t.name)}" style="margin-top:6px">Copy ${t.n}-leg ticket</button></details>`; } }
   box.innerHTML = h + `<div class="sm" style="margin-top:8px">${rec}. Real leg hit rates so far: Safest ${lr.solid != null ? Math.round(lr.solid * 100) + '%' : '-'}, Safe ${lr.safe != null ? Math.round(lr.safe * 100) + '%' : '-'}, Elevated ${lr.elevated != null ? Math.round(lr.elevated * 100) + '%' : '-'}. Every extra leg multiplies the risk: a 15-leg ticket is a long shot even with good legs. Betting is your call.</div></div>`; }
-document.addEventListener('click', e => { const n = e.target && e.target.dataset && e.target.dataset.copymy; if (!n || !MYT) return; const day = Object.keys(MYT.days).sort().at(-1); const t = (MYT.days[day].tickets || []).find(x => String(x.n) === n); if (!t) return;
-  const txt = `Edge ${t.type} ${n}-leg ticket\n` + t.legs.map((l, i) => `${i + 1}. ${l.player} - ${l.target} (${l.game})`).join('\n');
+document.addEventListener('click', e => { const n = e.target && e.target.dataset && e.target.dataset.copymy; if (!n || !MYT) return; const day = Object.keys(MYT.days).sort().at(-1); const t = (MYT.days[day].tickets || []).find(x => x.name === n); if (!t) return;
+  const txt = `Edge ${t.name} ticket\n` + t.legs.map((l, i) => `${i + 1}. ${l.player} - ${l.target} (${l.game})`).join('\n');
   try { navigator.clipboard.writeText(txt).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; }); } catch (err) { e.target.textContent = 'Copy failed'; } });
 // BEST TICKETS (v10.13): today's tickets built from the board's three categories with the parlay lab's best tested rule per size.
 let BESTT = null;
