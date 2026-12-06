@@ -265,3 +265,9 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Order flow = the actual buy and sell orders; volume and velocity toward a zone help decide positioning.
 - Background and tools (Bucko Oracle) are promotion; no new numeric rule.
 - Robot: already uses candle direction, volume, zones. Nothing new beyond Rules 22, 26 and 30.
+
+## Rule 37 (Salim, Dec 6; creator's video notes: 10s vs 1m, Shark Tank, 66% limit exit)
+- Prefers 10-second charts for fast scalpable data; his AI indicators also work on 1-minute charts. Aligns timeframes (10s vs 15s) with a custom module to confirm trend before entry.
+- "Shark Tank" selectivity: no boring setups without momentum or volatility.
+- Trade: waits for momentum, short after a supply-zone break; limit sell at a +66% target; sentiment drifting back to 50/50 makes it a coin flip; target hit after the demand zone broke.
+- Robot: limit-sell targets to test inside the single exit rule: +8%, +18% (Rule 28), +66% and hold to 96-100c; volatility/momentum gate to skip boring setups.
