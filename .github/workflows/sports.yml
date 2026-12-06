@@ -29,6 +29,9 @@ jobs:
       - name: Paper parlays (Salim's ticket method + shorter tickets, graded from the board results; no money)
         run: node scripts/parlays.mjs
         continue-on-error: true
+      - name: Your tickets (Salim, Dec 6 - Safest 6-8 legs, Elevated 10-15 legs from today's board; paper only)
+        run: node scripts/my_tickets.mjs
+        continue-on-error: true
       - name: Parlay lab (thousands of ticket rules on paper, first half vs second half, frozen rules tracked forward)
         run: node scripts/parlay_lab.mjs
         continue-on-error: true

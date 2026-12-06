@@ -213,8 +213,10 @@ try {
       const flipped = (side) => LB.open.concat(LB.closed).some(b => b.ticker === m.ticker && b.rule && b.side !== side); // Rule 42: no ping pong, one side per market
       // Rule 53: daily lock, stop betting after +$40 (log off after a win) or -$30 in the last 24h (paper/demo)
       const dayLock = all => { const d = all.filter(b => now - b.t < 86400000 && b.pnl != null).reduce((a, b) => a + b.pnl, 0); return d >= 40 || d <= -30; };
-      const capHit = () => { const all = LB.open.concat(LB.closed).filter(b => b.rule); return all.filter(b => now - b.t < 3600000).length >= 6 || all.filter(b => now - b.t < 86400000).length >= 25 || dayLock(all); };
-      for (const [id, u] of RULES) { if (capHit()) break; if (!KR.MINS[u.mins].includes(mm)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
+      // CAPS PER STREAM (Dec 6, Salim: "keep betting on Kalshi"): the 6/hour, 25/day and +$40/-$30 day lock now apply to EACH rule stream on its
+      // own. Shared across all ~14 streams, 25 bets were used up by ~1 AM and every forward test sat idle for the rest of the day.
+      const capHit = id => { const all = LB.open.concat(LB.closed).filter(b => b.rule && b.rule === id); return all.filter(b => now - b.t < 3600000).length >= 6 || all.filter(b => now - b.t < 86400000).length >= 25 || dayLock(all); };
+      for (const [id, u] of RULES) { if (capHit(id)) continue; if (!KR.MINS[u.mins].includes(mm)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
         const d = KR.SIDES[u.side](row, snap, mm); if (!d) continue; const ask = d > 0 ? ya : +(1 - yb).toFixed(2);
         if (!(ask > 0.03 && ask >= u.minP && ask <= u.maxP)) continue; if (flipped(d > 0 ? 'yes' : 'no')) continue; if ((d > 0 ? snap.pUp : 1 - snap.pUp) - ask < u.edge) continue; if (!KR.FILTS[u.filt](row, snap, d, mm)) continue;
         const side = d > 0 ? 'yes' : 'no', n = Math.max(1, Math.floor(STAKE / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
@@ -226,7 +228,7 @@ try {
       // Both positive in 5 of 5 periods but TOO FEW BETS to be proven: they run live on paper/demo as a forward test, never real money.
       // Rules 22/27/30/38: REAL order flow = Coinbase taker buy vs sell volume (dollars) over the last 60 seconds, logged on every combo bet
       const tape = await TOOLS.tradeTape(now), flowRatio = tape.ratio, c10 = tape.c10; // Tool 1: real order flow and 10-second candles
-      if ([5, 7, 9, 10].includes(mm) && j >= 15) for (const [id, kk, eve] of [['K11', 0.5, true], ['K12', 0.3, true], ['K13', 0.5, false], ['K14', 0.3, true]]) { if (capHit()) break; if (eve && h < 16) continue; const k = id + ':' + m.ticker; // K13/K14 = same rules at ANY hour (Salim, Dec 6: bet whenever sure, 24h); the replay says anytime is ~breakeven, so they run as separate forward tests if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
+      if ([5, 7, 9, 10].includes(mm) && j >= 15) for (const [id, kk, eve] of [['K11', 0.5, true], ['K12', 0.3, true], ['K13', 0.5, false], ['K14', 0.3, true]]) { if (capHit(id)) continue; if (eve && h < 16) continue; const k = id + ':' + m.ticker; // K13/K14 = same rules at ANY hour (Salim, Dec 6: bet whenever sure, 24h); the replay says anytime is ~breakeven, so they run as separate forward tests if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
         let hi = -1e9, lo = 1e9; for (let q = j - 10; q < j; q++) { hi = Math.max(hi, m1[q].h); lo = Math.min(lo, m1[q].l); } let ar = 0; for (let q = j - 14; q < j; q++) ar += (m1[q].h - m1[q].l) / 14;
         const c = m1[j].c, dn = c < lo - kk * ar && c < m1[j - 3].c && c < m1[j - 1].c && m1[j - 1].c < m1[j - 2].c && snap.press < 0, up = c > hi + kk * ar && c > m1[j - 3].c && c > m1[j - 1].c && m1[j - 1].c > m1[j - 2].c && snap.press > 0;
         const d = dn ? -1 : up ? 1 : 0; if (!d) continue; const ask = d > 0 ? ya : +(1 - yb).toFixed(2); if (!(ask >= 0.6 && ask <= 0.75)) continue; if (id === 'K14' && !(d > 0 ? flowRatio >= 1.5 : flowRatio > 0 && flowRatio <= 1 / 1.5)) continue; if (flipped(d > 0 ? 'yes' : 'no')) continue;
@@ -238,7 +240,7 @@ try {
       // chosen on the first 60% of 62 days and positive on the unseen last 40% (29-35 bets each, 88-91% won). Honest number: the AVERAGE of all rules picked
       // that way was -7c on the unseen part, so these are forward tests on paper/demo, never proven. All hold to the result, price band 65-80c, stake 20.
       if ([5, 7, 9, 10].includes(mm) && j >= 22) for (const [id, N, kk, cont, needVol, win] of [['G1', 10, 0.3, 1, 0, 'eve'], ['G2', 5, 0.6, 1, 0, 'eve'], ['G3', 5, 0.6, 0, 1, 'nonmorn'], ['G4', 5, 0.6, 1, 1, 'nonmorn']]) {
-        if (capHit()) break; if (win === 'eve' ? h < 16 : !(h >= 16 || h < 3)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
+        if (capHit(id)) continue; if (win === 'eve' ? h < 16 : !(h >= 16 || h < 3)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
         let hi = -1e9, lo = 1e9; for (let q = j - N; q < j; q++) { hi = Math.max(hi, m1[q].h); lo = Math.min(lo, m1[q].l); } let ar = 0, va = 0; for (let q = j - 14; q < j; q++) { ar += (m1[q].h - m1[q].l) / 14; va += (m1[q].v || 0) / 14; }
         const c = m1[j].c, ct = x => cont ? x : true, dnG = c < lo - kk * ar && c < m1[j - 3].c && ct(c < m1[j - 1].c && m1[j - 1].c < m1[j - 2].c), upG = c > hi + kk * ar && c > m1[j - 3].c && ct(c > m1[j - 1].c && m1[j - 1].c > m1[j - 2].c);
         const d = dnG ? -1 : upG ? 1 : 0; if (!d || d * snap.press <= 0) continue; if (needVol && !((m1[j].v || 0) > va)) continue; const ask = d > 0 ? ya : +(1 - yb).toFixed(2); if (!(ask >= 0.65 && ask <= 0.8)) continue; if (flipped(d > 0 ? 'yes' : 'no')) continue;

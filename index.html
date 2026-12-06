@@ -224,7 +224,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div id="zsigCard2"></div>
   <details class="card fold" id="foldTrade" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">Old day-trade system ▸ <span class="sm">12 checks, zones, its trade history</span></summary>
   <div id="tradeCard"></div>
-  <div id="volBox"></div><div class="card" id="zoneCard"></div><div class="card"><h3>Trade checks (need 7 to agree)</h3><div class="votes" id="tradeChecks"></div></div>
+  <div id="volBox"></div><div class="card" id="zoneCard"></div><div class="card" id="tfZoneCard"></div><div class="card" id="briefCard"></div><div class="card"><h3>Trade checks (need 7 to agree)</h3><div class="votes" id="tradeChecks"></div></div>
   <div class="card"><h3>Trade plans (replay + live)</h3><div id="tradeHist" class="sm">None yet.</div></div>
   </details>
 </section>
@@ -251,7 +251,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div class="hero"><div class="ic" data-i="sports"></div><div><b>Sports picks</b><span>Safest, Safe and Elevated players, parlay builder</span></div></div>
   <div class="chips" id="spChips"></div>
   <div class="sm" style="margin:-4px 2px 10px">Green = picks are ready today (number = how many). ★ = best-performing sport.</div>
-  <div id="bestTixBox"></div>
+  <div id="myTixBox"></div><div id="bestTixBox"></div>
   <div id="ticketsBox"></div>
   <div id="resultsBox"></div>
   <div id="boardBox"></div>
@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.03';
+const VERSION = '11.1';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -616,6 +616,35 @@ function renderTickets() { const box = $('ticketsBox'); if (!box) return; if (!V
   box.innerHTML = h + '</div>'; }
 document.addEventListener('click', e => { const n = e.target && e.target.dataset && e.target.dataset.copyticket; if (!n || !VALUE) return; const t = VALUE.tickets[n]; if (!t) return;
   const txt = `Edge ${n}-leg ticket (break-even ${amerOdds(1 / t.chance)}${t.suggest && t.suggest.bet ? ', bet $' + t.suggest.bet : ''})\n` + t.legs.map((l, i) => `${i + 1}. ${l.player} - ${l.target} (${l.game})`).join('\n');
+  try { navigator.clipboard.writeText(txt).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; }); } catch (err) { e.target.textContent = 'Copy failed'; } });
+// MARKET BRIEF (v11.1): the market-watch task's latest read (data/market_brief.json, every ~2 hours): bias, zones, news, events, pause.
+let BRIEF = null; async function loadBrief() { try { BRIEF = await getJSON('data/market_brief.json?t=' + Date.now()); } catch (e) { } renderBrief(); }
+function renderBrief() { const el = $('briefCard'); if (!el) return; const B = BRIEF; if (!B || !B.updated) { el.innerHTML = ''; return; }
+  const age = Math.round((Date.now() - Date.parse(B.updated)) / 60000), bc = v => v === 'up' ? 'up' : v === 'down' ? 'down' : 'gold', pz = B.pauseUntil && Date.parse(B.pauseUntil) > Date.now();
+  el.innerHTML = `<h3>Market watch <span class="sm">(${age < 120 ? age + ' min' : Math.round(age / 60) + ' h'} ago, at ${fmt(B.price)})</span></h3>${pz ? `<div class="warnbox">⏸ Robot paused for news until ${tStr(Date.parse(B.pauseUntil))}: ${esc(B.pauseWhy || '')}</div>` : ''}
+    <div class="row"><span>Bias</span><b>${['4h', '1h', '15m'].map(k => `${k} <span class="${bc((B.bias || {})[k])}">${esc((B.bias || {})[k] || '-')}</span>`).join(' · ')}</b></div>
+    ${B.notes ? `<div class="sm" style="margin:6px 0">${esc(B.notes)}</div>` : ''}
+    ${(B.events || []).length ? `<details><summary>Coming up (${B.events.length})</summary><div class="sm">${B.events.map(e => `<b>${esc(e.time)}</b>: ${esc(e.what)}`).join('<br>')}</div></details>` : ''}
+    ${(B.news || []).length ? `<details><summary>News</summary><div class="sm">${B.news.map(n => '• ' + esc(n)).join('<br>')}</div></details>` : ''}
+    ${B.otherMarkets ? `<details><summary>Other markets</summary><div class="sm">${esc(B.otherMarkets)}</div></details>` : ''}`; }
+// YOUR TICKETS (v11.1, Salim Dec 6): Safest 6-8 legs and Elevated 10-15 legs from today's board (scripts/my_tickets.mjs), paper-tracked.
+let MYT = null;
+async function loadMyTickets() { try { MYT = await getJSON('data/sports/my_tickets.json?t=' + Date.now()); } catch (e) { MYT = null; } renderMyTickets(); }
+function renderMyTickets() { const box = $('myTixBox'); if (!box) return; if (!MYT || !MYT.days) { box.innerHTML = ''; return; }
+  const day = Object.keys(MYT.days).sort().at(-1), T = (MYT.days[day] || {}).tickets || [];
+  const col = k => k === 'solid' ? 'var(--up)' : k === 'safe' ? 'var(--gold)' : 'var(--purple)', tier = k => k === 'solid' ? 'Safest' : k === 'safe' ? 'Safe' : 'Elevated', pc = x => x >= 0.1 ? Math.round(x * 100) + '%' : (x * 100).toFixed(1) + '%';
+  const R = MYT.record || {}, rec = Object.keys(R).length ? 'Paper record: ' + Object.entries(R).map(([k, v]) => `${k} ${v.won}/${v.tickets}`).join(' · ') : 'Paper record starts with the first finished day.';
+  const lr = MYT.realLegRates || {};
+  let h = `<div class="card"><h3>Your tickets (6-15 legs)</h3><div class="sm" style="margin:-4px 0 8px">Safest tickets 6-8 legs (Safest picks only) and Elevated tickets 10-15 legs (Safest base + Safe + Elevated picks). Spread over different games, one leg per player. Paper only. Board ${esc(day || '')}.</div>`;
+  if (!T.length) h += `<div class="sm">No tickets yet: they're built once today's board is out, before the first game.</div>`;
+  for (const ty of ['Safest', 'Elevated']) { const L = T.filter(t => t.type === ty); if (!L.length) continue; h += `<div style="margin-top:8px"><b style="color:${ty === 'Safest' ? 'var(--up)' : 'var(--purple)'}">${ty} tickets</b></div>`;
+    for (const t of L) { const res = t.result === 'won' ? ' · <b class="up">WON</b>' : t.result === 'lost' ? ` · <b class="down">LOST</b> (${t.miss} missed)` : '';
+      h += `<details style="margin:6px 0"><summary><b>${t.n} legs</b> · ${t.games} games · chance ${pc(t.chanceRecord)} on our real record (${pc(t.chancePaper)} on paper)${res}</summary>
+        <div class="sm" style="margin:6px 0">${t.legs.map((l, i) => `${i + 1}. <b>${esc(l.player)}</b> ${esc(l.target)} <span style="color:${col(l.kind)}">${tier(l.kind)}</span> <span style="opacity:.7">(${esc(l.game)})</span>${l.result === 'hit' ? ' ✓' : l.result === 'miss' ? ' ✗' + (l.actual != null ? ' (' + l.actual + ')' : '') : l.result === 'void' ? ' (DNP, removed)' : ''}`).join('<br>')}</div>
+        <button class="ghost" data-copymy="${t.n}" style="margin-top:6px">Copy ${t.n}-leg ticket</button></details>`; } }
+  box.innerHTML = h + `<div class="sm" style="margin-top:8px">${rec}. Real leg hit rates so far: Safest ${lr.solid != null ? Math.round(lr.solid * 100) + '%' : '-'}, Safe ${lr.safe != null ? Math.round(lr.safe * 100) + '%' : '-'}, Elevated ${lr.elevated != null ? Math.round(lr.elevated * 100) + '%' : '-'}. Every extra leg multiplies the risk: a 15-leg ticket is a long shot even with good legs. Betting is your call.</div></div>`; }
+document.addEventListener('click', e => { const n = e.target && e.target.dataset && e.target.dataset.copymy; if (!n || !MYT) return; const day = Object.keys(MYT.days).sort().at(-1); const t = (MYT.days[day].tickets || []).find(x => String(x.n) === n); if (!t) return;
+  const txt = `Edge ${t.type} ${n}-leg ticket\n` + t.legs.map((l, i) => `${i + 1}. ${l.player} - ${l.target} (${l.game})`).join('\n');
   try { navigator.clipboard.writeText(txt).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; }); } catch (err) { e.target.textContent = 'Copy failed'; } });
 // BEST TICKETS (v10.13): today's tickets built from the board's three categories with the parlay lab's best tested rule per size.
 let BESTT = null;
@@ -986,6 +1015,15 @@ function renderTrade(now) {
   }
   { const zr = (z, nm, cls) => `<div class="row"><span class="${cls}">${nm}</span><b class="num">${z ? fmt(z.bot) + ' – ' + fmt(z.top) : '<span class="sm">none nearby (price broke through)</span>'}</b></div>${z ? `<div class="sm" style="text-align:right;margin:-4px 0 4px">${esc(z.label || '')} · ${fmt(Math.abs((z.side === 'sup' ? z.bot : z.top) - R.price))} away</div>` : ''}`;
     const el = $('zoneCard'); if (el && KZ) el.innerHTML = `<h3>Key zones</h3>${KZ.sup.strong && KZ.sup.strong !== KZ.sup.near ? zr(KZ.sup.strong, '▲▲ Strong supply', 'down') : ''}${zr(KZ.sup.near, KZ.sup.strong === KZ.sup.near ? '▲▲ Supply (nearest, also strong)' : '▲ Supply (nearest)', 'down')}<div class="row"><span>Price now</span><b class="num gold">${fmt(R.price)}</b></div>${zr(KZ.dem.near, KZ.dem.strong === KZ.dem.near ? '▼▼ Demand (nearest, also strong)' : '▼ Demand (nearest)', 'up')}${KZ.dem.strong && KZ.dem.strong !== KZ.dem.near ? zr(KZ.dem.strong, '▼▼ Strong demand', 'up') : ''}<div class="note">Rejection odds (30-day test): price bounced back at least 1 hourly move from a STRONG zone 71% of the time, from a normal zone 54%. Built from 15-min, 1-hour, 6-hour and daily candles (up to ~3 years back), including the base candles right before a strong drop or rally, so new zones appear as the market moves. Strong = 1-hour or 6-hour zone, a sharp move away, or held several times. Targets stop a little before the next zone; stops sit about 1 hour's normal move away (stops right behind a zone got hunted more in tests).</div>`; }
+  // ZONES BY TIMEFRAME (v11.1, Salim Dec 6: "keep updating demand and supply zones in real time"): 4-hour, 1-hour and 15-min
+  // trend (Supertrend 10x3 on closed candles) and each timeframe's own nearest demand and supply, recomputed with every price refresh.
+  try { const el = $('tfZoneCard'); if (el && D.c15 && D.c60 && R) { const c4 = []; for (const b of D.c60) { const k = Math.floor(b.t / 14400) * 14400, x = c4[c4.length - 1]; if (!x || x.t !== k) c4.push({ t: k, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v }); else { x.h = Math.max(x.h, b.h); x.l = Math.min(x.l, b.l); x.c = b.c; } }
+    const nowS = Date.now() / 1000, closed = (c, g) => c.filter(b => b.t + g <= nowS);
+    const rows = [['4-hour', closed(c4, 14400)], ['1-hour', closed(D.c60, 3600)], ['15-min', closed(D.c15, 900)]].map(([nm, c]) => { if (c.length < 30) return `<div class="row"><span>${nm}</span><span class="sm">not enough candles</span></div>`;
+      const st = E.supertrend(c).dir.at(-1), z = E.keyZones(c.slice(-150), c.slice(-150), R.price, null, null), dm = z.dem.near, sp = z.sup.near;
+      return `<div class="row"><span><b>${nm}</b> <span class="${st > 0 ? 'up' : 'down'}">${st > 0 ? '▲ up' : '▼ down'}</span></span><span class="sm">${c.length ? '' : ''}</span></div><div class="row"><span class="down sm">Supply</span><b class="num">${sp ? fmt(sp.bot) + ' – ' + fmt(sp.top) : '<span class="sm">none close</span>'}</b></div><div class="row"><span class="up sm">Demand</span><b class="num">${dm ? fmt(dm.bot) + ' – ' + fmt(dm.top) : '<span class="sm">none close</span>'}</b></div>`; }).join('<hr style="border:0;border-top:1px solid rgba(255,255,255,.08);margin:6px 0">');
+    el.innerHTML = `<h3>Zones by timeframe (live)</h3>${rows}<div class="note">Recomputed from live Coinbase candles with every refresh (about once a minute). Trend = Supertrend on closed candles. Zones are that timeframe's own nearest unbroken supply and demand. The Rules signal skips trades into a zone.</div>`; } } catch (e) { }
+  renderBrief();
   { const rng = D.c60.slice(-120); const norm = rng.length ? rng.reduce((x, b) => x + b.h - b.l, 0) / rng.length : 0; const hot = CHK && CHK.a60 && norm && CHK.a60 > 1.5 * norm;
     const el = $('volBox'); if (el) el.innerHTML = hot ? `<div class="warnbox">⚠ Wild market: Bitcoin is moving about ${fmt(CHK.a60)} an hour, ${(CHK.a60 / norm).toFixed(1)}x its normal ${fmt(norm)}. Stops have to be wider so noise doesn't hit them. Use a smaller size (about half) or skip until it calms down.</div>` : ''; }
   $('tradeChecks').innerHTML = CHK.list.map(c => `<div class="v"><div>${arrow(c.vote)}</div><div><b>${esc(c.name)}</b><div class="w">${esc(c.why)}</div></div><div></div></div>`).join('');
@@ -1255,7 +1293,7 @@ function renderSlip() {
 }
 
 // ================= wiring =================
-$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v)); if (b.dataset.v === 'more') renderScore(); if (b.dataset.v === 'team') loadTeam(); if (b.dataset.v === 'sports') { renderSportChips(); loadBestTickets(); loadTickets(); renderResults(); renderBoard(); loadAllBoards(); if (!games.length) loadGames(); } renderSlip(); if (b.dataset.v === 'chart' && chart) chart.applyOptions({ width: $('chart').clientWidth, height: $('chart').clientHeight }); try { window.scrollTo(0, 0); } catch (e) { } });
+$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v)); if (b.dataset.v === 'more') renderScore(); if (b.dataset.v === 'team') loadTeam(); if (b.dataset.v === 'sports') { renderSportChips(); loadMyTickets(); loadBestTickets(); loadTickets(); renderResults(); renderBoard(); loadAllBoards(); if (!games.length) loadGames(); } renderSlip(); if (b.dataset.v === 'chart' && chart) chart.applyOptions({ width: $('chart').clientWidth, height: $('chart').clientHeight }); try { window.scrollTo(0, 0); } catch (e) { } });
 document.addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (!t) return; const b = document.querySelector(`nav button[data-v=${t.dataset.go}]`); if (b) b.click(); });
 $('hzChips').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b) return; HZ = +b.dataset.h; render(); });
 $('aiBtn').addEventListener('click', () => runAI(false));
@@ -1558,7 +1596,7 @@ async function checkUpdate() { try { const t = await (await fetch('index.html?u=
 setInterval(checkUpdate, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); }); setTimeout(checkUpdate, 5000);
   await loadRobot(); await loadAll(true); connectWS(); tick(); runReplay(); kalshi();
   setInterval(loadRobot, 30 * 60000); setInterval(async () => { try { NEWS = await getJSON('data/news.json?t=' + Date.now()); } catch (e) { } }, 10 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadAllBoards(); }, 10 * 60000);
-  loadCrowd(); setInterval(loadCrowd, 60000); loadRobotLog(); setInterval(loadRobotLog, 3 * 60000); loadLab(); setInterval(loadLab, 3 * 60000);
+  loadBrief(); setInterval(loadBrief, 5 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadMyTickets(); }, 10 * 60000); loadCrowd(); setInterval(loadCrowd, 60000); loadRobotLog(); setInterval(loadRobotLog, 3 * 60000); loadLab(); setInterval(loadLab, 3 * 60000);
   setInterval(tick, 2000);
   setInterval(() => loadAll(false), 60000);
   setInterval(kalshi, 15000);

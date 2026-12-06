@@ -11,6 +11,14 @@ Practice and demo money only. Nothing here is proof of profit.
 6. Skip coin flips (price near 50c and price right on the price to beat). Skip accumulation and slow, hesitating markets. (Rules 23, 28)
 7. Skip when price is trapped between a close supply and demand zone. (Rule 38)
 
+## 1b. Supply and demand zones, live (Salim, Dec 6)
+- Zones are recomputed live from Coinbase candles about once a minute on 4-hour, 1-hour and 15-minute charts (app: "Zones by timeframe (live)" card; robot: every 30 seconds).
+- Each timeframe shows its trend (Supertrend) plus its nearest unbroken demand and supply. A zone that price CLOSES through is gone; a broken supply often turns into demand (and the reverse).
+- Rules signal: "Not into a zone" is one of the 11 checks: no LONG straight into the nearest supply, no SHORT straight into the nearest demand.
+- Wait for the break, don't guess the bounce (rule 2): a close through a zone with continuation is the entry, not the first touch.
+- To test next (Dec 6 market watch): Zone trades against the 15-minute trend lost twice in a row on Dec 6 (both shorts while the 15m trend was up). Test skipping or half-sizing them on 6 months of data before changing the robot.
+- The market watch (every 2 hours) writes the 4h/1h/15m bias and key zones into data/market_brief.json; the app shows it as "Market watch".
+
 ## 2. Price and time
 8. Buy between 60c and 75c. Above about 85c is "expensive", and tiny longshots are the lottery trap. (Rules 21, 49)
 9. Time matters (theta): enter in minutes 5-10 of the 15 minute market, never late. (Rules 21, 39, 49, 56)
