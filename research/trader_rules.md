@@ -225,3 +225,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - High confluence with 50/50 order flow needs strong follow-through to be viable.
 - When price is far from the price to beat, one contrary candle (green) can cancel a short.
 - Robot: continuation test = next 1-minute candle volume above the recent average and body above a fraction of ATR; skip if flow is near 50/50 unless follow-through is strong; distance-to-strike matters against one contrary candle.
+
+## Rule 31 (Salim, Dec 6; creator's video notes: possible vs probable)
+- Core question of every 5/15-minute market: can price cross the price to beat in the time left?
+- Possible is not probable: never take a low-probability trade just because a tool says long/short. Robot already has pUp (normal model on distance, vol, time left): require edge = our probability minus ask price above a minimum.
+- Scalps are volatile: one opposing candle can wipe the trade's value.
+- Creator's chart uses Binance BTC/USDT for speed, so it differs from the market's reference price. Robot: our feed (Coinbase) vs the Kalshi strike source differ; always measure distance with the settlement-source gap in mind.
+- Watching without a position builds understanding; no betting the house; be fast on reversals.
