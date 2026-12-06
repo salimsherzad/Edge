@@ -146,3 +146,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - He doubled down: second $100 at 39c, average about 49c. Market never delivered; full loss, first "L" of the night.
 - Lessons: even a strong win rate has losses; only trade money you can lose entirely; adding to a loser makes losses accelerate fast.
 - Robot: count losses as normal; if price falls back through the entry zone, exit rule or accept the loss; averaging down is paper-test only with a hard stake cap (default OFF); record a limit-sell target at about +8c.
+
+## Rule 21 (Salim, Dec 6; creator's video notes: favorites, lottery, time decay)
+- Entering when already heavily favored (72-80%+) is expensive: poor risk/reward, BTC can be volatile or manipulated. Matches the 60-75c entry band; skip above ~85c.
+- Lottery trap: do not buy 2c-type longshots hoping for a huge payout; markets rarely flip in the final minutes. Set a minimum entry price (about 55c) and no late-minute longshots.
+- Time decay (theta): as the 15-minute clock runs down it gets harder to reach the price to beat; if momentum slows, a long position loses value fast. Require enough minutes left and the needed move vs remaining time.
+- Avoid chasing; pass when risk outweighs reward or momentum is missing.
+- Use buy-side vs sell-side pressure; if volume/conditions are not there it is not a high-quality trade.
+- No "full porting" (all capital in one trade).
