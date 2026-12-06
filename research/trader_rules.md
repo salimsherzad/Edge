@@ -287,3 +287,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Far under the target with 5 minutes left ($68 under) needs "violence" (very strong momentum); without it the trade is unlikely to win.
 - Example reversal: a position went from 1% to 100% on strong momentum and a demand-zone break, so keep watching continuation.
 - Robot: gate = distance in sd units vs minutes left (pUp already); do not buy the far-behind side unless momentum is extreme (tested on 66 days); minutes 5-10 only.
+
+## Rule 40 (Salim, Dec 6; creator's video notes: London session, partial profit)
+- London session is highly volatile ("terrifying"): do not overtrade or overleverage.
+- Trade: $200 Down after a short signal; took partial profit at 80c, left $46 with a limit sell at 93c; then price reversed and two Long signals added gains; target hit.
+- Sessions he names (ET): New York 9:30am-4:00pm, Asia about 4:00pm-12:00am, London opens 12:00am.
+- Partial-exit pattern = confirms the single exit rule test: sell part at a target (about 80c), leave the rest with a limit near 93c.
+- Robot: our session tags (Asia/London/NY/Eve) differ slightly from his; test his definitions too. London hours get reduced size and the daily cap applies.
