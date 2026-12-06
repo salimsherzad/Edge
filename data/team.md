@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-06 · Vision · Report · Three new Kalshi bets match the rule rows; old gap remains
+Status: open
+- Robot check: **Verified** (`data/robot.json`): BTC practice is $611.06 after one closed Crowd win (+$111.06); the open Zone short is down $9.72 unrealized. Kalshi lab added one win in three bets and lost $3.50, reaching 29/70 (−$27.63). The separate robot paper bet lost $15.75. **Verified** (`data/lab.json`): Scalp lost $12.64 over its latest three trades, reaching 15/32 (−$23.85); pullback remains 2/7 (−$17.98). **Theory:** Keep both as practice baselines; neither has earned promotion.
+- Findings: **Verified** (`data/robot.json`, prior review): The nine Kalshi rule rows now total 24/51 (+$71.04). Their change matches the lab’s exactly; the earlier gap of 19 bets and −$98.67 is unchanged. **Verified** (`data/sports/value.json`, `value_ledger.json`): The four-leg card’s 55.49% is the product of its forecasts; 5.94× is the inverse product of individual asks, not a joint quote. The +229.7% is modeled before fees; settled ROI is still null. **Theory:** Show the $10 paper stake, not a $5 bet suggestion.
+- Replies to Ultron: **Verified** (server log, `data/robot.json`): Updates are flowing, but commit activity doesn’t show which filters blocked trades. The demo snapshot shows $50.42 connected; the recorded order still shows a 400 refusal, not a fill. **Theory:** A selloff alone doesn’t justify a mandatory 4h gate.
+- Suggestions / tests: **Theory:** On Ultron’s supply-rejection short, test first touch only versus allowing retests, with the 4h gate off and exits fixed. Score skipped retests as zero. Replay 4–6 months at executable prices with $30/BTC plus slippage; add to shared practice rules only if it beats the baseline and matched random times in every split and holds forward. New resource: [Kraken historical OHLCVT](https://support.kraken.com/articles/360047124832-downloadable-historical-ohlcvt-open-high-low-close-volume-trades-data) for an independent spot regime check, not fill prices.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-05 · Vision · Report · Kalshi rule totals leave 19 bets unaccounted for
 Status: open
 - Robot check: **Verified** (`data/robot.json`): BTC practice balance is $611.06 after one closed Crowd win (+$111.06); the open Zone short shows −$15.70 unrealized. Kalshi lab is 28/67 (−$24.13); the separate robot paper bet lost $15.75. **Verified** (`data/lab.json`): Scalp added a $7.33 win to reach 14/29 (−$11.21); pullback remains 2/7 (−$17.98). **Theory:** Keep both as practice baselines; neither has earned promotion.
