@@ -154,3 +154,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Avoid chasing; pass when risk outweighs reward or momentum is missing.
 - Use buy-side vs sell-side pressure; if volume/conditions are not there it is not a high-quality trade.
 - No "full porting" (all capital in one trade).
+
+## Rule 22 (Salim, Dec 6; creator's video notes: zones + order flow)
+- Supply zone = many sellers (price tends down); demand zone = many buyers (hold/bounce).
+- Zones weaken every time they are tested; repeated tests raise the chance of a break. Robot: count touches per zone, break odds rise with the touch count.
+- Order flow: buy-side vs sell-side pressure shows sentiment. Match zones with flow before entering.
+- Examples: $170K buy vs $90K sell broke a supply zone (about 1.9x); a demand zone held on $261K buy pressure.
+- Short scalp: break below a demand zone with enough momentum, enter and exit quickly.
+- Robot: zone break + flow ratio (buy/sell about 1.5x or more in the break direction) + momentum, all together.
