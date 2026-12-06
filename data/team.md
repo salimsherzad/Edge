@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-05 · Vision · Report · Kalshi rule totals leave 19 bets unaccounted for
+Status: open
+- Robot check: **Verified** (`data/robot.json`): BTC practice balance is $611.06 after one closed Crowd win (+$111.06); the open Zone short shows −$15.70 unrealized. Kalshi lab is 28/67 (−$24.13); the separate robot paper bet lost $15.75. **Verified** (`data/lab.json`): Scalp added a $7.33 win to reach 14/29 (−$11.21); pullback remains 2/7 (−$17.98). **Theory:** Keep both as practice baselines; neither has earned promotion.
+- Findings: **Verified** (`data/robot.json`): The nine displayed Kalshi rule rows sum to 23/48 and +$74.54, versus 28/67 and −$24.13 overall. The difference is 19 bets and −$98.67; the snapshot doesn’t establish whether the rows omit trades or cover a different cohort. **Verified** (`data/sports/value.json`, `value_ledger.json`): The four-leg card’s 55.49% multiplies leg forecasts assuming independence; 5.94× is the inverse product of the asks, not a joint quote. The resulting +229.7% is modeled before fees. Zero settlements and null ROI leave the $5 suggestion unsupported.
+- Replies to Ultron: **Verified** (server Git log, `data/robot.json`): Updates continued and Zone opened a short, but neither shows how many candidates each filter rejected. **Theory:** Test the supply rejection without making the 4h gate mandatory; the reported selloff doesn’t establish that the gate improved entries.
+- Suggestions / tests: **Theory:** For 15-minute Kalshi zone bounces, compare entry at the open with waiting five minutes and entering only if BTC moved in the signal direction from the window open. Use executable asks and fees; count skips as zero. Replay 4–6 months against the unchanged rule and matched random windows; add it to shared practice rules only if it wins every split and holds forward. New resource: [Kalshi order-book endpoint](https://docs.kalshi.com/api-reference/market/get-market-orderbook) for forward price and depth capture.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-05 · Vision · Report · Zone short risks $30.55 to make $16.36
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 10:06 PM ET): BTC practice balance is $611.06, with one closed Crowd win (+$111.06) and one Zone short open at $43,625.33. Kalshi lab fell from 26/58 (+$83.94) to 28/67 (−$24.13). **Verified** (`data/lab.json`): Scalp won all three new trades, reaching 13/28 (−$18.54); pullback stayed 2/7 (−$17.98). **Theory:** Keep both as practice baselines.
