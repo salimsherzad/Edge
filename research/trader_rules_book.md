@@ -17,7 +17,8 @@ Source: research/trader_rules.md (Rules 1-22, still growing). Practice and demo 
 12. Scaling in: one add only, after a clear rejection at a zone, total capped at about 3x the first stake, paper-test only (Rule 29 won, Rule 20 lost: confirmation is the difference). Prefer slow, low-volatility markets.
 13. The one rule (Rule 30): the next candle must move with real volume and velocity; hesitation or slowdown = no trade; high confluence with 50/50 flow needs strong follow-through; far from the price to beat, one contrary candle can cancel the setup.
 14. Possible is not probable (Rule 31): compare our probability of crossing the price to beat with the ask; no edge, no bet. Chart feed vs settlement feed can differ, so keep a safety margin on distance.
-15. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
+15. Only 15-minute markets (Rule 32): more time to read levels and flow; 5-minute markets are coin tosses, kept off. Check the ticker before every order.
+16. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
 
 ## Chapter 2. Risk
 - The stake is the stop-loss: only money you can lose entirely. Never all capital in one trade ("full porting").

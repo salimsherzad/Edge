@@ -232,3 +232,9 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Scalps are volatile: one opposing candle can wipe the trade's value.
 - Creator's chart uses Binance BTC/USDT for speed, so it differs from the market's reference price. Robot: our feed (Coinbase) vs the Kalshi strike source differ; always measure distance with the settlement-source gap in mind.
 - Watching without a position builds understanding; no betting the house; be fast on reversals.
+
+## Rule 32 (Salim, Dec 6; creator's video notes: a losing session, 15m vs 5m)
+- He mis-clicked a $50 15-minute trade thinking it was 5-minute, held it and scalped the 5-minute market to recover. Robot: verify the market ticker and timeframe before every order (KXBTC15M only).
+- Strong preference for 15-minute markets: more time to read levels, order flow, and recover from poor entries. 5-minute markets are "degenerate", a coin toss with one chance. Robot: 5-minute markets stay OFF.
+- 10-second TradingView candles.
+- Final trade: up about $25 at one point, did not cash out, went to zero; session loss about $49. Lesson = Rule 25: use the limit-sell exit so profits are taken automatically.
