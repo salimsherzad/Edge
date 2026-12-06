@@ -173,7 +173,9 @@ try {
       const nd = dem && p0 >= dem.bot && p0 <= dem.top + 0.25 * a15, ns = sup && p0 <= sup.top && p0 >= sup.bot - 0.25 * a15;
       const row = { t: o, tr15: i15 >= 0 ? st15[i15] : 0, tr60: i60 >= 0 ? st60[i60] : 0, z: nd && !ns ? 1 : ns && !nd ? -1 : 0, wild: mv.slice(-8).reduce((a, b) => a + b, 0) / 8 > 1.5 * med,
         sess: h < 3 || h >= 20 ? 'Asia' : h < 8 ? 'London' : h < 16 ? 'NY' : 'Eve', lead: {} };
-      for (const [id, u] of RULES) { if (!KR.MINS[u.mins].includes(mm)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
+      // Rules 19/21 (Salim): anti-overtrading cap, a hard limit of bets per hour and per day across all Kalshi rule streams (paper/demo)
+      const capHit = () => { const all = LB.open.concat(LB.closed).filter(b => b.rule); return all.filter(b => now - b.t < 3600000).length >= 6 || all.filter(b => now - b.t < 86400000).length >= 25; };
+      for (const [id, u] of RULES) { if (capHit()) break; if (!KR.MINS[u.mins].includes(mm)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
         const d = KR.SIDES[u.side](row, snap, mm); if (!d) continue; const ask = d > 0 ? ya : +(1 - yb).toFixed(2);
         if (!(ask > 0.03 && ask >= u.minP && ask <= u.maxP)) continue; if ((d > 0 ? snap.pUp : 1 - snap.pUp) - ask < u.edge) continue; if (!KR.FILTS[u.filt](row, snap, d, mm)) continue;
         const side = d > 0 ? 'yes' : 'no', n = Math.max(1, Math.floor(STAKE / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
@@ -183,7 +185,7 @@ try {
       // a 1-minute close breaks the last 10 minutes' range + momentum (3 min) + continuation (2 closes in a row) + the last 5 minutes' buy/sell pressure agree,
       // 4pm-midnight ET only, price 60-75c, HOLD to the result. K11 (break 0.5 ATR): 32 bets, 90% won, +17c/bet. K12 (break 0.3 ATR): 56 bets, 80% won, +7.6c/bet.
       // Both positive in 5 of 5 periods but TOO FEW BETS to be proven: they run live on paper/demo as a forward test, never real money.
-      if ([5, 7, 9, 10].includes(mm) && j >= 15) for (const [id, kk, eve] of [['K11', 0.5, true], ['K12', 0.3, true], ['K13', 0.5, false]]) { if (eve && h < 16) continue; const k = id + ':' + m.ticker; // K13/K14 = same rules at ANY hour (Salim, Dec 6: bet whenever sure, 24h); the replay says anytime is ~breakeven, so they run as separate forward tests if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
+      if ([5, 7, 9, 10].includes(mm) && j >= 15) for (const [id, kk, eve] of [['K11', 0.5, true], ['K12', 0.3, true], ['K13', 0.5, false]]) { if (capHit()) break; if (eve && h < 16) continue; const k = id + ':' + m.ticker; // K13/K14 = same rules at ANY hour (Salim, Dec 6: bet whenever sure, 24h); the replay says anytime is ~breakeven, so they run as separate forward tests if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
         let hi = -1e9, lo = 1e9; for (let q = j - 10; q < j; q++) { hi = Math.max(hi, m1[q].h); lo = Math.min(lo, m1[q].l); } let ar = 0; for (let q = j - 14; q < j; q++) ar += (m1[q].h - m1[q].l) / 14;
         const c = m1[j].c, dn = c < lo - kk * ar && c < m1[j - 3].c && c < m1[j - 1].c && m1[j - 1].c < m1[j - 2].c && snap.press < 0, up = c > hi + kk * ar && c > m1[j - 3].c && c > m1[j - 1].c && m1[j - 1].c > m1[j - 2].c && snap.press > 0;
         const d = dn ? -1 : up ? 1 : 0; if (!d) continue; const ask = d > 0 ? ya : +(1 - yb).toFixed(2); if (!(ask >= 0.6 && ask <= 0.75)) continue;

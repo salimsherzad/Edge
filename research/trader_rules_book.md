@@ -1,0 +1,31 @@
+# The Edge Desk Rules Book (draft, grows with every rule Salim sends)
+
+Source: research/trader_rules.md (Rules 1-22, still growing). Practice and demo money only. One combined rule: every rule below is applied together on every decision.
+
+## Chapter 1. The one combined decision
+1. Pick the side early; wait for a zone break with momentum and continuation (never trade the bounce guess).
+2. Entry price 60-75c. Skip above about 85c (expensive favorite), skip very low prices (lottery trap).
+3. Enough time left (time decay): only minutes 5-10 of a 15-minute market.
+4. Order flow agrees: buy-side vs sell-side pressure points the same way; choppy or mixed flow means skip.
+5. Zones weaken with every test; count touches.
+6. Grade the setup (confluence A/B/C); only A and B bet; smaller size when confidence is low or no clear zone.
+7. Hold to 96-100c or the result; limit-sell exit is paper-tested.
+
+## Chapter 2. Risk
+- The stake is the stop-loss: only money you can lose entirely. Never all capital in one trade ("full porting").
+- No averaging down in live logic (paper test only, capped).
+- Hard cap on bets: max 6 per hour, 25 per day (live in scripts/robot.mjs now).
+- Losses are tuition; one loss changes nothing about the rule.
+
+## Chapter 3. Status of each rule
+| Rule group | Status |
+|---|---|
+| Price band 60-75c, time window minutes 5-10 | live in K-streams |
+| Break + momentum + continuation + pressure | live (K11-K13) |
+| Anti-overtrading cap | live (Dec 6) |
+| Confluence grade, flow ratio 1.5x, zone touch count | to build |
+| Limit-sell exit, half-hold split | to test |
+| Sports tickets: same all-together idea | to build |
+
+## Chapter 4. Honest numbers
+K11 and K12 look strong (80-90% wins) but have too few bets to prove anything. Forward test needs 150+ bets. Nothing here is proof of future profit.
