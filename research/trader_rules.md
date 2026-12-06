@@ -342,3 +342,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Pump fakes: signal appears, price does not follow; avoided by requiring confirmation.
 - Only risk capital you can lose fully.
 - Robot: C = skip on live paper; pump-fake check = the next candle must continue in the signal's direction or the signal is void.
+
+## Rule 47 (Salim, Dec 6; creator's video notes: setup and markers)
+- 10-second chart with 11 real-time confluences; Oracle gauges short and long-term trend; order flow, multi-timeframe alignment and a "lean detector" give the current direction.
+- Chart markers: supply zones, demand zones, rejection zones, fair value gaps (FVG).
+- Treat every trade as a 100% loss at entry; no emotional decisions.
+- Trade: $100 short after a demand-zone break, held through fluctuations, limit sell for +84%.
+- Promo code for sign-ups = marketing; ignored.
+- Robot to add: rejection zones (long wick closing back inside a zone) and fair value gaps (3-candle gap) as confluence points; a lean detector = net direction of flow + trend over the last N minutes.
