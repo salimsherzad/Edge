@@ -8,3 +8,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Supply zone = area with many sell orders; if supply > demand the price is unlikely to break higher (so no Up bet into supply). Mirror for demand and Down.
 - Patience is ~90% of it: wait for confirmed signals, don't rush because the market moves.
 - Reminder from the creator: not financial advice; most traders lose money.
+
+## Rule 2 (Salim, Dec 6; creator's setup notes, Polymarket 15-minute Bitcoin)
+- Watch several timeframes together: 10-second, 15-second, 1-minute, 3-minute, 5-minute, 15-minute.
+- 10-second and 15-second charts give the quick scalping entries; the slower charts give the trend context.
+- Patience: do NOT take the first trade after going live. First "sync up" with the market: is it choppy or clean? Skip choppy.
+- Prefer HIGH volatility (clearer price movement).
+- Market breadth: track how wide price moves this session ($5, $40, hundreds) and judge normal behavior from that (our "wild/normal" and distance-to-strike model).
