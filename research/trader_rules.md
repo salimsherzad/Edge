@@ -85,3 +85,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - He trades 15-minute markets but does not use 15-minute charts.
 - Very quick (2-second) trades are not a rule, just a reaction to being in profit early.
 - His results are self-reported; most traders lose money; educational, not advice.
+
+## Rule 13 (Salim, Dec 6; creator's video notes)
+- Long = bet up, short = bet down.
+- Continuation: even with a signal, wait to see price move "with violence and conviction" in the signal's direction before entering.
+- Tool maps supply and demand zones, FAIR VALUE GAPS, key levels, plus real-time order flow (buy vs sell pressure).
+- SKIP example: he saw a short signal but never got continuation; market "boring", buyers "relentless" answering every sell, coin-flip behavior -> NO TRADE. Staying out was right because his criteria were never met.
+- Robot: no trade when momentum/velocity is weak or when flow keeps flipping (coin flip). Add fair value gaps as a zone feature to test.
