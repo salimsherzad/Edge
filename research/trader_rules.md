@@ -372,3 +372,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Top-down awareness of the big trend, but trade individual 15-minute windows, not long-term positions.
 - 15-minute preferred: he is sometimes wrong for the first six minutes before price moves his way, which a 5-minute market would not allow.
 - Robot: test weekend vs weekday separately on the 66 days; in a downtrend lean Down for continuation (tr60 filter).
+
+## Rule 51 (Salim, Dec 6; creator's video notes: the checklist)
+- Checklist before any entry: (1) signal, (2) continuation and momentum in the signal direction, (3) violence and volume confirming strength, (4) supply/demand zones mapped.
+- Do not trade INTO a zone without clear confirmation; zones cause big reversals.
+- Patience: moving too fast or missing criteria cost him trades. No forced scalps without a valid signal and confirmation, even if it might have been profitable.
+- If a trade does not meet the "pitch" criteria (Shark Tank), skip it; protect the money.
+- Robot: all four checklist items must be true together = one combined gate; "violence" = the last candle body above 1.5x its recent average with volume above average.
