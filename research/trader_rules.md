@@ -238,3 +238,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Strong preference for 15-minute markets: more time to read levels, order flow, and recover from poor entries. 5-minute markets are "degenerate", a coin toss with one chance. Robot: 5-minute markets stay OFF.
 - 10-second TradingView candles.
 - Final trade: up about $25 at one point, did not cash out, went to zero; session loss about $49. Lesson = Rule 25: use the limit-sell exit so profits are taken automatically.
+
+## Rule 33 (Salim, Dec 6; creator's video notes: sizing and profit-taking)
+- Never risk more than you can lose entirely; large all-in sizes cause fear and emotional exits at a loss.
+- Ignore audience pressure to full port. Size by confidence: $50 when unconfident, $10 when unconvinced (about 1/5 of the base).
+- Scalp: quick small profits; "profit's profit"; locking $7 beats risking a flip in the final minutes.
+- Losers are often "trading to trade": follow discipline, no overtrading.
+- Robot: stake ladder by grade (A full $20, B $10, C/unsure $4, or skip); take-profit before the last minutes (tested with the single exit rule, Rule 25).
