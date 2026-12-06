@@ -27,5 +27,5 @@ jobs:
           git add data/news.json data/crowd.json
           if ! git diff --cached --quiet; then
             git commit -m "News update"
-            git pull --rebase origin main && git push origin HEAD:main
+            ok=0; for i in 1 2 3 4 5 6; do git pull --rebase origin main && git push origin HEAD:main && { ok=1; break; }; sleep $((5 + RANDOM % 10)); done; [ "$ok" = 1 ]  # the server commits every few minutes, so retry the push (Dec 6 fix)
           fi

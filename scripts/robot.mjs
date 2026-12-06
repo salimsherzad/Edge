@@ -54,7 +54,12 @@ let ZK = null; const zoneT = []; { const st60 = E.supertrend(c60).dir; const zon
   // LIVE FILL (same as the app): a waiting zone traded through by the live price fills now; keyed to the 15-min bar it happens in,
   // so the closed-candle check later produces the SAME trade (same key) instead of a second one.
   const tb = Math.floor(Tn / 900) * 900; for (const w of zoneWait) { const a = atrMean(tb); if (a && (w.d > 0 ? live <= w.edge - FILL * a : live >= w.edge + FILL * a)) zoneT.push({ sig: 'zone', t: tb, d: w.d, e: w.edge, stop: w.far - w.d * 0.25 * a, tp: w.edge + w.d * 0.5 * a, how: null, live: 1, grade: st60[lb(c60, tb, 3600)] === w.d ? 'A' : 'B' }); }
-  zoneT.sort((a, b) => a.t - b.t); const last = { 1: -Infinity, '-1': -Infinity }; for (let i = 0; i < zoneT.length; i++) { const T = zoneT[i]; if (T.t < last[T.d] + 4 * 3600) { zoneT.splice(i--, 1); continue; } last[T.d] = T.t; } }
+  zoneT.sort((a, b) => a.t - b.t); const last = { 1: -Infinity, '-1': -Infinity }; for (let i = 0; i < zoneT.length; i++) { const T = zoneT[i]; if (T.t < last[T.d] + 4 * 3600) { zoneT.splice(i--, 1); continue; } last[T.d] = T.t; }
+  // ONE ZONE TRADE AT A TIME (v11.0, Dec 6; research/zone_one_open.mjs, Jun 4-Dec 6, strict fill, $30/BTC): no new Zone trade while
+  // another Zone trade (either direction) is still open. Trades taken while one was open won 50% and lost -$70 each (16 trades);
+  // the rule made +$20,032 vs +$18,911 per BTC, better in 2 of 3 periods (-$31 in the first), and a real futures account nets a
+  // long against a short anyway. Trades the robot already opened are kept (so their exits still count).
+  { let busy = 0; for (let i = 0; i < zoneT.length; i++) { const T = zoneT[i]; if (T.t < busy && L.seen[T.sig + ':' + T.d + ':' + T.t] !== 1) { zoneT.splice(i--, 1); continue; } busy = Math.max(busy, T.exitT || Infinity); } } }
 
 // ---- practice ledger: open new signals that appeared after the robot started, close finished ones ----
 const key = T => T.sig + ':' + T.d + ':' + T.t;
@@ -227,7 +232,7 @@ for (const P of L.closed) if (!P.tag) P.tag = { sig: P.sig, grade: P.grade || '-
 
 // ---- summary ----
 const st = xs => { const n = xs.length, w = xs.filter(x => x.pnl > 0).length; return { n, won: w, rate: n ? +(w / n).toFixed(2) : null, pnl: +xs.reduce((a, x) => a + x.pnl, 0).toFixed(2) }; };
-L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: Object.fromEntries(['K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'A+'].map(id => [id, st(((K.lab || {}).closed || []).filter(x => x.rule === id && x.pnl != null))])), kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
+L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: (() => { const LC = ((K.lab || {}).closed || []).filter(x => x.pnl != null), ids = ['K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'A+']; for (const x of LC) { const id = x.rule || 'zone bounce (old)'; if (!ids.includes(id)) ids.push(id); } return Object.fromEntries(ids.map(id => [id, st(LC.filter(x => (x.rule || 'zone bounce (old)') === id))])); })(), kalshiLive: ['K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'A+'], kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
 L.price = live; L.updated = new Date().toISOString();
 const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, 1]));
 writeJSON(FILE, L);

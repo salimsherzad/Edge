@@ -170,6 +170,56 @@ if (!BACKTEST && !LAB_DATA) for (const S of ZL) {
     const T = { sig: S.id, k: S.id + ':' + w.key, t, d: w.d, e: w.edge, stop, tp, maxH: S.hold, size: +sizeFor(A.balance, dist).toFixed(5), riskUsd: +(A.balance * RISK).toFixed(2), opened: now, zone: [Math.round(Math.min(w.edge, w.far)), Math.round(Math.max(w.edge, w.far))] };
     A.lastFill[w.d] = t; A.open = T; changed++; console.log(`lab ${S.id}: opened ${T.d > 0 ? 'LONG' : 'SHORT'} limit at ${Math.round(T.e)}`); }
   A.waiting = keep.slice(-30); A.closed = A.closed.slice(-300); A.summary = stats(A.closed); }
+// ---- STRATEGY LIBRARY STREAMS (Dec 5, Salim: "find the best of hundreds/thousands of strategies, keep the winners").
+// research/strategy_library_test.mjs + research/combo_search.mjs tested 579 book/ICT rules and 104,220 filtered versions on 6 months;
+// the hold-out survivors listed in data/strategy_library.json run here as FORWARD TESTS (own fake $500 each, same 2% risk, $30/BTC).
+// The rules are the SAME code that was tested (scripts/strategy_lib.mjs). Market orders fill at the live price; limit/stop
+// orders wait on 1-min candles exactly like the test (limit must trade 0.03% through; same candle fill + stop = stop).
+if (!BACKTEST && !LAB_DATA) { try { await libStreams(); } catch (e) { console.log('lab library error', e.message); } }
+async function libStreams() {
+  const SL = readJSON('data/strategy_library.json', null); if (!SL || !SL.live || !SL.live.length) return;
+  const { buildContext, LIB, exitRule, et } = await import('./strategy_lib.mjs'); const { default: fs } = await import('fs');
+  // cached candle history (5-min ~8 days for weekly levels, 15-min ~8 days, 1-hour ~42 days); only the newest page is fetched each run
+  const hist = async (g, keep) => { const f = `/tmp/edge_lab_c${g}.json`; let c = []; try { c = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { }
+    const fresh = c.length >= keep * 0.9 && c.at(-1).t >= Tn - 6 * g; const got = await cb(g, fresh ? 300 : keep); const m = new Map(); for (const b of c) m.set(b.t, b); for (const b of got) m.set(b.t, b);
+    c = [...m.values()].sort((a, b) => a.t - b.t).slice(-keep); try { fs.writeFileSync(f, JSON.stringify(c)); } catch (e) { } return c; };
+  const CC = { 300: await hist(300, 2400), 900: await hist(900, 800), 3600: await hist(3600, 1000) }; const X = buildContext(CC); const m1 = C[60];
+  const PEN = 0.0003, byId = new Map(LIB.map(S => [S.id, S]));
+  const A60 = X.tf[3600].atr, volHiNow = t => { const k = lb(X.tf[3600].c, t - 3600); if (k < 0) return null; const w = A60.slice(Math.max(0, k - 720), k + 1).slice().sort((a, b) => a - b); return A60[k] > w[Math.floor(w.length / 2)]; };
+  const WIN = { any: () => true, asia: m => m >= 1200 || m < 120, lon: m => m >= 120 && m < 420, ny: m => m >= 420 && m < 720, pm: m => m >= 720 && m < 1200 };
+  const close = (A, T, how, t, px) => { Object.assign(T, { how, exitT: t, exitPx: px }); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2); A.closed.push(T); A.open = null; changed++; console.log(`lab ${A.name}: closed ${T.d > 0 ? 'LONG' : 'SHORT'} (${how}) ${T.pnl >= 0 ? '+' : ''}$${T.pnl}`); };
+  for (const P of SL.live) { const S = byId.get(P.id); if (!S) continue; const W = P.W || { win: 'any', vol: 'any', day: 'all', tp: 'keep' };
+    const A = (L.strats[P.lid] ||= { name: P.name, tf: S.tf, desc: P.desc, balance: 500, start: 500, open: null, pending: null, closed: [], seen: [], lib: 1 }); Object.assign(A, { name: P.name, tf: S.tf, desc: P.desc, test: P.test, lib: 1 });
+    // 1) pending limit/stop order: fill, expire or cancel on 1-min candles
+    if (A.pending && !A.open) { const o = A.pending; let res = null;
+      for (const b of m1) { if (b.t < o.from) continue; if (b.t >= o.until) { res = 'expired'; break; }
+        const hit = o.type === 'limit' ? (o.d > 0 ? b.l <= o.px * (1 - PEN) : b.h >= o.px * (1 + PEN)) : (o.d > 0 ? b.h >= o.px : b.l <= o.px);
+        const sF = o.d > 0 ? b.l <= o.stop : b.h >= o.stop, tF = o.tp != null && (o.d > 0 ? b.h >= o.tp : b.l <= o.tp);
+        if (hit) { const T = { sig: P.lid, k: o.k, t: b.t + 60, d: o.d, e: o.px, stop: o.stop, tp: o.tp, maxH: o.maxH, exit: o.exit, tf: S.tf, size: +sizeFor(A.balance, Math.abs(o.px - o.stop)).toFixed(5), riskUsd: +(A.balance * RISK).toFixed(2), opened: now, how0: o.type };
+          A.open = T; A.pending = null; changed++; console.log(`lab ${A.name}: ${o.type} filled ${T.d > 0 ? 'LONG' : 'SHORT'} at ${Math.round(o.px)}`); if (sF) close(A, T, 'stop', b.t + 60, T.stop); res = 'filled'; break; }
+        if (o.type === 'limit' ? tF : sF) { res = 'cancelled'; break; } }
+      if (!res && Tn >= o.until) res = 'expired'; if (res === 'expired' || res === 'cancelled') { A.pending = null; changed++; } }
+    // 2) open trade: stop / target on 1-min candles (worst case), exit rule on closed candles of its timeframe, time limit
+    if (A.open) { const T = A.open; let done = false;
+      for (const b of m1) { if (b.t < T.t) continue; const end = b.t + 60;
+        if (T.d > 0 ? b.l <= T.stop : b.h >= T.stop) { close(A, T, 'stop', end, T.stop); done = true; break; }
+        if (T.tp != null && (T.d > 0 ? b.h >= T.tp : b.l <= T.tp)) { close(A, T, 'target', end, T.tp); done = true; break; }
+        if (T.exit && end % T.tf === 0) { const k = lb(X.tf[T.tf].c, end - T.tf); if (k >= 0 && X.tf[T.tf].c[k].t + T.tf === end && exitRule(X, T.tf, k, T.d, T.exit)) { close(A, T, 'rule', end, b.c); done = true; break; } }
+        if (end - T.t >= T.maxH * 3600) { close(A, T, 'time', end, b.c); done = true; break; } }
+      if (!done && A.open) { if (T.d > 0 ? live <= T.stop : live >= T.stop) close(A, T, 'stop', Tn, T.stop); else if (T.tp != null && (T.d > 0 ? live >= T.tp : live <= T.tp)) close(A, T, 'target', Tn, T.tp); else A.open.now = +(((live - T.e) * T.d - COST) * T.size).toFixed(2); } }
+    // 3) new signal on the newest CLOSED candle of its timeframe
+    if (!A.open && !A.pending) { const TT = X.tf[S.tf], i = TT.c.length - 1, tc = TT.c[i].t + S.tf, k = P.lid + ':' + tc;
+      if (Tn - tc <= S.tf + 120 && !A.seen.includes(k) && tc * 1000 >= (L.started || 0)) { A.seen.push(k); A.seen = A.seen.slice(-50); let o = null; try { o = S.sig(X, TT, i); } catch (e) { }
+        const e0 = et(tc); if (o && !WIN[W.win](e0.min)) o = null; if (o && W.day === 'wkd' && (e0.dow === 0 || e0.dow === 6)) o = null; if (o && W.day === 'wke' && !(e0.dow === 0 || e0.dow === 6)) o = null;
+        if (o && W.vol !== 'any') { const v = volHiNow(tc); if (v == null || v !== (W.vol === 'hi')) o = null; }
+        if (o) { const base = o.type === 'market' ? live : o.px; if (W.tp !== 'keep') o.tp = base + o.d * +W.tp * Math.abs(base - o.stop);
+          if (o.type === 'market') { const ok = (live - o.stop) * o.d > 0 && (o.tp == null || (o.tp - live) * o.d > 0);
+            if (ok) { A.open = { sig: P.lid, k, t: Tn, d: o.d, e: live, signalPx: TT.c[i].c, stop: o.stop, tp: o.tp, maxH: o.maxH, exit: o.exit || null, tf: S.tf, size: +sizeFor(A.balance, Math.abs(live - o.stop)).toFixed(5), riskUsd: +(A.balance * RISK).toFixed(2), opened: now }; changed++; console.log(`lab ${A.name}: opened ${o.d > 0 ? 'LONG' : 'SHORT'} at ${live}`); } }
+          else { A.pending = { k, type: o.type, d: o.d, px: o.px, stop: o.stop, tp: o.tp, maxH: o.maxH, exit: o.exit || null, from: tc, until: tc + o.ttl * S.tf }; changed++; console.log(`lab ${A.name}: ${o.type} order ${o.d > 0 ? 'BUY' : 'SELL'} at ${Math.round(o.px)}`); } } } }
+    A.closed = A.closed.slice(-300); A.summary = stats(A.closed); }
+  // streams that dropped off the live list keep their record but stop trading
+  const liveIds = new Set(SL.live.map(x => x.lid)); for (const [k, A] of Object.entries(L.strats)) if (A.lib && !liveIds.has(k)) { A.retired ||= 'Dropped from the library live list'; A.pending = null; }
+}
 L.updated = new Date(now).toISOString(); L.price = live;
 L.summary = stats(Object.values(L.strats).flatMap(a => a.closed));
 writeJSON(FILE, L);

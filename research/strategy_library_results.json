@@ -1,0 +1,625 @@
+{
+ "updated": "2026-12-06T09:48:42.963Z",
+ "data": "2026-06-10 to 2026-12-05 Coinbase BTC-USD 5m/15m/1h",
+ "tested": 579,
+ "passed": 2,
+ "luck": {
+  "fakeStrategies": 400,
+  "fakePassRate": 0.015,
+  "expectedLuckyPasses": 8.7,
+  "fakeProfitableAllThirds": 0.018
+ },
+ "rules": "Closed candles only; $30/BTC cost; worst case when a candle hits stop and target; pass = 40+ trades, profitable in all 3 periods (2 months each) and better than the same trades at random times.",
+ "families": [
+  {
+   "fam": "NR7 breakout (Crabel)",
+   "versions": 8,
+   "medianR": 0.004,
+   "medianBeforeCostR": 0.097,
+   "medianTrades": 256,
+   "passed": 1,
+   "profitableAllThirds": 1,
+   "best": {
+    "id": "nr:tf=14400,k=nr7,ttl=2,tp=2,f=h1",
+    "trades": 67,
+    "avgR": 0.17,
+    "money": "$500 -> $613"
+   }
+  },
+  {
+   "fam": "Midnight open (ICT power of three)",
+   "versions": 8,
+   "medianR": 0.016,
+   "medianBeforeCostR": 0.13,
+   "medianTrades": 168,
+   "passed": 1,
+   "profitableAllThirds": 1,
+   "best": {
+    "id": "mopen:tf=900,f=h1,tp=2",
+    "trades": 149,
+    "avgR": 0.154,
+    "money": "$500 -> $755"
+   }
+  },
+  {
+   "fam": "Sweep + structure shift + FVG entry",
+   "versions": 128,
+   "medianR": 0.092,
+   "medianBeforeCostR": 0.191,
+   "medianTrades": 24,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "mss:tf=900,lv=null,n=12,e=ce,tp=2,f=none,w=kz",
+    "trades": 20,
+    "avgR": 0.459,
+    "money": "$500 -> $597"
+   }
+  },
+  {
+   "fam": "Donchian / Turtle breakout",
+   "versions": 20,
+   "medianR": 0.031,
+   "medianBeforeCostR": 0.054,
+   "medianTrades": 94,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "don:tf=14400,n=20,sk=2,tp=0,f=none,maxH=240",
+    "trades": 32,
+    "avgR": 0.429,
+    "money": "$500 -> $606"
+   }
+  },
+  {
+   "fam": "Supertrend flip",
+   "versions": 12,
+   "medianR": 0.125,
+   "medianBeforeCostR": 0.219,
+   "medianTrades": 111,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "stflip:tf=14400,f=none,sk=2,maxH=168",
+    "trades": 26,
+    "avgR": 0.394,
+    "money": "$500 -> $576"
+   }
+  },
+  {
+   "fam": "Sweep + structure shift",
+   "versions": 64,
+   "medianR": -0.072,
+   "medianBeforeCostR": -0.005,
+   "medianTrades": 37,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "mss:tf=900,lv=London,n=12,e=mkt,tp=opp,f=none,w=kz",
+    "trades": 30,
+    "avgR": 0.315,
+    "money": "$500 -> $597"
+   }
+  },
+  {
+   "fam": "Fair value gap continuation",
+   "versions": 73,
+   "medianR": -0.391,
+   "medianBeforeCostR": -0.165,
+   "medianTrades": 164,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "fvg:tf=3600,f=h4,min=0.3,e=ce,tp=2,w=any",
+    "trades": 27,
+    "avgR": 0.226,
+    "money": "$500 -> $560"
+   }
+  },
+  {
+   "fam": "Inside bar breakout",
+   "versions": 8,
+   "medianR": 0.098,
+   "medianBeforeCostR": 0.165,
+   "medianTrades": 260,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "nr:tf=14400,k=ib,ttl=2,tp=2,f=h1",
+    "trades": 94,
+    "avgR": 0.211,
+    "money": "$500 -> $718"
+   }
+  },
+  {
+   "fam": "Liquidity sweep reversal",
+   "versions": 82,
+   "medianR": -0.27,
+   "medianBeforeCostR": -0.057,
+   "medianTrades": 65,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "sweep:tf=900,lv=Asia,tp=opp,f=h4,w=kz",
+    "trades": 27,
+    "avgR": 0.095,
+    "money": "$500 -> $514"
+   }
+  },
+  {
+   "fam": "Asian range breakout",
+   "versions": 16,
+   "medianR": -0.181,
+   "medianBeforeCostR": -0.098,
+   "medianTrades": 32,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "asiabrk:tf=900,w=all,tp=2,f=h4",
+    "trades": 25,
+    "avgR": 0.084,
+    "money": "$500 -> $517"
+   }
+  },
+  {
+   "fam": "VWAP stretch reversion",
+   "versions": 4,
+   "medianR": -0.054,
+   "medianBeforeCostR": 0.053,
+   "medianTrades": 1414,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "vwap:tf=900,k=rev,x=4,sk=1.5",
+    "trades": 284,
+    "avgR": 0.079,
+    "money": "$500 -> $692"
+   }
+  },
+  {
+   "fam": "Bollinger band reversion",
+   "versions": 12,
+   "medianR": -0.031,
+   "medianBeforeCostR": 0.031,
+   "medianTrades": 238,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "bbrev:tf=3600,sk=1.5,f=h4",
+    "trades": 97,
+    "avgR": 0.078,
+    "money": "$500 -> $568"
+   }
+  },
+  {
+   "fam": "Bollinger squeeze breakout (TTM)",
+   "versions": 12,
+   "medianR": 0.007,
+   "medianBeforeCostR": 0.116,
+   "medianTrades": 88,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "squeeze:tf=900,n=6,sk=1.5,tp=3,f=h4",
+    "trades": 88,
+    "avgR": 0.072,
+    "money": "$500 -> $551"
+   }
+  },
+  {
+   "fam": "CME weekend gap fill",
+   "versions": 6,
+   "medianR": null,
+   "medianBeforeCostR": null,
+   "medianTrades": null,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "cme:tf=300,x=0.5,sk=1",
+    "trades": 16,
+    "avgR": 0.065,
+    "money": "$500 -> $509"
+   }
+  },
+  {
+   "fam": "Momentum candle follow",
+   "versions": 8,
+   "medianR": -0.104,
+   "medianBeforeCostR": 0.022,
+   "medianTrades": 115,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "bigbar:tf=3600,k=follow,x=3,sk=1.5,tp=1.5,f=none",
+    "trades": 97,
+    "avgR": 0.046,
+    "money": "$500 -> $538"
+   }
+  },
+  {
+   "fam": "Liquidation candle fade",
+   "versions": 8,
+   "medianR": -0.141,
+   "medianBeforeCostR": -0.027,
+   "medianTrades": 115,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "bigbar:tf=3600,k=fade,x=4,sk=1.5,tp=3,f=none",
+    "trades": 29,
+    "avgR": 0.041,
+    "money": "$500 -> $507"
+   }
+  },
+  {
+   "fam": "Connors RSI(2) pullback",
+   "versions": 24,
+   "medianR": -0.038,
+   "medianBeforeCostR": 0.017,
+   "medianTrades": 204,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "rsi2:tf=14400,lo=10,sk=3,maxH=72",
+    "trades": 40,
+    "avgR": 0.036,
+    "money": "$500 -> $514"
+   }
+  },
+  {
+   "fam": "Inverse fair value gap",
+   "versions": 12,
+   "medianR": -0.045,
+   "medianBeforeCostR": 0.044,
+   "medianTrades": 379,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "ifvg:tf=900,tp=3,f=none",
+    "trades": 379,
+    "avgR": 0.024,
+    "money": "$500 -> $519"
+   }
+  },
+  {
+   "fam": "Opening range breakout (Crabel)",
+   "versions": 16,
+   "medianR": -0.05,
+   "medianBeforeCostR": 0.074,
+   "medianTrades": 123,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "orb:tf=300,s=orbN,st=far,tp=2,f=h4",
+    "trades": 61,
+    "avgR": -0.001,
+    "money": "$500 -> $493"
+   }
+  },
+  {
+   "fam": "MACD cross (Appel)",
+   "versions": 4,
+   "medianR": -0.058,
+   "medianBeforeCostR": -0.002,
+   "medianTrades": 508,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "macross:tf=3600,k=macd,f=ema200,sk=1.5,tp=3",
+    "trades": 134,
+    "avgR": -0.01,
+    "money": "$500 -> $466"
+   }
+  },
+  {
+   "fam": "Turtle Soup (Raschke)",
+   "versions": 18,
+   "medianR": -0.204,
+   "medianBeforeCostR": -0.01,
+   "medianTrades": 149,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "soup:tf=14400,n=20,tp=1.5,f=none",
+    "trades": 37,
+    "avgR": -0.023,
+    "money": "$500 -> $488"
+   }
+  },
+  {
+   "fam": "Triple Screen (Elder)",
+   "versions": 8,
+   "medianR": -0.057,
+   "medianBeforeCostR": 0.016,
+   "medianTrades": 639,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "triple:tf=900,f=h4,z=30,sk=1.5,tp=2",
+    "trades": 737,
+    "avgR": -0.046,
+    "money": "$500 -> $218"
+   }
+  },
+  {
+   "fam": "VWAP trend pullback",
+   "versions": 8,
+   "medianR": -0.133,
+   "medianBeforeCostR": 0.025,
+   "medianTrades": 1067,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "vwap:tf=900,k=pull,f=h1,sk=1.5,tp=2",
+    "trades": 571,
+    "avgR": -0.065,
+    "money": "$500 -> $200"
+   }
+  },
+  {
+   "fam": "EMA 9/21 cross",
+   "versions": 4,
+   "medianR": -0.114,
+   "medianBeforeCostR": 0,
+   "medianTrades": 332,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "macross:tf=3600,k=ema,f=ema200,sk=1.5,tp=3",
+    "trades": 89,
+    "avgR": -0.089,
+    "money": "$500 -> $415"
+   }
+  },
+  {
+   "fam": "Order block retest",
+   "versions": 12,
+   "medianR": -0.292,
+   "medianBeforeCostR": -0.205,
+   "medianTrades": 115,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "ob:tf=3600,tp=3,f=none",
+    "trades": 89,
+    "avgR": -0.107,
+    "money": "$500 -> $397"
+   }
+  },
+  {
+   "fam": "80-20 reversal (Raschke)",
+   "versions": 4,
+   "medianR": -0.212,
+   "medianBeforeCostR": -0.017,
+   "medianTrades": 304,
+   "passed": 0,
+   "profitableAllThirds": 0,
+   "best": {
+    "id": "e8020:tf=3600,x=1.5,tp=2,f=none",
+    "trades": 152,
+    "avgR": -0.161,
+    "money": "$500 -> $294"
+   }
+  }
+ ],
+ "winners": [
+  {
+   "id": "mopen:tf=900,f=h1,tp=2",
+   "fam": "Midnight open (ICT power of three)",
+   "tf": 900,
+   "desc": "15m: with the 1-hour trend, between 2 and 11 AM NY price trades below the midnight open (above it, for shorts) and a candle closes back through it; stop past the dip; target 2R.",
+   "trades": 149,
+   "perWeek": 5.9,
+   "avgR": 0.154,
+   "pf": 1.31,
+   "byThird": [
+    "53 tr, won 51%, +0.19R",
+    "48 tr, won 44%, +0.10R",
+    "48 tr, won 44%, +0.17R"
+   ],
+   "randomR": [
+    -0.15,
+    -0.19,
+    -0.04
+   ],
+   "last30d": "25 tr, +0.38R",
+   "money": "$500 -> $755 at 2% risk"
+  },
+  {
+   "id": "nr:tf=14400,k=nr7,ttl=2,tp=2,f=h1",
+   "fam": "NR7 breakout (Crabel)",
+   "tf": 14400,
+   "desc": "4h: the narrowest candle of the last 7; buy stop above / sell stop below it for 2 candles; stop the other side; target 2R; with the 1-hour trend.",
+   "trades": 67,
+   "perWeek": 2.6,
+   "avgR": 0.17,
+   "pf": 1.3,
+   "byThird": [
+    "24 tr, won 38%, +0.05R",
+    "17 tr, won 47%, +0.36R",
+    "26 tr, won 42%, +0.16R"
+   ],
+   "randomR": [
+    -0.08,
+    -0.09,
+    -0.13
+   ],
+   "last30d": "14 tr, +0.42R",
+   "money": "$500 -> $613 at 2% risk"
+  }
+ ],
+ "nearMisses": [],
+ "worst": [
+  {
+   "id": "fvg:tf=300,f=h4,min=0.3,e=ce,tp=opp,w=any",
+   "fam": "Fair value gap continuation",
+   "tf": 300,
+   "desc": "5m: with the 4-hour trend, a strong candle leaves a fair value gap (>= 0.3 ATR); limit at the gap middle; stop past the gap; target the next liquidity.",
+   "trades": 735,
+   "perWeek": 28.9,
+   "avgR": -0.705,
+   "pf": 0.26,
+   "byThird": [
+    "248 tr, won 4%, -0.75R",
+    "257 tr, won 5%, -0.77R",
+    "230 tr, won 4%, -0.59R"
+   ],
+   "last30d": "108 tr, -0.41R",
+   "money": "$500 -> $0 at 2% risk"
+  },
+  {
+   "id": "sweep:tf=900,lv=London,tp=opp,f=none,w=any",
+   "fam": "Liquidity sweep reversal",
+   "tf": 900,
+   "desc": "15m candle sweeps London high/low and closes back inside; stop past the wick; target the opposite liquidity.",
+   "trades": 114,
+   "perWeek": 4.5,
+   "avgR": -0.647,
+   "pf": 0.26,
+   "byThird": [
+    "40 tr, won 10%, -0.73R",
+    "36 tr, won 19%, -0.43R",
+    "38 tr, won 8%, -0.77R"
+   ],
+   "last30d": "21 tr, -0.85R",
+   "money": "$500 -> $111 at 2% risk"
+  },
+  {
+   "id": "fvg:tf=300,f=h1,min=0.3,e=ce,tp=opp,w=any",
+   "fam": "Fair value gap continuation",
+   "tf": 300,
+   "desc": "5m: with the 1-hour trend, a strong candle leaves a fair value gap (>= 0.3 ATR); limit at the gap middle; stop past the gap; target the next liquidity.",
+   "trades": 691,
+   "perWeek": 27.2,
+   "avgR": -0.613,
+   "pf": 0.35,
+   "byThird": [
+    "244 tr, won 5%, -0.73R",
+    "220 tr, won 6%, -0.51R",
+    "227 tr, won 5%, -0.59R"
+   ],
+   "last30d": "101 tr, -0.18R",
+   "money": "$500 -> $0 at 2% risk"
+  },
+  {
+   "id": "fvg:tf=300,f=h4,min=0.3,e=ce,tp=3,w=any",
+   "fam": "Fair value gap continuation",
+   "tf": 300,
+   "desc": "5m: with the 4-hour trend, a strong candle leaves a fair value gap (>= 0.3 ATR); limit at the gap middle; stop past the gap; target 3R.",
+   "trades": 725,
+   "perWeek": 28.5,
+   "avgR": -0.612,
+   "pf": 0.29,
+   "byThird": [
+    "253 tr, won 14%, -0.62R",
+    "243 tr, won 13%, -0.63R",
+    "229 tr, won 14%, -0.58R"
+   ],
+   "last30d": "112 tr, -0.48R",
+   "money": "$500 -> $0 at 2% risk"
+  },
+  {
+   "id": "fvg:tf=300,f=h4,min=0.3,e=ce,tp=2,w=any",
+   "fam": "Fair value gap continuation",
+   "tf": 300,
+   "desc": "5m: with the 4-hour trend, a strong candle leaves a fair value gap (>= 0.3 ATR); limit at the gap middle; stop past the gap; target 2R.",
+   "trades": 508,
+   "perWeek": 20,
+   "avgR": -0.604,
+   "pf": 0.26,
+   "byThird": [
+    "187 tr, won 18%, -0.62R",
+    "167 tr, won 17%, -0.64R",
+    "154 tr, won 21%, -0.54R"
+   ],
+   "last30d": "69 tr, -0.37R",
+   "money": "$500 -> $1 at 2% risk"
+  },
+  {
+   "id": "fvg:tf=300,f=h1,min=0.3,e=ce,tp=2,w=any",
+   "fam": "Fair value gap continuation",
+   "tf": 300,
+   "desc": "5m: with the 1-hour trend, a strong candle leaves a fair value gap (>= 0.3 ATR); limit at the gap middle; stop past the gap; target 2R.",
+   "trades": 500,
+   "perWeek": 19.7,
+   "avgR": -0.6,
+   "pf": 0.26,
+   "byThird": [
+    "197 tr, won 16%, -0.67R",
+    "154 tr, won 18%, -0.62R",
+    "149 tr, won 23%, -0.49R"
+   ],
+   "last30d": "75 tr, -0.25R",
+   "money": "$500 -> $1 at 2% risk"
+  },
+  {
+   "id": "fvg:tf=300,f=h1,min=0.3,e=ce,tp=3,w=any",
+   "fam": "Fair value gap continuation",
+   "tf": 300,
+   "desc": "5m: with the 1-hour trend, a strong candle leaves a fair value gap (>= 0.3 ATR); limit at the gap middle; stop past the gap; target 3R.",
+   "trades": 705,
+   "perWeek": 27.7,
+   "avgR": -0.589,
+   "pf": 0.31,
+   "byThird": [
+    "273 tr, won 15%, -0.59R",
+    "216 tr, won 14%, -0.59R",
+    "216 tr, won 14%, -0.58R"
+   ],
+   "last30d": "109 tr, -0.37R",
+   "money": "$500 -> $0 at 2% risk"
+  },
+  {
+   "id": "fvg:tf=300,f=h4,min=0.3,e=ce,tp=2,w=kz",
+   "fam": "Fair value gap continuation",
+   "tf": 300,
+   "desc": "5m: with the 4-hour trend, a strong candle leaves a fair value gap (>= 0.3 ATR); limit at the gap middle; stop past the gap; target 2R; killzone (2-5 AM and 7-11 AM NY) only.",
+   "trades": 164,
+   "perWeek": 6.4,
+   "avgR": -0.582,
+   "pf": 0.28,
+   "byThird": [
+    "62 tr, won 23%, -0.51R",
+    "52 tr, won 15%, -0.68R",
+    "50 tr, won 20%, -0.57R"
+   ],
+   "last30d": "26 tr, -0.42R",
+   "money": "$500 -> $72 at 2% risk"
+  },
+  {
+   "id": "ob:tf=900,tp=2,f=h4",
+   "fam": "Order block retest",
+   "tf": 900,
+   "desc": "15m: a close through the last swing high/low (break of structure) with a strong candle; limit order at the last opposite candle (order block); stop past it; target 2R; with the 4-hour trend.",
+   "trades": 115,
+   "perWeek": 4.5,
+   "avgR": -0.581,
+   "pf": 0.3,
+   "byThird": [
+    "34 tr, won 9%, -0.78R",
+    "44 tr, won 18%, -0.56R",
+    "37 tr, won 22%, -0.42R"
+   ],
+   "last30d": "19 tr, -0.15R",
+   "money": "$500 -> $128 at 2% risk"
+  },
+  {
+   "id": "fvg:tf=300,f=h4,min=0.3,e=edge,tp=opp,w=any",
+   "fam": "Fair value gap continuation",
+   "tf": 300,
+   "desc": "5m: with the 4-hour trend, a strong candle leaves a fair value gap (>= 0.3 ATR); limit at the gap edge; stop past the gap; target the next liquidity.",
+   "trades": 772,
+   "perWeek": 30.4,
+   "avgR": -0.579,
+   "pf": 0.35,
+   "byThird": [
+    "255 tr, won 9%, -0.68R",
+    "272 tr, won 11%, -0.64R",
+    "245 tr, won 12%, -0.41R"
+   ],
+   "last30d": "115 tr, -0.36R",
+   "money": "$500 -> $0 at 2% risk"
+  }
+ ],
+ "secs": 14
+}

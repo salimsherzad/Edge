@@ -218,6 +218,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
 <section class="view" id="v-trade">
   <div class="hero"><div class="ic" data-i="trade"></div><div><b>Day trades</b><span>Plus500 Micro Bitcoin · limit, target, stop</span></div></div>
   <div id="robotCard"></div>
+  <div id="labCard"></div>
   <div id="crowdCard2"></div>
   <div id="zsigCard2"></div>
   <details class="card fold" id="foldTrade" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">Old day-trade system ▸ <span class="sm">12 checks, zones, its trade history</span></summary>
@@ -355,7 +356,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '10.93';
+const VERSION = '11.03';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1405,10 +1406,12 @@ function zoneCalc() {
   trades.sort((a, b) => a.t - b.t);
   // DEDUPE (Dec 4 retest): one trade per direction per 15-min bar and at most one every 4 hours per direction
   { const last = { 1: -Infinity, '-1': -Infinity }; const keep = []; for (const T of trades) { if (T.t < last[T.d] + 4 * 3600) continue; last[T.d] = T.t; keep.push(T); } trades.length = 0; trades.push(...keep); }
+  // ONE ZONE TRADE AT A TIME (v11.0, same rule as scripts/robot.mjs; research/zone_one_open.mjs): no new Zone trade while another is open
+  { let busy = 0; const keep = []; for (const T of trades) { if (T.t < busy) continue; busy = Math.max(busy, T.exitT || Infinity); keep.push(T); } trades.length = 0; trades.push(...keep); }
   // live: an untriggered zone touched by the forming candle / live price counts now
   // LIVE FILL: price trading THROUGH a waiting zone's edge by 0.05 hourly moves fills the resting limit now (same rule and same
   // 15-min-bar timestamp as scripts/robot.mjs, so app and robot record the same trade).
-  const px = R ? R.price : null, tb = Math.floor(Tn / 900) * 900; if (px != null) for (const w of wait) { const a = atrAt(tb); if (a && (w.d > 0 ? px <= w.edge - 0.05 * a : px >= w.edge + 0.05 * a) && !trades.some(T => T.d === w.d && tb - T.t < 4 * 3600)) { trades.push({ t: tb, d: w.d, e: w.edge, stop: w.far - w.d * 0.25 * a, tp: w.edge + w.d * 0.5 * a, a, zone: w.z, how: null, live: 1, grade: st60[lb(c60, tb, 3600)] === w.d ? 'A' : 'B', crowd: CS.pct == null ? null : w.d > 0 ? CS.pct < 0.5 : CS.pct > 0.5 }); w.hit = 1; } }
+  const px = R ? R.price : null, tb = Math.floor(Tn / 900) * 900; if (px != null) for (const w of wait) { const a = atrAt(tb); if (a && (w.d > 0 ? px <= w.edge - 0.05 * a : px >= w.edge + 0.05 * a) && !trades.some(T => (T.d === w.d && tb - T.t < 4 * 3600) || !T.how)) { trades.push({ t: tb, d: w.d, e: w.edge, stop: w.far - w.d * 0.25 * a, tp: w.edge + w.d * 0.5 * a, a, zone: w.z, how: null, live: 1, grade: st60[lb(c60, tb, 3600)] === w.d ? 'A' : 'B', crowd: CS.pct == null ? null : w.d > 0 ? CS.pct < 0.5 : CS.pct > 0.5 }); w.hit = 1; } }
   ZS = { trades, wait: wait.filter(w => !w.hit).sort((a, b) => Math.abs(a.edge - (px || 0)) - Math.abs(b.edge - (px || 0))) };
   const seen = S.zsSeen || (S.zsSeen = {}); for (const T of trades) { const k = T.d + ':' + Math.round(T.e); if (!T.how && !seen[k]) { seen[k] = Date.now(); save(); if (Date.now() / 1000 - T.t < 1800) { beep('trade'); const tq = $('sigToast'); if (tq) { tq.innerHTML = `${T.d > 0 ? '▲ ZONE LONG' : '▼ ZONE SHORT'} (${T.grade}) at ${fmt(T.e)} · stop ${fmt(T.stop)} · target ${fmt(T.tp)}`; tq.style.display = 'block'; } } } }
 }
@@ -1433,6 +1436,26 @@ function renderZoneSig() {
 
 // ================= PRACTICE ROBOT CARD (v9.4) =================
 let ROBOT = null, CONN = null, CONNS = null;
+// STRATEGY LAB + LIBRARY (Dec 5): every practice strategy with its own fake $500, and what the 6-month library test found.
+let LABJ = null, LIBJ = null;
+async function loadLab() { try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } renderLab(); }
+function renderLab() {
+  const el = $('labCard'); if (!el || !LABJ) return; const L = LABJ, Ls = LIBJ;
+  const rows = Object.entries(L.strats || {}).filter(([, a]) => !a.retired).map(([k, a]) => ({ k, a, s: a.summary || {} })).sort((x, y) => (y.a.balance - y.a.start) - (x.a.balance - x.a.start));
+  const r = ({ k, a, s }) => { const ch = a.balance - (a.start || 500); const st = a.open ? `<b class="${a.open.d > 0 ? 'up' : 'down'}">${a.open.d > 0 ? 'LONG' : 'SHORT'}</b> ${a.open.now != null ? '(' + (a.open.now >= 0 ? '+' : '') + fmt2(a.open.now) + ')' : ''}` : a.pending ? `<span class="sm">${a.pending.d > 0 ? 'buy' : 'sell'} order at ${fmt(a.pending.px)}</span>` : '<span class="sm">waiting</span>';
+    return `<div class="row" style="margin:3px 0;gap:6px"><span style="flex:1"><b>${esc(a.name)}</b>${a.lib ? ' <span class="pill">library</span>' : ''}<br><span class="sm">${s.n || 0} trades${s.n ? ', ' + Math.round(s.winRate * 100) + '% won' : ''} · ${st}</span></span><b class="num ${ch >= 0 ? 'up' : 'down'}">${fmt2(a.balance)}</b></div>`; };
+  const fam = Ls && Ls.library ? Ls.library.families.map(f => `<div class="row sm" style="margin:1px 0"><span>${esc(f.fam)}</span><span>${f.passed}/${f.versions} passed · median ${f.medianR == null ? '—' : (f.medianR >= 0 ? '+' : '') + f.medianR.toFixed(2) + 'R'}</span></div>`).join('') : '';
+  const lv = Ls && Ls.live ? Ls.live.map(x => `<div class="sm" style="margin:4px 0"><b>${esc(x.name)}</b>: ${esc(x.desc)}<br><span style="opacity:.75">Test: ${esc(x.test)}</span></div>`).join('') : '';
+  const C = Ls && Ls.combos;
+  el.innerHTML = `<div class="card" style="border:2px solid #a970ff"><h3>🧪 Strategy lab <span class="pill">practice money</span></h3>
+    <div class="sm">Each strategy trades its own fake $500 (2% risk, $30/BTC cost). Winners stay, losers get retired.</div>
+    ${rows.map(r).join('') || '<div class="sm">No strategies yet.</div>'}
+    ${Ls ? `<details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">What we tested (books, ICT, ${C ? C.tested.toLocaleString('en-US') : ''} versions) ▸</summary>
+      <div class="note">${Ls.library ? `${Ls.library.tested} book/ICT rules on 6 months of Bitcoin: ${Ls.library.passed} passed every period (random fake strategies pass ${Math.round(Ls.library.luck.fakePassRate * 1000) / 10}% of the time, so ~${Ls.library.luck.expectedLuckyPasses} passes are expected from luck alone).` : ''}
+      ${C ? ` Then ${C.tested.toLocaleString('en-US')} versions with session, volatility, weekday and target filters: picked on the first 4 months, judged on the last 2 (hold-out). ${C.holdoutSurvivors} of ${C.discoveryPasses} picks held up (${Math.round(C.holdoutSurvivors / Math.max(1, C.discoveryPasses) * 100)}% vs ${Math.round(C.luck.fakeSurvivalRate * 100)}% for random fakes). Most textbook rules lose after costs; the best survivors now forward-test above.` : ''}</div>
+      <div style="margin-top:6px"><b class="sm">Live forward tests</b>${lv}</div><div style="margin-top:6px"><b class="sm">Every family (best first)</b>${fam}</div></details>` : ''}
+    <div class="note" style="margin-top:6px">Updated ${L.updated ? tStr(Date.parse(L.updated)) : '—'}. A strategy moves to the real robot only after it keeps winning on NEW trades here.</div></div>`;
+}
 async function loadRobotLog() { try { ROBOT = await getJSON('data/robot.json?t=' + Date.now()); } catch (e) { } try { CONN = await getJSON('data/connect.json?t=' + Date.now()); } catch (e) { } try { CONNS = await getJSON('data/connect_server.json?t=' + Date.now()); } catch (e) { CONNS = null; } renderRobot(); }
 function renderRobot() {
   const el = $('robotCard'); if (!el || !ROBOT) return; const r = ROBOT, sm = r.summary || {}, K = r.kalshi || {}, C = CONN || {};
@@ -1460,7 +1483,8 @@ function renderRobot() {
   const ks = `<div class="card" style="border:2px solid #1fd18b"><h3>🟩 Kalshi robot <span class="pill">practice money</span></h3>
     <div class="sm">Bitcoin up/down in 15 minutes · started $100</div>${big(K.balance || 100, kch)}
     ${line('15-min bets', sm.kalshi)}
-    ${line('Lab: zone bounce bets ($2, demo)', sm.kalshiLab)}
+    ${line('Lab: all rule bets (demo)', sm.kalshiLab)}
+    ${sm.kalshiRules ? `<details style="margin-top:4px"><summary class="sm" style="cursor:pointer;padding:6px 0">Each rule (adds up to the lab total) ▸</summary>${Object.entries(sm.kalshiRules).filter(([, x]) => x.n).map(([id, x]) => line(esc(id) + ((sm.kalshiLive || []).includes(id) ? '' : ' <span style="opacity:.6">(retired)</span>'), x)).join('')}</details>` : ''}
     ${kop ? `<div style="margin-top:6px"><b class="sm">Open bets</b>${kop}</div>` : '<div class="sm" style="margin-top:6px">No open bet right now.</div>'}
     ${conn(C.kalshiDemo, C.kalshiDemo && C.kalshiDemo.balance != null ? ' · demo ' + fmt2(C.kalshiDemo.balance) : '')}
     <details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">Last bets and rules ▸</summary>${klast || '<div class="sm">None yet.</div>'}
@@ -1514,7 +1538,7 @@ async function checkUpdate() { try { const t = await (await fetch('index.html?u=
 setInterval(checkUpdate, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); }); setTimeout(checkUpdate, 5000);
   await loadRobot(); await loadAll(true); connectWS(); tick(); runReplay(); kalshi();
   setInterval(loadRobot, 30 * 60000); setInterval(async () => { try { NEWS = await getJSON('data/news.json?t=' + Date.now()); } catch (e) { } }, 10 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadAllBoards(); }, 10 * 60000);
-  loadCrowd(); setInterval(loadCrowd, 60000); loadRobotLog(); setInterval(loadRobotLog, 3 * 60000);
+  loadCrowd(); setInterval(loadCrowd, 60000); loadRobotLog(); setInterval(loadRobotLog, 3 * 60000); loadLab(); setInterval(loadLab, 3 * 60000);
   setInterval(tick, 2000);
   setInterval(() => loadAll(false), 60000);
   setInterval(kalshi, 15000);

@@ -37,3 +37,28 @@ Same idea for the hourly "above the starting price at H:00" question. Dec 4 resu
 - Near-zone bounce: 55 / 51 / 47%, about 2 a day.
 - Near-zone with the trend: too few bets and mixed results.
 Not added to the robot.
+
+## Zone: one trade at a time: `zone_one_open.mjs` (Dec 6)
+`node research/fetch_data.mjs && node research/zone_one_open.mjs` (data Jun 4-Dec 6 2026). Per 1 BTC, $30 cost, strict fill.
+- CURRENT (1 per direction per 4h): 450 trades, 74% won, +$18,911. ONE-ANY (no new Zone trade while one is open): 434 trades, 75%, +$20,032;
+  by thirds -$31 / +$550 / +$602 vs current. The 16 skipped trades won 50%, -$70 each. ONE-OPEN per direction only: +$71, better in 1 of 3 thirds (rejected).
+- Shipped ONE-ANY in robot.mjs and app zoneCalc (v11.03).
+
+## Zone on weekends: `zone_weekend.mjs` (Dec 6)
+Weekend (Sat/Sun UTC) Zone trades: 115, 74% won, +$5 a trade (+$579 total) vs weekdays +$61. Skipping weekends loses $579 overall
+and is worse in 2 of 3 thirds, so rejected. Theory: half size on weekends (not tested).
+
+
+## Strategy library (Dec 5): `strategy_library_test.mjs` and `combo_search.mjs`
+Data: `gunzip -k research/data5.json.gz` (Coinbase BTC-USD 5m/15m/1h, Jun 3 to Dec 5 2026) or `node research/fetch_data5.mjs`.
+- Rules live in `scripts/strategy_lib.mjs` (shared with the lab, so the lab trades exactly what was tested): ICT sweeps of Asia/London/
+  previous-day/previous-week highs and lows, sweep + structure shift (+ FVG entry), FVG continuation, inverse FVG, order blocks, midnight
+  open, Silver Bullet; Turtle Soup and 80-20 (Raschke/Connors), RSI(2) (Connors), Donchian 20/55 (Turtles), ORB/NR7/inside bars (Crabel),
+  Bollinger reversion and squeeze, Triple Screen (Elder), MACD, EMA cross, VWAP, Supertrend, CME weekend gap, big-candle fade/follow.
+- `node research/strategy_library_test.mjs`: 579 versions; pass = 40+ trades, profitable in all three 2-month periods, beats the same
+  trades at random times. Luck check: 400 random fake strategies through the same test.
+- `node research/combo_search.mjs`: each version x session window x volatility regime x weekday/weekend x target (104,220). Picked on
+  the first 4 months only, judged on the last 2 (hold-out). Fake strategies go through the identical funnel. Writes
+  `data/strategy_library.json`; its `live` list = the streams the lab forward-tests.
+- Result Dec 5: 2 of 579 passed (luck alone predicts ~9). 737 combos passed discovery, 291 held up in the hold-out (39.5% vs 30.9% for
+  fakes): a small edge over luck at best. Costs ($30/BTC) kill most tight-stop 5-min ICT entries.

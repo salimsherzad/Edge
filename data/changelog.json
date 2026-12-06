@@ -1,5 +1,15 @@
 [
  {
+  "date": "Dec 6",
+  "title": "One Zone trade at a time, Kalshi rule rows fixed (v11.03)",
+  "items": [
+   "Zone signal (app and robot): no new Zone trade while another Zone trade is open. 6-month test: +$20,032 vs +$18,911 per BTC; trades taken on top of an open one won only 50%.",
+   "Kalshi card: every rule now has its own row, including retired ones and the old zone-bounce bets, so the rows add up to the lab total (73 bets, -$89.95). Vision found the gap.",
+   "Sports, learning and news robots: retry saving when the server saves at the same moment (two sports runs and one learning run were lost to this).",
+   "Strategy lab: the book/ICT strategy library (12 best hold-out versions) now runs as fake-money forward tests on the Trade tab's Strategy lab card. Most of the 579 rules lost after costs; these only graduate if they win on new data."
+  ]
+ },
+ {
   "date": "Dec 5",
   "title": "Kalshi demo top-up fix, clearer ticket labels (v10.93)",
   "items": [
@@ -173,26 +183,6 @@
    "Crowd signal card is short now: LONG/SHORT/WAIT, in at / stop / now, when to get out, and one crowd line. Tap 'Why, crowd data and record' for the rest",
    "The older signals, 16 reads, buyers vs sellers and the old day-trade system are folded under 'More tools' and 'Old day-trade system' (tap to open), so they don't contradict the Crowd signal",
    "Sports: last night's picks were never graded (the board was archived at midnight before games ended). Fixed, and Dec 3 is graded: 27 of 32 hit (Safest 13/14, Safe 9/12, Elevated 5/6)"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "New: Crowd signal + live crowd data (v8.4)",
-  "items": [
-   "New Crowd signal card at the top of Chart and Day trades: LONG/SHORT when the 15-min trend flips while the crowd is betting the other way (funding), stop 1.5 hourly moves, exit on the next flip or after 24h. It always shows something: an open trade, or WAIT with what the next trade needs",
-   "Live crowd data: funding (who's paying), long vs short accounts, open interest change, and liquidations in the last hour, from free Hyperliquid and OKX data",
-   "6-month test (Jun–Dec, $30 cost): 181 trades, 34% won, +$86 a trade, worst losing streak 7 (plain trend flips: +$35, streak 12). It lost money in the choppy summer, so it's not a guarantee",
-   "Tested and rejected: fading the crowd at liquidity sweeps (trap entries) lost in all 90 versions; fading extreme funding lost too"
-  ]
- },
- {
-  "date": "Dec 3",
-  "title": "Day trades fixed: no more selling every bounce",
-  "items": [
-   "Day trades now decide only when a 15-min candle closes. Before, the app read the half-finished candle, so its checks flickered and fired SELLs the tested system never takes (today's 6 losing SELLs). 120-day test: +$103 a trade vs +$54, worst losing streak 9 vs 15",
-   "After a losing trade, no new trade in the same direction for 4 hours. 120-day test: +$127 a trade vs +$103, 53 stops vs 63",
-   "The replay now uses exactly the same rules as live, so the trade list matches what the app would really do",
-   "The signal banner only appears for a NEW signal or stop, sits at the bottom above the tabs, and closes for good when you tap it"
   ]
  }
 ]
