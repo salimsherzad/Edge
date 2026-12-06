@@ -77,3 +77,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Scalping over long holds.
 - Risk: no traditional stop-loss on Polymarket; instead SMALL position sizes, mentally accepting a total loss of the stake, which also prevents overtrading.
 - Robot: skip when pressure is mixed (|press| small), size small, accept stake-loss as the stop for 15-minute binary bets; baseline volatility = recent $100-$200 15-minute range.
+
+## Rule 12 (Salim, Dec 6; same video as rule 10, extra detail)
+- Hyper-scalping on 10-second charts: fast, high-frequency trades with 10-20% profit per move, but one bad loss wipes out many small gains (stuck at ~$1,200).
+- 1-minute chart alternative: slower, cleaner, more stable.
+- Hybrid (enter fast, exit slow): 10-second chart for entry, 1-minute chart for exit near demand/supply zones (example: short exited +$14 at a 1-minute demand zone).
+- He trades 15-minute markets but does not use 15-minute charts.
+- Very quick (2-second) trades are not a rule, just a reaction to being in profit early.
+- His results are self-reported; most traders lose money; educational, not advice.
