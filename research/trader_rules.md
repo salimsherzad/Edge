@@ -350,3 +350,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Trade: $100 short after a demand-zone break, held through fluctuations, limit sell for +84%.
 - Promo code for sign-ups = marketing; ignored.
 - Robot to add: rejection zones (long wick closing back inside a zone) and fair value gaps (3-candle gap) as confluence points; a lean detector = net direction of flow + trend over the last N minutes.
+
+## Rule 48 (Salim, Dec 6; creator's video notes: skip most trades)
+- Patience: he skips many potential trades and never forces outcomes; a side project, not a job.
+- Bucko indicator + order flow find demand/supply zones. Short after downside momentum; $100 in, limit sell at 78c, +$13.24.
+- End of the Asia session: be careful as London prepares to open (session transitions are risky).
+- Promo and card-pack content ignored.
+- Robot: skip most setups (grade A/B only, hard cap), and reduce size or skip near session opens (London 12am ET, NY 9:30am ET).
