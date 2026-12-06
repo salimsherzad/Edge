@@ -294,3 +294,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Sessions he names (ET): New York 9:30am-4:00pm, Asia about 4:00pm-12:00am, London opens 12:00am.
 - Partial-exit pattern = confirms the single exit rule test: sell part at a target (about 80c), leave the rest with a limit near 93c.
 - Robot: our session tags (Asia/London/NY/Eve) differ slightly from his; test his definitions too. London hours get reduced size and the daily cap applies.
+
+## Rule 41 (Salim, Dec 6; creator's video notes: "scoop in, scoop out")
+- Scalping = rapid in and out, like scooping ice cream; small quick profits, not big moves.
+- Zones: when price hits a zone, enter depending on bounce or break; order flow (buy vs sell pressure) decides break vs reversal.
+- Trade only money you can lose 100%. Slow steady compounding beats big high-risk flips. Stay emotionless, no greed; take small profits early.
+- Hot take: keep a steady job for income so you do not trade out of desperation. (Applies to Salim: real-money trading should only use spare money.)
+- Polymarket "cash out" button secures profit before close (our equivalent: limit sell / sell at bid).
+- Robot: compounding rule = stake a fixed small percent of the paper balance, never martingale.
