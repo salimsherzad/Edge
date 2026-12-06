@@ -117,17 +117,23 @@ if (BACKTEST) {
 // ---- live practice ledger ----
 const L = readJSON(FILE, null) || { started: now, note: 'Strategy lab: practice money only, one $500 practice account per strategy', strats: {} };
 let changed = 0;
+// STOP WHAT LOSES (Salim, Dec 6): a lab stream stops opening trades once it is losing after 15+ live trades, or is down $100+.
+// Applies to every lab stream (classic, zone limit scalps, library). The stop is permanent until a fresh-data re-test brings it back.
+function labStop(A) { if (!A) return false; if (/^Auto-stopped/.test(A.retired || '')) return true; if (A.retired) return false;
+  const p = A.closed.reduce((a, x) => a + (x.pnl || 0), 0); if ((A.closed.length >= 15 && p < 0) || p <= -100) { A.retired = `Auto-stopped ${new Date().toISOString().slice(0, 10)}: ${A.closed.length} live trades, $${p.toFixed(0)}`; A.stoppedAt = new Date().toISOString(); A.pending = null; A.waiting = []; changed++; console.log(`lab ${A.name}: auto-stopped`); return true; } return false; }
 for (const S of STRATS) {
   // STOP WHAT LOSES (Salim, Dec 6): a lab stream is retired automatically once it is losing after 15+ live trades, or is down $100+.
-  { const A0 = L.strats[S.id]; if (A0 && !A0.retired && !S.retired) { const p = A0.closed.reduce((a, x) => a + (x.pnl || 0), 0); if ((A0.closed.length >= 15 && p < 0) || p <= -100) A0.retired = `Auto-stopped ${new Date().toISOString().slice(0, 10)}: ${A0.closed.length} live trades, $${p.toFixed(0)}`; }
-    if (A0 && /^Auto-stopped/.test(A0.retired || '')) { if (A0.open) A0.open = null; continue; } }
+  // Fix (Dec 6, Vision's replay check): a stale retire note (scalp1m, turned back on Dec 5) skipped this check, and a stop no longer
+  // deletes an open trade; the open trade settles normally, only NEW entries are blocked.
+  { const A0 = L.strats[S.id]; if (A0 && !S.retired && A0.retired && !/^Auto-stopped/.test(A0.retired)) delete A0.retired; }
+  const stoppedS = !S.retired && labStop(L.strats[S.id]);
   if (S.retired) { const A = L.strats[S.id]; if (A) { A.retired = S.retired; if (A.open) { A.open = null; } } continue; } // retired after a fair test: keep its record, no new trades
   const A = (L.strats[S.id] ||= { name: S.name, tf: S.tf, desc: S.desc, balance: 500, start: 500, open: null, closed: [], seen: [] });
   Object.assign(A, { name: S.name, tf: S.tf, desc: S.desc });
   if (A.open) { const r = walk(A.open, S); if (r) { const T = Object.assign(A.open, r); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2);
       A.closed.push(T); A.open = null; changed++; console.log(`lab ${S.id}: closed ${T.d > 0 ? 'LONG' : 'SHORT'} (${T.how}) ${T.pnl >= 0 ? '+' : ''}$${T.pnl}`); }
     else A.open.now = +(((live - A.open.e) * A.open.d - COST) * A.open.size).toFixed(2); }
-  if (!A.open) for (const T of ideas(S, true)) { if (A.open) break; if (A.seen.includes(T.k) || T.t < (L.started / 1000) || Tn - T.t > S.tf + 120) continue; // only fresh signals
+  if (!A.open && !stoppedS && !labStop(A)) for (const T of ideas(S, true)) { if (A.open) break; if (A.seen.includes(T.k) || T.t < (L.started / 1000) || Tn - T.t > S.tf + 120) continue; // only fresh signals
     A.seen.push(T.k); A.seen = A.seen.slice(-50);
     // Enter at the LIVE price and rebuild stop/target from it (Vision, Dec 4: they were left anchored to the candle close).
     T.signalPx = T.e; T.e = live; T.stop = live - T.d * T.sk * T.atr; T.tp = T.tk == null ? null : live + T.d * T.tk * T.atr;
@@ -156,6 +162,7 @@ if (!BACKTEST && !LAB_DATA) for (const S of ZL) {
   const exitS = { exitFlip: false, tf: S.tf };
   if (A.open) { const r = walk(A.open, exitS); if (r) { const T = Object.assign(A.open, r); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2); A.closed.push(T); A.open = null; changed++; console.log(`lab ${S.id}: closed ${T.d > 0 ? 'LONG' : 'SHORT'} (${T.how}) ${T.pnl >= 0 ? '+' : ''}$${T.pnl}`); }
     else A.open.now = +(((live - A.open.e) * A.open.d - COST) * A.open.size).toFixed(2); }
+  if (labStop(A)) { A.waiting = []; A.closed = A.closed.slice(-300); A.summary = stats(A.closed); continue; } // stopped: open trade still settles above, no new zones
   // zones as of now (closed candles only)
   const lo = S.src === 5 ? C[300] : C[900], hi = S.src === 5 ? C[900] : C[3600];
   let K = null; try { K = E.keyZones(lo.slice(-120), hi.slice(-120), live, null, null); } catch (e) { }
@@ -197,6 +204,7 @@ async function libStreams() {
   const close = (A, T, how, t, px) => { Object.assign(T, { how, exitT: t, exitPx: px }); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2); A.closed.push(T); A.open = null; changed++; console.log(`lab ${A.name}: closed ${T.d > 0 ? 'LONG' : 'SHORT'} (${how}) ${T.pnl >= 0 ? '+' : ''}$${T.pnl}`); };
   for (const P of SL.live) { const S = byId.get(P.id); if (!S) continue; const W = P.W || { win: 'any', vol: 'any', day: 'all', tp: 'keep' };
     const A = (L.strats[P.lid] ||= { name: P.name, tf: S.tf, desc: P.desc, balance: 500, start: 500, open: null, pending: null, closed: [], seen: [], lib: 1 }); Object.assign(A, { name: P.name, tf: S.tf, desc: P.desc, test: P.test, lib: 1 });
+    const stoppedL = labStop(A); if (stoppedL) A.pending = null;
     // 1) pending limit/stop order: fill, expire or cancel on 1-min candles
     if (A.pending && !A.open) { const o = A.pending; let res = null;
       for (const b of m1) { if (b.t < o.from) continue; if (b.t >= o.until) { res = 'expired'; break; }
@@ -215,7 +223,7 @@ async function libStreams() {
         if (end - T.t >= T.maxH * 3600) { close(A, T, 'time', end, b.c); done = true; break; } }
       if (!done && A.open) { if (T.d > 0 ? live <= T.stop : live >= T.stop) close(A, T, 'stop', Tn, T.stop); else if (T.tp != null && (T.d > 0 ? live >= T.tp : live <= T.tp)) close(A, T, 'target', Tn, T.tp); else A.open.now = +(((live - T.e) * T.d - COST) * T.size).toFixed(2); } }
     // 3) new signal on the newest CLOSED candle of its timeframe
-    if (!A.open && !A.pending) { const TT = X.tf[S.tf], i = TT.c.length - 1, tc = TT.c[i].t + S.tf, k = P.lid + ':' + tc;
+    if (!A.open && !A.pending && !stoppedL && !labStop(A)) { const TT = X.tf[S.tf], i = TT.c.length - 1, tc = TT.c[i].t + S.tf, k = P.lid + ':' + tc;
       if (Tn - tc <= S.tf + 120 && !A.seen.includes(k) && tc * 1000 >= (L.started || 0)) { A.seen.push(k); A.seen = A.seen.slice(-50); let o = null; try { o = S.sig(X, TT, i); } catch (e) { }
         const e0 = et(tc); if (o && !WIN[W.win](e0.min)) o = null; if (o && W.day === 'wkd' && (e0.dow === 0 || e0.dow === 6)) o = null; if (o && W.day === 'wke' && !(e0.dow === 0 || e0.dow === 6)) o = null;
         if (o && W.vol !== 'any') { const v = volHiNow(tc); if (v == null || v !== (W.vol === 'hi')) o = null; }

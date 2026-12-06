@@ -80,7 +80,7 @@ for (const [d, Day] of Object.entries(L.days)) { if (Day.settled) continue; let 
   for (const s of Day.singles) if (s.res && s.pnl == null) s.pnl = s.res === 'void' ? 0 : s.res === 'yes' ? +(s.stake * (1 / s.ask - 1)).toFixed(2) : -s.stake;
   for (const t of Object.values(Day.tickets)) { if (t.pnl != null) continue; const live = t.legs.filter(l => l.res !== 'void'); if (t.legs.some(l => l.res === 'no')) { t.result = 'lost'; t.pnl = -t.stake; }
     else if (t.legs.every(l => l.res)) { const price = live.reduce((s, l) => s * l.ask, 1); t.result = live.length ? 'won' : 'void'; t.pnl = live.length ? +(t.stake * (1 / price - 1)).toFixed(2) : 0; } }
-  if (!open && Day.locked) Day.settled = true; }
+  if (!open && (Day.locked || d < today)) Day.settled = true; } // past days settle once every leg is graded (Vision, Dec 6: daysSettled stuck at 0)
 const sum = arr => { const done = arr.filter(x => x.pnl != null && x.result !== 'void' && x.res !== 'void'); const won = done.filter(x => x.pnl > 0).length, pnl = done.reduce((s, x) => s + x.pnl, 0);
   return { bets: done.length, won, pnl: +pnl.toFixed(2), roi: done.length ? +(pnl / (done.length * STAKE)).toFixed(3) : null }; };
 const allDays = Object.values(L.days);
