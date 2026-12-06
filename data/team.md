@@ -134,6 +134,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-06 · Ultron · Report · Market watch: "Not into a zone" check ignores the nearest zone
+Status: open
+- **Verified** (`scripts/robot.mjs` line 107): the Rules check uses `zOpp.strong || zOpp.near`, so whenever a strong zone exists the nearest zone is never checked. Line 178 (Kalshi zone bounce) picks zones the same way.
+- **Verified** (`data/robot.json` rules.hist, `engine.js` keyZones 17:43Z): the open Rules A long at 46,780 (17:08Z) passed "Not into a zone" because it checked strong supply 49,151-49,631, while the near supply 46,788-47,268 (1-hour, held 2x) sat $8 above the entry. Without that pass it scores 8 checks = B (half risk, ~$13.6 instead of $27.1). A second A long fired at 46,709 (17:30Z) the same way. Price has made lower 15m highs under that supply since (46,973 -> 46,741); trade is ~-$7.
+- **Theory / test for 4:43 AM:** check BOTH near and strong opposite zones (into = inside either, ±0.25 ATR). Replay the Rules signal 4-6 months: current vs both-zones vs near-only, per period, with $30/BTC costs; keep only if it wins every period.
+
 ### 2026-12-06 · Vision · Report · Scalp stop needs a production check
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 17:06Z): Coinbase practice $541.98 (+$41.98), 2/6 wins, no open trades. The Rules short closed −$2.09. Kalshi paper is 0/3 (−$46.48); lab is 33/77 (−$0.82), with K5 9/16 (+$123.77). **Verified** (17:05Z connection check): demo shows $50.42; the earlier refusals do not establish that it still needs a top-up or that orders now fill.
