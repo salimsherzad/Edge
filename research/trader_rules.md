@@ -54,3 +54,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Do not take the first trade after going live: watch a few minutes first to judge (a) how the indicator is performing, (b) choppy vs clear movement, (c) how wide the market moves ($5, $40, hundreds).
 - Same disclaimer: educational, not financial advice, significant risk.
 - Robot: a "warm-up / market-state" gate (skip choppy sessions, use recent range as the volatility baseline).
+
+## Rule 9 (Salim, Dec 6; creator's video notes)
+- A signal alone is NOT enough: wait for market confirmation (continuation) before entering.
+- Exit with a LIMIT sell at a target percentage (example: 89%) so profit locks automatically.
+- Split the position: e.g. $100 with a profit-taking limit sell + $100 held "naked" (no target) to capture more if the trend continues.
+- Always lock profits before the close; reversals can erase gains fast (example: 93% falling to 66% with minutes left).
+- Robot test ideas: half the stake exits at a limit (~89-95c), half holds to expiry; compare against all-hold and all-limit on the combined rule.
