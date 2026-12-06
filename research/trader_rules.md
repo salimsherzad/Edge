@@ -327,3 +327,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Require bias alignment: ON forces trades with the trend only; he keeps it OFF to trade both directions. Our test: run the combined rule with trend alignment ON and OFF and keep the better one.
 - It is a tool for rapid data, not a blind signal: use a 10-second chart, wait for confirmation and continuation at key levels before entry or exit.
 - Robot: grade = count of confluences met (of 11); live bets need A or B; C is paper-only at the smallest size.
+
+## Rule 45 (Salim, Dec 6; creator's video notes: $100 to ~$1,200, scaling in)
+- Trade only an amount you can lose 100%; consistent smaller profits, no home runs. Claims $100 to nearly $1,200 (his claim, unverified).
+- Scale in when a trade goes against him to lower the average, exit at a small profit when price moves back. Example: $100 Down, down $64, scaled up to $150 total, cashed out +$6.82 after the demand zone broke.
+- Supply zone weakens with each test. Signal came when sell-side pressure rose; wait for continuation and confirmation (Shark Tank mindset).
+- Takes profit early despite chat criticism: "you can't go broke taking profit".
+- Note: Rule 43 says no doubling down, this rule says scale in. They conflict; both stay OFF in the live robot. Paper test only: one add, capped, after a zone rejection, compared with no add.
