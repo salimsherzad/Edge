@@ -13,7 +13,8 @@ Source: research/trader_rules.md (Rules 1-22, still growing). Practice and demo 
 8. A signal is not enough: decisive candles only (no limping), skip rangebound markets, skip when priced out above 85c (Rule 24).
 9. Chart clock: 10-second candles for 15-minute markets, 5-second for 5-minute markets (Rule 26; our data is 1-minute, 10-second feed to build). Continuation is the most important rule: no continuation, no trade; but confirm fast, late confirmation costs entries.
 10. Multi-timeframe agreement: 15s, 1m, 3m, 15m all point the same way = highest grade; one chart alone can miss moves (Rule 27). Never enter AT the level, only after the confirmed break. Even full agreement can lose, so size stays capped.
-11. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
+11. Accumulation (no momentum on any timeframe) = no trade; AI suggestions without confirmation are ignored; no counter-trend trade without a technical reason (Rule 28). Example exit: limit sell at 74c after entering near 63c, about +18%.
+12. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
 
 ## Chapter 2. Risk
 - The stake is the stop-loss: only money you can lose entirely. Never all capital in one trade ("full porting").

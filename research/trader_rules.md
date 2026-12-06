@@ -202,3 +202,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Reads are not infallible: flow can lean down while price rises, and even 3 timeframes agreeing can fail.
 - Strong signal = 15s, 1m, 3m all agree (high confidence long).
 - Robot: multi-timeframe agreement count (15s/1m/3m/15m) as part of the grade; B-grade is tradable (smaller size); no entry at the level itself, only after the break.
+
+## Rule 28 (Salim, Dec 6; creator's video notes: a won scalp with a limit exit)
+- AI can say long and short; ignore it without confirmation. Accumulation phase with no momentum on 15s/1m/3m/15m = no trade ("I need to be convinced").
+- Watch how price reacts to pre-defined supply/demand zones; enter only after the demand zone clearly broke down.
+- Example: $50 Down, limit sell at 74c, +18% (about $9).
+- No counter-trend scalp on a green candle without a technical reason; ignore chat suggestions.
+- Robot: accumulation/range detector = skip; limit-sell about +18% target tested as part of the single exit rule (Rule 25); no counter-trend trades.
