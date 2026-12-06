@@ -69,3 +69,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - He trades 15-minute markets but does not use 15-minute charts (too slow).
 - No fixed rules on very short trades (a 2-second trade shown is not a rule): he takes profit when the move feels sufficient or an indicator signals a bounce.
 - Robot: entry trigger on seconds/1-minute data, exit at the next 1-minute opposite zone or the target limit; test against hold.
+
+## Rule 11 (Salim, Dec 6; creator's video notes)
+- Start every session by OBSERVING without trading: read multiple timeframes (10s to 15m), find supply and demand zones, see if price is "shy" (rejected) or finding support, and gauge the session's volatility (past 15-minute markets often move $100-$200).
+- Tool = a "lean" (momentum direction) plus buy-side vs sell-side pressure. NOT a crystal ball: an extra layer of confidence; the data is often a "mixed bag" -> if order flow is mixed, WAIT, do not trade.
+- "Shark Tank" rule: a signal is only a pitch. Require continued momentum and velocity (confirmation) before putting money in.
+- Scalping over long holds.
+- Risk: no traditional stop-loss on Polymarket; instead SMALL position sizes, mentally accepting a total loss of the stake, which also prevents overtrading.
+- Robot: skip when pressure is mixed (|press| small), size small, accept stake-loss as the stop for 15-minute binary bets; baseline volatility = recent $100-$200 15-minute range.
