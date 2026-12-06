@@ -393,3 +393,9 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - His claimed records: best day +$46,000 (Nvidia calls), worst about -$23,000 in a day. Personal details ignored. He does not signal entries to his audience.
 - Told a viewer who had just made $498 to log off: a win's dopamine causes overconfidence, overtrading, and giving back profits.
 - Robot: daily profit lock. After a profit goal for the day (about +$40 on the $100 paper account, or a big gain) the robot stops betting until the next day; also stop after a daily loss limit (about -$30). Adds to the existing 6/hour, 25/day cap.
+
+## Rule 54 (Salim, Dec 6; creator's video notes: slippage and a small limit exit)
+- Waited in a 50/50 market for direction; short signal; tried to enter at 50c but slippage filled about 63c.
+- Sizing is the stop-loss; only money he can lose completely.
+- Limit sell at 70c to close the unfavorable entry; a fat red candle hit it: +$2 on $50. Market then went to 91c (missed upside, accepted).
+- Robot: slippage rule. Entry at the real ask (we already pay the ask), plus a max-chase limit: skip if the ask moved more than 5c above the price at signal time. Paper results should include a slippage allowance of 1-2c (test result sensitivity).
