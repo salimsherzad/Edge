@@ -47,3 +47,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - His "$100 account challenge": $100 grown to over $1,200 (his statement, unverified). He admits he once "full ported" (risked the whole balance) on one 5-minute trade and blew the account, then refilled it. => NEVER risk the whole balance on one trade (supports small paper sizing).
 - Signal grades: only A and B grade signals are shown; C grade is hidden. Robot: a confluence score; bet only on A/B (high score), skip C.
 - Safety: do not DM anyone from a stream chat (scam risk). Promo codes (e.g. a Polymarket bonus code) are sales links, not strategy.
+
+## Rule 8 (Salim, Dec 6; repeat of rule 2 from another video, same setup)
+- Layout: Polymarket to place trades, Bucko AI suite beside it.
+- For 15-minute markets watch 10s, 15s, 1m, 3m, 5m, 15m charts; 10s and 15s charts give quick scalp entries.
+- Do not take the first trade after going live: watch a few minutes first to judge (a) how the indicator is performing, (b) choppy vs clear movement, (c) how wide the market moves ($5, $40, hundreds).
+- Same disclaimer: educational, not financial advice, significant risk.
+- Robot: a "warm-up / market-state" gate (skip choppy sessions, use recent range as the volatility baseline).
