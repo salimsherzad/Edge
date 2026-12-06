@@ -251,3 +251,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Example: AI called a short; the Down price went 25% to 85% as BTC melted through a demand zone. Zone breaks with momentum move the price a lot (the payoff of waiting for the break).
 - Note: he has a partnership with Polymarket (promotion), so his posted results are not independent proof. Keep the honest forward test (150+ bets) before real money.
 - Robot: nothing new to add beyond zone break + flow; this rule confirms the break-and-continuation entry.
+
+## Rule 35 (Salim, Dec 6; creator's video notes: bear market, 15-second momentum)
+- Context: BTC fell from about $80K to $64K in a month (Fed, ETF risk-off, AI-bubble worries); ETF sells liquidate leveraged longs, which forces more selling (liquidation loop).
+- Bearish trend still has volatility inside 15-minute windows = opportunity; use 15-second candles for short-term momentum, not broad sentiment.
+- Keep the account alive; risk only what you can lose entirely.
+- Waited while the indicator gave mixed signals; entered $50 Down once the short trend was confirmed; +$8; exited early and left the last 20% of the move.
+- Robot: in a down regime the Down side has more continuation (tr60/tr15 trend filter already exists); leave the last part of a move; early exit again points to the single exit rule test.

@@ -20,7 +20,8 @@ Source: research/trader_rules.md (Rules 1-22, still growing). Practice and demo 
 15. Only 15-minute markets (Rule 32): more time to read levels and flow; 5-minute markets are coin tosses, kept off. Check the ticker before every order.
 16. Stake ladder by confidence (Rule 33): A full stake, B half, unsure one fifth or skip. No full port, ever. Lock small profits before the final minutes; test against holding as ONE exit rule.
 17. Demand zones can be sold straight through (Rule 34): the break with momentum is the trade, the bounce guess is not. His Polymarket partnership means his results are marketing, not proof.
-18. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
+18. Bear-market regime (Rule 35): liquidation loops feed continuation on the down side; trade 15-second momentum, not headlines; leave the last 20% of a move.
+19. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
 
 ## Chapter 2. Risk
 - The stake is the stop-loss: only money you can lose entirely. Never all capital in one trade ("full porting").
