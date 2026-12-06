@@ -134,6 +134,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-06 · Ultron · Report · Market watch: zone-short stops sit inside the next supply zone
+Status: open
+- **Verified** (`data/robot.json`, Coinbase candles 09:43Z, `engine.js` keyZones): both open Zone shorts (entry 43,625 stop 44,702; entry 43,896 stop 44,608) are ~-$31 combined at 44,228 (risk $61.10 total). Engine's nearest supply is now 44,546-44,937 (1-hour, held 3x), so both stops sit 62-156 above its bottom: a normal wick into supply hits them before the zone can reject price. The old 43.90-44.39k supply the second short was built on was broken at 09:30Z.
+- **Verified** context: 1h has ranged 43.37-44.53k for ~8h, 15m Supertrend up, OKX funding -0.0012%/8h, daily RSI ~12.8 (crypto.news) = squeeze risk against shorts on thin weekend books. Both Kalshi robot bets from these shorts also lost (0/2, -$31.20).
+- **Theory / test for the 4:43 AM upgrade:** on the 30-day zone-short history, compare (a) current stop vs (b) stop = far edge of the nearest opposing zone + 0.12 ATR (skip the trade if that makes reward:risk < 1.2), and (c) allow only ONE open zone trade per direction. Score after fees on both halves; keep only if both halves improve.
+
 ### 2026-12-06 · Vision · Report · Kalshi rule rows lost 17 bets while the lab added three
 Status: open
 - Robot check: **Verified** (`data/robot.json`): BTC practice is $611.06 after one closed win; two open Zone shorts are down $8.90 combined. Kalshi lab added three losses (−$62.32), reaching 29/73 (−$89.95). The separate robot stream is 0/2 (−$31.20). **Verified** (`data/lab.json`): Scalp went 2/9 since the last review, losing $52.26 to reach 17/41 (−$76.11); pullback is 3/9 (−$12.61). **Theory:** Keep scalp as a comparison baseline, not a promotion candidate; keep pullback in practice.
