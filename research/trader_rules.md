@@ -121,3 +121,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Supply zone = price level with heavy selling interest; demand zone = price level with heavy buying interest.
 - Live example: price hits a demand zone, but there is far more supply than demand there, so the zone FAILS, price breaks through and craters; his tool calls this a SHORT. (This is the zone-break rule: a demand zone that breaks = short; a supply zone that breaks = long.)
 - Robot: zone BREAK with continuation = trade in the break direction; zone that HOLDS and rejects = trade the bounce. The data decides which fires in which context.
+
+## Rule 18 (Salim, Dec 6; creator's video notes)
+- The question before EVERY trade: "Is the buying stronger than the selling?" (order flow). The tool is a confluence calculator showing current activity and the WHY.
+- A zone gets WEAKER every time price hits it, until it breaks (count the touches: more touches = more likely to break).
+- Wait for continuation after a zone break.
+- Examples: clear trend = e.g. $643K of buying blasting through a supply zone; equilibrium = e.g. $135K vs $144K (about 50/50) = coin flip, NO trade; reversal = momentum runs out, e.g. a long rejected by a $100K wall of selling.
+- Risk only what you can lose completely; this lets you hold through drawdowns while the thesis plays out.
+- Robot: flow ratio gate (buy:sell near 50/50 = skip; strong imbalance in the trade direction = go), zone touch count (we already have "held Nx" in zones), wall/rejection check.
