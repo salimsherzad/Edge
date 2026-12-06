@@ -10,7 +10,8 @@ Source: research/trader_rules.md (Rules 1-22, still growing). Practice and demo 
 5. Zones weaken with every test; count touches.
 6. Grade the setup (confluence A/B/C); only A and B bet; smaller size when confidence is low or no clear zone.
 7. Skip coin flips: price near 50c or price right on the price to beat. Check flow, levels, zones, distance to the price to beat, Up vs Down premium together (Rule 23).
-8. Hold to 96-100c or the result; limit-sell exit is paper-tested.
+8. A signal is not enough: decisive candles only (no limping), skip rangebound markets, skip when priced out above 85c (Rule 24).
+9. Hold to 96-100c or the result; limit-sell exit is paper-tested.
 
 ## Chapter 2. Risk
 - The stake is the stop-loss: only money you can lose entirely. Never all capital in one trade ("full porting").

@@ -169,3 +169,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - If not a coin flip, check ALL: (1) one-sided order flow, (2) key levels vs free trend, (3) supply/demand zones, (4) distance from price to beat, (5) premium of Up vs Down.
 - Live example on the 5-minute market: BTC breaks a supply zone, decide if it continues or meets resistance.
 - Robot: coin-flip filter (|pUp-0.5| small and distance under ~0.3 sd = skip), distance-to-strike gate, Up/Down price gap check, 5-minute markets as a later test.
+
+## Rule 24 (Salim, Dec 6; creator's video notes: continuation, price to beat, patience)
+- A signal alone is not enough: require continuation/momentum, decisive candles. No "limping" weak indecisive candles.
+- 15-minute market = will BTC finish above or below the price to beat.
+- Supply zone = many sellers, low demand, price down; demand zone = many buyers, price up.
+- Skip when the market is rangebound or when the price is too high (priced out at 85%+), even with a signal.
+- Patience is a muscle: wait for ideal conditions.
+- Robot: candle-body strength gate (last 2-3 one-minute bodies above a fraction of ATR), range filter, 85c hard ceiling (already 75c).
