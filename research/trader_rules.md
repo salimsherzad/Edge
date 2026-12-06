@@ -22,3 +22,9 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Contract percentages are the potential value of the trade (a 70% contract = 70c per $1 payout).
 - Safety: do not DM people from live streams (common scam).
 - NOTE (Ultron): Salim also said "wait for 96-100% then cash out". Exit level is one condition to TEST (cash-out 90 / 95 / 97 / hold) on the combined rule; the exit is decided by the data.
+
+## Rule 4 (Salim, Dec 6; creator's video notes)
+- Scalping = enter and exit fast to capture small price moves. Long = bet up, short = bet down.
+- Do not rush: wait for clear VELOCITY and CONTINUATION signals, then take profit quickly to avoid reversals.
+- Risk: keep trade sizes small; only risk what you can fully lose.
+- Exits: use a LIMIT order at a target price so the position closes automatically when that price is reached (robot: a resting sell at the target, not a manual market sell).
