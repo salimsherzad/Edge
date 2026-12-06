@@ -302,3 +302,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Hot take: keep a steady job for income so you do not trade out of desperation. (Applies to Salim: real-money trading should only use spare money.)
 - Polymarket "cash out" button secures profit before close (our equivalent: limit sell / sell at bid).
 - Robot: compounding rule = stake a fixed small percent of the paper balance, never martingale.
+
+## Rule 42 (Salim, Dec 6; creator's video notes: dips, old calls, ping pong)
+- Scalping leaves profit on the table; it suits his active style.
+- Buy the dip: when the favored side pulls back (example: back to 66c) it can be a buy-and-hold for the rest of the 15 minutes, if the thesis is still valid.
+- Riding an old call: if the thesis is still valid, an older signal can be held to the close.
+- Indicator settings matter: 10-second chart, "requires bias alignment" OFF. Our rule: log the settings with every test so results can be reproduced.
+- Careful with short calls when the price is far above the price to beat with little time left; a big move is needed to be a viable scalp.
+- No "ping pong": do not keep flipping sides. Robot: one side per market, no reversal bet in the same market (K-streams already one bet per rule per market; add a cross-rule check).

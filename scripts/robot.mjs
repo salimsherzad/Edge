@@ -174,10 +174,11 @@ try {
       const row = { t: o, tr15: i15 >= 0 ? st15[i15] : 0, tr60: i60 >= 0 ? st60[i60] : 0, z: nd && !ns ? 1 : ns && !nd ? -1 : 0, wild: mv.slice(-8).reduce((a, b) => a + b, 0) / 8 > 1.5 * med,
         sess: h < 3 || h >= 20 ? 'Asia' : h < 8 ? 'London' : h < 16 ? 'NY' : 'Eve', lead: {} };
       // Rules 19/21 (Salim): anti-overtrading cap, a hard limit of bets per hour and per day across all Kalshi rule streams (paper/demo)
+      const flipped = (side) => LB.open.concat(LB.closed).some(b => b.ticker === m.ticker && b.rule && b.side !== side); // Rule 42: no ping pong, one side per market
       const capHit = () => { const all = LB.open.concat(LB.closed).filter(b => b.rule); return all.filter(b => now - b.t < 3600000).length >= 6 || all.filter(b => now - b.t < 86400000).length >= 25; };
       for (const [id, u] of RULES) { if (capHit()) break; if (!KR.MINS[u.mins].includes(mm)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
         const d = KR.SIDES[u.side](row, snap, mm); if (!d) continue; const ask = d > 0 ? ya : +(1 - yb).toFixed(2);
-        if (!(ask > 0.03 && ask >= u.minP && ask <= u.maxP)) continue; if ((d > 0 ? snap.pUp : 1 - snap.pUp) - ask < u.edge) continue; if (!KR.FILTS[u.filt](row, snap, d, mm)) continue;
+        if (!(ask > 0.03 && ask >= u.minP && ask <= u.maxP)) continue; if (flipped(d > 0 ? 'yes' : 'no')) continue; if ((d > 0 ? snap.pUp : 1 - snap.pUp) - ask < u.edge) continue; if (!KR.FILTS[u.filt](row, snap, d, mm)) continue;
         const side = d > 0 ? 'yes' : 'no', n = Math.max(1, Math.floor(STAKE / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
         const bet = { k, rule: id, why: `${id}: ${KR.name({ ...u, co: 0 })}`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
         bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi rule bet', id, side, ask); }
@@ -188,7 +189,7 @@ try {
       if ([5, 7, 9, 10].includes(mm) && j >= 15) for (const [id, kk, eve] of [['K11', 0.5, true], ['K12', 0.3, true], ['K13', 0.5, false]]) { if (capHit()) break; if (eve && h < 16) continue; const k = id + ':' + m.ticker; // K13/K14 = same rules at ANY hour (Salim, Dec 6: bet whenever sure, 24h); the replay says anytime is ~breakeven, so they run as separate forward tests if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
         let hi = -1e9, lo = 1e9; for (let q = j - 10; q < j; q++) { hi = Math.max(hi, m1[q].h); lo = Math.min(lo, m1[q].l); } let ar = 0; for (let q = j - 14; q < j; q++) ar += (m1[q].h - m1[q].l) / 14;
         const c = m1[j].c, dn = c < lo - kk * ar && c < m1[j - 3].c && c < m1[j - 1].c && m1[j - 1].c < m1[j - 2].c && snap.press < 0, up = c > hi + kk * ar && c > m1[j - 3].c && c > m1[j - 1].c && m1[j - 1].c > m1[j - 2].c && snap.press > 0;
-        const d = dn ? -1 : up ? 1 : 0; if (!d) continue; const ask = d > 0 ? ya : +(1 - yb).toFixed(2); if (!(ask >= 0.6 && ask <= 0.75)) continue;
+        const d = dn ? -1 : up ? 1 : 0; if (!d) continue; const ask = d > 0 ? ya : +(1 - yb).toFixed(2); if (!(ask >= 0.6 && ask <= 0.75)) continue; if (flipped(d > 0 ? 'yes' : 'no')) continue;
         const side = d > 0 ? 'yes' : 'no', n = Math.max(1, Math.floor(STAKE / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
         const bet = { k, rule: id, why: `${id}: 1-min break ${kk} ATR + momentum + continuation + pressure | ET 4pm-12am | 60-75c | hold`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
         bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi combo bet', id, side, ask); } } } catch (e) { console.log('kalshi rules error', e.message); } }
