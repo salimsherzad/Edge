@@ -399,3 +399,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Sizing is the stop-loss; only money he can lose completely.
 - Limit sell at 70c to close the unfavorable entry; a fat red candle hit it: +$2 on $50. Market then went to 91c (missed upside, accepted).
 - Robot: slippage rule. Entry at the real ask (we already pay the ask), plus a max-chase limit: skip if the ask moved more than 5c above the price at signal time. Paper results should include a slippage allowance of 1-2c (test result sensitivity).
+
+## Rule 55 (Salim, Dec 6; creator's video notes: a recovered loser, no dip-buying by default)
+- Long entered on 6 of 11 confluences at an expensive price, which he later admitted was rushing.
+- Set a limit sell at 75c, canceled it when the market dumped; ignored chat telling him to cut losses; the market recovered and he cashed out +$26 with about 2 minutes left. This is survivorship: it worked once, it is not proof the hold is right (Rule 25's $171 trade did not recover).
+- Buys dips only if confluences align; never adds just to lower the cost basis. Confirms scale-in stays OFF unless signals support it.
+- 15-minute gives a buffer for a mistimed entry.
+- Passed on a short signal because there was no bearish momentum; one green candle would cancel it.
+- Robot: do not rush entries, expensive-price entries are skipped (above 75c); a mixed-confluence entry (6 of 11) is a B/C at small size; cancel-and-hold decisions are not automated.
