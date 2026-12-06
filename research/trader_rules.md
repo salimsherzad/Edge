@@ -115,3 +115,9 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - 5-minute markets are "dirty, nasty, messy": prices can swing 14% -> 60% -> 1% inside one minute.
 - He once "full ported" (whole account) on a 5-minute trade and lost it. 5-minute only rarely, small, and for fun ($5 scalp for +$1).
 - Robot: only the 15-minute market (KXBTC15M); no 5-minute markets.
+
+## Rule 17 (Salim, Dec 6; creator's teaching video on supply and demand)
+- Price follows supply vs demand: lots of supply and little demand pushes price DOWN; scarce supply and big demand pushes price UP.
+- Supply zone = price level with heavy selling interest; demand zone = price level with heavy buying interest.
+- Live example: price hits a demand zone, but there is far more supply than demand there, so the zone FAILS, price breaks through and craters; his tool calls this a SHORT. (This is the zone-break rule: a demand zone that breaks = short; a supply zone that breaks = long.)
+- Robot: zone BREAK with continuation = trade in the break direction; zone that HOLDS and rejects = trade the bounce. The data decides which fires in which context.
