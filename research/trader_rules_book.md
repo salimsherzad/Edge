@@ -22,7 +22,8 @@ Source: research/trader_rules.md (Rules 1-22, still growing). Practice and demo 
 17. Demand zones can be sold straight through (Rule 34): the break with momentum is the trade, the bounce guess is not. His Polymarket partnership means his results are marketing, not proof.
 18. Bear-market regime (Rule 35): liquidation loops feed continuation on the down side; trade 15-second momentum, not headlines; leave the last 20% of a move.
 19. Shark Tank (Rules 36-37): skip boring setups without momentum or volatility. Exit targets seen: +8%, +18%, +66%, or hold; the data decides which one.
-20. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
+20. Zone trapping (Rule 38): between a close supply and demand zone, stand aside; early leans with 9-12 minutes left are not settled.
+21. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
 
 ## Chapter 2. Risk
 - The stake is the stop-loss: only money you can lose entirely. Never all capital in one trade ("full porting").

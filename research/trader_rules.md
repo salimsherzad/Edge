@@ -271,3 +271,12 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - "Shark Tank" selectivity: no boring setups without momentum or volatility.
 - Trade: waits for momentum, short after a supply-zone break; limit sell at a +66% target; sentiment drifting back to 50/50 makes it a coin flip; target hit after the demand zone broke.
 - Robot: limit-sell targets to test inside the single exit rule: +8%, +18% (Rule 28), +66% and hold to 96-100c; volatility/momentum gate to skip boring setups.
+
+## Rule 38 (Salim, Dec 6; creator's video notes: 11 confluences, theta, zone trapping)
+- 15-second candles; Bucko AI indicator = 11 confluences giving Long/Short direction (our 11-point score to build).
+- Scalp, not hold: theta decay means one sudden opposite move can destroy the contract.
+- Zone trapping: price often gets stuck between supply and demand; be careful near a level, rejection is common.
+- Order flow check: heavy sell-side pressure favors Down.
+- Remaining time: with 9-12 minutes left a lot can happen, so odds rarely jump to 90-100% early; do not assume an early lean is settled.
+- Market later broke the demand zones down; ran out of volume and pressure at the close.
+- Robot: no entry while price sits between a nearby supply and demand zone (trapped); require remaining-time-adjusted probability (pUp already does this).
