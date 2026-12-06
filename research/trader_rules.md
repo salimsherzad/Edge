@@ -319,3 +319,11 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Grades: C = 3 of 11 confluences (tradable only small). The score ladder to build: A high, B middle, C 3 of 11.
 - Fade the market only with order flow and zones backing it.
 - Live example: Up spiked above 90c in the final seconds but settled Down by 3 cents: early cash-out wins. Supports an exit target around 90-95c instead of holding to 100 (conflicts with Salim's 96-100c: test both).
+
+## Rule 44 (Salim, Dec 6; creator's video notes: the indicator's settings)
+- 11 factors checked at once within a single candle give direction; each signal gets a grade (A, B, C).
+- Bucko Map = supply/demand zones for targets.
+- Minimum grade shown: default A and B only; C is weaker (turn on only for more volume).
+- Require bias alignment: ON forces trades with the trend only; he keeps it OFF to trade both directions. Our test: run the combined rule with trend alignment ON and OFF and keep the better one.
+- It is a tool for rapid data, not a blind signal: use a 10-second chart, wait for confirmation and continuation at key levels before entry or exit.
+- Robot: grade = count of confluences met (of 11); live bets need A or B; C is paper-only at the smallest size.

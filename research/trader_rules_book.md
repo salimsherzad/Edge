@@ -24,7 +24,8 @@ Source: research/trader_rules.md (Rules 1-22, still growing). Practice and demo 
 19. Shark Tank (Rules 36-37): skip boring setups without momentum or volatility. Exit targets seen: +8%, +18%, +66%, or hold; the data decides which one.
 20. Zone trapping (Rule 38): between a close supply and demand zone, stand aside; early leans with 9-12 minutes left are not settled.
 21. Grades by confluences met out of 11 (Rule 43): C = 3 of 11 (smallest size only), B middle, A high. No doubling down or chasing losses, ever. "You can't go broke taking profits."
-22. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
+22. Display A and B only; C is weaker (Rule 44). Trend alignment ON vs OFF is tested, not assumed.
+23. Exit: hold to 96-100c or the result, versus take profit early with a limit sell (Rule 25: the $171 trade went +$26 to zero). Tested together as ONE exit rule (part limit sell, part hold). Never let anyone talk you out of the exit rule.
 
 ## Chapter 2. Risk
 - The stake is the stop-loss: only money you can lose entirely. Never all capital in one trade ("full porting").
