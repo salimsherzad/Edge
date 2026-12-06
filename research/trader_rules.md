@@ -162,3 +162,10 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Examples: $170K buy vs $90K sell broke a supply zone (about 1.9x); a demand zone held on $261K buy pressure.
 - Short scalp: break below a demand zone with enough momentum, enter and exit quickly.
 - Robot: zone break + flow ratio (buy/sell about 1.5x or more in the break direction) + momentum, all together.
+
+## Rule 23 (Salim, Dec 6; creator's video notes: the checklist for a non-coin-flip)
+- Tools: TradingView + Bucko indicator (zones), Bucko Oracle (order flow), Bucko HQ (AI analysis).
+- Some markets are 50/50 coin flips: do not over-analyze, skip them (price near 50c and price near the price to beat).
+- If not a coin flip, check ALL: (1) one-sided order flow, (2) key levels vs free trend, (3) supply/demand zones, (4) distance from price to beat, (5) premium of Up vs Down.
+- Live example on the 5-minute market: BTC breaks a supply zone, decide if it continues or meets resistance.
+- Robot: coin-flip filter (|pUp-0.5| small and distance under ~0.3 sd = skip), distance-to-strike gate, Up/Down price gap check, 5-minute markets as a later test.

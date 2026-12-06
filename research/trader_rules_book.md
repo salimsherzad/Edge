@@ -9,7 +9,8 @@ Source: research/trader_rules.md (Rules 1-22, still growing). Practice and demo 
 4. Order flow agrees: buy-side vs sell-side pressure points the same way; choppy or mixed flow means skip.
 5. Zones weaken with every test; count touches.
 6. Grade the setup (confluence A/B/C); only A and B bet; smaller size when confidence is low or no clear zone.
-7. Hold to 96-100c or the result; limit-sell exit is paper-tested.
+7. Skip coin flips: price near 50c or price right on the price to beat. Check flow, levels, zones, distance to the price to beat, Up vs Down premium together (Rule 23).
+8. Hold to 96-100c or the result; limit-sell exit is paper-tested.
 
 ## Chapter 2. Risk
 - The stake is the stop-loss: only money you can lose entirely. Never all capital in one trade ("full porting").
@@ -23,6 +24,7 @@ Source: research/trader_rules.md (Rules 1-22, still growing). Practice and demo 
 | Price band 60-75c, time window minutes 5-10 | live in K-streams |
 | Break + momentum + continuation + pressure | live (K11-K13) |
 | Anti-overtrading cap | live (Dec 6) |
+| Coin-flip skip, distance gate, Up/Down premium | to build (Rule 23) |
 | Confluence grade, flow ratio 1.5x, zone touch count | to build |
 | Limit-sell exit, half-hold split | to test |
 | Sports tickets: same all-together idea | to build |
