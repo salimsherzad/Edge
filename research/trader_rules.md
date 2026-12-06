@@ -41,3 +41,9 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Wait for CONTINUATION and confirmation before entering; do not guess from the first move.
 - Sentiment can flip fast (long to short); keep watching order flow and exit/skip when it flips.
 - The same kind of market exists on Kalshi and Robinhood (our robot paper-bets Kalshi).
+
+## Rule 7 (Salim, Dec 6; creator's video notes)
+- Scalping like a spoon of ice cream: get in and out quickly; protects against sudden reversals (a 90% prediction can drop to 50% in about a minute).
+- His "$100 account challenge": $100 grown to over $1,200 (his statement, unverified). He admits he once "full ported" (risked the whole balance) on one 5-minute trade and blew the account, then refilled it. => NEVER risk the whole balance on one trade (supports small paper sizing).
+- Signal grades: only A and B grade signals are shown; C grade is hidden. Robot: a confluence score; bet only on A/B (high score), skip C.
+- Safety: do not DM anyone from a stream chat (scam risk). Promo codes (e.g. a Polymarket bonus code) are sales links, not strategy.
