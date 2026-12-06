@@ -245,3 +245,9 @@ Each numbered rule is one condition in the same combined decision. Ultron turns 
 - Scalp: quick small profits; "profit's profit"; locking $7 beats risking a flip in the final minutes.
 - Losers are often "trading to trade": follow discipline, no overtrading.
 - Robot: stake ladder by grade (A full $20, B $10, C/unsure $4, or skip); take-profit before the last minutes (tested with the single exit rule, Rule 25).
+
+## Rule 34 (Salim, Dec 6; creator's video notes: zones sold through)
+- Supply zone: big sell orders; with too little demand price falls. Demand zone: buyers active, but strong selling can "sell right through" it.
+- Example: AI called a short; the Down price went 25% to 85% as BTC melted through a demand zone. Zone breaks with momentum move the price a lot (the payoff of waiting for the break).
+- Note: he has a partnership with Polymarket (promotion), so his posted results are not independent proof. Keep the honest forward test (150+ bets) before real money.
+- Robot: nothing new to add beyond zone break + flow; this rule confirms the break-and-continuation entry.
