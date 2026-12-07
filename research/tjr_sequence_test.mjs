@@ -31,6 +31,7 @@ function walk(o, t, g) { let j = lb(c5, t - 1) + 1; let part = null;
     if (R1 != null && !part && !(o.d > 0 ? b.l <= o.stop : b.h >= o.stop) && (o.d > 0 ? b.h >= R1 : b.l <= R1)) { part = { px: R1, half: o.m !== 'be' }; if (o.m !== 'p1') { o = { ...o, stop: o.entry }; continue; } }
     const hs = o.d > 0 ? b.l <= o.stop : b.h >= o.stop, ht = o.tp != null && (o.d > 0 ? b.h >= o.tp : b.l <= o.tp);
     if (hs) return fin({ exitT: end, exitPx: o.stop, how: 'stop' }); if (ht) return fin({ exitT: end, exitPx: o.tp, how: 'target' });
+    if (o.trail && end % g === 0) { const T2 = X.tf[g], k = lb(T2.c, end - g); if (k >= 0 && (T2.c[k].c - T2.e50[k]) * o.d < 0) return fin({ exitT: end, exitPx: b.c, how: 'trail' }); } // lesson #12: exit on a close beyond the 50 EMA
     if (o.exit && end % g === 0) { const k = lb(X.tf[g].c, end - g); if (exitRule(X, g, k, o.d, o.exit)) return fin({ exitT: end, exitPx: b.c, how: 'rule' }); }
     if (end - t >= o.maxH * 3600) return fin({ exitT: end, exitPx: b.c, how: 'time' }); }
   return null; }
@@ -154,6 +155,27 @@ const tae = p => ({ id: 'tae:' + Object.entries(p).map(([k, v]) => k + '=' + v).
       let tp; if (p.tp === 'swing') { const sw = lastPiv(c, i, d > 0); if (sw == null || (sw - b.c) * d < R) continue; tp = sw; } else tp = b.c + d * p.tp * R;
       return { d, type: 'market', stop, tp, maxH: p.tf === 14400 ? 96 : p.tf === 3600 ? 36 : 12 }; }
     return null; } });
+// ===== MA PULLBACK (Salim's lesson #12, Rayner Teo) =====
+// Trend: close beyond the 200 EMA and 50 EMA beyond 200 EMA. Area of value: within the last 5 bars price touched the 50 EMA
+// (low <= 50 EMA + 0.2 ATR for longs). Trigger: 'ma5' = this candle closes back above the 5-SMA after the previous close was below it,
+// or 'candle' = hammer/engulfing. Stop: 1 ATR beyond the pullback extreme (his rule) or 0.1 ATR (sk). Exit: tp x risk, last swing
+// high ('swing'), or 'trail' = no target, exit on a close beyond the 50 EMA (trend following).
+const mapb = p => ({ id: 'mapb:' + Object.entries(p).map(([k, v]) => k + '=' + v).join(','), fam: 'MA pullback (lesson #12)', tf: p.tf, desc: JSON.stringify(p),
+  sig: (X, T, i) => { const c = T.c, b = c[i], q = c[i - 1], a = T.atr[i]; if (i < 220) return null;
+    for (const d of [1, -1]) { if ((b.c - T.e200[i]) * d <= 0 || (T.e50[i] - T.e200[i]) * d <= 0) continue;
+      let ext = d > 0 ? Infinity : -Infinity, touched = false; for (let k = i - 4; k <= i; k++) { ext = d > 0 ? Math.min(ext, c[k].l) : Math.max(ext, c[k].h); if (d > 0 ? c[k].l <= T.e50[k] + 0.2 * a : c[k].h >= T.e50[k] - 0.2 * a) touched = true; }
+      if (!touched || (b.c - T.e50[i]) * d <= 0) continue;
+      let trig; if (p.trig === 'ma5') trig = (b.c - T.s5[i]) * d > 0 && (q.c - T.s5[i - 1]) * d <= 0;
+      else { const body = Math.abs(b.c - b.o), rng = b.h - b.l || 1, lw = Math.min(b.o, b.c) - b.l, uw = b.h - Math.max(b.o, b.c);
+        const ham = d > 0 ? lw >= 2 * Math.max(body, 0.05 * rng) && (b.c - b.l) / rng >= 0.66 : uw >= 2 * Math.max(body, 0.05 * rng) && (b.h - b.c) / rng >= 0.66;
+        const eng = d > 0 ? b.c > b.o && q.c < q.o && b.c >= q.o && b.o <= q.c : b.c < b.o && q.c > q.o && b.c <= q.o && b.o >= q.c; trig = ham || eng; }
+      if (!trig) continue;
+      const stop = ext - d * p.sk * a, R = Math.abs(b.c - stop); if (R < 0.3 * a || R > 5 * a) continue;
+      if (p.ex === 'trail') return { d, type: 'market', stop, tp: null, trail: true, maxH: p.tf === 14400 ? 720 : p.tf === 3600 ? 240 : 72 };
+      let tp; if (p.ex === 'swing') { const sw = lastPiv(c, i, d > 0); if (sw == null || (sw - b.c) * d < 0.8 * R) continue; tp = sw; } else tp = b.c + d * p.ex * R;
+      return { d, type: 'market', stop, tp, maxH: p.tf === 14400 ? 96 : p.tf === 3600 ? 36 : 12 }; }
+    return null; } });
+if (process.env.SUB === 'mapb') { G.length = 0; for (const tf of [900, 3600, 14400]) for (const trig of ['ma5', 'candle']) for (const sk of [1, 0.1]) for (const ex of [2, 3, 'swing', 'trail']) G.push(mapb({ tf, trig, sk, ex })); }
 if (process.env.SUB === 'tae') { G.length = 0; for (const tf of [900, 3600, 14400]) for (const ma of ['ema', 'sma']) for (const pat of ['hammer', 'engulf', 'any']) for (const tp of [1.5, 2, 3, 'swing']) G.push(tae({ tf, ma, pat, tp })); }
 if (process.env.SUB === 'micro') { G.length = 0; for (const tf of [300, 900, 3600]) for (const vx of [2, 3, 5]) for (const st of ['bar', 'pb']) for (const tp of [2, 3]) for (const e2 of [0, 1]) for (const sh of [0, 1]) for (const w of ['any', 'ny']) G.push(micro({ tf, vx, st, tp, e2, sh, w })); }
 if (process.env.SUB === 'mgmt') { G.length = 0; for (const n of [12, 24]) for (const w of ['ny', 'kz']) for (const tp of [2, 3]) for (const m of ['none', 'be', 'p1', 'p1be']) G.push(tjr({ tf: 900, n, w, pd: 0, bos: 0, tp, f: 'h4', draw: 0, m })); }
