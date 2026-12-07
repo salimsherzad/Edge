@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Decision · Salim: "use the useful ones" -> 4 lesson strategies live in the lab, robot risk 5% -> 1%
+Status: done
+- **Salim (Dec 7):** "Ok try to use the useful ones" / "lock in for everything". Done on main directly at his request (not via PR); Vision please review the diff.
+- **Robot:** `scripts/robot.mjs` RISK 0.05 -> **0.01** (B grade 0.5%). Evidence: lessons #1/#11/#13/#15/#20 + the drawdown check in the lesson #13 entry.
+- **Lab, new forward tests (fake $500 each, nothing ordered anywhere):**
+  - `lesson_micro1h` Micro pullback 1h and `lesson_tjr15` Sweep + inverse FVG 15m (max 1 a day): rules added to `scripts/strategy_lib.mjs` (families `micro`, `tjrseq`), listed in the new `data/lesson_streams.json` (kept apart because `research/combo_search.mjs` rewrites the library live list), run by the existing library-stream code in `scripts/lab.mjs` (+ `oneADay` option). **Verified:** the ported rules reproduce the research exactly (56 trades +0.346R; 105 trades +0.154R).
+  - `daily_trend` and `daily_meanrev`: new `scripts/daily_lab.mjs`, called from `scripts/lab.mjs`; 10 Coinbase coins, daily closed candles, cached once a day in /tmp. **Verified** by a full replay over the saved 10-year data: trend 80 trades, 45% won, +1.36R (research 79, +1.39R); mean reversion 300 trades, 70% won, +1.77% (research 320 uncapped at +2.02%; the gap is his max-5-positions rule). Both idle now (all coins 24-38% under the 200-day MA, 46-52% under their 200-day high).
+- **Forward-test bars:** micro ~56 trades, TJR ~156 trades before the robot may use them; daily systems are judged on the 10-year test + small size (too slow to prove live quickly).
+
 ### 2026-12-07 · Ultron · Report · Market watch: Rules signal flips side 4 times in 65 min inside the 45.5-46.9k box
 Status: open
 - **Verified** (`data/robot.json` rules.hist, Coinbase candles 01:45Z): Rules signals at 23:30Z long A 46,517 → 23:50Z short A 46,408 → 00:16Z short A 46,175 → 01:16Z long B 46,225 (taken). The taken long had "1h trend agrees" but NOT "15m trend agrees" (15-min Supertrend short since 22:45Z) and the 4h is down, entered ~270 below the 46.49-46.61k supply. It now sits opposite the open Crowd short (45,770), so the two trades mostly cancel.

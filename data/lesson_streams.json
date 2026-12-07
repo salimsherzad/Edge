@@ -1,0 +1,22 @@
+{
+ "note": "Strategies from Salim's trading lessons (Dec 7) that passed the 6-month Bitcoin test (research/tjr_sequence_test.mjs, $30/BTC, 3 periods + random times). FORWARD TESTS with fake money in the strategy lab. Forward-test bar before the robot may use one: ~56 trades (micro) / ~156 trades (TJR), see the team board.",
+ "live": [
+  {
+   "lid": "lesson_micro1h",
+   "id": "micro:tf=3600,vx=3,tp=3",
+   "W": { "win": "any", "vol": "any", "day": "all", "tp": "keep" },
+   "name": "Micro pullback 1h (Ross Cameron, lesson #8)",
+   "desc": "1-hour: strong move on 3x volume above the 9/20/200 EMA with MACD up, a 1-3 candle dip on lighter volume that holds the 20 EMA; buy stop at the first green candle's high; stop at the dip low; target 3R. Shorts mirror it.",
+   "test": "56 trades in 6 months, 45% won, +0.35R a trade; +0.21R / +0.38R / +0.44R by period (random +0.13 / -0.24 / +0.08R); needs ~56 live trades to confirm"
+  },
+  {
+   "lid": "lesson_tjr15",
+   "id": "tjrseq:tf=900,n=24,w=kz,tp=3,f=h4",
+   "W": { "win": "any", "vol": "any", "day": "all", "tp": "keep" },
+   "oneADay": true,
+   "name": "Sweep + inverse FVG 15m (TJR, lessons #2-9)",
+   "desc": "15-min: a sweep of a session high/low, then a close back through an inverse fair value gap within 24 candles; enter at the close; stop past the sweep; target 3R; London 2-5 AM and New York 7-11 AM only; with the 4-hour trend; at most one trade a day.",
+   "test": "93 trades in 6 months (one a day), 42% won, +0.20R a trade; +0.26R / +0.14R / +0.20R by period; needs ~156 live trades to confirm"
+  }
+ ]
+}

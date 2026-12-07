@@ -164,6 +164,7 @@ const mapb = p => ({ id: 'mapb:' + Object.entries(p).map(([k, v]) => k + '=' + v
       return { d, type: 'market', stop, tp, maxH: p.tf === 14400 ? 96 : p.tf === 3600 ? 36 : 12 }; }
     return null; } });
 if (process.env.SUB === 'mapb') { G.length = 0; for (const tf of [900, 3600, 14400]) for (const trig of ['ma5', 'candle']) for (const sk of [1, 0.1]) for (const ex of [2, 3, 'swing', 'trail']) G.push(mapb({ tf, trig, sk, ex })); }
+if (process.env.SUB === 'lib') { const { LIB } = await import('../scripts/strategy_lib.mjs'); G.length = 0; for (const S of LIB) if (/^(tjrseq|micro):/.test(S.id)) G.push(S); }
 if (process.env.SUB === 'tae') { G.length = 0; for (const tf of [900, 3600, 14400]) for (const ma of ['ema', 'sma']) for (const pat of ['hammer', 'engulf', 'any']) for (const tp of [1.5, 2, 3, 'swing']) G.push(tae({ tf, ma, pat, tp })); }
 if (process.env.SUB === 'micro') { G.length = 0; for (const tf of [300, 900, 3600]) for (const vx of [2, 3, 5]) for (const st of ['bar', 'pb']) for (const tp of [2, 3]) for (const e2 of [0, 1]) for (const sh of [0, 1]) for (const w of ['any', 'ny']) G.push(micro({ tf, vx, st, tp, e2, sh, w })); }
 if (process.env.SUB === 'mgmt') { G.length = 0; for (const n of [12, 24]) for (const w of ['ny', 'kz']) for (const tp of [2, 3]) for (const m of ['none', 'be', 'p1', 'p1be']) G.push(tjr({ tf: 900, n, w, pd: 0, bos: 0, tp, f: 'h4', draw: 0, m })); }

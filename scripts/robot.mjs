@@ -4,13 +4,14 @@
 //    the zone, target half an hourly move, max 24h. 6-month test: 78-83% won, +$50-73 a trade per BTC after $30 cost.
 //  - CROWD signal: 15-min trend flip taken only when funding shows the crowd on the other side; stop 1.5 hourly moves, exit on the
 //    next flip or 24h. 6-month test: 34% won, +$86 a trade (lost in the choppy summer).
-//  - Size: risk 5% of the practice balance per trade (what $100 with 10x on Coinbase nano contracts allows). Cost $30 per BTC.
+//  - Size: risk 1% of the practice balance per trade (Salim, Dec 7: "use the useful ones"; every lesson said 1-2%, and at 5% a normal
+//    7-8 loss streak halved the account in the backtests: team board, lesson #13). B grade = half. Cost $30 per BTC.
 //  - Kalshi practice: when a Zone signal fires and the open 15-min market still has 4+ minutes left, buy the zone's side
 //    (UP = yes, DOWN = no) for $5 if it costs 60c or less; settled from Kalshi's own result. Kalshi fee 7% x p x (1-p) a contract.
 // Same rules as the app (index.html crowdCalc / zoneCalc). Results: data/robot.json, shown on the app's Robot card.
 import crypto from 'crypto'; import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs'; import * as TOOLS from './tools.mjs';
 const E = createRequire(import.meta.url)('../engine.js');
-const FILE = process.env.ROBOT_FILE || 'data/robot.json', COST = 30, RISK = 0.05, KSTAKE = 15, LAB_STAKE = 20; // Kalshi practice/demo stakes (Salim, Dec 5: $10-20 a bet; demo money only)
+const FILE = process.env.ROBOT_FILE || 'data/robot.json', COST = 30, RISK = 0.01, KSTAKE = 15, LAB_STAKE = 20; // Kalshi practice/demo stakes (Salim, Dec 5: $10-20 a bet; demo money only)
 const now = Date.now(), Tn = Math.floor(now / 1000);
 const L = readJSON(FILE, null) || { started: now, note: 'Practice money only', balance: 500, start: 500, open: [], closed: [], seen: {}, kalshi: { balance: 100, open: [], closed: [] } };
 

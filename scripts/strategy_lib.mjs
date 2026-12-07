@@ -248,6 +248,37 @@ F.e8020 = p => ({ fam: '80-20 reversal (Raschke)', desc: `${TFN[p.tf]}: a candle
 export function exitRule(X, g, k, d, name) { const T = X.tf[g]; if (!T || k < 0) return false; const c = T.c[k].c;
   if (name === 'sma5') return T.s5[k] != null && (c - T.s5[k]) * d > 0; if (name === 'mid') return T.bbM[k] != null && (c - T.bbM[k]) * d >= 0; if (name === 'flip') return T.st[k] === -d; return false; }
 
+// ---------- SALIM'S LESSONS (Dec 7): the two Bitcoin setups that passed research/tjr_sequence_test.mjs (same rules, ported) ----------
+const qWIN = { open: m => m >= 570 && m < 660, ny: m => m >= 420 && m < 660, kz: m => (m >= 120 && m < 300) || (m >= 420 && m < 660), any: () => true };
+function qPiv(c, k, hi, w = 2) { for (let j = 1; j <= w; j++) { if (!c[k - j] || !c[k + j]) return false; if (hi ? (c[k - j].h >= c[k].h || c[k + j].h > c[k].h) : (c[k - j].l <= c[k].l || c[k + j].l < c[k].l)) return false; } return true; }
+function qTook(X, b) { for (const l of X.levels(b.t)) { if (b.l < l.lo && !X.taken(l.lo, 'lo', l.end, b.t)) return { d: 1 }; if (b.h > l.hi && !X.taken(l.hi, 'hi', l.end, b.t)) return { d: -1 }; } return null; }
+// TJR (lessons #2-#7, #9): a candle takes an untaken session high/low; within n candles price closes through a fair value gap that
+// pointed the sweep's way (inverse FVG) -> enter at that close, stop past the sweep extreme, target tp x risk; killzone; 4h trend agrees.
+F.tjrseq = p => ({ fam: 'TJR sweep + inverse FVG (lessons)', desc: `${TFN[p.tf]}: a sweep of a session high/low, then a close back through an inverse fair value gap within ${p.n} candles; enter at the close; stop past the sweep; target ${p.tp}R; ${p.w === 'kz' ? 'London 2-5 AM and New York 7-11 AM only; ' : ''}with the 4-hour trend.`,
+  sig: (X, T, i) => { const c = T.c, b = c[i], a = T.atr[i]; const t = b.t + T.g; if (!qWIN[p.w](et(t).min)) return null;
+    for (let s = i - 1; s >= Math.max(30, i - p.n); s--) { const sw = qTook(X, c[s]); if (!sw) continue; const d = sw.d;
+      let ext = d > 0 ? c[s].l : c[s].h; for (let k = s + 1; k <= i; k++) ext = d > 0 ? Math.min(ext, c[k].l) : Math.max(ext, c[k].h);
+      let ok = false; for (let k = i - 1; k >= Math.max(s - 3, 3); k--) { const g1 = -d > 0 ? c[k - 2].h : c[k - 2].l, g2 = -d > 0 ? c[k].l : c[k].h; if ((g2 - g1) * -d < 0.1 * a) continue;
+        const far = d > 0 ? Math.max(g1, g2) : Math.min(g1, g2); if ((b.c - far) * d <= 0) continue; let first = true; for (let j = k + 1; j < i; j++) if ((c[j].c - far) * d > 0) first = false; if (first) { ok = true; break; } }
+      if (!ok) return null; if (p.f === 'h4' && X.dir(14400, t) !== d) return null;
+      const stop = ext - d * 0.1 * a, R = Math.abs(b.c - stop); if (R < 0.3 * a || R > 5 * a) return null;
+      return { d, type: 'market', stop, tp: b.c + d * p.tp * R, maxH: p.tf === 300 ? 6 : 12 }; }
+    return null; } });
+// MICRO PULLBACK (lesson #8, Ross Cameron): momentum (above 9/20/200 EMA, MACD over signal, a vx-times volume surge in the 6 bars before
+// the dip), 1-3 counter candles holding the 20 EMA on lighter volume, buy stop at the first green candle's high (2 candles), stop at
+// the pullback low, target tp x risk. Shorts mirror it.
+F.micro = p => ({ fam: 'Micro pullback (lessons)', desc: `${TFN[p.tf]}: strong move on ${p.vx}x volume above the 9/20/200 EMA with MACD up, a 1-3 candle dip on lighter volume that holds the 20 EMA; buy stop at the first green candle's high; stop at the dip low; target ${p.tp}R. Shorts mirror it.`,
+  sig: (X, T, i) => { const c = T.c, b = c[i]; if (i < 220) return null;
+    for (const d of [1, -1]) { const up = x => d > 0 ? x.c > x.o : x.c < x.o;
+      if (!up(b) || (b.c - T.e9[i]) * d <= 0 || (b.c - T.e20[i]) * d <= 0 || (T.macd[i] - T.macdS[i]) * d <= 0 || (b.c - T.e200[i]) * d <= 0) continue;
+      let k = i - 1, red = 0; while (k > i - 5 && !up(c[k])) { red++; k--; } if (red < 1 || red > 3) continue;
+      let pb = d > 0 ? b.l : b.h; for (let j = k + 1; j < i; j++) pb = d > 0 ? Math.min(pb, c[j].l) : Math.max(pb, c[j].h); if ((pb - T.e20[i]) * d < 0) continue;
+      let av = 0; for (let j = i - 26; j < i - 6; j++) av += c[j].v || 0; av /= 20; let surge = 0; for (let j = k - 5; j <= k; j++) surge = Math.max(surge, c[j].v || 0); if (!(av > 0) || surge < p.vx * av) continue;
+      let pbv = 0; for (let j = k + 1; j < i; j++) pbv = Math.max(pbv, c[j].v || 0); if (pbv >= surge) continue;
+      const a = T.atr[i], px = d > 0 ? b.h : b.l, stop = pb - d * 0.05 * a, R = Math.abs(px - stop); if (R < 0.2 * a || R > 3 * a) continue;
+      return { d, type: 'stop', px, ttl: 2, stop, tp: px + d * p.tp * R, maxH: 12 }; }
+    return null; } });
+
 // ---------- the library: every family x a grid of settings ----------
 function grid(G) { const ks = Object.keys(G), out = []; (function g(k, cur) { if (k === ks.length) { out.push({ ...cur }); return; } for (const v of G[ks[k]]) g(k + 1, { ...cur, [ks[k]]: v }); })(0, {}); return out; }
 const id = (fam, p) => fam + ':' + Object.entries(p).map(([k, v]) => k + '=' + (Array.isArray(v) ? v.join('+') : v)).join(',');
@@ -279,6 +310,8 @@ push('mopen', grid({ tf: [300, 900], f: ['h1', 'h4'], tp: ['2', 'opp'] }));
 push('bigbar', grid({ tf: [900, 3600], k: ['fade', 'follow'], x: [3, 4], sk: [1.5], tp: [1.5, 3], f: ['none'] }));
 push('cme', grid({ tf: [300], x: [0.5, 1, 2], sk: [1, 2] }));
 push('e8020', grid({ tf: [900, 3600], x: [1.5], tp: [2], f: ['none', 'h4'] }));
+push('tjrseq', [{ tf: 900, n: 24, w: 'kz', tp: 3, f: 'h4' }]); // Salim's lessons, Dec 7 (forward test in the lab)
+push('micro', [{ tf: 3600, vx: 3, tp: 3 }]);
 export const LIB = L;
 export const FAMILIES = F;
 export const TF_NAME = TFN;

@@ -190,8 +190,13 @@ if (!BACKTEST && !LAB_DATA) for (const S of ZL) {
 // The rules are the SAME code that was tested (scripts/strategy_lib.mjs). Market orders fill at the live price; limit/stop
 // orders wait on 1-min candles exactly like the test (limit must trade 0.03% through; same candle fill + stop = stop).
 if (!BACKTEST && !LAB_DATA) { try { await libStreams(); } catch (e) { console.log('lab library error', e.message); } }
+// ---- DAILY 10-COIN STREAMS (Dec 7, Salim's lessons): Rayner's long-only trend following and mean reversion, scripts/daily_lab.mjs ----
+if (!BACKTEST && !LAB_DATA) { try { const { dailyStreams } = await import('./daily_lab.mjs'); changed += await dailyStreams(L, labStop, Tn); } catch (e) { console.log('lab daily error', e.message); } }
 async function libStreams() {
-  const SL = readJSON('data/strategy_library.json', null); if (!SL || !SL.live || !SL.live.length) return;
+  // + data/lesson_streams.json (Dec 7, Salim: "use the useful ones" from his trading lessons): kept in its own file because
+  //   research/combo_search.mjs rewrites the library's live list.
+  const SL0 = readJSON('data/strategy_library.json', null) || {}, LS = readJSON('data/lesson_streams.json', { live: [] });
+  const SL = { ...SL0, live: [...(SL0.live || []), ...(LS.live || [])] }; if (!SL.live.length) return;
   const { buildContext, LIB, exitRule, et } = await import('./strategy_lib.mjs'); const { default: fs } = await import('fs');
   // cached candle history (5-min ~8 days for weekly levels, 15-min ~8 days, 1-hour ~42 days); only the newest page is fetched each run
   const hist = async (g, keep) => { const f = `/tmp/edge_lab_c${g}.json`; let c = []; try { c = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { }
@@ -224,7 +229,8 @@ async function libStreams() {
       if (!done && A.open) { if (T.d > 0 ? live <= T.stop : live >= T.stop) close(A, T, 'stop', Tn, T.stop); else if (T.tp != null && (T.d > 0 ? live >= T.tp : live <= T.tp)) close(A, T, 'target', Tn, T.tp); else A.open.now = +(((live - T.e) * T.d - COST) * T.size).toFixed(2); } }
     // 3) new signal on the newest CLOSED candle of its timeframe
     if (!A.open && !A.pending && !stoppedL && !labStop(A)) { const TT = X.tf[S.tf], i = TT.c.length - 1, tc = TT.c[i].t + S.tf, k = P.lid + ':' + tc;
-      if (Tn - tc <= S.tf + 120 && !A.seen.includes(k) && tc * 1000 >= (L.started || 0)) { A.seen.push(k); A.seen = A.seen.slice(-50); let o = null; try { o = S.sig(X, TT, i); } catch (e) { }
+      const dayOf = t => et(t).day, oneDayBusy = P.oneADay && [...A.closed, A.open].some(x => x && dayOf(x.t) === dayOf(tc)); // lesson #9: one setup a day (New York day)
+      if (!oneDayBusy && Tn - tc <= S.tf + 120 && !A.seen.includes(k) && tc * 1000 >= (L.started || 0)) { A.seen.push(k); A.seen = A.seen.slice(-50); let o = null; try { o = S.sig(X, TT, i); } catch (e) { }
         const e0 = et(tc); if (o && !WIN[W.win](e0.min)) o = null; if (o && W.day === 'wkd' && (e0.dow === 0 || e0.dow === 6)) o = null; if (o && W.day === 'wke' && !(e0.dow === 0 || e0.dow === 6)) o = null;
         if (o && W.vol !== 'any') { const v = volHiNow(tc); if (v == null || v !== (W.vol === 'hi')) o = null; }
         if (o) { const base = o.type === 'market' ? live : o.px; if (W.tp !== 'keep') o.tp = base + o.d * +W.tp * Math.abs(base - o.stop);
