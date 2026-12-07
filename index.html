@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.26';
+const VERSION = '11.27';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -919,7 +919,8 @@ const ZB = { lastRun: 0, show: null };
 function zoneBetLive() { try {
   if (Date.now() - ZB.lastRun < 5000) return; ZB.lastRun = Date.now(); const nowS = Date.now() / 1000;
   const c10 = D.c10.filter(b => b.t + 10 <= nowS).slice(-20); if (D.c10.length < 30 || c10.length < 8 || nowS - c10.at(-1).t > 40) return;
-  const K0 = KZ1; if (!K0) return; // 1-min near zones, same as the robot's ZB stream (the server can't load enough 10-s history for 10-s zones) const sup = K0.sup.near, dem = K0.dem.near;
+  const K0 = KZ1; if (!K0) return; // 1-min near zones, same as the robot's ZB stream (the server can't load enough 10-s history for 10-s zones)
+  const sup = K0.sup.near, dem = K0.dem.near;
   let pv = 0, vv = 0; for (const b of c10.slice(-6)) { pv += (b.v || 0) * Math.sign(b.c - b.o); vv += b.v || 0; } const press = vv ? pv / vv : 0;
   let buy = 0, sell = 0; for (const x of D.tape) if (Date.now() - x.t <= 60000 && x.usd > 0) { if (x.buy) buy += x.usd; else sell += x.usd; } const flow = buy > 0 && sell > 0 ? buy / sell : 0;
   const L = (S.zbets ||= []), live = D.price || c10.at(-1).c;
