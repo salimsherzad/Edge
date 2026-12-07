@@ -180,6 +180,7 @@ if (process.env.ONLY) { const S = G.find(x => x.id === process.env.ONLY); const 
   console.log('best day', days[0].toFixed(2) + 'R =', Math.round(100 * days[0] / tot) + '% of total profit; best 3 trades', Math.round(100 * wins.slice(0, 3).reduce((a, b) => a + b, 0) / tot) + '%; days traded', days.length, 'green days', days.filter(v => v > 0).length);
   { const R = tr.map(x => x.Rn), m = R.reduce((a, b) => a + b, 0) / R.length, sd = Math.sqrt(R.reduce((a, b) => a + (b - m) ** 2, 0) / (R.length - 1)), W = R.filter(v => v > 0), L = R.filter(v => v <= 0);
     console.log(`expectancy ${(W.length / R.length).toFixed(2)} x ${(W.reduce((a, b) => a + b, 0) / W.length).toFixed(2)}R - ${(L.length / R.length).toFixed(2)} x ${(-L.reduce((a, b) => a + b, 0) / L.length).toFixed(2)}R = ${m.toFixed(3)}R; spread per trade ${sd.toFixed(2)}R; trades to be ~95% sure edge > 0: ${Math.ceil((1.65 * sd / m) ** 2)}`); }
+  if (process.env.DUMP) fs.writeFileSync(process.env.DUMP, JSON.stringify(tr.map(x => [x.t, x.t + x.hold, +x.Rn.toFixed(4)])));
   console.log('max drawdown', dd.toFixed(1) + 'R; longest losing streak', lsMax);
   for (const [k, v] of Object.entries(sess)) if (v.length) console.log(' ', k, v.length, 'trades', (v.reduce((a, b) => a + b, 0) / v.length).toFixed(2) + 'R avg');
   // prop challenge: +5R before -4R, start at every trade
