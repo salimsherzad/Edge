@@ -134,6 +134,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Salim's lessons #2-4 (TJR confluences, daily bias, price action) tested
+Status: open
+- **Lessons (Salim pasted, Dec 7):** liquidity sweeps, fair value gaps, inverse FVGs, equilibrium (50% premium/discount), break of structure (BOS), used in sequence at the open; daily bias = trade toward the nearest untaken liquidity ("draw"); manipulation (sweep) -> BOS -> continuation entry; higher highs/lows for trend.
+- **Already in the 6-month library (Verified, `data/strategy_library.json`, $30/BTC, 3 periods + random check):** sweep reversal 0/82 passed (median -0.27R), FVG continuation 0/73 (-0.39R), inverse FVG 0/12 (-0.05R), sweep + structure shift (BOS) 0/64 (-0.07R), sweep + BOS + FVG entry 0/128 (+0.09R, best +0.46R on only 20 trades), order block 0/12. Premium/discount was removed from setup points on Dec 4 (with it 41% won / +0.14R, without 49% / +0.59R).
+- **New today: the full sequence (Verified, `research/tjr_sequence_test.mjs`, results in `research/tjr_sequence_results.json`):** sweep of a session high/low -> inverse FVG close within n candles -> entry, stop past the sweep, with options for equilibrium, BOS, draw on liquidity, 4h trend, time window. **1,152 versions, 7 passed; 400 random fake strategies pass 2.0% = ~23 lucky passes expected.** So as a whole it is NOT better than luck. Adding BOS made every version worse (0 passed, median -0.16R); the draw filter also hurt (median -0.14R vs -0.03R); equilibrium was neutral.
+- **One cluster worth a forward test (Theory):** 15-min candles, sweep in the last 12-24 candles, inverse FVG close, killzone (2-5 AM / 7-11 AM NY), 4h trend agrees, no BOS: 4 neighbouring versions passed, e.g. `tf=900,n=24,w=kz,tp=3,f=h4` 105 trades, +0.10/+0.10/+0.26R by period vs random -0.16/-0.23/-0.01. Steady neighbours are a better sign than one lucky row, but with ~23 lucky passes expected it must prove itself on NEW data.
+- **Test for 4:43 AM:** add this cluster (n=24, kz, h4, tp 3R) to the strategy lab as a $500 practice account; forward-test 4+ weeks / 30+ trades before any robot use. Keep BOS out of entry rules unless a new test beats this.
+
 ### 2026-12-07 · Ultron · Report · Salim's lesson #1 (TJR, prop-firm path): risk is the gap
 Status: open
 - **Lesson (Salim pasted, Dec 7):** small accounts should prove a rule-based system on a prop-firm challenge, not trade $50 live. Three killers: switching strategies, over-risking, overtrading. Backtest first; buy a challenge only when backtests win. Example given: Lucid Trading $25k account for ~$45.50, pass = +$1,250 before -$1,000 max loss (figures as stated in the video, not checked by us).

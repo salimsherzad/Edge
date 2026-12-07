@@ -1,0 +1,107 @@
+// STRATEGY LIBRARY TEST (Dec 5, Salim: "hundreds, thousands of strategies ... keep the winners, put away the losers").
+// Runs every rule in scripts/strategy_lib.mjs on ~6 months of Coinbase BTC-USD 5-min / 15-min / 1-hour candles.
+// Honest-test rules (team board rule 3):
+//  - signals use CLOSED candles only; market orders fill at the signal candle's close; limit orders must trade THROUGH the
+//    price by 0.03% to count as filled; stop orders fill at their price.
+//  - stops/targets checked on 5-min candles; a candle that hits both = STOP (worst case); $30 per BTC cost every trade.
+//  - one trade at a time per strategy. Results in R = profit / (risk + cost), which is what 2%-risk sizing turns into money.
+//  - PASS = 40+ trades, 10+ in each third of the period, profitable in ALL three thirds, and better than the same trades
+//    placed at random times (same side, stop and target) in every third.
+//  - LUCK CHECK: the same test is run on 400 RANDOM fake strategies; their pass rate tells how many of our passes are luck.
+// Run: gunzip -k research/data5.json.gz && node research/strategy_library_test.mjs   (writes research/strategy_library_results.json
+//      and data/strategy_library.json for the app and the lab)
+import fs from 'fs';
+import { buildContext, exitRule, lb, et } from '../scripts/strategy_lib.mjs';
+const D = JSON.parse(fs.readFileSync(new URL('data5.json', import.meta.url)));
+const COST = 30, PEN = 0.0003;
+const C = { 300: D.c5, 900: D.c15, 3600: D.c60 }; const X = buildContext(C); const c5 = D.c5;
+const T0 = c5[300 * 0 + 2000].t, T1 = c5.at(-1).t; // skip ~1 week of warm-up
+const cut = [T0, T0 + (T1 - T0) / 3, T0 + 2 * (T1 - T0) / 3, T1 + 1];
+const per = t => t < cut[1] ? 0 : t < cut[2] ? 1 : 2;
+
+// walk an open trade on 5-min candles from time t (entry time) -> {exitT, exitPx, how}
+function walk(o, t, g) { let j = lb(c5, t - 1) + 1;
+  for (; j < c5.length; j++) { const b = c5[j], end = b.t + 300;
+    const hs = o.d > 0 ? b.l <= o.stop : b.h >= o.stop, ht = o.tp != null && (o.d > 0 ? b.h >= o.tp : b.l <= o.tp);
+    if (hs) return { exitT: end, exitPx: o.stop, how: 'stop' }; if (ht) return { exitT: end, exitPx: o.tp, how: 'target' };
+    if (o.exit && end % g === 0) { const k = lb(X.tf[g].c, end - g); if (exitRule(X, g, k, o.d, o.exit)) return { exitT: end, exitPx: b.c, how: 'rule' }; }
+    if (end - t >= o.maxH * 3600) return { exitT: end, exitPx: b.c, how: 'time' }; }
+  return null; }
+// pending limit/stop order -> fill time or null
+function fill(o, t, g) { const until = t + o.ttl * g; let j = lb(c5, t - 1) + 1;
+  for (; j < c5.length && c5[j].t < until; j++) { const b = c5[j];
+    const hit = o.type === 'limit' ? (o.d > 0 ? b.l <= o.px * (1 - PEN) : b.h >= o.px * (1 + PEN)) : (o.d > 0 ? b.h >= o.px : b.l <= o.px);
+    const stopFirst = o.d > 0 ? b.l <= o.stop : b.h >= o.stop, tpFirst = o.tp != null && (o.d > 0 ? b.h >= o.tp : b.l <= o.tp);
+    if (hit) { if (stopFirst) return { t: b.t + 300, stopNow: true }; return { t: b.t + 300 }; } // same candle fill+stop = stop (worst case)
+    if (o.type === 'limit' ? tpFirst : stopFirst) return null; } // price left without us
+  return null; }
+
+export function simulate(S) { const T = X.tf[S.tf]; if (!T) return []; const out = []; let free = T0;
+  for (let i = 50; i < T.c.length; i++) { const tc = T.c[i].t + S.tf; if (tc < free) continue; let o; try { o = S.sig(X, T, i); } catch (e) { o = null; } if (!o) continue;
+    let entryT = tc, entry = T.c[i].c, r;
+    if (o.type !== 'market') { const f = fill(o, tc, S.tf); if (!f) { free = tc + 1; continue; } entryT = f.t; entry = o.px; if (f.stopNow) { r = { exitT: f.t, exitPx: o.stop, how: 'stop' }; } }
+    const R = Math.abs(entry - o.stop); if (!(R > 0) || (o.tp != null && (o.tp - entry) * o.d <= 0)) { free = tc + 1; continue; }
+    r ||= walk(o, entryT, S.tf); if (!r) break;
+    const pnl = (r.exitPx - entry) * o.d - COST; out.push({ t: entryT, d: o.d, e: entry, R, tpD: o.tp == null ? null : Math.abs(o.tp - entry), hold: r.exitT - entryT, pnl, Rn: pnl / (R + COST), how: r.how }); free = r.exitT; }
+  return out; }
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function randomR(tr, reps = 3) { const out = [[], [], []];
+  for (let rep = 0; rep < reps; rep++) for (const x of tr) { const p = per(x.t); const a = lb(c5, cut[p]), b = lb(c5, cut[p + 1] - 1) - 300; const j = a + Math.floor(rnd() * Math.max(1, b - a)); const e = c5[j].c, d = x.d;
+    const o = { d, stop: e - d * x.R, tp: x.tpD == null ? null : e + d * x.tpD, maxH: x.hold / 3600 + 1 / 12 }; const r = walk(o, c5[j].t + 300, 300); if (!r) continue; out[p].push(((r.exitPx - e) * d - COST) / (x.R + COST)); }
+  return out.map(a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0); }
+const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
+function judge(tr) { const P = [0, 1, 2].map(k => tr.filter(x => per(x.t) === k)); const st = P.map(a => ({ n: a.length, R: avg(a.map(x => x.Rn)), win: a.length ? a.filter(x => x.pnl > 0).length / a.length : 0 }));
+  const gw = tr.filter(x => x.Rn > 0).reduce((s, x) => s + x.Rn, 0), gl = -tr.filter(x => x.Rn < 0).reduce((s, x) => s + x.Rn, 0);
+  let bal = 500; for (const x of tr) bal *= 1 + 0.02 * x.Rn; const last30 = tr.filter(x => x.t > T1 - 30 * 86400);
+  const base = { n: tr.length, st, R: avg(tr.map(x => x.Rn)), gross: avg(tr.map(x => (x.pnl + COST) / (x.R + COST))), pf: gl ? gw / gl : gw ? 99 : 0, bal, last30: { n: last30.length, R: avg(last30.map(x => x.Rn)) } };
+  base.prelim = tr.length >= 40 && st.every(s => s.n >= 10 && s.R > 0); if (base.prelim) { base.rand = randomR(tr); base.pass = st.every((s, k) => s.R > base.rand[k]); } else base.pass = false; return base; }
+
+// ---- fake strategies for the luck check: random entries at the same kinds of frequency, stops and targets ----
+function fakeStrats(n) { const out = []; for (let q = 0; q < n; q++) { const tf = [300, 900, 3600][q % 3], prob = [1 / 30, 1 / 80, 1 / 200][Math.floor(rnd() * 3)] * (tf === 3600 ? 6 : tf === 900 ? 2 : 1), sk = 0.8 + rnd() * 1.5, tpR = [1, 1.5, 2, 3][Math.floor(rnd() * 4)], s0 = Math.floor(rnd() * 1e9);
+  out.push({ id: 'fake' + q, tf, sig: (X, T, i) => { const h = Math.sin((i + s0) * 12.9898) * 43758.5453; const u = h - Math.floor(h); if (u > prob) return null; const d = (u / prob) < 0.5 ? 1 : -1, c = T.c[i].c, a = T.atr[i]; return { d, type: 'market', stop: c - d * sk * a, tp: c + d * tpR * sk * a, maxH: 24 }; } }); } return out; }
+
+
+// ===== TJR "top 5 confluences" SEQUENCE (Salim's lesson #2, Dec 7) =====
+// 1 liquidity: a candle wicks through an untaken session high/low (Asia, London, previous day/week) = liquidity taken.
+// 2+3 inverse FVG: within n candles after the sweep, price CLOSES through a fair value gap that pointed the sweep's way
+//     (the gap is disrespected) = reversal confirmed. Entry at that close; stop past the sweep extreme.
+// 4 equilibrium (pd): longs only below the 50% of the range (sweep extreme .. opposite extreme of the 24 candles before
+//     the sweep) = discount; shorts only above it = premium.
+// 5 break of structure (bos): the entry close must ALSO be through the last swing point before the sweep.
+// Window: 'open' = 9:30-11:00 AM NY (the trader uses it at the market open), 'ny' 7-11 AM, 'kz' 2-5 + 7-11 AM, 'any'.
+// Same honest rules as the library test: closed candles only, $30/BTC, stop first on a tie, thirds + random-time check.
+const WIN = { open: m => m >= 570 && m < 660, ny: m => m >= 420 && m < 660, kz: m => (m >= 120 && m < 300) || (m >= 420 && m < 660), any: () => true };
+function pivot(c, k, hi, w = 2) { for (let j = 1; j <= w; j++) { if (!c[k - j] || !c[k + j]) return false; if (hi ? (c[k - j].h >= c[k].h || c[k + j].h > c[k].h) : (c[k - j].l <= c[k].l || c[k + j].l < c[k].l)) return false; } return true; }
+function lastPiv(c, before, hi) { for (let k = before - 2; k >= Math.max(2, before - 40); k--) if (pivot(c, k, hi)) return hi ? c[k].h : c[k].l; return null; }
+function took(X, b) { for (const l of X.levels(b.t)) {
+  if (b.l < l.lo && !X.taken(l.lo, 'lo', l.end, b.t)) return { d: 1 }; if (b.h > l.hi && !X.taken(l.hi, 'hi', l.end, b.t)) return { d: -1 }; } return null; }
+function oppLiq(X, t, d, entry, R) { let best = null; for (const l of X.levels(t)) { const px = d > 0 ? l.hi : l.lo; if ((px - entry) * d < R) continue; if (X.taken(px, d > 0 ? 'hi' : 'lo', l.end, t)) continue; if (best == null || (px - entry) * d < (best - entry) * d) best = px; } return best; }
+const tjr = p => ({ id: 'tjr:' + Object.entries(p).map(([k, v]) => k + '=' + v).join(','), fam: 'TJR sequence' + (p.pd ? ' + equilibrium' : '') + (p.bos ? ' + BOS' : '') + (p.draw ? ' + draw' : ''), tf: p.tf, desc: JSON.stringify(p),
+  sig: (X, T, i) => { const c = T.c, b = c[i], a = T.atr[i]; const t = b.t + T.g; if (!WIN[p.w](et(t).min)) return null;
+    for (let s = i - 1; s >= Math.max(30, i - p.n); s--) { const sw = took(X, c[s]); if (!sw) continue; const d = sw.d;
+      let ext = d > 0 ? c[s].l : c[s].h; for (let k = s + 1; k <= i; k++) ext = d > 0 ? Math.min(ext, c[k].l) : Math.max(ext, c[k].h);
+      // inverse FVG: a gap pointing -d (made during the push into the sweep or after it), first close through its far edge now
+      let ok = false; for (let k = i - 1; k >= Math.max(s - 3, 3); k--) { const g1 = -d > 0 ? c[k - 2].h : c[k - 2].l, g2 = -d > 0 ? c[k].l : c[k].h; if ((g2 - g1) * -d < 0.1 * a) continue;
+        const far = d > 0 ? Math.max(g1, g2) : Math.min(g1, g2); if ((b.c - far) * d <= 0) continue; let first = true; for (let j = k + 1; j < i; j++) if ((c[j].c - far) * d > 0) first = false; if (first) { ok = true; break; } }
+      if (!ok) return null;
+      if (p.bos) { const lv = lastPiv(c, s, d > 0); if (lv == null || (b.c - lv) * d <= 0) return null; }
+      if (p.pd) { let hi = -Infinity, lo = Infinity; for (let k = Math.max(0, s - 24); k <= i; k++) { hi = Math.max(hi, c[k].h); lo = Math.min(lo, c[k].l); } const eq = (hi + lo) / 2; if ((b.c - eq) * d > 0) return null; }
+      if (p.f === 'h4' && X.dir(14400, t) !== d) return null;
+      if (p.draw) { // DRAW ON LIQUIDITY (lesson #3): the closest untaken session high/low must be on the trade's side
+        let up = null, dn = null; for (const l of X.levels(t)) { if (l.hi > b.c && !X.taken(l.hi, 'hi', l.end, t) && (up == null || l.hi < up)) up = l.hi; if (l.lo < b.c && !X.taken(l.lo, 'lo', l.end, t) && (dn == null || l.lo > dn)) dn = l.lo; }
+        const tgtPx = d > 0 ? up : dn, other = d > 0 ? dn : up; if (tgtPx == null) return null; if (other != null && Math.abs(other - b.c) < Math.abs(tgtPx - b.c)) return null; }
+      const stop = ext - d * 0.1 * a, R = Math.abs(b.c - stop); if (R < 0.3 * a || R > 5 * a) return null;
+      const tp = p.tp === 'opp' ? oppLiq(X, t, d, b.c, R) : b.c + d * p.tp * R; if (tp == null) return null;
+      return { d, type: 'market', stop, tp, maxH: p.tf === 300 ? 6 : 12 }; }
+    return null; } });
+const G = []; for (const tf of [300, 900]) for (const n of [6, 12, 24]) for (const w of ['open', 'ny', 'kz', 'any']) for (const pd of [0, 1]) for (const bos of [0, 1]) for (const tp of [2, 3, 'opp']) for (const f of ['none', 'h4']) for (const draw of [0, 1]) G.push(tjr({ tf, n, w, pd, bos, tp, f, draw }));
+const t0 = Date.now(); const rows = G.map(S => { const tr = simulate(S); return { id: S.id, fam: S.fam, ...judge(tr) }; });
+const fakes = fakeStrats(+(process.env.FAKES || 200)).map(S => judge(simulate(S))); const fakePass = fakes.filter(f => f.pass).length / fakes.length;
+const fam = {}; for (const r of rows) { const f = (fam[r.fam] ||= { n: 0, pass: 0, prelim: 0, Rs: [] }); f.n++; if (r.pass) f.pass++; if (r.prelim) f.prelim++; if (r.n >= 20) f.Rs.push(r.R); }
+const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? +b[Math.floor(b.length / 2)].toFixed(3) : null; };
+console.log(`TJR sequence: ${rows.length} versions in ${Math.round((Date.now() - t0) / 1000)}s | passed ${rows.filter(r => r.pass).length} | fake pass rate ${(fakePass * 100).toFixed(1)}% -> ~${(fakePass * rows.length).toFixed(1)} lucky passes expected`);
+for (const [k, f] of Object.entries(fam)) console.log(k.padEnd(36), `${f.pass}/${f.n} passed, ${f.prelim} profitable all thirds, median ${med(f.Rs)}R`);
+const show = r => `${r.id.padEnd(62)} ${String(r.n).padStart(4)} tr  ${r.R >= 0 ? '+' : ''}${r.R.toFixed(3)}R  thirds ${r.st.map(s => `${s.n}/${(s.win * 100).toFixed(0)}%/${s.R.toFixed(2)}`).join(' ')}${r.rand ? '  rand ' + r.rand.map(x => x.toFixed(2)).join(' ') : ''} ${r.pass ? 'PASS' : ''}`;
+console.log('-- best by avg R (20+ trades) --'); for (const r of rows.filter(r => r.n >= 20).sort((a, b) => b.R - a.R).slice(0, 12)) console.log(show(r));
+console.log('-- profitable in all thirds --'); for (const r of rows.filter(r => r.prelim)) console.log(show(r));
+fs.writeFileSync(new URL('tjr_sequence_results.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), versions: rows.length, fakePassRate: fakePass, rows: rows.map(({ id, fam, n, R, st, pass, prelim, rand }) => ({ id, fam, n, R: +R.toFixed(3), st, pass, prelim, rand })) }, null, 1));
