@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.11';
+const VERSION = '11.12';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -710,7 +710,7 @@ function initChart() {
     // Salim, Dec 7: always show 4 zones (near + strong supply, near + strong demand): stretch the price scale so all of them fit
     // (zones more than 8% from the price, 1.5% on the 1-min chart, are skipped so the candles don't get squashed).
     autoscaleInfoProvider: orig => { const r = orig(); if (!r || !r.priceRange || !KZ || !R) return r; let lo = r.priceRange.minValue, hi = r.priceRange.maxValue;
-      const ZZ = zonesShown(), lim = ((S.settings && S.settings.tf) || 15) <= 1 ? 0.006 : 0.08; for (const z of [ZZ.sup.near, ZZ.sup.strong, ZZ.dem.near, ZZ.dem.strong]) if (z && Math.abs((z.top + z.bot) / 2 / R.price - 1) < lim) { lo = Math.min(lo, z.bot); hi = Math.max(hi, z.top); }
+      const ZZ = zonesShown(), lim = ((S.settings && S.settings.tf) || 15) <= 1 ? 0.006 : 0.08; for (const z of [ZZ.sup.near, ZZ.sup.next, ZZ.sup.strong, ZZ.dem.near, ZZ.dem.next, ZZ.dem.strong]) if (z && Math.abs((z.top + z.bot) / 2 / R.price - 1) < lim) { lo = Math.min(lo, z.bot); hi = Math.max(hi, z.top); }
       return { ...r, priceRange: { minValue: lo, maxValue: hi } }; } });
   vwS = chart.addLineSeries({ color: '#39c6f4', lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
   stS = chart.addLineSeries({ lineWidth: 2, lineStyle: 0, priceLineVisible: false, lastValueVisible: false });
@@ -724,17 +724,23 @@ function initChart() {
 // (e.g. price free-falling under every demand zone).
 // 1-minute chart (Salim, Dec 7): near supply/demand from 1-min candles right next to the price (for 15-min trades); strong zones unchanged.
 function zonesShown() { const tf = (S.settings && S.settings.tf) || 15; if (tf > 1 || !KZ1 || !KZ) return KZ;
-  return { sup: { near: KZ1.sup.near || KZ.sup.near, strong: KZ.sup.strong }, dem: { near: KZ1.dem.near || KZ.dem.near, strong: KZ.dem.strong } }; }
+  const nx = side => (KZ1[side].list || []).find(z => z !== KZ1[side].near && z !== KZ[side].strong && z.tf <= 5) || null; // 2nd zone, a bit further (Salim, Dec 7)
+  return { sup: { near: KZ1.sup.near || KZ.sup.near, next: nx('sup'), strong: KZ.sup.strong }, dem: { near: KZ1.dem.near || KZ.dem.near, next: nx('dem'), strong: KZ.dem.strong } }; }
 function drawZones() {
   const layer = $('zoneLayer'); if (!layer || !chart || !cs) return; const bars = chart.__bars || []; if (!bars.length || !KZ) { layer.innerHTML = ''; return; }
   const ts = chart.timeScale(), W = layer.clientWidth - chart.priceScale('right').width(); const OD = E.ZONE_ODDS; let h = '';
-  const ZZ = zonesShown(); const seen = new Set(); const list = [[ZZ.sup.near, 'sup'], [ZZ.sup.strong, 'sup'], [ZZ.dem.near, 'dem'], [ZZ.dem.strong, 'dem']].filter(([z]) => z && !seen.has(z) && seen.add(z));
+  const ZZ = zonesShown(); const seen = new Set(); const list = [[ZZ.sup.near, 'sup'], [ZZ.sup.next, 'sup'], [ZZ.sup.strong, 'sup'], [ZZ.dem.near, 'dem'], [ZZ.dem.next, 'dem'], [ZZ.dem.strong, 'dem']].filter(([z]) => z && !seen.has(z) && seen.add(z));
   for (const [z, side] of list) {
     const y1 = cs.priceToCoordinate(z.top), y2 = cs.priceToCoordinate(z.bot); if (y1 == null || y2 == null) continue;
     const i = bars.findIndex(b => b.t >= z.t); let x = i <= 0 ? 0 : ts.logicalToCoordinate(i); if (x == null || x < 0) x = 0; if (x > W - 90) x = Math.max(0, W - 90);
     const strong = z === ZZ[side].strong, sup = side === 'sup', col = sup ? '255,77,94' : '31,209,139';
     const top = Math.min(y1, y2), ht = Math.max(4, Math.abs(y2 - y1));
     h += `<div style="position:absolute;left:${x}px;width:${Math.max(30, W - x)}px;top:${top}px;height:${ht}px;background:rgba(${col},${strong ? .22 : .13});border:1px solid rgba(${col},${strong ? .95 : .6})"><span style="position:absolute;right:4px;${sup ? 'top' : 'bottom'}:1px;font-size:9px;font-weight:800;letter-spacing:.5px;color:rgba(${col},1)">${z.flip ? 'FLIPPED → ' : strong ? 'STRONG ' : ''}${sup ? 'SUPPLY' : 'DEMAND'}${z.flip || z.tf <= 5 ? (z.tf === 5 ? ' · 5m' : z.tf === 1 ? ' · 1m' : '') : ' ' + (strong ? OD.strong : OD.normal) + '%'}</span></div>`; }
+  { const tf = (S.settings && S.settings.tf) || 15, g = LIVE.sig, lc = [...(S.rulesLive || []), ...((ROBOT && ROBOT.rules && ROBOT.rules.hist) || [])].sort((a, b) => a.t - b.t).at(-1); // live 11-check score + last call (1m/10s charts, Salim Dec 7)
+    if (tf <= 1 && g) { const ago = lc ? Math.round((Date.now() / 1000 - lc.t) / 60) : null;
+      h += `<div style="position:absolute;left:8px;top:44px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;line-height:1.35">
+        <span style="color:#1fd18b">▲ LONG ${g.long}/11</span> · <span style="color:#ff4d5e">▼ SHORT ${g.short}/11</span> <span style="color:#8a99ab;font-weight:600">(A=9+, B=7+)</span>
+        ${lc ? `<br><span style="color:${lc.d > 0 ? '#1fd18b' : '#ff4d5e'}">Last call: ${lc.d > 0 ? 'LONG' : 'SHORT'} ${lc.grade} ${lc.n}/11 at ${fmt(lc.price)}</span> <span style="color:#8a99ab;font-weight:600">${ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : Math.round(ago / 60) + ' h ago'}</span>` : '<br><span style="color:#8a99ab;font-weight:600">No A/B call yet</span>'}</div>`; } }
   layer.innerHTML = h;
 }
 

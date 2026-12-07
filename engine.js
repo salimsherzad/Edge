@@ -194,9 +194,9 @@ const E = (() => {
     const merged = [];
     for (const z of all.sort((x, y) => y.score - x.score)) { const o = merged.find(m => m.side === z.side && z.bot <= m.top && z.top >= m.bot); if (o) { o.touch = Math.max(o.touch, z.touch); } else merged.push({ ...z }); }
     const range = 6 * a60, far = 16 * a60; // nearest within ~6 hourly moves; strong can be further (older 6-hour zones)
-    const pick = (all2, dist) => { const list = all2.filter(z => dist(z) > 0 && dist(z) <= far).sort((x, y) => dist(x) - dist(y)); if (!list.length) return { near: null, strong: null };
+    const pick = (all2, dist) => { const list = all2.filter(z => dist(z) > 0 && dist(z) <= far).sort((x, y) => dist(x) - dist(y)); if (!list.length) return { near: null, strong: null, list: [] };
       const near = list[0]; const STRONG = 6; // strong = closest zone past the nearest one that scores high (1h/6h, sharp move, held)
-      let strong = list.slice(1).find(z => z.score >= Math.max(STRONG, near.score)) || null; if (!strong && near.score >= STRONG) strong = near; return { near, strong }; };
+      let strong = list.slice(1).find(z => z.score >= Math.max(STRONG, near.score)) || null; if (!strong && near.score >= STRONG) strong = near; return { near, strong, list: list.slice(0, 4) }; }; // list: nearest few (chart only, Dec 7)
     const sup = pick(merged.filter(z => z.side === 'sup'), z => z.bot - price), dem = pick(merged.filter(z => z.side === 'dem'), z => price - z.top);
     for (const z of [sup.near, sup.strong, dem.near, dem.strong]) if (z) z.label = (z.flip ? 'flipped (broken ' + (z.side === 'dem' ? 'supply' : 'demand') + ') ' : '') + (z.tf === 1440 ? 'daily' : z.tf === 360 ? '6-hour' : z.tf === 60 ? '1-hour' : z.tf === 5 ? '5-min' : z.tf === 1 ? '1-min' : '15-min') + (z.base ? ' base before a strong move' : '') + (z.touch ? `, held ${z.touch}x` : '') + (z.dep >= 2 ? ', sharp move away' : '');
     return { sup, dem, a60 };
