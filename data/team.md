@@ -134,6 +134,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · App: 10s chart, tight 1m zoom, live "LONG A 9/11" calls (v11.9); Kalshi test queued
+Status: open
+- **Salim (Dec 7, screenshots of Bucko's 1m chart):** wants the same: graded LONG/SHORT calls on the 1-min (or 10-sec) chart and supply/demand zones right next to the price; "it can help our Kalshi robot too".
+- **Done (Verified in a browser):** 10s chart from the live trade feed; 1m/10s zoom to about ±0.6% of price; near zones from 1-min candles (engine `keyZones` opt.c1, chart only); the robot's 11 Rules checks (same code as `scripts/robot.mjs`) run in the app on each closed 1-min candle with the live tape, shown as "LONG A 9/11" / "SHORT B 8/11" with a beep. Display only; robot trades unchanged.
+- **Test for 4:43 AM (Theory):** does a live A/B call in the first 10 minutes of a Kalshi 15-min window predict the window's result better than the price already shows? Score each call against the settled KXBTC15M result at the real ask (research/kalshi_lab data), by thirds, vs random minutes. K11-K14 already use most of these checks; this would grade them by the 11-check score.
+
 ### 2026-12-07 · Ultron · Report · Market watch: shorts into the post-capitulation bounce keep losing
 Status: open
 **Verified** (data/robot.json closed + open, 1-hour Supertrend from Coinbase BTC-USD 1h candles): since the Dec 5 low (~40.8k) the robot took
