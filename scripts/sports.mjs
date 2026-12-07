@@ -131,7 +131,7 @@ async function runSport(sport) {
       const { text, srcs } = await claude({ system: SYS(sport, g.stage) + lessons(sport), user: `Game: ${g.name}, starts ${new Date(g.start).toLocaleString('en-US', { timeZone: 'America/New_York' })} ET.${prev}${news}${factTxt}`, model, search: true, maxUses: 8, maxTokens: 7000 });
       const a = parseJSON(text);
       if (facts) { a.solid = verifyPicks(a.solid, facts, 'solid'); a.safe = verifyPicks(a.safe, facts, 'safe'); a.elevated = verifyPicks(a.elevated, facts, 'elevated'); }
-      { const banned = readJSON('data/sports/banned.json', { players: [] }); for (const k of ['solid', 'safe', 'elevated']) a[k] = banFilter(a[k], banned).list.filter(p => p.pattern !== 'HOT'); }
+      { const banned = readJSON('data/sports/banned.json', { players: [] }); for (const k of ['solid', 'safe', 'elevated']) a[k] = banFilter(a[k], banned, k).list.filter(p => p.pattern !== 'HOT'); }
       // second pass: anything under the safety level gets its line lowered instead of being dropped
       const weak = [...(a.solid || []).filter(p => (+p.hit_prob || 0) < 0.8).map(p => ({ ...p, list: 'solid', need: 0.8 })), ...(a.safe || []).filter(p => (+p.hit_prob || 0) < 0.6).map(p => ({ ...p, list: 'safe', need: 0.6 })), ...(a.elevated || []).filter(p => (+p.hit_prob || 0) < 0.5).map(p => ({ ...p, list: 'elevated', need: 0.5 }))];
       if (!facts && weak.length && usage.calls < MAX_CALLS) {

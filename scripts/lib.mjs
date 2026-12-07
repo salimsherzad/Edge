@@ -25,14 +25,15 @@ export async function getJSON(url, tries = 3) {
 // ---------- Ban list (data/sports/banned.json) ----------
 // Drops picks for banned players. An entry with "stats" bans only those prop types;
 // "points" also covers combos that include points (PRA, pts+reb, pts+ast).
+// An entry with "noElevate": true is not a ban: it only drops the player's ELEVATED picks (kind === 'elevated').
 const normName = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z ]/g, '').replace(/\s+(jr|sr|ii|iii|iv)$/, '').trim();
 const STAT_RX = { points: /point|pts|pra|p\+r|p\+a/i, rebounds: /reb|pra|r\+a|p\+r/i, assists: /assist|ast|pra|r\+a|p\+a/i, threes: /three|3pm|3-pt/i };
-export function banFilter(list, banned) {
+export function banFilter(list, banned, kind) {
   const today = new Date().toISOString().slice(0, 10);
   const B = ((banned && banned.players) || []).filter(b => !b.until || b.until >= today); // rumor entries expire
   const out = [], dropped = [];
   for (const p of list || []) {
-    const hit = B.find(b => normName(b.player) === normName(p.player) && (!b.stats || !b.stats.length || b.stats.some(s => (STAT_RX[s] || new RegExp(s, 'i')).test(p.target || ''))));
+    const hit = B.find(b => (!b.noElevate || kind === 'elevated') && normName(b.player) === normName(p.player) && (!b.stats || !b.stats.length || b.stats.some(s => (STAT_RX[s] || new RegExp(s, 'i')).test(p.target || ''))));
     (hit ? dropped : out).push(p);
   }
   return { list: out, dropped };

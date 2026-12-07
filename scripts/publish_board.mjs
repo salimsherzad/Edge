@@ -20,7 +20,7 @@ for (const gi of input.games || []) {
   for (const k of ['solid', 'safe', 'elevated']) {
     let list = gi[k] || [];
     if (f && f.players && f.players.length) list = verifyPicks(list, f, k);
-    const bf = banFilter(list, banned); list = bf.list; banDrops += bf.dropped.length;
+    const bf = banFilter(list, banned, k); list = bf.list; banDrops += bf.dropped.length;
     { const before = list.length; list = list.filter(p => p.pattern !== 'HOT'); patDrops += before - list.length; } // due for a low game: avoid
     const before = (gi[k] || []).length; list = list.filter(p => (+p.hit_prob || 0) >= LV[k] && !/out/i.test(p.status || ''));
     dropped += before - list.length; kept += list.length; g[k] = list;
