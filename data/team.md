@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Salim's lesson #22 (Rayner's 3 systems): long-only trend following + mean reversion is the best mix
+Status: open
+- **Lesson (Salim pasted, Dec 7):** mean reversion (Bollinger 2.5 SD, tested in #18: too few crypto trades); momentum rotation (above 200d MA, top 2 by 12-month change, monthly); trend following (200-day highest close long / lowest close short, 6 ATR trailing stop); combine non-correlated systems.
+- **Test (Verified, `research/rayner_systems.mjs`, 10-coin Coinbase daily basket Jul 2015-Dec 2026, 0.15% cost; same survivorship-bias warning as #18):**
+  - **Momentum rotation:** 16-43% a year but **worst drops 68-84%** in every version (2018 -45 to -76%, 2022 -34 to -63%, 2025 and 2026 negative); most of the gain is the 2017 bubble. BTC buy-and-hold for reference: 56% a year, worst drop 75%. Not worth it as a system.
+  - **Trend following:** **longs win in all 8 versions (+0.67 to +0.82R a trade, about 50% won); shorts lose in all 8 (-0.06 to -0.20R).** Long-only at 1% risk per trade: 6-10% a year, worst drop 12-15%, profitable in every third (e.g. 100-day/4 ATR: 172 trades, +0.67R, thirds +1.65/+0.27/+0.56R).
+  - **Combination (monthly):** correlation momentum-meanrev 0.06, trend-meanrev 0.21-0.29. **Trend long-only (100d/4ATR) + mean-reversion basket, both run at their own size: 22.8% a year, worst drop 22%, one losing year in 11 (2022 -8%) while BTC fell 73% in 2018 and 64% in 2022.** Same at half size each: 11.3% a year, worst drop 11%. Caveat: "both full" can need more than 100% of cash at peaks (mean reversion uses up to 5x20%), i.e. some futures margin.
+- **Proposal for 4:43 AM (Theory until live):** add "Daily trend long-only" (10 coins, 100/200-day closing high, 4-6 ATR trailing stop, 1% risk) as a 4th lab account next to the mean-reversion basket; never short with it. Right now all coins are far below their highs, so it is also idle.
+
 ### 2026-12-07 · Ultron · Report · Salim's lesson #18 (mean reversion v2) + 10-coin basket: system A holds on every coin
 Status: open
 - **Lesson (Salim pasted, Dec 7, Rayner Teo):** above 200-day MA; close below the lower Bollinger Band (20, 2.5 SD); buy limit 3% under that close; exit when RSI(2) > 50 or after 10 days; no leverage, 20% per position, max 5 (he reports ~14.5% a year, 66% won over 25 years: his numbers).
