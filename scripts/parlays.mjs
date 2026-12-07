@@ -38,7 +38,7 @@ function perGame(b) { return (b.games || []).map(g => ({ g, legs: [...(g.solid |
 // TIER TICKETS (Dec 7, Salim): 3 Safest, 3 Safe and 3 Elevated tickets a day, never mixing tiers. A = his full size
 // (Safest 20, Safe 17, Elevated 11, or every leg the board has), B = mid, C = short. Strongest legs first (one per player
 // while possible), then listed in game order.
-const TIER_SIZES = { solid: [20, 12, 6], safe: [10, 9, 7], elevated: [15, 12, 10] }; // Safe 7-10 legs, Elevated 10-15 legs (Salim, Dec 7)
+const TIER_SIZES = { solid: [8, 7, 6], safe: [10, 9, 7], elevated: [15, 12, 10] }; // Safest 6-8 (Salim Dec 6: 'safest around 7-8'), // Safe 7-10 legs, Elevated 10-15 legs (Salim, Dec 7)
 // Ranked the Best-tickets way (Dec 7, Salim: "3 categories made from the best tickets"): due-up players first, then the biggest
 // cushion (line as a share of his season average: the parlay lab's strongest signal), then the box-score chance.
 const FACTS_T = readJSON('data/sports/facts/NBA.json', { games: [] }); const FP_T = new Map(); for (const g of FACTS_T.games || []) for (const p of g.players || []) FP_T.set(p.player, p);
@@ -69,7 +69,19 @@ function tierTickets(b) { const out = [];
     let ranked = [...firsts, ...seconds];
     if (kind !== 'solid') { const sd = new Set(firsts.map(l => l.player)), ff = [], fs = []; for (const l of fill) (sd.has(l.player) ? fs : ff).push(l), sd.add(l.player); ranked = [...firsts, ...ff, ...seconds, ...fs]; }
     let sizes = TIER_SIZES[kind].map(n => Math.min(n, ranked.length)); for (let i = 1; i < sizes.length; i++) if (sizes[i] >= sizes[i - 1]) sizes[i] = sizes[i - 1] - 1;
-    sizes.forEach((n, i) => { if (n < 2) return; const L = 'ABC'[i]; out.push({ style: 'tier-' + kind + L, name: `${TIERS[kind]} ${L}`, tier: TIERS[kind], legs: inGameOrder(b, ranked.slice(0, n)) }); }); }
+    // DIFFERENT MIXES (Salim, Dec 7: "if one player fails all 3 tickets fail... the best players in all the tickets, but not all of them"):
+    // a small CORE (the best-ranked legs) rides on all 3 tickets; every other player goes on at most 2 of the 3 when the board allows,
+    // and each ticket takes the least-used players first, so A, B and C differ and one miss can't sink the whole tier.
+    const nCore = Math.min(3, Math.floor(Math.min(...sizes.filter(n => n >= 2)) / 3)), core = [], cp = new Set();
+    for (const l of ranked) { if (core.length >= nCore) break; if (kind === 'elevated' && l.kind !== 'elevated') continue; if (!cp.has(l.player)) { core.push(l); cp.add(l.player); } }
+    const use = new Map(), own = ranked.filter(l => l.kind === kind && !cp.has(l.player)), rest = ranked.filter(l => !cp.has(l.player) && (kind !== 'elevated' || l.kind !== 'elevated')); // Elevated filler = Safe/Safest legs only
+    sizes.forEach((n, i) => { if (n < 2) return; const t = [...core], inT = new Set(cp);
+      const take = (list, cap, max) => { for (const l of list) { if (t.length >= max) break; if (inT.has(l.player) || (use.get(l.player) || 0) >= cap) continue; t.push(l); inT.add(l.player); } };
+      // Elevated: about a third of the ticket stays true Elevated legs, rotated (least-used first)
+      if (kind === 'elevated') { const q = Math.min(n, core.length + Math.max(2, Math.floor(own.length * 2 / 3))); for (const cap of [1, 2]) take(own, cap, q); } // each Elevated leg on ~2 of 3 tickets
+      for (const cap of [1, 2, 3]) take(rest, cap, n); for (const l of rest) { if (t.length >= n) break; if (!t.includes(l)) t.push(l); }
+      for (const l of t) if (!cp.has(l.player)) use.set(l.player, (use.get(l.player) || 0) + 1);
+      const L = 'ABC'[i]; out.push({ style: 'tier-' + kind + L, name: `${TIERS[kind]} ${L}`, tier: TIERS[kind], legs: inGameOrder(b, t.slice(0, n)), core: core.map(l => l.key) }); }); }
   return out; }
 
 function gradeTicket(T) { let hit = 0, miss = 0, voided = 0, open = 0; const missed = [];
