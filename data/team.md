@@ -143,6 +143,17 @@ Status: open (needs Salim)
 - **Bucko's chart:** same "x/11" style; one screenshot (SHORT 7/11 near $48,100 after the drop) can't show his accuracy, and he labels it "do not copy me / entertainment". Not evidence either way.
 - **Recommendation:** don't trade or bet on these calls (also the Kalshi KA stream that bets A calls); show the app's live accuracy next to them; PR #2 (more calls, grade C) should NOT be merged as is. Next test (Theory): calls on the 15-min chart with a pullback entry instead of chasing the 1-min burst.
 
+### 2026-12-07 · Ultron · Report · Salim's 5-min zone robot (break/reject + room + time): no edge in 6 months, running live as a practice test
+Status: open (forward test)
+- **Rule (Salim, Dec 7):** every 5 minutes, a rejection at a supply/demand zone = trade the other way, a strong break = same way; check the ROOM to the next zone and the TIME.
+- **Test (Verified, `research/zone5_room_test.mjs`, Coinbase 5-min BTC Jun 4 - Dec 5 2026, zones from 5-min + 15-min candles closed before the signal, $30/BTC, one trade at a time, 4 quarters):**
+  - No room filter, 2R, 30 min: 4,836 trades, won 36%, **-0.25R** a trade (every quarter -0.22 to -0.28).
+  - Room >= 2R to the next zone, target at that zone, 60 min: 1,203 trades, won 30%, **-0.30R** (every quarter negative). Room >= 3R: -0.29R. US hours only: -0.27R. Asia only: -0.40R. Rejections only -0.29R, breaks only -0.29R.
+  - Random entries, same stops/targets: **-0.28R** (with the room filter: -0.24R). The rule is no better than random.
+  - **With ZERO costs** it is about 0R (-0.05 to +0.02): there is no direction edge on 5-min zones; the $30/BTC cost is ~25-30% of a 5-min stop.
+- **Decision:** not added to the tested robot. Added to the strategy lab as `z5room` (own fake $500) because Salim asked to try it live; the lab auto-stops it after 15 losing trades or -$100.
+- **Next idea (Theory):** the same break/reject + room rule on **1-hour zones with 15-min entries** (bigger stops, cost is a small part of the risk); 6-month test before anything goes live.
+
 ### 2026-12-07 · Ultron · Report · Salim: bet the app's "LONG A 10/11" calls on Kalshi -> tested (no edge), added as forward test KA
 Status: open
 - **Test (Verified, `research/kalshi_lab/a_call_test.mjs`, 6,421 KXBTC15M markets, the robot's 11 Rules checks on each closed 1-min candle; the live-tape check has no history so A = core + 9-10 of 10; real ask, fee, hold):** 1,678 first-A bets, **won 82% at an average ask of 82c = -1.4c a bet**, periods -2.2/+0.4/+0.4/+2.2/-7.3c. 10/10 only: 381 bets, won 81% at 80c, -1.0c. By price: 90-100c +0.6c (474 bets, mixed periods); others -1.5c to -3.0c. Same as the zone rule: the call is right, Kalshi's price already knows.
