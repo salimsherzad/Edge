@@ -17,7 +17,7 @@
    "size": 0.00526,
    "riskUsd": 5.43,
    "opened": 1796623875177,
-   "now": 0.23
+   "now": 0.1
   },
   {
    "sig": "rules",
@@ -33,7 +33,7 @@
    "size": 0.00638,
    "riskUsd": 5.45,
    "opened": 1796637803510,
-   "now": -0.19
+   "now": -0.35
   }
  ],
  "closed": [
@@ -530,29 +530,7 @@
    }
   ],
   "lab": {
-   "open": [
-    {
-     "k": "KA:KXBTC15M-26DEC070515-15",
-     "rule": "KA",
-     "score": 9,
-     "grade": "A",
-     "why": "KA: app/robot Rules call SHORT A 9/11 at 47896 | minutes 1-12 | 50-92c | hold | forward test",
-     "ticker": "KXBTC15M-26DEC070515-15",
-     "side": "no",
-     "price": 0.8,
-     "n": 6,
-     "fee": 0.07,
-     "close": "2026-12-07T10:15:00Z",
-     "t": 1796637803510,
-     "minute": 3,
-     "shard": 2,
-     "demo": {
-      "status": "demo order refused (400)",
-      "why": "{\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}"
-     },
-     "peak": 0.81
-    }
-   ],
+   "open": [],
    "closed": [
     {
      "k": "lab:KXBTC15M-26DEC041145-45",
@@ -3131,9 +3109,44 @@
       "filled": 0,
       "pnl": 0
      }
+    },
+    {
+     "k": "KA:KXBTC15M-26DEC070515-15",
+     "rule": "KA",
+     "score": 9,
+     "grade": "A",
+     "why": "KA: app/robot Rules call SHORT A 9/11 at 47896 | minutes 1-12 | 50-92c | hold | forward test",
+     "ticker": "KXBTC15M-26DEC070515-15",
+     "side": "no",
+     "price": 0.8,
+     "n": 6,
+     "fee": 0.07,
+     "close": "2026-12-07T10:15:00Z",
+     "t": 1796637803510,
+     "minute": 3,
+     "shard": 2,
+     "demo": {
+      "status": "demo order refused (400)",
+      "why": "{\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}"
+     },
+     "peak": 1,
+     "hit85": 1796638185717,
+     "hit90": 1796638245989,
+     "hit95": 1796638305921,
+     "result": "no",
+     "won": true,
+     "pnl": 1.13,
+     "cash85": 0.17,
+     "cash90": 0.49,
+     "cash95": 0.81,
+     "demoFill": {
+      "status": "not executed: demo order refused (400)",
+      "filled": 0,
+      "pnl": 0
+     }
     }
    ],
-   "lastSweep": 1796637660
+   "lastSweep": 1796637720
   },
   "demoFund": {
    "t": 1796637807041,
@@ -3142,8 +3155,8 @@
  },
  "summary": {
   "kalshiDemo": {
-   "bets": 101,
-   "notExecuted": 98,
+   "bets": 102,
+   "notExecuted": 99,
    "noFill": 0,
    "filled": 3,
    "contracts": 44,
@@ -3267,10 +3280,10 @@
     "pnl": 21.8
    },
    "KA": {
-    "n": 2,
-    "won": 2,
+    "n": 3,
+    "won": 3,
     "rate": 1,
-    "pnl": 6.88
+    "pnl": 8.01
    },
    "ZB": {
     "n": 1,
@@ -3335,17 +3348,17 @@
    }
   },
   "kalshiLab": {
-   "n": 95,
-   "won": 41,
-   "rate": 0.43,
-   "pnl": -120.06
+   "n": 96,
+   "won": 42,
+   "rate": 0.44,
+   "pnl": -118.93
   }
  },
- "price": 47895.74,
- "updated": "2026-12-07T10:03:27.655Z",
+ "price": 47920.01,
+ "updated": "2026-12-07T10:19:20.315Z",
  "start": 500,
  "learn": {
-  "updated": "2026-12-07T10:03:27.654Z",
+  "updated": "2026-12-07T10:19:20.314Z",
   "by": {
    "signalGrade": {
     "crowd ": {
@@ -3559,29 +3572,29 @@
   "notes": []
  },
  "runner": "server",
- "serverSeen": "2026-12-07T10:03:27.709Z",
+ "serverSeen": "2026-12-07T10:19:20.342Z",
  "rules": {
   "sig": {
-   "t": 1796637803,
-   "price": 47896,
-   "d": -1,
-   "n": 9,
-   "grade": "A",
+   "t": 1796638756,
+   "price": 47920,
+   "d": 1,
+   "n": 5,
+   "grade": null,
    "checks": {
-    "Range break (10 min)": true,
-    "Momentum (3 min)": true,
-    "Continuation (2 candles)": true,
+    "Range break (10 min)": false,
+    "Momentum (3 min)": false,
+    "Continuation (2 candles)": false,
     "Buy/sell pressure agrees": true,
-    "Real order flow 1.5x": true,
-    "Strong candle": true,
-    "Volume above average": true,
-    "15m trend agrees": false,
-    "1h trend agrees": false,
+    "Real order flow 1.5x": false,
+    "Strong candle": false,
+    "Volume above average": false,
+    "15m trend agrees": true,
+    "1h trend agrees": true,
     "Calm market": true,
     "Not into a zone": true
    },
-   "long": 6,
-   "short": 9
+   "long": 5,
+   "short": 4
   },
   "hist": [
    {
