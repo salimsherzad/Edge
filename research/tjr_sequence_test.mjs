@@ -24,7 +24,10 @@ function walk(o, t, g) { let j = lb(c5, t - 1) + 1; let part = null;
   // lesson #7 trade management: o.m = 'be' (stop to entry once +1R), 'p1' (close half at +1R), 'p1be' (both)
   const R1 = o.m && o.m !== 'none' && o.entry != null ? o.entry + o.d * Math.abs(o.entry - o.stop) : null;
   const fin = r => (part ? { ...r, part } : r);
+  // QUICK=minutes (lesson #10 "good entries resolve almost instantly"): if the trade has not gone +0.5R in our favour by then, exit
+  const QK = +process.env.QUICK || 0, Rq = o.entry != null ? Math.abs(o.entry - o.stop) : 0; let best = 0;
   for (; j < c5.length; j++) { const b = c5[j], end = b.t + 300;
+    if (QK && Rq) { if (!(o.d > 0 ? b.l <= o.stop : b.h >= o.stop)) best = Math.max(best, ((o.d > 0 ? b.h : b.l) - o.entry) * o.d); if (end - t >= QK * 60 && best < 0.5 * Rq && !(o.d > 0 ? b.l <= o.stop : b.h >= o.stop)) return fin({ exitT: end, exitPx: b.c, how: 'quick' }); }
     if (R1 != null && !part && !(o.d > 0 ? b.l <= o.stop : b.h >= o.stop) && (o.d > 0 ? b.h >= R1 : b.l <= R1)) { part = { px: R1, half: o.m !== 'be' }; if (o.m !== 'p1') { o = { ...o, stop: o.entry }; continue; } }
     const hs = o.d > 0 ? b.l <= o.stop : b.h >= o.stop, ht = o.tp != null && (o.d > 0 ? b.h >= o.tp : b.l <= o.tp);
     if (hs) return fin({ exitT: end, exitPx: o.stop, how: 'stop' }); if (ht) return fin({ exitT: end, exitPx: o.tp, how: 'target' });
@@ -136,7 +139,9 @@ if (process.env.SUB === 'micro') { G.length = 0; for (const tf of [300, 900, 360
 if (process.env.SUB === 'mgmt') { G.length = 0; for (const n of [12, 24]) for (const w of ['ny', 'kz']) for (const tp of [2, 3]) for (const m of ['none', 'be', 'p1', 'p1be']) G.push(tjr({ tf: 900, n, w, pd: 0, bos: 0, tp, f: 'h4', draw: 0, m })); }
 if (process.env.SUB === 'eq') { G.length = 0; for (const tf of [300, 900]) for (const n of [12, 24]) for (const w of ['open', 'ny', 'kz']) for (const tp of [1.33, 2, 3, 'opp']) for (const e of ['mkt', 'eq']) for (const f of ['none', 'h4']) G.push(tjr({ tf, n, w, pd: 0, bos: 0, tp, f, draw: 0, e })); }
 if (process.env.SUB === 'h1h4') { G.length = 0; for (const n of [12, 24]) for (const w of ['kz', 'ny', 'any']) for (const tp of [2, 3]) for (const bos of [0, 1]) for (const f of ['h4', 'h1h4']) G.push(tjr({ tf: 900, n, w, pd: 0, bos, tp, f, draw: 0 })); }
-const t0 = Date.now(); const rows = G.map(S => { const tr = simulate(S); return { id: S.id, fam: S.fam, ...judge(tr) }; });
+// DAY1=1 (lesson #9 "one setup a day"): keep only the first trade of each New York day
+const day1 = tr => { if (!process.env.DAY1) return tr; const seen = new Set(); return tr.filter(x => { const k = et(x.t).day; if (seen.has(k)) return false; seen.add(k); return true; }); };
+const t0 = Date.now(); const rows = G.map(S => { const tr = day1(simulate(S)); return { id: S.id, fam: S.fam, ...judge(tr) }; });
 const fakes = fakeStrats(+(process.env.FAKES || 200)).map(S => judge(simulate(S))); const fakePass = fakes.filter(f => f.pass).length / fakes.length;
 const fam = {}; for (const r of rows) { const f = (fam[r.fam] ||= { n: 0, pass: 0, prelim: 0, Rs: [] }); f.n++; if (r.pass) f.pass++; if (r.prelim) f.prelim++; if (r.n >= 20) f.Rs.push(r.R); }
 const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? +b[Math.floor(b.length / 2)].toFixed(3) : null; };
