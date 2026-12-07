@@ -93,6 +93,9 @@ const tjr = p => ({ id: 'tjr:' + Object.entries(p).map(([k, v]) => k + '=' + v).
         const tgtPx = d > 0 ? up : dn, other = d > 0 ? dn : up; if (tgtPx == null) return null; if (other != null && Math.abs(other - b.c) < Math.abs(tgtPx - b.c)) return null; }
       const stop = ext - d * 0.1 * a, R = Math.abs(b.c - stop); if (R < 0.3 * a || R > 5 * a) return null;
       const tp = p.tp === 'opp' ? oppLiq(X, t, d, b.c, R) : b.c + d * p.tp * R; if (tp == null) return null;
+      if (p.e === 'eq') { // lesson #6 step 3: wait for a retrace to equilibrium (50% of sweep extreme .. confirmation close)
+        const px = (b.c + ext) / 2; if ((px - stop) * d < 0.2 * a) return null; const R2 = Math.abs(px - stop); const tp2 = p.tp === 'opp' ? oppLiq(X, t, d, px, R2) : px + d * p.tp * R2; if (tp2 == null) return null;
+        return { d, type: 'limit', px, ttl: 12, stop, tp: tp2, maxH: p.tf === 300 ? 6 : 12 }; }
       return { d, type: 'market', stop, tp, maxH: p.tf === 300 ? 6 : 12 }; }
     return null; } });
 const G = []; for (const tf of [300, 900]) for (const n of [6, 12, 24]) for (const w of ['open', 'ny', 'kz', 'any']) for (const pd of [0, 1]) for (const bos of [0, 1]) for (const tp of [2, 3, 'opp']) for (const f of ['none', 'h4']) for (const draw of [0, 1]) G.push(tjr({ tf, n, w, pd, bos, tp, f, draw }));
@@ -108,6 +111,7 @@ if (process.env.ONLY) { const S = G.find(x => x.id === process.env.ONLY); const 
   // prop challenge: +5R before -4R, start at every trade
   let pass = 0, fail = 0; for (let s0 = 0; s0 < tr.length; s0++) { let e = 0; for (let q = s0; q < tr.length; q++) { e += tr[q].Rn; if (e >= 5) { pass++; break; } if (e <= -4) { fail++; break; } } }
   console.log('prop challenge (+5R before -4R) from every start:', pass, 'pass', fail, 'fail'); process.exit(0); }
+if (process.env.SUB === 'eq') { G.length = 0; for (const tf of [300, 900]) for (const n of [12, 24]) for (const w of ['open', 'ny', 'kz']) for (const tp of [1.33, 2, 3, 'opp']) for (const e of ['mkt', 'eq']) for (const f of ['none', 'h4']) G.push(tjr({ tf, n, w, pd: 0, bos: 0, tp, f, draw: 0, e })); }
 if (process.env.SUB === 'h1h4') { G.length = 0; for (const n of [12, 24]) for (const w of ['kz', 'ny', 'any']) for (const tp of [2, 3]) for (const bos of [0, 1]) for (const f of ['h4', 'h1h4']) G.push(tjr({ tf: 900, n, w, pd: 0, bos, tp, f, draw: 0 })); }
 const t0 = Date.now(); const rows = G.map(S => { const tr = simulate(S); return { id: S.id, fam: S.fam, ...judge(tr) }; });
 const fakes = fakeStrats(+(process.env.FAKES || 200)).map(S => judge(simulate(S))); const fakePass = fakes.filter(f => f.pass).length / fakes.length;
