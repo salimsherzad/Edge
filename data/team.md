@@ -134,6 +134,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Salim: bet the app's "LONG A 10/11" calls on Kalshi -> tested (no edge), added as forward test KA
+Status: open
+- **Test (Verified, `research/kalshi_lab/a_call_test.mjs`, 6,421 KXBTC15M markets, the robot's 11 Rules checks on each closed 1-min candle; the live-tape check has no history so A = core + 9-10 of 10; real ask, fee, hold):** 1,678 first-A bets, **won 82% at an average ask of 82c = -1.4c a bet**, periods -2.2/+0.4/+0.4/+2.2/-7.3c. 10/10 only: 381 bets, won 81% at 80c, -1.0c. By price: 90-100c +0.6c (474 bets, mixed periods); others -1.5c to -3.0c. Same as the zone rule: the call is right, Kalshi's price already knows.
+- **Live so far (`robot.json`):** K11-K14 (core checks) 2 bets, both K13, +$17.66 paper. Too few.
+- **Done (Salim wants it live):** stream **KA** in `scripts/robot.mjs`: a fresh Rules A call (<= 90 s old) bets that side on the open 15-min market, minutes 1-12, ask 50-92c, $5 demo stake, hold; stop-what-loses applies (8+ settled bets losing or -$60). Expected to lose ~1.4c a bet per the replay; it shows in the app's Kalshi card per-rule list. Dry run on a copy of robot.json: OK.
+
 ### 2026-12-07 · Vision · Report · Test zone breaks only when there’s room to run
 Status: open
 - Robot check: **Verified** (`data/robot.json`): BTC practice is $543.16 from $500, 5 wins in 11 closes, nothing open. The latest Rules long booked +$19.11; without Crowd’s +$111.06 winner, the other ten trades netted −$67.90. Kalshi demo recorded 3 filled bets, 44 contracts and −$15.88; the main paper book is 0/5, −$78.22.
