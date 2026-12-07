@@ -20,12 +20,16 @@ const cut = [T0, T0 + (T1 - T0) / 3, T0 + 2 * (T1 - T0) / 3, T1 + 1];
 const per = t => t < cut[1] ? 0 : t < cut[2] ? 1 : 2;
 
 // walk an open trade on 5-min candles from time t (entry time) -> {exitT, exitPx, how}
-function walk(o, t, g) { let j = lb(c5, t - 1) + 1;
+function walk(o, t, g) { let j = lb(c5, t - 1) + 1; let part = null;
+  // lesson #7 trade management: o.m = 'be' (stop to entry once +1R), 'p1' (close half at +1R), 'p1be' (both)
+  const R1 = o.m && o.m !== 'none' && o.entry != null ? o.entry + o.d * Math.abs(o.entry - o.stop) : null;
+  const fin = r => (part ? { ...r, part } : r);
   for (; j < c5.length; j++) { const b = c5[j], end = b.t + 300;
+    if (R1 != null && !part && !(o.d > 0 ? b.l <= o.stop : b.h >= o.stop) && (o.d > 0 ? b.h >= R1 : b.l <= R1)) { part = { px: R1, half: o.m !== 'be' }; if (o.m !== 'p1') { o = { ...o, stop: o.entry }; continue; } }
     const hs = o.d > 0 ? b.l <= o.stop : b.h >= o.stop, ht = o.tp != null && (o.d > 0 ? b.h >= o.tp : b.l <= o.tp);
-    if (hs) return { exitT: end, exitPx: o.stop, how: 'stop' }; if (ht) return { exitT: end, exitPx: o.tp, how: 'target' };
-    if (o.exit && end % g === 0) { const k = lb(X.tf[g].c, end - g); if (exitRule(X, g, k, o.d, o.exit)) return { exitT: end, exitPx: b.c, how: 'rule' }; }
-    if (end - t >= o.maxH * 3600) return { exitT: end, exitPx: b.c, how: 'time' }; }
+    if (hs) return fin({ exitT: end, exitPx: o.stop, how: 'stop' }); if (ht) return fin({ exitT: end, exitPx: o.tp, how: 'target' });
+    if (o.exit && end % g === 0) { const k = lb(X.tf[g].c, end - g); if (exitRule(X, g, k, o.d, o.exit)) return fin({ exitT: end, exitPx: b.c, how: 'rule' }); }
+    if (end - t >= o.maxH * 3600) return fin({ exitT: end, exitPx: b.c, how: 'time' }); }
   return null; }
 // pending limit/stop order -> fill time or null
 function fill(o, t, g) { const until = t + o.ttl * g; let j = lb(c5, t - 1) + 1;
@@ -41,8 +45,8 @@ export function simulate(S) { const T = X.tf[S.tf]; if (!T) return []; const out
     let entryT = tc, entry = T.c[i].c, r;
     if (o.type !== 'market') { const f = fill(o, tc, S.tf); if (!f) { free = tc + 1; continue; } entryT = f.t; entry = o.px; if (f.stopNow) { r = { exitT: f.t, exitPx: o.stop, how: 'stop' }; } }
     const R = Math.abs(entry - o.stop); if (!(R > 0) || (o.tp != null && (o.tp - entry) * o.d <= 0)) { free = tc + 1; continue; }
-    r ||= walk(o, entryT, S.tf); if (!r) break;
-    const pnl = (r.exitPx - entry) * o.d - COST; out.push({ t: entryT, d: o.d, e: entry, R, tpD: o.tp == null ? null : Math.abs(o.tp - entry), hold: r.exitT - entryT, pnl, Rn: pnl / (R + COST), how: r.how }); free = r.exitT; }
+    o.entry = entry; r ||= walk(o, entryT, S.tf); if (!r) break;
+    const pnl = (r.part && r.part.half ? 0.5 * (r.part.px - entry) * o.d + 0.5 * (r.exitPx - entry) * o.d : (r.exitPx - entry) * o.d) - COST; out.push({ t: entryT, d: o.d, e: entry, R, tpD: o.tp == null ? null : Math.abs(o.tp - entry), hold: r.exitT - entryT, pnl, Rn: pnl / (R + COST), how: r.how }); free = r.exitT; }
   return out; }
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 function randomR(tr, reps = 3) { const out = [[], [], []];
@@ -96,7 +100,7 @@ const tjr = p => ({ id: 'tjr:' + Object.entries(p).map(([k, v]) => k + '=' + v).
       if (p.e === 'eq') { // lesson #6 step 3: wait for a retrace to equilibrium (50% of sweep extreme .. confirmation close)
         const px = (b.c + ext) / 2; if ((px - stop) * d < 0.2 * a) return null; const R2 = Math.abs(px - stop); const tp2 = p.tp === 'opp' ? oppLiq(X, t, d, px, R2) : px + d * p.tp * R2; if (tp2 == null) return null;
         return { d, type: 'limit', px, ttl: 12, stop, tp: tp2, maxH: p.tf === 300 ? 6 : 12 }; }
-      return { d, type: 'market', stop, tp, maxH: p.tf === 300 ? 6 : 12 }; }
+      return { d, type: 'market', stop, tp, maxH: p.tf === 300 ? 6 : 12, m: p.m }; }
     return null; } });
 const G = []; for (const tf of [300, 900]) for (const n of [6, 12, 24]) for (const w of ['open', 'ny', 'kz', 'any']) for (const pd of [0, 1]) for (const bos of [0, 1]) for (const tp of [2, 3, 'opp']) for (const f of ['none', 'h4']) for (const draw of [0, 1]) G.push(tjr({ tf, n, w, pd, bos, tp, f, draw }));
 if (process.env.ONLY) { const S = G.find(x => x.id === process.env.ONLY); const tr = simulate(S); const j = judge(tr);
@@ -111,6 +115,7 @@ if (process.env.ONLY) { const S = G.find(x => x.id === process.env.ONLY); const 
   // prop challenge: +5R before -4R, start at every trade
   let pass = 0, fail = 0; for (let s0 = 0; s0 < tr.length; s0++) { let e = 0; for (let q = s0; q < tr.length; q++) { e += tr[q].Rn; if (e >= 5) { pass++; break; } if (e <= -4) { fail++; break; } } }
   console.log('prop challenge (+5R before -4R) from every start:', pass, 'pass', fail, 'fail'); process.exit(0); }
+if (process.env.SUB === 'mgmt') { G.length = 0; for (const n of [12, 24]) for (const w of ['ny', 'kz']) for (const tp of [2, 3]) for (const m of ['none', 'be', 'p1', 'p1be']) G.push(tjr({ tf: 900, n, w, pd: 0, bos: 0, tp, f: 'h4', draw: 0, m })); }
 if (process.env.SUB === 'eq') { G.length = 0; for (const tf of [300, 900]) for (const n of [12, 24]) for (const w of ['open', 'ny', 'kz']) for (const tp of [1.33, 2, 3, 'opp']) for (const e of ['mkt', 'eq']) for (const f of ['none', 'h4']) G.push(tjr({ tf, n, w, pd: 0, bos: 0, tp, f, draw: 0, e })); }
 if (process.env.SUB === 'h1h4') { G.length = 0; for (const n of [12, 24]) for (const w of ['kz', 'ny', 'any']) for (const tp of [2, 3]) for (const bos of [0, 1]) for (const f of ['h4', 'h1h4']) G.push(tjr({ tf: 900, n, w, pd: 0, bos, tp, f, draw: 0 })); }
 const t0 = Date.now(); const rows = G.map(S => { const tr = simulate(S); return { id: S.id, fam: S.fam, ...judge(tr) }; });
