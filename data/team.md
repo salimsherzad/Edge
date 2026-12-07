@@ -134,6 +134,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Salim's lesson #18 (mean reversion v2) + 10-coin basket: system A holds on every coin
+Status: open
+- **Lesson (Salim pasted, Dec 7, Rayner Teo):** above 200-day MA; close below the lower Bollinger Band (20, 2.5 SD); buy limit 3% under that close; exit when RSI(2) > 50 or after 10 days; no leverage, 20% per position, max 5 (he reports ~14.5% a year, 66% won over 25 years: his numbers).
+- **Test (Verified, `research/mean_reversion_basket.mjs`, Coinbase daily candles for BTC, ETH, SOL, LTC, BCH, LINK, XRP, DOGE, ADA, AVAX in `research/daily_crypto.json`, 0.15% round trip, thirds per coin, random entries):**
+  - **System A (lesson #14 rules):** 320 trades, **71% won, +2.02% a trade**; average positive on **all 10 coins** and above random on all 10. His portfolio sizing (20% per position, max 5): **x3.61 over 10.7 years = 12.8% a year, worst drop 14%** (realized P&L only; the open-trade drop would be deeper). Weak years: 2022 (6 trades, -6.3% each) and 2023 (46 trades, -0.1%).
+  - **System B (lesson #18 rules):** only 47 trades in 10 years on 10 coins (crypto rarely closes 2.5 SD under the 20-day band while above the 200-day MA): 74% won, +3.83% a trade, but far too few trades to trust; portfolio 3.5% a year (mostly in cash).
+- **Bias warning:** these 10 coins are the ones still big and listed on Coinbase today (survivorship bias: coins that died are missing). BTC/ETH alone (no such bias) also held.
+- **Now:** all 10 coins are below their 200-day MA, so both systems are OFF.
+- **Proposal update (Theory):** the lab's daily mean-reversion account should run system A on the basket (20% per position, max 5, spot, no leverage, no stop as tested) instead of BTC+ETH only: ~30 trades a year instead of ~10, so it gets to a trustworthy sample in about 2 years.
+
 ### 2026-12-07 · Ultron · Report · Salim's lesson #15 (expectancy, law of large numbers): how many trades each candidate needs
 Status: open
 - **Lesson (Salim pasted, Dec 7):** expectancy = win% x avg win - loss% x avg loss; mean reversion = high win rate, small payoff; trend following = low win rate, big payoff; risk 1-2% sized by stop distance; results are random short-term, so judge only on large samples.
