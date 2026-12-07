@@ -73,7 +73,9 @@ async function visionTick() {
 // KALSHI LAB FORWARD TEST (Dec 5, Salim: keep testing thousands of Kalshi combinations live): every hour fetch the newest
 // settled 15-min Bitcoin markets with their real prices and grade the frozen rules K1-K6 on them (research/kalshi_lab,
 // ~5 s, read-only, no orders). Only the small forward_report.json is saved to GitHub; the price data stays on the server.
-let lastKLab = 0;
+// Dec 7 (save storm): first run 10 minutes after a start, not at once. A start that saved this report right away, combined with a
+// redeploy per commit, made a loop (a restart every few seconds, ~300 commits per file in 40 min, GitHub Pages builds all failing).
+let lastKLab = Date.now() - 50 * 60e3;
 async function kalshiLabTick() { if (Date.now() - lastKLab < 60 * 60e3) return; lastKLab = Date.now();
   for (const s of ['research/kalshi_lab/fetch.mjs', 'research/kalshi_lab/features.mjs', 'research/kalshi_lab/forward.mjs']) { const r = await run(s); if (r.code !== 0) { log('kalshi lab step failed', s, r.out.slice(-200)); return; } }
   if (TOKEN) await push('', ['research/kalshi_lab/forward_report.json']); log('kalshi lab forward test updated'); }
@@ -87,8 +89,10 @@ async function briefTick() { if (!TOKEN || Date.now() - lastBrief < 5 * 60e3) re
 if (!TOKEN) log('WARNING: GITHUB_TOKEN is missing - the robot will run but the app will not see its results.');
 log(`robot server starting: checks every ${CHECK / 1000}s, saves at least every ${SAVE / 60e3} min, repo ${REPO}`);
 if (TOKEN) await pull();
-let lastSave = 0, lastConnect = 0, lastPrint = '', fails = 0;
-for (;;) {
+let lastSave = Date.now(), lastConnect = 0, lastPrint = '', fails = 0, lastLabSave = Date.now(); const START = Date.now();
+// Crash guard (Dec 7): log instead of dying, so Railway's restart policy doesn't turn one error into a restart (and save) loop.
+process.on('unhandledRejection', e => log('unhandled rejection', String(e && e.message || e).slice(0, 200))); process.on('uncaughtException', e => log('uncaught exception', String(e && e.message || e).slice(0, 200)));
+for (;;) { try {
   const t0 = Date.now(), before = fingerprint(read('data/robot.json'));
   await briefTick();
   const r = await run('scripts/robot.mjs');
@@ -103,7 +107,10 @@ for (;;) {
   const labChanged = labPrint(read('data/lab.json')) !== labBefore;
   await visionTick();
   try { await kalshiLabTick(); } catch (e) { log('kalshi lab error', e.message); }
-  const changed = fingerprint(L) !== before || labChanged;
-  if (TOKEN && (changed || Date.now() - lastSave > SAVE)) { await push(changed ? 'trade' : ''); lastSave = Date.now(); if (changed) log('trade change saved to GitHub'); }
+  // Saves (Dec 7): a robot trade change saves at once; lab-only changes at most every 5 minutes; nothing but trades in the first
+  // 5 minutes after a start; otherwise every SAVE minutes. Keeps GitHub Pages under its ~10 builds/hour.
+  const tradeChanged = fingerprint(L) !== before, labDue = labChanged && Date.now() - lastLabSave > 5 * 60e3, warm = Date.now() - START > 5 * 60e3;
+  const changed = tradeChanged || (warm && labDue);
+  if (TOKEN && (changed || (warm && Date.now() - lastSave > SAVE))) { await push(tradeChanged ? 'trade' : ''); lastSave = Date.now(); lastLabSave = Date.now(); if (changed) log('change saved to GitHub'); }
   await sleep(Math.max(1000, CHECK * (fails > 3 ? 4 : 1) - (Date.now() - t0)));
-}
+  } catch (e) { log('loop error', String(e && e.message || e).slice(0, 200)); await sleep(CHECK); } }
