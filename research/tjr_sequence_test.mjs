@@ -135,6 +135,26 @@ const micro = p => ({ id: 'micro:' + Object.entries(p).map(([k, v]) => k + '=' +
       const a = T.atr[i], px = d > 0 ? b.h : b.l, stop = (p.st === 'pb' ? pbExt : (d > 0 ? b.l : b.h)) - d * 0.05 * a; const R = Math.abs(px - stop); if (R < 0.2 * a || R > 3 * a) continue;
       return { d, type: 'stop', px, ttl: 2, stop, tp: px + d * p.tp * R, maxH: p.tf === 300 ? 4 : 12 }; }
     return null; } });
+// ===== T.A.E. (Salim's lesson #11, Rayner Teo) =====
+// Trend: close above (long) / below (short) the 200 MA (ma='ema' or 'sma'). Area of value: the candle's low (high) comes within
+// 0.3 ATR of a recent swing low (high) that has held (no close beyond it since it formed, 5-60 bars old). Entry trigger on that
+// candle: hammer / shooting star (wick >= 2x body, close in the outer third) or engulfing (body engulfs the previous opposite body),
+// pat='hammer' | 'engulf' | 'any'. Entry at the close; stop past the candle's wick; target tp x risk or the last swing high (tp='swing').
+const tae = p => ({ id: 'tae:' + Object.entries(p).map(([k, v]) => k + '=' + v).join(','), fam: 'T.A.E. (lesson #11)', tf: p.tf, desc: JSON.stringify(p),
+  sig: (X, T, i) => { const c = T.c, b = c[i], q = c[i - 1], a = T.atr[i]; if (i < 220) return null; const ma = p.ma === 'sma' ? T.s200[i] : T.e200[i]; if (ma == null) return null;
+    for (const d of [1, -1]) { if ((b.c - ma) * d <= 0) continue;
+      const body = Math.abs(b.c - b.o), rng = b.h - b.l; if (!(rng > 0)) continue; const lowW = Math.min(b.o, b.c) - b.l, upW = b.h - Math.max(b.o, b.c);
+      const ham = d > 0 ? lowW >= 2 * Math.max(body, 0.05 * rng) && (b.c - b.l) / rng >= 0.66 : upW >= 2 * Math.max(body, 0.05 * rng) && (b.h - b.c) / rng >= 0.66;
+      const eng = d > 0 ? b.c > b.o && q.c < q.o && b.c >= q.o && b.o <= q.c : b.c < b.o && q.c > q.o && b.c <= q.o && b.o >= q.c;
+      if (!(p.pat === 'hammer' ? ham : p.pat === 'engulf' ? eng : ham || eng)) continue;
+      let lvl = null; for (let k = i - 5; k >= i - 60; k--) { if (!pivot(c, k, d < 0)) continue; const L = d > 0 ? c[k].l : c[k].h; let held = true; for (let j = k + 1; j < i; j++) if ((c[j].c - L) * d < 0) { held = false; break; } if (!held) continue;
+        const touch = d > 0 ? b.l : b.h; if (Math.abs(touch - L) <= 0.3 * a || (touch - L) * d < 0 && (b.c - L) * d > 0) { lvl = L; break; } }
+      if (lvl == null) continue;
+      const stop = (d > 0 ? b.l : b.h) - d * 0.1 * a, R = Math.abs(b.c - stop); if (R < 0.2 * a || R > 3 * a) continue;
+      let tp; if (p.tp === 'swing') { const sw = lastPiv(c, i, d > 0); if (sw == null || (sw - b.c) * d < R) continue; tp = sw; } else tp = b.c + d * p.tp * R;
+      return { d, type: 'market', stop, tp, maxH: p.tf === 14400 ? 96 : p.tf === 3600 ? 36 : 12 }; }
+    return null; } });
+if (process.env.SUB === 'tae') { G.length = 0; for (const tf of [900, 3600, 14400]) for (const ma of ['ema', 'sma']) for (const pat of ['hammer', 'engulf', 'any']) for (const tp of [1.5, 2, 3, 'swing']) G.push(tae({ tf, ma, pat, tp })); }
 if (process.env.SUB === 'micro') { G.length = 0; for (const tf of [300, 900, 3600]) for (const vx of [2, 3, 5]) for (const st of ['bar', 'pb']) for (const tp of [2, 3]) for (const e2 of [0, 1]) for (const sh of [0, 1]) for (const w of ['any', 'ny']) G.push(micro({ tf, vx, st, tp, e2, sh, w })); }
 if (process.env.SUB === 'mgmt') { G.length = 0; for (const n of [12, 24]) for (const w of ['ny', 'kz']) for (const tp of [2, 3]) for (const m of ['none', 'be', 'p1', 'p1be']) G.push(tjr({ tf: 900, n, w, pd: 0, bos: 0, tp, f: 'h4', draw: 0, m })); }
 if (process.env.SUB === 'eq') { G.length = 0; for (const tf of [300, 900]) for (const n of [12, 24]) for (const w of ['open', 'ny', 'kz']) for (const tp of [1.33, 2, 3, 'opp']) for (const e of ['mkt', 'eq']) for (const f of ['none', 'h4']) G.push(tjr({ tf, n, w, pd: 0, bos: 0, tp, f, draw: 0, e })); }
