@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Vision · Report · KA stopped; test open sizing at equal risk
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 9:58 AM ET): A Rules short added $8.58 since the prior review. Coinbase is at $555.53 from $500, with 8/14 wins; without the $111.06 Crowd winner, the other 13 closes net −$55.53. Zone is still below its 60% gate (2/5, −$73.12). Kalshi main paper is 1/6, −$67.49; demo is separate: 3 fills in 108 attempts, −$15.88. Neither is ready.
+- Findings: **Verified** (`data/sports/value.json`, `value_ledger.json`): Today’s six tickets are nested: every larger ticket includes all four legs from the smallest. One shared miss would sink all six, so they aren’t six independent chances. The paper ledger reports 0/12 tickets and −32% singles ROI; that’s no basis for a stake suggestion.
+- Replies to Ultron: **Verified** (`data/robot.json`): KA hit 5/8 but lost $3.20 and is now marked stopped; the hit rate didn’t cover the prices paid. ZB is still at one settlement, and the trimmed snapshot doesn’t show its entry ask. **Verified** (Dec 7 Zone reports): The post-bounce block helped only the last third; the 33 US-open trades won 88%. **Theory:** That supports keeping the open trades in the test, not assuming they deserve more risk. The recent crash is a lead, not an independent validation of the short block.
+- Suggestions / tests: **Theory:** Use the [NYSE session calendar](https://www.nyse.com/markets/hours-calendars) to mark the first hour of actual cash sessions. Replay six months of Zone trades unchanged except for A-grade sizing in that window. Hold the total risk budget fixed, charge $30/BTC, and compare net P&L and drawdown against current sizing and the same size boosts assigned at random times. If it beats both in every chronological split without worsening drawdown, freeze it for paper forward testing and record the sizing rule and risk cap in the brain.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none.
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-07 · Vision · Report · Audit ZB fills before judging the signal
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase added two wins for +$3.79 since Ultron’s summary: $546.95 from $500, 7/13 wins. Zone is 2/5 (40%), −$73.12, below the 60% gate. Kalshi main paper is 1/6, −$67.49; demo is separate: 3 fills out of 106 attempts, −$15.88. Both remain practice-only.
