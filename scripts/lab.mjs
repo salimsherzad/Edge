@@ -199,6 +199,34 @@ if (!BACKTEST && !LAB_DATA) for (const S of ZL) {
     const T = { sig: S.id, k: S.id + ':' + w.key, t, d: w.d, e: w.edge, stop, tp, maxH: S.hold, size: +sizeFor(A.balance, dist).toFixed(5), riskUsd: +(A.balance * RISK).toFixed(2), opened: now, zone: [Math.round(Math.min(w.edge, w.far)), Math.round(Math.max(w.edge, w.far))] };
     A.lastFill[w.d] = t; A.open = T; changed++; console.log(`lab ${S.id}: opened ${T.d > 0 ? 'LONG' : 'SHORT'} limit at ${Math.round(T.e)}`); }
   A.waiting = keep.slice(-30); A.closed = A.closed.slice(-300); A.summary = stats(A.closed); }
+// ---- 5-MIN ZONE ROOM ROBOT (Dec 7, Salim: "every five minutes: supply/demand breaking and rejection, check the room in between and
+// the time"). Every closed 5-min candle: zones from 5-min + 15-min candles (closed before that candle). Rejection (wick into the zone,
+// close back out the other way) = trade the other way; strong close through a zone (body >= 0.6 x 5-min ATR) = same way. ROOM: the
+// next opposite zone must be at least 2x the risk away; target = just before that zone (2R if no zone in range). Stop past the zone
+// (rejection: past the wick). TIME: out after 60 min. Enter at the live price. Own fake $500, 2% risk, $30/BTC.
+// HONEST NOTE: research/zone5_room_test.mjs (6 months Jun-Dec 2026, 1,203 trades) lost -0.30R a trade, the same as random entries
+// (-0.28R), and about 0R even with ZERO costs. This runs as a live forward test only because Salim asked; labStop retires it if it loses.
+const Z5 = { id: 'z5room', name: '5-min zone break/reject with room (Salim)', tf: 300, room: 2, hold: 1,
+  desc: 'Every 5 min: rejection at a 5/15-min zone = other way, strong break = same way; only if the next zone is 2x the risk away (target there), out after 60 min. 6-month test lost -0.30R/trade (like random); live forward test.' };
+if (!BACKTEST && !LAB_DATA) { const S = Z5;
+  const A = (L.strats[S.id] ||= { name: S.name, tf: S.tf, desc: S.desc, balance: 500, start: 500, open: null, closed: [], seen: [] }); Object.assign(A, { name: S.name, tf: S.tf, desc: S.desc }); A.seen ||= [];
+  if (A.open) { const r = walk(A.open, { exitFlip: false, tf: S.tf }); if (r) { const T = Object.assign(A.open, r); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2); A.closed.push(T); A.open = null; changed++; console.log(`lab ${S.id}: closed ${T.d > 0 ? 'LONG' : 'SHORT'} (${T.how}) ${T.pnl >= 0 ? '+' : ''}$${T.pnl}`); }
+    else A.open.now = +(((live - A.open.e) * A.open.d - COST) * A.open.size).toFixed(2); }
+  const c5 = C[300], i = c5.length - 1, b = c5[i];
+  if (!A.open && !labStop(A) && i > 140 && Tn - (b.t + 300) <= 240 && !A.seen.includes(String(b.t))) { A.seen.push(String(b.t)); A.seen = A.seen.slice(-50);
+    const c15 = C[900].filter(x => x.t + 900 <= b.t); let K = null; try { K = E.keyZones(c5.slice(i - 120, i), c15.slice(-120), c5[i - 1].c, null, null); } catch (e) { }
+    let a = 0; for (let q = i - 14; q < i; q++) a += (c5[q].h - c5[q].l) / 14; const body = Math.abs(b.c - b.o); let s = null;
+    if (K) { const dem = K.dem.near, sup = K.sup.near;
+      if (dem && b.l <= dem.top && b.c > dem.top && b.c > b.o) s = { d: 1, stop: Math.min(b.l, dem.bot) - 0.1 * a, kind: 'reject demand' };
+      else if (sup && b.h >= sup.bot && b.c < sup.bot && b.c < b.o) s = { d: -1, stop: Math.max(b.h, sup.top) + 0.1 * a, kind: 'reject supply' };
+      else if (sup && b.c > sup.top && b.o < sup.top && body >= 0.6 * a) s = { d: 1, stop: sup.bot - 0.1 * a, kind: 'break supply' };
+      else if (dem && b.c < dem.bot && b.o > dem.bot && body >= 0.6 * a) s = { d: -1, stop: dem.top + 0.1 * a, kind: 'break demand' }; }
+    const R = s ? (live - s.stop) * s.d : 0;
+    if (s && R >= 15) { let rm = null; for (const q of (s.d > 0 ? K.sup.list : K.dem.list) || []) { const dist = ((s.d > 0 ? q.bot : q.top) - live) * s.d; if (dist > 0 && (rm == null || dist < rm)) rm = dist; }
+      const tp = rm == null ? live + s.d * 2 * R : rm - 0.1 * R >= S.room * R ? live + s.d * (rm - 0.1 * R) : null;
+      if (tp != null) { const T = { sig: S.id, k: S.id + ':' + (b.t + 300), t: Tn, d: s.d, e: live, stop: s.stop, tp, maxH: S.hold, kind: s.kind, roomR: rm == null ? null : +(rm / R).toFixed(1), size: +sizeFor(A.balance, R).toFixed(5), riskUsd: +(A.balance * RISK).toFixed(2), opened: now };
+        A.open = T; changed++; console.log(`lab ${S.id}: opened ${T.d > 0 ? 'LONG' : 'SHORT'} (${s.kind}) at ${Math.round(live)}`); } } }
+  A.closed = A.closed.slice(-300); A.summary = stats(A.closed); }
 // ---- STRATEGY LIBRARY STREAMS (Dec 5, Salim: "find the best of hundreds/thousands of strategies, keep the winners").
 // research/strategy_library_test.mjs + research/combo_search.mjs tested 579 book/ICT rules and 104,220 filtered versions on 6 months;
 // the hold-out survivors listed in data/strategy_library.json run here as FORWARD TESTS (own fake $500 each, same 2% risk, $30/BTC).
