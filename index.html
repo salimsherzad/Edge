@@ -680,6 +680,13 @@ function renderMyTickets() { const box = $('myTixBox'); if (!box) return; if (!M
   const R = MYT.record || {}, rec = Object.keys(R).length ? 'Paper record: ' + Object.entries(R).map(([k, v]) => `${k} ${v.won}/${v.tickets}`).join(' · ') : 'Paper record starts with the first finished day.';
   const lr = MYT.realLegRates || {};
   let h = `<div class="card"><h3>Your tickets (6-15 legs)</h3><div class="sm" style="margin:-4px 0 8px">3 Safest and 3 Safe tickets (6-10 legs) and 3 Elevated tickets (10-15 legs, with PRA Over picks: players we expect to beat their PRA line). Games are walked in start order, about 2 games per ticket, team by team. The 3 Safest tickets never share a player, nor do the 3 Safe tickets, so one bad game can't sink two tickets. Elevated tickets share only ★ core legs (the 3 we're most confident about, from different games). Spread over different games, one leg per player. Paper only. Board ${esc(day || '')}.</div>`;
+  const TT = D.tiers || [], tsm = BESTT.tierSummary || {}; // Dec 7, Salim: 3 Safest, 3 Safe, 3 Elevated tickets, legs in game order
+  if (TT.length) { h += `<div class="sm" style="margin:2px 0 6px"><b>Tier tickets</b> · legs go game by game (first game first), so you never scroll back</div>`;
+    for (const t of TT) { const res = t.result === 'won' ? ' · <b class="up">WON</b>' : t.result === 'lost' ? ' · <b class="down">LOST</b>' : ''; const k = t.legs[0] && t.legs[0].kind;
+      let g0 = ''; const rows = t.legs.map((l, i) => { const hd = l.game !== g0 ? `<div style="margin-top:6px;font-weight:800;opacity:.85">${esc(l.game)}</div>` : ''; g0 = l.game; return hd + `${i + 1}. <b>${esc(l.player)}</b> ${esc(l.target)}${l.result === 'hit' ? ' ✓' : l.result === 'miss' ? ' ✗' + (l.actual != null ? ' (' + l.actual + ')' : '') : ''}`; }).join('<br>');
+      h += `<details style="margin:8px 0"><summary><b style="color:${col(k)}">${esc(t.name)}</b> · ${t.legs.length} legs${tsm[t.name] ? ' · record ' + esc(tsm[t.name]) : ''}${res}</summary><div class="sm" style="margin:6px 0">${rows}</div>
+        <button class="ghost" data-copybest="tier:${esc(t.id)}" style="margin-top:6px">Copy ${esc(t.name)}</button></details>`; }
+    h += `<div class="sm" style="margin:10px 0 2px"><b>Extra tickets</b> (the lab's best tested rule per size, also in game order)</div>`; }
   if (!T.length) h += `<div class="sm">No tickets yet: they're built once today's board is out, before the first game.</div>`;
   for (const ty of ['Safest', 'Safe', 'Elevated', 'PRA']) { const L = T.filter(t => t.type === ty); if (!L.length) continue; h += `<div style="margin-top:8px"><b style="color:${ty === 'Safest' ? 'var(--up)' : ty === 'Safe' ? 'var(--gold)' : 'var(--purple)'}">${ty === 'PRA' ? 'PRA Over / Under tickets (who beats his PRA line)' : ty + ' tickets'}</b></div>`;
     for (const t of L) { const res = t.result === 'won' ? ' · <b class="up">WON</b>' : t.result === 'lost' ? ` · <b class="down">LOST</b> (${t.miss} missed)` : '';
@@ -705,8 +712,8 @@ function renderBestTickets() { const box = $('bestTixBox'); if (!box) return; if
       ${t.relaxed ? '<div class="note">Today\'s board didn\'t have enough legs for the exact tested rule, so it was loosened a little.</div>' : ''}
       <button class="ghost" data-copybest="${t.n}" style="margin-top:6px">Copy ${t.n}-leg ticket</button></details>`; }
   box.innerHTML = h + `<div class="sm" style="margin-top:8px">${rec}</div></div>`; }
-document.addEventListener('click', e => { const n = e.target && e.target.dataset && e.target.dataset.copybest; if (!n || !BESTT) return; const day = Object.keys(BESTT.days).sort().at(-1); const t = (BESTT.days[day].tickets || []).find(x => String(x.n) === n); if (!t) return;
-  const txt = `Edge best ${n}-leg ticket\n` + t.legs.map((l, i) => `${i + 1}. ${l.player} - ${l.target} (${l.game})`).join('\n');
+document.addEventListener('click', e => { const n = e.target && e.target.dataset && e.target.dataset.copybest; if (!n || !BESTT) return; const day = Object.keys(BESTT.days).sort().at(-1); const isT = n.startsWith('tier:'); const t = isT ? (BESTT.days[day].tiers || []).find(x => 'tier:' + x.id === n) : (BESTT.days[day].tickets || []).find(x => String(x.n) === n); if (!t) return;
+  const txt = (isT ? `Edge ${t.name} ticket (${t.legs.length} legs)\n` : `Edge best ${n}-leg ticket\n`) + t.legs.map((l, i) => `${i + 1}. ${l.player} - ${l.target} (${l.game})`).join('\n');
   try { navigator.clipboard.writeText(txt).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; }); } catch (err) { e.target.textContent = 'Copy failed'; } });
 async function loadAllBoards() { loadTracker(); await Promise.all(Object.keys(SPORTS).map(sp => getJSON(`data/sports/${sp}.json?t=` + Date.now()).then(b => { BOARDS[sp] = b; }, () => { if (BOARDS[sp] === undefined) BOARDS[sp] = null; }))); if ($('v-sports').classList.contains('on')) { renderSportChips(); renderBoard(); } }
 async function loadBoard(sport) {

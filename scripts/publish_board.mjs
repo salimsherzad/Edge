@@ -4,7 +4,7 @@
 // picks.json: {"games":[{"id":"<espn game id>","summary":"","injuries":[""],"solid":[pick],"safe":[pick],"elevated":[pick]}]}
 // pick: {"player":"","target":"18+ points","hit_prob":0.82,"status":"confirmed|expected|questionable","why":"short"}
 import fs from 'node:fs';
-import { readJSON, writeJSON, nyDate, banFilter } from './lib.mjs';
+import { readJSON, writeJSON, nyDate, banFilter, dueOf } from './lib.mjs';
 import { verifyPicks } from './nba.mjs';
 const [, , picksFile, sport = 'NBA'] = process.argv;
 const input = JSON.parse(fs.readFileSync(picksFile, 'utf8'));
@@ -12,6 +12,10 @@ const facts = readJSON(`data/sports/facts/${sport}.json`, null);
 const boardFile = `data/sports/${sport}.json`;
 const board = readJSON(boardFile, null);
 if (!board || board.date !== nyDate()) { console.error('No board for today yet: run the Sports robot first.'); process.exit(1); }
+// PLAYER PATTERN (Dec 7, Salim: "follow the player's pattern: due to go up or due to go down"). For the pick's stat (and, for a
+// combo, each part of it): DOWN = HOT tag, last game 15%+ above his 10-game average, or his last 3 games all above it -> pick dropped.
+// UP = BOUNCE-BACK tag or last game 15%+ below his average -> kept and marked due:"up" (tickets use these first).
+function due(f, p) { const fp = f && (f.players || []).find(x => x.player === p.player); const m = String(p.target).match(/^\d+(?:\.\d+)?\+\s*(.+)$/); return fp && m ? dueOf(fp.lines, m[1].trim()) : null; }
 const LV = { solid: 0.8, safe: 0.6, elevated: 0.5 }; let kept = 0, dropped = 0, banDrops = 0, patDrops = 0;
 const banned = readJSON('data/sports/banned.json', { players: [] });
 for (const gi of input.games || []) {
@@ -21,7 +25,8 @@ for (const gi of input.games || []) {
     let list = gi[k] || [];
     if (f && f.players && f.players.length) list = verifyPicks(list, f, k);
     const bf = banFilter(list, banned, k); list = bf.list; banDrops += bf.dropped.length;
-    { const before = list.length; list = list.filter(p => p.pattern !== 'HOT'); patDrops += before - list.length; } // due for a low game: avoid
+    { const before = list.length; list = list.filter(p => p.pattern !== 'HOT' && due(f, p) !== 'down'); patDrops += before - list.length; // due for a low game: avoid
+      for (const p of list) if (due(f, p) === 'up') p.due = 'up'; } // due for a better game: marked so tickets take them first
     const before = (gi[k] || []).length; list = list.filter(p => (+p.hit_prob || 0) >= LV[k] && !/out/i.test(p.status || ''));
     dropped += before - list.length; kept += list.length; g[k] = list;
   }

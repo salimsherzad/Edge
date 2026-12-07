@@ -75,3 +75,12 @@ export async function candles(prod, g, need) {
   const m = new Map(); for (const b of all) m.set(b.t, b);
   return [...m.values()].sort((a, b) => a.t - b.t);
 }
+
+// PLAYER PATTERN (Dec 7, Salim: "follow the player's pattern: due to go up or due to go down"). For a stat (and, for a combo,
+// each part of it): 'down' = HOT tag, last game 15%+ above his 10-game average, or his last 3 games all above it (avoid);
+// 'up' = BOUNCE-BACK tag or last game 15%+ below his average (take first). lines = a facts player's lines (vals10 newest first).
+const DUE_PARTS = { PRA: ['points', 'rebounds', 'assists'], 'pts+reb': ['points', 'rebounds'], 'pts+ast': ['points', 'assists'], 'reb+ast': ['rebounds', 'assists'] };
+export function dueOf(lines, stat) { const L = new Map((lines || []).map(l => [l.stat, l])), ln = L.get(stat); if (!ln) return null;
+  const v = ln.vals10 || [], a = ln.avg10; const tags = [stat, ...(DUE_PARTS[stat] || [])].map(s => L.get(s) && L.get(s).pattern && L.get(s).pattern.tag).filter(Boolean);
+  if (tags.includes('HOT') || (v.length && a && v[0] >= a * 1.15) || (v.length >= 3 && a && v.slice(0, 3).every(x => x > a))) return 'down';
+  if (tags.includes('BOUNCE-BACK') || (v.length && a && v[0] <= a * 0.85)) return 'up'; return null; }

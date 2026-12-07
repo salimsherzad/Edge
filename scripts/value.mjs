@@ -9,7 +9,7 @@
 // each single leg at the Kalshi ask, and graded from Kalshi's own result (player didn't play -> refund, like FanDuel voids).
 // Tickets priced as Kalshi legs multiplied together; FanDuel parlay prices will differ (Salim can type the real FanDuel odds).
 // Output: data/sports/value.json (today) and data/sports/value_ledger.json (paper results). Run: node scripts/value.mjs
-import { readJSON, writeJSON, getJSON, sleep } from './lib.mjs';
+import { readJSON, writeJSON, getJSON, sleep, dueOf } from './lib.mjs';
 
 const API = 'https://api.elections.kalshi.com/trade-api/v2';
 const SERIES = { KXNBAPTS: 'points', KXNBAREB: 'rebounds', KXNBAAST: 'assists', KXNBA3PT: 'threes', KXNBAPRA: 'PRA', KXNBAPR: 'pts+reb', KXNBAPA: 'pts+ast', KXNBARA: 'reb+ast' };
@@ -46,20 +46,23 @@ for (const [series, stat] of Object.entries(SERIES)) { let cursor = '', pages = 
       // UPS AND DOWNS: 3 good games in a row -> the next game hits less (54% vs ~61% in tests); bad last game on normal minutes -> small bounce-back (64%).
       const pat = ((P.lines.find(l => l.stat === stat) || {}).pattern || {}).tag;
       if (pat === 'HOT') { p *= 0.9; notes.push('due for a lower game (3 good in a row)'); } else if (pat === 'BOUNCE-BACK') { p = Math.min(0.97, p * 1.04); notes.push('bounce-back spot'); } else if (pat === 'LOW MINUTES') { p *= 0.9; notes.push('low minutes last game'); }
+      const due = dueOf(P.lines, stat); if (due === 'down') notes.push('due for a lower game: left off tickets'); else if (due === 'up') notes.push('due for a better game');
       p = Math.min(0.95, p); // same 95% cap as nba.mjs (Vision, Dec 7: legs up to 96.6% exported)
-      legs.push({ ticker: m.ticker, player: P.name, team: P.team, game: P.game.short, gameId: P.game.id, start: P.game.start, stat, line, target: `${line}+ ${stat}`, ask, bid, p: +p.toFixed(3), edge: +(p - ask).toFixed(3), notes: notes.join('; ') || null }); }
+      legs.push({ ticker: m.ticker, player: P.name, team: P.team, game: P.game.short, gameId: P.game.id, start: P.game.start, stat, line, target: `${line}+ ${stat}`, ask, bid, p: +p.toFixed(3), edge: +(p - ask).toFixed(3), due, notes: notes.join('; ') || null }); }
     cursor = j.cursor; pages++; if (cursor) await sleep(250); } while (cursor && pages < 5); }
 
 // ---- tickets: best value legs, one per player, spread over games, only legs we think hit 70%+ ----
 // Score = edge (our chance minus price). A ticket's chance and price are the legs multiplied (legs in different games).
 function ticket(n, pool) { const t = [], usedP = new Set(), perG = new Map(), cap = Math.max(1, Math.ceil(n / Math.max(1, new Set(pool.map(l => l.gameId)).size)) + 1);
   for (const l of pool) { if (t.length >= n) break; if (usedP.has(l.player) || (perG.get(l.gameId) || 0) >= cap) continue; t.push(l); usedP.add(l.player); perG.set(l.gameId, (perG.get(l.gameId) || 0) + 1); }
-  if (t.length < n) return null; const chanceAll = t.reduce((s, l) => s * l.p, 1), price = t.reduce((s, l) => s * l.ask, 1);
+  if (t.length < n) return null; // game order (Dec 7, Salim): first game's legs first, then the next game, so he never scrolls back
+  const ord = new Map((facts.games || []).map((g, i) => [g.id, i])); t.sort((a, b) => (Date.parse(a.start) || 0) - (Date.parse(b.start) || 0) || (ord.get(a.gameId) ?? 99) - (ord.get(b.gameId) ?? 99));
+  const chanceAll = t.reduce((s, l) => s * l.p, 1), price = t.reduce((s, l) => s * l.ask, 1);
   return { n, legs: t, chance: +chanceAll.toFixed(4), price: +price.toFixed(4), pays: +(1 / price).toFixed(2), ev: +(chanceAll / price - 1).toFixed(3) }; }
 function suggestBet(t, proven) { if (!t) return null; const b = t.pays - 1, kelly = (t.chance * b - (1 - t.chance)) / b; if (!(kelly > 0)) return { bet: 0, why: 'no value: skip' };
   const cap = proven ? MAX_BET : START_CAP; const bet = Math.max(MIN_BET, Math.min(cap, Math.round(BANKROLL * kelly / 4)));
   return { bet, why: proven ? `quarter-Kelly on a $${BANKROLL} bankroll` : `paper record not proven yet: max $${START_CAP}` }; }
-const pool = legs.filter(l => l.p >= 0.7 && l.edge >= 0.03 && Date.parse(l.start) > now).sort((a, b) => b.edge - a.edge || b.p - a.p);
+const pool = legs.filter(l => l.due !== 'down' && l.p >= 0.7 && l.edge >= 0.03 && Date.parse(l.start) > now).sort((a, b) => b.edge - a.edge || b.p - a.p);
 // No stake suggestions (Dec 7, Vision: export still carried $2/$5 after the app stopped showing them). suggestBet() kept for later.
 const tickets = Object.fromEntries(SIZES.map(n => { const t = ticket(n, pool); if (t) t.suggest = { bet: 0, why: 'paper only until the paper record is in profit' }; return [n, t]; }));
 const singles = pool.slice(0, 15);

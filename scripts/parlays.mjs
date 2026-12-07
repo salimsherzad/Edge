@@ -16,7 +16,11 @@ const cur = readJSON('data/sports/NBA.json', null); if (cur && cur.date && !boar
 
 const TIERS = { solid: 'Safest', safe: 'Safe', elevated: 'Elevated' };
 const SIZE = { solid: 20, safe: 17, elevated: 11 }; // Salim's ticket sizes
-const legOf = (b, g, kind, p) => ({ key: b.date + '|' + g.id + '|' + p.player + '|' + p.target, player: p.player, target: p.target, game: g.short, kind, prob: p.hit_prob || null });
+// GAME ORDER (Dec 7, Salim: "the first leg should be from the first game, then move on like that, so I don't go up and down"):
+// every ticket lists its legs game by game, earliest tip-off first (board order breaks ties), same game's legs together.
+function inGameOrder(b, legs) { const ord = new Map((b.games || []).map((g, i) => [g.short, [Date.parse(g.start) || 0, i]]));
+  const k = l => ord.get(l.game) || [Infinity, 99]; return legs.map((l, i) => [l, i]).sort(([x, i], [y, j]) => k(x)[0] - k(y)[0] || k(x)[1] - k(y)[1] || i - j).map(([l]) => l); }
+const legOf = (b, g, kind, p) => ({ key: b.date + '|' + g.id + '|' + p.player + '|' + p.target, player: p.player, target: p.target, game: g.short, kind, prob: p.hit_prob || null, ...(p.due ? { due: p.due } : {}) });
 
 // Salim's way: games in board order, one tier at a time, close a ticket once it has SIZE legs (finishing the game it's on).
 function salimTickets(b, kind) { const out = []; let cur = [];
@@ -27,9 +31,21 @@ function salimTickets(b, kind) { const out = []; let cur = [];
 function best(b, kinds, n, name) { const all = []; for (const g of b.games || []) for (const k of kinds) for (const p of g[k] || []) all.push(legOf(b, g, k, p));
   all.sort((x, y) => (y.prob || 0) - (x.prob || 0)); const legs = [], used = new Map();
   for (const l of all) { if (legs.length >= n) break; if ((used.get(l.game) || 0) >= Math.ceil(n / Math.max(1, (b.games || []).length)) + 1) continue; if (legs.some(x => x.player === l.player)) continue; legs.push(l); used.set(l.game, (used.get(l.game) || 0) + 1); }
-  return legs.length >= Math.min(n, 2) ? [{ style: name.split(' ')[0].toLowerCase() + n, name, tier: kinds.map(k => TIERS[k]).join('+'), legs }] : []; }
+  return legs.length >= Math.min(n, 2) ? [{ style: name.split(' ')[0].toLowerCase() + n, name, tier: kinds.map(k => TIERS[k]).join('+'), legs: inGameOrder(b, legs) }] : []; }
 function perGame(b) { return (b.games || []).map(g => ({ g, legs: [...(g.solid || [])].sort((x, y) => (y.hit_prob || 0) - (x.hit_prob || 0)).slice(0, 3).map(p => legOf(b, g, 'solid', p)) }))
   .filter(x => x.legs.length >= 2).map(x => ({ style: 'game3', name: `Same-game 3 Safest (${x.g.short})`, tier: 'Safest', legs: x.legs })); }
+
+// TIER TICKETS (Dec 7, Salim): 3 Safest, 3 Safe and 3 Elevated tickets a day, never mixing tiers. A = his full size
+// (Safest 20, Safe 17, Elevated 11, or every leg the board has), B = mid, C = short. Strongest legs first (one per player
+// while possible), then listed in game order.
+const TIER_SIZES = { solid: [20, 12, 6], safe: [17, 10, 5], elevated: [11, 6, 3] };
+function tierTickets(b) { const out = [];
+  for (const kind of ['solid', 'safe', 'elevated']) { const all = []; for (const g of b.games || []) for (const p of g[kind] || []) all.push(legOf(b, g, kind, p));
+    if (all.length < 2) continue; all.sort((x, y) => (y.due === 'up') - (x.due === 'up') || (y.prob || 0) - (x.prob || 0)); // due-up players first (Salim)
+    const firsts = [], seconds = [], seen = new Set(); for (const l of all) (seen.has(l.player) ? seconds : firsts).push(l), seen.add(l.player); const ranked = [...firsts, ...seconds];
+    let sizes = TIER_SIZES[kind].map(n => Math.min(n, ranked.length)); for (let i = 1; i < sizes.length; i++) if (sizes[i] >= sizes[i - 1]) sizes[i] = sizes[i - 1] - 1;
+    sizes.forEach((n, i) => { if (n < 2) return; const L = 'ABC'[i]; out.push({ style: 'tier-' + kind + L, name: `${TIERS[kind]} ${L}`, tier: TIERS[kind], legs: inGameOrder(b, ranked.slice(0, n)) }); }); }
+  return out; }
 
 function gradeTicket(T) { let hit = 0, miss = 0, voided = 0, open = 0; const missed = [];
   for (const l of T.legs) { const r = grades.get(l.key); l.result = r ? r.result : null; l.actual = r ? r.actual : null; l.min = r ? r.min : null;
@@ -39,7 +55,7 @@ function gradeTicket(T) { let hit = 0, miss = 0, voided = 0, open = 0; const mis
 
 const P = { updated: new Date().toISOString(), note: 'Paper parlays only (no money). Built from each day\'s published NBA board. "salim" = Salim\'s method; others are shorter experiments to find tickets that win.', days: {} };
 for (const b of boards) { if (!b || !b.date || !(b.games || []).length) continue;
-  const tickets = [...['solid', 'safe', 'elevated'].flatMap(k => salimTickets(b, k)), ...best(b, ['solid'], 4, 'Best 4 Safest'), ...best(b, ['solid'], 6, 'Best 6 Safest'), ...best(b, ['solid', 'safe'], 5, 'Best 5 Safest+Safe'), ...perGame(b)].map(gradeTicket);
+  const tickets = [...['solid', 'safe', 'elevated'].flatMap(k => salimTickets(b, k)), ...best(b, ['solid'], 4, 'Best 4 Safest'), ...best(b, ['solid'], 6, 'Best 6 Safest'), ...best(b, ['solid', 'safe'], 5, 'Best 5 Safest+Safe'), ...perGame(b), ...tierTickets(b)].map(gradeTicket);
   P.days[b.date] = { games: b.games.length, tickets, won: tickets.filter(t => t.result === 'won').length, lost: tickets.filter(t => t.result === 'lost').length, pending: tickets.filter(t => t.result === 'pending').length }; }
 
 // Scoreboard per style: tickets, wins, days with at least one win, how many legs a losing ticket usually missed.
@@ -74,10 +90,13 @@ P.legRates = Object.fromEntries(['solid', 'safe', 'elevated'].map(k => { const r
   if (cur && cur.date && LAB.bySize) { const first = Math.min(...(cur.games || []).map(g => Date.parse(g.start)).filter(Boolean)); const D = BT.days[cur.date];
     if (!D || !D.locked) { if (Date.now() < first || process.env.BT_FORCE === "1") { /* BT_FORCE=1: test only */ const legs = legsOf(cur), tickets = [];
         for (const [n, S] of Object.entries(LAB.bySize)) { const top = (S.best || [])[0]; if (!top || +n < 3) continue; let t = build(top.rule, legs, false), relaxed = false; if (!t) { t = build(top.rule, legs, 1); relaxed = true; } if (!t) t = build(top.rule, legs, 2); if (!t) continue;
-          tickets.push({ n: +n, rule: top.id, relaxed, record: `${top.all.won}/${top.all.tickets} tickets won in testing, a win on ${top.all.dayWin}% of days`, legs: t.map(l => ({ key: l.key, player: l.player, target: l.target, game: l.game, kind: l.kind })) }); }
-        BT.days[cur.date] = { built: new Date().toISOString(), tickets }; }
+          tickets.push({ n: +n, rule: top.id, relaxed, record: `${top.all.won}/${top.all.tickets} tickets won in testing, a win on ${top.all.dayWin}% of days`, legs: inGameOrder(cur, t).map(l => ({ key: l.key, player: l.player, target: l.target, game: l.game, kind: l.kind })) }); }
+        const tiers = tierTickets(cur).map(t => ({ id: t.style, name: t.name, tier: t.tier, legs: t.legs.map(l => ({ key: l.key, player: l.player, target: l.target, game: l.game, kind: l.kind })) }));
+        BT.days[cur.date] = { built: new Date().toISOString(), tiers, tickets }; }
       else if (D) D.locked = true; } }
-  for (const D of Object.values(BT.days)) for (const t of D.tickets || []) gradeTicket(t);
+  for (const D of Object.values(BT.days)) for (const t of [...(D.tiers || []), ...(D.tickets || [])]) gradeTicket(t);
+  const doneT = Object.values(BT.days).flatMap(D => D.tiers || []).filter(t => t.result !== 'pending');
+  BT.tierSummary = Object.fromEntries([...new Set(doneT.map(t => t.name))].sort().map(nm => { const a = doneT.filter(t => t.name === nm); return [nm, `${a.filter(t => t.result === 'won').length}/${a.length}`]; }));
   const done = Object.values(BT.days).flatMap(D => D.tickets || []).filter(t => t.result !== 'pending');
   BT.summary = { tickets: done.length, won: done.filter(t => t.result === 'won').length, bySize: Object.fromEntries([...new Set(done.map(t => t.n))].sort((a, b) => a - b).map(n => { const a = done.filter(t => t.n === n); return [n, `${a.filter(t => t.result === 'won').length}/${a.length}`]; })) };
   BT.updated = new Date().toISOString(); writeJSON('data/sports/best_tickets.json', BT);
