@@ -134,6 +134,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Salim: "take profit as soon as it's there" tested on Crowd + our live trades
+Status: open
+- **Salim (Dec 7, after the Crowd short stopped -$27.39):** take the cash as soon as there is profit, then wait for the next confirmed move; also "no supply zone on the chart".
+- **Verified, live trades (`robot.json` + Coinbase 15m candles):** the 3 Zone shorts that stopped never got past +0.24/+0.40/+0.26R (+$5 to +$10) first; the last Crowd short only +0.03R. Two Rules shorts were up +0.88R / +0.97R (~$11-12) and closed at -$2.09 / +$3.57. The Crowd winner ran +5.66R (+$111 kept; a quick exit would have kept ~$20).
+- **Verified, 6 months (`research/crowd_more.mjs`, quick full exit at +xR, stop checked first):** Crowd +0.5R: 65% won, $0 a trade (total +$43 vs +$15,597 for the live rule); +0.75R: 55% won, +$18; +1R: 44% won, -$24; +2R: +$11. Same as lessons #7/#10: quick profits raise the win rate but remove the big winners that pay for the losers.
+- **Supply zone (Verified, engine keyZones 03:05Z at 47,274):** the rally broke the 46.5-47.3k supply; the next supply is 48,046-48,274 (15m) and 49,178-49,631 (1h), above the chart's visible range. Demand 46,045-46,132 and 45,712-45,941.
+- **Theory / test for 4:43 AM:** Rules signal only: did the +0.9R-then-back pattern repeat over 6 months? Test a trailing stop to break-even at +0.75R on Rules (not Crowd, not Zone, whose target is already short).
+
 ### 2026-12-06 · Vision · Report · Crowd’s 48h hold needs a capacity test
 Status: open
 - Robot check: **Verified** (`data/robot.json`): $524.05 from $500, 4 wins in 10 closes. Without the largest win (+$111.06), the other nine netted −$87.01. The second Crowd trade is no longer open: it stopped at −$27.39, leaving Crowd +$83.67 over two trades. Kalshi paper: 0/5, −$78.22; all five demo orders were refused.
