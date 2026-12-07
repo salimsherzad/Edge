@@ -141,7 +141,8 @@ for (const S of STRATS) {
   // deletes an open trade; the open trade settles normally, only NEW entries are blocked.
   { const A0 = L.strats[S.id]; if (A0 && !S.retired && A0.retired && !/^Auto-stopped/.test(A0.retired)) delete A0.retired; }
   const stoppedS = !S.retired && labStop(L.strats[S.id]);
-  if (S.retired) { const A = L.strats[S.id]; if (A) { A.retired = S.retired; if (A.open) { A.open = null; } } continue; } // retired after a fair test: keep its record, no new trades
+  // retired after a fair test: keep its record, no new trades. Fix (Dec 7, Vision): an open trade now settles normally instead of being deleted.
+  if (S.retired) { const A = L.strats[S.id]; if (A) { A.retired = S.retired; if (A.open) { const r = walk(A.open, S); if (r) { const T = Object.assign(A.open, r); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2); A.closed.push(T); A.open = null; changed++; } else A.open.now = +(((live - A.open.e) * A.open.d - COST) * A.open.size).toFixed(2); } } continue; }
   const A = (L.strats[S.id] ||= { name: S.name, tf: S.tf, desc: S.desc, balance: 500, start: 500, open: null, closed: [], seen: [] });
   Object.assign(A, { name: S.name, tf: S.tf, desc: S.desc });
   if (A.open) { const r = walk(A.open, S); if (r) { const T = Object.assign(A.open, r); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2);

@@ -20,3 +20,18 @@ export function touches(c, level, atr) { let n = 0; for (const x of c.slice(-60)
 export function confluence(checks) { const n = Object.values(checks).filter(Boolean).length; return { n, grade: n >= 9 ? 'A' : n >= 6 ? 'B' : n >= 3 ? 'C' : '-' }; }
 // 6) Exit watcher: our side's bid for an open market bet, so we can record when it touched 85/90/95c (paper only, no real sell)
 export function sideBid(m, side) { return side === 'yes' ? +m.yes_bid_dollars || 0 : +(1 - (+m.yes_ask_dollars || 1)).toFixed(2); }
+// 7) DEMO FILL ACCOUNTING (Dec 7, Vision: refused demo orders were settled as if filled). The paper ledger counts every bet at the
+//    quoted ask (a simulation); this settles ONLY what Kalshi demo confirms as filled. order = Kalshi's order object (or null when
+//    the lookup failed), bet = our bet (price = our side's price, n = contracts asked for), placed = what demoOrder() returned.
+export function demoFill(placed, order, bet, won) {
+  if (!placed) return { status: 'no demo order', filled: 0, pnl: 0 };
+  if (!placed.id) return { status: 'not executed: ' + String(placed.status || 'unknown').slice(0, 60), filled: 0, pnl: 0 };
+  const num = v => v == null || v === '' ? null : +v;
+  let filled = order ? num(order.fill_count_fp ?? order.fill_count) : null, src = 'order lookup';
+  if (filled == null) { filled = num(placed.filled) || 0; src = 'fill at placement (lookup failed)'; }
+  filled = Math.max(0, Math.min(bet.n, filled));
+  const st = order && order.status ? String(order.status) : 'unknown';
+  if (!filled) return { status: `no fill (${st}, ${src})`, filled: 0, pnl: 0 };
+  const fee = Math.ceil(0.07 * filled * bet.price * (1 - bet.price) * 100) / 100, pnl = +((won ? filled : 0) - filled * bet.price - fee).toFixed(2);
+  return { status: `${filled < bet.n ? 'partial' : 'full'} fill ${filled}/${bet.n} (${st}, ${src})`, filled, pnl };
+}

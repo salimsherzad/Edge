@@ -152,6 +152,12 @@ async function demoOrder(b, again) {
     if (!r.ok) return { status: 'demo order refused (' + r.status + ')', why: JSON.stringify(j).slice(0, 400) };
     return { status: 'placed on Kalshi demo', id: j.order_id, filled: +j.fill_count || 0, waiting: +j.remaining_count || 0 };
   } catch (e) { return { status: 'demo order error: ' + e.message.slice(0, 80) }; } }
+// DEMO FILL LEDGER (Dec 7, Vision): the Kalshi balances below are a PAPER simulation (every bet counted at the quoted ask). Real demo
+// results are settled separately from Kalshi's own order record: only confirmed filled contracts count (TOOLS.demoFill, tested on
+// refused / zero / partial / full / cancelled orders).
+async function demoLookup(id) { if (!id || !DKEY || !DPEM) return null; for (const path of ['/trade-api/v2/portfolio/orders/' + id, '/trade-api/v2/portfolio/events/orders/' + id]) {
+  try { const { r, j } = await demoReq('GET', path); if (r.ok) return j.order || j; } catch (e) { } } return null; }
+const demoSettle = async (b, won) => TOOLS.demoFill(b.demo, b.demo && b.demo.id ? await demoLookup(b.demo.id) : null, b, won);
 // KALSHI SWITCH: false = no NEW Kalshi bets (main or lab); open ones still settle.
 // The hourly research forward test (research/kalshi_lab) keeps running so a winning rule can be switched back on later.
 const KALSHI_BETS = true; // back on (Salim, Dec 5: keep experimenting on demo, it's a lab)
@@ -167,7 +173,7 @@ try {
     bet.demo = await demoOrder(bet); K.open.push(bet); }
   for (const b of [...K.open]) { if (Date.parse(b.close) > now) continue; const m = (await getJSON(`${KAPI}/markets/${b.ticker}`)).market || {}; if (!m.result) continue;
     const won = m.result === b.side, pay = won ? b.n : 0; K.balance = +(K.balance + pay).toFixed(2);
-    K.closed.push({ ...b, result: m.result, won, pnl: +(pay - b.n * b.price - b.fee).toFixed(2), balanceAfter: K.balance }); K.open = K.open.filter(x => x.ticker !== b.ticker || x.k !== b.k); }
+    K.closed.push({ ...b, result: m.result, won, pnl: +(pay - b.n * b.price - b.fee).toFixed(2), balanceAfter: K.balance, demoFill: await demoSettle(b, won) }); K.open = K.open.filter(x => x.ticker !== b.ticker || x.k !== b.k); }
   // KALSHI LAB (v10.7, Dec 4, Salim: "bet more on Kalshi, price plays between supply and demand"). Test on 6 months
   // (research/kalshi15_test.mjs): guessing every 15 min = coin flip (48-52%, loses to fees); price opening NEAR a zone
   // (inside or within 0.25 hourly moves) and betting the bounce: 57% / 52% / 51% right by thirds, ~10 a day; breakeven ~53.5%.
@@ -274,7 +280,9 @@ try {
   // Tool 6: exit watcher. Records the best bid our side reached and when it first touched 85/90/95c, so hold vs limit-sell can be compared on real bets (no real sell)
   for (const b of LB.open) { if (Date.parse(b.close) <= now) continue; try { const mk = (await getJSON(`${KAPI}/markets/${b.ticker}`)).market || {}, bid = TOOLS.sideBid(mk, b.side); b.peak = Math.max(b.peak || 0, bid); for (const lv of [0.85, 0.9, 0.95]) if (bid >= lv && !b['hit' + lv * 100]) b['hit' + lv * 100] = now; } catch (e) { /* skip */ } }
   for (const b of [...LB.open]) { if (Date.parse(b.close) > now) continue; const m = (await getJSON(`${KAPI}/markets/${b.ticker}`)).market || {}; if (!m.result) continue;
-    const won = m.result === b.side; const cashPnl = lv => b['hit' + lv * 100] ? +((lv - b.price) * b.n - b.fee - Math.ceil(0.07 * b.n * lv * (1 - lv) * 100) / 100).toFixed(2) : null; LB.closed.push({ ...b, result: m.result, won, pnl: +((won ? b.n : 0) - b.n * b.price - b.fee).toFixed(2), cash85: cashPnl(0.85), cash90: cashPnl(0.9), cash95: cashPnl(0.95) }); LB.open = LB.open.filter(x => x.k !== b.k); }
+    const won = m.result === b.side; const cashPnl = lv => b['hit' + lv * 100] ? +((lv - b.price) * b.n - b.fee - Math.ceil(0.07 * b.n * lv * (1 - lv) * 100) / 100).toFixed(2) : null; LB.closed.push({ ...b, result: m.result, won, pnl: +((won ? b.n : 0) - b.n * b.price - b.fee).toFixed(2), cash85: cashPnl(0.85), cash90: cashPnl(0.9), cash95: cashPnl(0.95), demoFill: await demoSettle(b, won) }); LB.open = LB.open.filter(x => x.k !== b.k); }
+  // backfill settled bets from before Dec 7: refused orders need no lookup; placed ones are looked up a few per run
+  { let looks = 0; for (const b of [...K.closed, ...LB.closed]) { if (b.pnl == null || b.demoFill) continue; if (!b.demo || !b.demo.id) { b.demoFill = TOOLS.demoFill(b.demo, null, b, b.won); continue; } if (looks++ < 8) b.demoFill = await demoSettle(b, b.won); } }
   LB.closed = LB.closed.slice(-600);
   K.closed = K.closed.slice(-400);
 } catch (e) { console.log('kalshi practice error', e.message); }
@@ -292,7 +300,8 @@ for (const P of L.closed) if (!P.tag) P.tag = { sig: P.sig, grade: P.grade || '-
 
 // ---- summary ----
 const st = xs => { const n = xs.length, w = xs.filter(x => x.pnl > 0).length; return { n, won: w, rate: n ? +(w / n).toFixed(2) : null, pnl: +xs.reduce((a, x) => a + x.pnl, 0).toFixed(2) }; };
-L.summary = { zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: (() => { const LC = ((K.lab || {}).closed || []).filter(x => x.pnl != null), ids = ['K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+']; for (const x of LC) { const id = x.rule || 'zone bounce (old)'; if (!ids.includes(id)) ids.push(id); } return Object.fromEntries(ids.map(id => [id, st(LC.filter(x => (x.rule || 'zone bounce (old)') === id))])); })(), kalshiLive: ['K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+'].filter(id => !(L.kalshiStopped || {})[id]), kalshiStopped: L.kalshiStopped || {}, kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
+const demoAgg = arr => { const x = arr.filter(b => b.pnl != null && b.demoFill); return { bets: x.length, notExecuted: x.filter(b => /^not executed|^no demo/.test(b.demoFill.status)).length, noFill: x.filter(b => /^no fill/.test(b.demoFill.status)).length, filled: x.filter(b => b.demoFill.filled > 0).length, contracts: x.reduce((s, b) => s + b.demoFill.filled, 0), pnl: +x.reduce((s, b) => s + b.demoFill.pnl, 0).toFixed(2) }; };
+L.summary = { kalshiDemo: demoAgg([...K.closed, ...((K.lab || {}).closed || [])]), kalshiPaperNote: 'Kalshi balances and win counts are a PAPER simulation at the quoted ask; kalshiDemo counts only confirmed demo fills', zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: (() => { const LC = ((K.lab || {}).closed || []).filter(x => x.pnl != null), ids = ['K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+']; for (const x of LC) { const id = x.rule || 'zone bounce (old)'; if (!ids.includes(id)) ids.push(id); } return Object.fromEntries(ids.map(id => [id, st(LC.filter(x => (x.rule || 'zone bounce (old)') === id))])); })(), kalshiLive: ['K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+'].filter(id => !(L.kalshiStopped || {})[id]), kalshiStopped: L.kalshiStopped || {}, kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)) };
 L.price = live; L.updated = new Date().toISOString();
 const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, 1]));
 writeJSON(FILE, L);
