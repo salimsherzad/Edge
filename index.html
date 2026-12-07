@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.6';
+const VERSION = '11.7';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -688,7 +688,12 @@ function initChart() {
   if (!window.LightweightCharts) { $('chartWrap').innerHTML = '<div style="padding:20px" class="sm">Chart library did not load. Signals still work below.</div>'; return; }
   const el = $('chart');
   chart = LightweightCharts.createChart(el, { layout: { background: { color: '#121923' }, textColor: '#8a99ab' }, grid: { vertLines: { color: '#1a2330' }, horzLines: { color: '#1a2330' } }, rightPriceScale: { borderColor: '#243041' }, timeScale: { borderColor: '#243041', rightOffset: 60, timeVisible: true, secondsVisible: false, rightOffset: 12, tickMarkFormatter: t => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }, localization: { timeFormatter: t => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), priceFormatter: p => Math.round(p).toLocaleString('en-US') }, crosshair: { mode: 0 }, width: el.clientWidth, height: el.clientHeight });
-  cs = chart.addCandlestickSeries({ upColor: '#1fd18b', downColor: '#ff4d5e', borderVisible: false, wickUpColor: '#1fd18b', wickDownColor: '#ff4d5e' });
+  cs = chart.addCandlestickSeries({ upColor: '#1fd18b', downColor: '#ff4d5e', borderVisible: false, wickUpColor: '#1fd18b', wickDownColor: '#ff4d5e',
+    // Salim, Dec 7: always show 4 zones (near + strong supply, near + strong demand): stretch the price scale so all of them fit
+    // (zones more than 8% from the price are skipped so the candles don't get squashed).
+    autoscaleInfoProvider: orig => { const r = orig(); if (!r || !r.priceRange || !KZ || !R) return r; let lo = r.priceRange.minValue, hi = r.priceRange.maxValue;
+      for (const z of [KZ.sup.near, KZ.sup.strong, KZ.dem.near, KZ.dem.strong]) if (z && Math.abs((z.top + z.bot) / 2 / R.price - 1) < 0.08) { lo = Math.min(lo, z.bot); hi = Math.max(hi, z.top); }
+      return { ...r, priceRange: { minValue: lo, maxValue: hi } }; } });
   vwS = chart.addLineSeries({ color: '#39c6f4', lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
   stS = chart.addLineSeries({ lineWidth: 2, lineStyle: 0, priceLineVisible: false, lastValueVisible: false });
   projS = chart.addLineSeries({ color: '#ffd23f', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: true, title: 'forecast' });
