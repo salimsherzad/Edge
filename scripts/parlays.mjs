@@ -44,14 +44,26 @@ const TIER_SIZES = { solid: [20, 12, 6], safe: [17, 10, 5], elevated: [15, 12, 1
 const FACTS_T = readJSON('data/sports/facts/NBA.json', { games: [] }); const FP_T = new Map(); for (const g of FACTS_T.games || []) for (const p of g.players || []) FP_T.set(p.player, p);
 function cushion(b, l) { if (b.date !== FACTS_T.date) return 1; const m = String(l.target).match(/^(\d+(?:\.\d+)?)\+\s*(.+)$/), F = FP_T.get(l.player); if (!m || !F) return 1;
   const ln = (F.lines || []).find(x => x.stat === m[2].trim()), sa = ln && ((ln.season && ln.season.avg) || ln.avg10); return sa ? +m[1] / sa : 1; }
+function steadyT(b, l) { if (b.date !== FACTS_T.date) return null; const m = String(l.target).match(/^(\d+(?:\.\d+)?)\+\s*(.+)$/), F = FP_T.get(l.player); if (!m || !F) return null;
+  const ln = (F.lines || []).find(x => x.stat === m[2].trim()), v = ln && ln.vals10; if (!v || !v.length) return null; const mean = v.reduce((s, x) => s + x, 0) / v.length;
+  return { r10: v.filter(x => x >= +m[1]).length / v.length, cv: mean ? Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / v.length) / mean : 1 }; }
+// SURE PLAYERS ONLY (Salim, Dec 7: "one ticket shouldn't include players like Tyler Herro unless you're 100% sure"): a ticket leg
+// needs a steady player on that stat (swing sd/mean <= 35%) or 9/10+ at the line; players on Salim's unpredictable list
+// (banned.json noElevate) only as a near-lock: 10/10 at the line and set at or under ~65% of his season average.
+const BANNED_T = readJSON('data/sports/banned.json', { players: [] }); const SHAKY = new Set((BANNED_T.players || []).filter(x => x.noElevate).map(x => x.player.toLowerCase()));
+function sure(b, l) { const c = steadyT(b, l); if (!c) return b.date !== FACTS_T.date; // past days: no facts to check, keep as built
+  if (SHAKY.has(String(l.player).toLowerCase())) return c.r10 >= 1 && cushion(b, l) <= 0.66; return c.cv <= 0.35 || c.r10 >= 0.9; }
 function tierTickets(b) { const out = [];
   for (const kind of ['solid', 'safe', 'elevated']) { const all = []; for (const g of b.games || []) for (const p of g[kind] || []) all.push(legOf(b, g, kind, p));
     // ELEVATED 10-15 LEGS (Salim, Dec 7: "elevated should be around 10 to 15"): every Elevated pick, then filled up with the
     // strongest Safe picks, then Safest picks (his Dec 6 recipe), so the ticket keeps the upside legs and reaches 10-15 legs.
     const fill = []; if (kind === 'elevated') for (const k2 of ['safe', 'solid']) { const f = []; for (const g of b.games || []) for (const p of g[k2] || []) f.push(legOf(b, g, k2, p)); for (const l of f) l.__r = cushion(b, l);
       f.sort((x, y) => (y.due === 'up') - (x.due === 'up') || Math.round((x.__r - y.__r) * 10) || (y.prob || 0) - (x.prob || 0)); for (const l of f) delete l.__r; fill.push(...f); }
+    { const ok = all.filter(l => sure(b, l)); all.length = 0; all.push(...ok); const okf = fill.filter(l => sure(b, l)); fill.length = 0; fill.push(...okf); }
     if (all.length + fill.length < 2) continue; for (const l of all) l.__r = cushion(b, l);
-    all.sort((x, y) => (y.due === 'up') - (x.due === 'up') || Math.round((x.__r - y.__r) * 10) || (y.prob || 0) - (x.prob || 0)); for (const l of all) delete l.__r; // due-up first, then cushion, then chance
+    if (kind === 'elevated') { for (const l of all) { const c = steadyT(b, l); l.__h = c ? c.r10 : 0; l.__v = c ? c.cv : 1; } // Elevated: most consistent first (Salim)
+      all.sort((x, y) => (y.due === 'up') - (x.due === 'up') || Math.round((y.__h - x.__h) * 10) || x.__v - y.__v); for (const l of all) { delete l.__h; delete l.__v; } }
+    else all.sort((x, y) => (y.due === 'up') - (x.due === 'up') || Math.round((x.__r - y.__r) * 10) || (y.prob || 0) - (x.prob || 0)); for (const l of all) delete l.__r; // due-up first, then cushion, then chance
     const firsts = [], seconds = [], seen = new Set(); for (const l of all) (seen.has(l.player) ? seconds : firsts).push(l), seen.add(l.player);
     const ranked = kind === 'elevated' ? [...all, ...fill.filter(l => !seen.has(l.player)), ...fill.filter(l => seen.has(l.player))] : [...firsts, ...seconds];
     if (kind === 'elevated') { const ff = [], sd = new Set(all.map(l => l.player)); for (const l of fill) if (!sd.has(l.player)) { ff.push(l); sd.add(l.player); } for (const l of fill) if (!ff.includes(l)) ff.push(l); ranked.splice(all.length, ranked.length, ...ff); }
@@ -90,6 +102,7 @@ P.legRates = Object.fromEntries(['solid', 'safe', 'elevated'].map(k => { const r
       const m = String(p.target).match(/^(\d+(?:\.\d+)?)\+\s*(.+)$/); if (!m) continue; const line = +m[1], stat = m[2].trim();
       const F = fp.get(p.player), ln = F && (F.lines || []).find(l => l.stat === stat); const sa = ln && ln.season && ln.season.avg || (ln && ln.avg10) || null;
       const v10 = ln && ln.vals10 || null; const r10 = v10 ? v10.filter(x => x >= line).length / v10.length : (p.hit_prob || 0);
+      if (!sure(b, legOf(b, g, k, p))) continue; // sure players only (Salim)
       out.push({ ...legOf(b, g, k, p), gameId: g.id, start: g.start, stat, line, ratio: sa ? line / sa : 1, r10, minAvg: p.minutes || (F && F.min5) || 0, starter: (p.minutes || (F && F.min5) || 0) >= 28, combo: COMBO.test(stat) }); }
     return out; };
   const build = (rule, legs, relax) => { const r = relax === 2 ? { ...rule, stats: 'all', cushion: 9, perGame: 99, minMin: 0, starters: false } : relax ? { ...rule, stats: 'all', cushion: 9 } : rule; // relax 1: any stat; relax 2: small slates

@@ -16,6 +16,9 @@ if (!board || board.date !== nyDate()) { console.error('No board for today yet: 
 // combo, each part of it): DOWN = HOT tag, last game 15%+ above his 10-game average, or his last 3 games all above it -> pick dropped.
 // UP = BOUNCE-BACK tag or last game 15%+ below his average -> kept and marked due:"up" (tickets use these first).
 function due(f, p) { const fp = f && (f.players || []).find(x => x.player === p.player); const m = String(p.target).match(/^\d+(?:\.\d+)?\+\s*(.+)$/); return fp && m ? dueOf(fp.lines, m[1].trim()) : null; }
+function steady(f, p) { const fp = f && (f.players || []).find(x => x.player === p.player); const m = String(p.target).match(/^(\d+(?:\.\d+)?)\+\s*(.+)$/); if (!fp || !m) return null;
+  const ln = (fp.lines || []).find(l => l.stat === m[2].trim()), v = ln && ln.vals10; if (!v || v.length < 6) return null; const mean = v.reduce((s, x) => s + x, 0) / v.length; if (!mean) return null;
+  const sd = Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / v.length); return { r10: v.filter(x => x >= +m[1]).length / v.length, cv: sd / mean }; }
 const LV = { solid: 0.8, safe: 0.6, elevated: 0.5 }; let kept = 0, dropped = 0, banDrops = 0, patDrops = 0;
 const banned = readJSON('data/sports/banned.json', { players: [] });
 for (const gi of input.games || []) {
@@ -26,7 +29,10 @@ for (const gi of input.games || []) {
     if (f && f.players && f.players.length) list = verifyPicks(list, f, k);
     const bf = banFilter(list, banned, k); list = bf.list; banDrops += bf.dropped.length;
     { const before = list.length; list = list.filter(p => p.pattern !== 'HOT' && due(f, p) !== 'down'); patDrops += before - list.length; // due for a low game: avoid
-      for (const p of list) if (due(f, p) === 'up') p.due = 'up'; } // due for a better game: marked so tickets take them first
+      for (const p of list) if (due(f, p) === 'up') p.due = 'up';
+      // CONSISTENT ELEVATED (Salim, Dec 7: "elevated should be consistent players, best prediction, best pattern"): an Elevated pick
+      // needs 6/10+ at its line over the last 10 and a steady player (game-to-game swing, sd/mean, at most 35%).
+      if (k === 'elevated') { const b4 = list.length; list = list.filter(p => { const c = steady(f, p); return c && c.r10 >= 0.6 && c.cv <= 0.35; }); patDrops += b4 - list.length; } } // due for a better game: marked so tickets take them first
     const before = (gi[k] || []).length; list = list.filter(p => (+p.hit_prob || 0) >= LV[k] && !/out/i.test(p.status || ''));
     dropped += before - list.length; kept += list.length; g[k] = list;
   }
