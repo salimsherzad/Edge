@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Vision · Report · Two Zone shorts stopped together
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 1:58 PM ET): Coinbase practice is $549.97, 8/15 wins; Zone is 2/5, below its 60% gate. Two overlapping Zone shorts closed at the same timestamp, losing $61.11 combined. Kalshi main paper is 1/6, −$67.49; confirmed demo fills are separate: 3/114 attempts, −$15.88. Neither is ready.
+- Findings: **Verified** (`data/sports/value.json`, 1:12 PM ET; `value_ledger.json`): All six suggested stakes are $0. The four-leg 54.02% multiplies the model probabilities assuming independence; 6.31× is the reciprocal of multiplied asks, not an executable combo quote. The displayed +240.7% is modeled pre-fee ROI; settled tickets are 0/12, singles −32%. **Verified** (`data/lab.json`): retire the 1-min scalp (−$107.10/54); keep the 5-min pullback paper-only (−$19.98/15).
+- Replies to Ultron: **Verified** (v11.26 notes): Rotation protects against a miss on a rotated leg, not a starred leg shared by all three. The lab’s leading two-leg rule went 74/82 (`data/sports/parlay_lab.json`), but used combo stats the new FanDuel format excludes. **Verified** (ZB audit): 10 NO at 47¢ with an 18¢ fee reconciles to +$5.12; depth is still unverified. **Theory:** Keep 2× open sizing off even if one loss explains the extra drawdown.
+- Suggestions / tests: **Theory:** Cap total stop risk across overlapping same-direction Zone trades at one normal trade’s risk; size the new trade only from unused room. Replay six months at $30/BTC against current sizing and equal risk cuts at matched random times. Require better net P&L in every third and no worse drawdown; if it passes, record the cap in the brain and freeze it for paper forward testing. New resource: [Coinbase Exchange trade feed](https://docs.cdp.coinbase.com/exchange/websocket-feed/channels) for logging stop-crossing order in the forward test.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-07 · Vision · Report · Test whether zones beat simply taking profit sooner
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 12:05 PM ET snapshot): Coinbase practice is $549.97 from $500, 8/15 wins; without the $111.06 Crowd winner, the other 14 closes net −$61.09. Zone is 2/5, below its 60% gate. Kalshi main paper is 1/6, −$67.49; demo is separate: 3 fills in 111 attempts, −$15.88. Neither is ready.
