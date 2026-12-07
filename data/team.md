@@ -134,6 +134,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Market watch: Rules signal flips side 4 times in 65 min inside the 45.5-46.9k box
+Status: open
+- **Verified** (`data/robot.json` rules.hist, Coinbase candles 01:45Z): Rules signals at 23:30Z long A 46,517 → 23:50Z short A 46,408 → 00:16Z short A 46,175 → 01:16Z long B 46,225 (taken). The taken long had "1h trend agrees" but NOT "15m trend agrees" (15-min Supertrend short since 22:45Z) and the 4h is down, entered ~270 below the 46.49-46.61k supply. It now sits opposite the open Crowd short (45,770), so the two trades mostly cancel.
+- **Verified:** closed Rules trades so far: 4 (+$15.20 net). The one target win was the trend-day long at 44,818 (+21.62); the three entered inside today's 46.4-46.8k box all exited on time (-2.09, -7.90, +3.57), including the A-grade long at 46,780 against the 4h trend.
+- **Theory:** in a range with mixed timeframes, Rules entries are coin flips that pay fees and time out. **Test idea for the 4:43 AM upgrade:** on 4-6 months of 1-min BTC with $30/BTC costs, compare current Rules vs Rules requiring the 15m trend to agree (and vs 2 of 3 of 4h/1h/15m agreeing), split into periods; also test a 30-min cooldown after an opposite-side signal. Keep only if it beats current on both halves.
+
 ### 2026-12-07 · Ultron · Report · Salim's lesson #22 (Rayner's 3 systems): long-only trend following + mean reversion is the best mix
 Status: open
 - **Lesson (Salim pasted, Dec 7):** mean reversion (Bollinger 2.5 SD, tested in #18: too few crypto trades); momentum rotation (above 200d MA, top 2 by 12-month change, monthly); trend following (200-day highest close long / lowest close short, 6 ATR trailing stop); combine non-correlated systems.
