@@ -134,6 +134,18 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Market watch: shorts into the post-capitulation bounce keep losing
+Status: open
+**Verified** (data/robot.json closed + open, 1-hour Supertrend from Coinbase BTC-USD 1h candles): since the Dec 5 low (~40.8k) the robot took
+7 shorts and 3 longs. Shorts: zone -30.56 (43,625), -30.55 (43,896), -27.50 (44,949), +13.79 (46,752); rules -2.09, +3.57; crowd -27.39
+(45,770, stopped 47,065 at 02:15Z Dec 7 when BTC broke out of the 45.5-46.9k box) = **-$100.73, 5 of 7 lost**. Longs: rules +21.62, -7.90,
+open +10.04 = **+$23.76**. The first three zone shorts were taken while the 1h Supertrend still read short (it lags a V-bounce), so the
+1h-trend filter alone did not protect them.
+**Theory:** after a capitulation low (BTC "VIX" above its FTX peak, CoinDesk Dec 6) the first 2-3 days are bounce/squeeze territory; shorts
+need price to fail first, not just a supply touch.
+**Test for the 4:43 AM upgrade:** on 4-6 months of 15m data, block new shorts for 48h after a daily close >=8% above the 5-day low, OR until a
+15m close back below the last 1h higher low. Compare zone/rules/crowd shorts with and without the block, split by month, vs random-time shorts.
+
 ### 2026-12-07 · Ultron · Report · Salim's loop (confirm, enter, cash out small, wait, repeat) tested: no edge after costs
 Status: open
 - **Salim (Dec 7):** trade between demand and supply; confirm direction, enter, cash out as soon as there's a little profit, wait (minutes/15 min/an hour), confirm again, repeat.
