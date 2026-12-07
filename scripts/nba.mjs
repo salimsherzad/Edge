@@ -176,7 +176,7 @@ export function verifyPicks(list, facts, kind) {
     const v10 = ln.vals10 || ln.last5, v5 = v10.slice(0, 5);
     const h10 = v10.filter(v => v >= want).length, h5 = v5.filter(v => v >= want).length, r10 = h10 / v10.length;
     const out = lowered == null ? pk : { ...pk, target: String(pk.target).replace(m[1], String(want)), why: `${pk.why ? pk.why + '; ' : ''}line lowered from ${lowered}+ for a safety cushion${withCap != null && want === withCap ? ' (teammates back)' : ''}`, hit_prob: Math.max(+pk.hit_prob || 0, r10) };
-    res.push({ ...out, team: fp.team, position: fp.position, teammates: fp.context ? fp.context.note : null, last10: `Hit ${h10}/${v10.length} last 10 · ${h5}/5 last 5 · last 5: ${v5.join(', ')} · avg ${ln.avg10}${ln.pattern && (ln.pattern.tag !== 'NORMAL' || ln.pattern.note) ? ` · Pattern: ${ln.pattern.tag}${ln.pattern.note ? ' (' + ln.pattern.note + ')' : ''}` : ''}`, pattern: ln.pattern ? ln.pattern.tag : null, minutes: fp.min5, hit_prob: +Math.min(+out.hit_prob || r10, r10 + 0.05).toFixed(2), verified: true });
+    res.push({ ...out, team: fp.team, position: fp.position, teammates: fp.context ? fp.context.note : null, last10: `Hit ${h10}/${v10.length} last 10 · ${h5}/5 last 5 · last 5: ${v5.join(', ')} · avg ${ln.avg10}${ln.pattern && (ln.pattern.tag !== 'NORMAL' || ln.pattern.note) ? ` · Pattern: ${ln.pattern.tag}${ln.pattern.note ? ' (' + ln.pattern.note + ')' : ''}` : ''}`, pattern: ln.pattern ? ln.pattern.tag : null, minutes: fp.min5, hit_prob: +Math.min(+out.hit_prob || r10, r10 + 0.05, 0.95).toFixed(2), verified: true }); // cap 95% (Dec 8: a 10/10 streak is not a 100% chance; graded picks at 90%+ hit 59/67 = 88%)
   }
   return res;
 }

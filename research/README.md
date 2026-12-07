@@ -62,3 +62,12 @@ Data: `gunzip -k research/data5.json.gz` (Coinbase BTC-USD 5m/15m/1h, Jun 3 to D
   `data/strategy_library.json`; its `live` list = the streams the lab forward-tests.
 - Result Dec 5: 2 of 579 passed (luck alone predicts ~9). 737 combos passed discovery, 291 held up in the hold-out (39.5% vs 30.9% for
   fakes): a small edge over luck at best. Costs ($30/BTC) kill most tight-stop 5-min ICT entries.
+
+## Zone: no shorts after a big bounce? `zone_capitulation_block.mjs` (Dec 7)
+`node research/fetch_data.mjs && node research/zone_capitulation_block.mjs` (Jun 5-Dec 7 2026, live Zone rule, strict fill, $30/BTC).
+- Current: 438 trades, 74% won, +$17,013. Skip shorts 48h after a daily close >=8% above the 5-day low: 406 trades, +$19,299, but by thirds
+  -$63 / -$281 / +$2,630 vs current: the whole gain is the Nov-Dec crash. 5% and 10% versions: also better in only 1 of 3. Rejected.
+
+## Zone at the US stock open: `zone_us_open.mjs` (Dec 7)
+Idea: BTC volatility clusters at the US open, so limit orders at zones might get run over. Result: the opposite. Zone trades from the open
+to +60 min: 33 trades, 88% won, +$116 a trade, positive in every third; skipping them costs ~$3,900. Rejected. Theory: bigger size there.

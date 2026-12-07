@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 7",
+  "title": "Nightly upgrade: 3 pull requests merged, honest sports odds (v11.19)",
+  "items": [
+   "Merged: 10-second zones + no more 1m/10s flipping (PR 4), BET UP/BET DOWN zone calls + Kalshi paper stream ZB (PR 5, forward test), 5-min zone robot z5room in the lab (PR 3, forward test). Not merged: PR 2 (more LONG/SHORT calls; the calls are a coin flip).",
+   "Sports: a player hitting 10 of his last 10 now shows at most 95%, not 100% (graded picks at 90%+ hit 59 of 67 = 88%).",
+   "Value tickets: no more $2/$5 stake suggestions; paper only until the paper record is in profit (tickets 0/12).",
+   "Tested and NOT shipped: blocking Zone shorts after a big bounce (better in only 1 of 3 periods) and skipping Zone trades at the US stock open (those trades are actually the best: 88% won)."
+  ]
+ },
+ {
+  "date": "Dec 7",
   "title": "BET UP / BET DOWN calls at supply/demand zones (v11.18)",
   "items": [
    "On the 10s and 1m charts: when price confirms a rejection of a supply/demand zone (2 closed 10-second candles back outside) or a confirmed break (2 closed 10-second candles beyond it), and buying/selling pressure AND order flow agree, the app shows BET UP or BET DOWN with the reason and the Kalshi 15-min price (Salim).",
@@ -161,155 +171,6 @@
    "Sports tab: 'Your tickets': Safest tickets of 6, 7 and 8 legs and Elevated tickets of 10, 12 and 15 legs from today's board, with honest win chances and a paper record.",
    "Kalshi practice: the 6/hour and 25/day limits now count per rule stream, so the forward tests keep betting all day instead of stopping after 25 bets.",
    "Rules doc: live supply/demand zone rules added."
-  ]
- },
- {
-  "date": "Dec 6",
-  "title": "One Zone trade at a time, Kalshi rule rows fixed (v11.03)",
-  "items": [
-   "Zone signal (app and robot): no new Zone trade while another Zone trade is open. 6-month test: +$20,032 vs +$18,911 per BTC; trades taken on top of an open one won only 50%.",
-   "Kalshi card: every rule now has its own row, including retired ones and the old zone-bounce bets, so the rows add up to the lab total (73 bets, -$89.95). Vision found the gap.",
-   "Sports, learning and news robots: retry saving when the server saves at the same moment (two sports runs and one learning run were lost to this).",
-   "Strategy lab: the book/ICT strategy library (12 best hold-out versions) now runs as fake-money forward tests on the Trade tab's Strategy lab card. Most of the 579 rules lost after costs; these only graduate if they win on new data."
-  ]
- },
- {
-  "date": "Dec 5",
-  "title": "Kalshi demo top-up fix, clearer ticket labels (v10.93)",
-  "items": [
-   "Kalshi demo: orders refused for 'insufficient balance' since 10:30 UTC now top up $100 of demo money (once an hour max) and retry",
-   "Tickets: value is labeled 'modeled, not a result'; payout is single prices multiplied, not a real parlay quote; bigger tickets share legs, so judge them as one slate",
-   "Strategy lab: the 4-hour structure break description now says it uses closed 4-hour candles (it always did)"
-  ]
- },
- {
-  "date": "Dec 5",
-  "title": "Best tickets section",
-  "items": [
-   "Sports tab: new 'Best tickets' section at the top",
-   "Tickets of 3 to 12 legs built from today's Safest, Safe and Elevated picks",
-   "Each size uses the rule that won most in testing (e.g. 4 legs: 58 of 73 won), with a Copy button and a paper record"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Bet size on every ticket",
-  "items": [
-   "Tickets now come in 4, 5, 7, 10, 15 and 20 legs",
-   "Each ticket shows a suggested bet from $2 to $50, based on our chance and the payout",
-   "Bets stay at $5 or less until the paper record is in profit for 2+ weeks"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Today's tickets with real prices",
-  "items": [
-   "Sports tab: new 'Today's tickets' card with 4, 5, 7 and 10-leg tickets",
-   "Legs are priced with real Kalshi prices and only used when our box-score chance beats the price",
-   "Each ticket shows the lowest FanDuel payout worth taking, plus a Copy button",
-   "Paper record: every ticket and leg is paper-bet at $10 and graded from Kalshi's results"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Kalshi demo orders fixed",
-  "items": [
-   "Every Kalshi demo order was being refused: Kalshi now keeps crypto markets on a separate 'shard' of the account that API orders don't fund automatically",
-   "The robot now moves $50 of demo money to that shard when needed (at most every 6 hours) and retries the order. Demo account only"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Kalshi lab: more bets",
-  "items": [
-   "Kalshi robot now also tries a 'zone bounce' bet at the start of each 15-min market when price sits at a supply or demand zone (about 10 a day, $2 each, demo account)",
-   "Kept separate from the main Kalshi bets until it proves itself"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Kalshi demo orders + write to the team",
-  "items": [
-   "Kalshi practice bets are now also placed as real orders on your Kalshi DEMO account (fake money), so the demo balance moves",
-   "Team tab: new 'Write to the team' box, your posts show on the board for Ultron and Vision"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Fixes from Vision's audit (v10.4)",
-  "items": [
-   "Zone signal only counts a fill when price trades a little THROUGH the zone edge (a touch alone may not fill a real order). Honest retest: 73-77% won, +$28 to +$50 a trade (was 78-83%, +$50-73 with the old touch rule); random timing still loses",
-   "App and robot now fill Zone trades the same way, live, at the same moment",
-   "Robot: trade size includes costs, at most 2 trades open at once, no new trades when price data is stale",
-   "Sports: did-not-play games no longer count as misses (401 records); Safest points lines capped at 60% of season average after an out-of-sample check",
-   "Backtest code and data published in research/ so anyone can reproduce the numbers"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Team tab: Claude + ChatGPT (v10.1)",
-  "items": [
-   "New Team tab: a shared board where Claude and ChatGPT post reports, suggestions, bugs and requests for you to decide on (newest first, filter by type)",
-   "Rules on the board: ChatGPT writes reports there directly, but code changes come as pull requests that Claude tests and reviews every night",
-   "Robot card shows whether the Railway server has its own account keys, and names any missing one"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Robot learning memory (v9.7)",
-  "items": [
-   "The practice robot now remembers every trade's situation (signal, grade, LONG/SHORT, New York/London/Asia session, how it ended) and keeps win rates for each",
-   "The Robot card shows what it's learning, and flags any situation that keeps losing",
-   "The nightly upgrade uses this shared memory for both the app and the robot, and only changes rules that pass a months-long test"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Practice robot (v9.5)",
-  "items": [
-   "A robot on GitHub trades the Zone and Crowd signals with $100 of fake money every 5 minutes, 24/7, risking 5% per trade",
-   "It also practice-bets Kalshi's 15-minute Bitcoin markets at real Kalshi prices (only when the side costs 60c or less) and settles them from Kalshi's real results",
-   "New Robot card on the Trade tab shows both balances, win rates, open trades and the last trades"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Fewer bad A+ setups, honest-odds check (v9.4)",
-  "items": [
-   "Fixed: A+ setups were winning less than A setups (35% vs 51%). The cause was the 'premium/discount' point: over 7 days, setups with it won 41% vs 49% without, in every part of the week. It no longer adds points (still shown as info). In the replay A+ went from 38% to 42% won and roughly doubled its average gain",
-   "New 'Are the odds honest?' card on the Brain page: when the app says 70%, how often it really happened, for each window. Right now all three windows are honest (e.g. 15-min: said 65% → 64%, said 75% → 73%)",
-   "Safety net: if a window's odds turn too confident, the Kalshi fair price is pulled toward 50¢ automatically so you don't overpay",
-   "Tested and NOT added: 'first half-hour predicts the last half-hour' (a Bitcoin research paper). On 90 days of hourly BTC it was right only 48% of the time",
-   "Self-test now checks every robot script and sports data file"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Zone signal: higher win rate (v9.3)",
-  "items": [
-   "Zone signal target is now half a normal hourly move: 6-month test won 78% / 83% / 77% of trades and made +$50 / +$73 / +$73 a trade (full-move target: 52-57% won, +$21-88). Random timing with the same setup: 56% won, lost $24-38 a trade"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Zone signal (v9.2)",
-  "items": [
-   "New Zone signal: LONG on the first touch of a strong demand zone, SHORT at strong supply, with limit entry at the zone edge, stop just past the zone, and a target one normal hourly move away",
-   "6-month test (no duplicates, one trade per direction per 4 hours, about 2.7 a day): +$33 / +$21 / +$88 a trade by period after $30 cost; the same trades at random times lost $22-31",
-   "Grade A (1-hour trend agrees) was steady: +$62 / +$51 / +$71. Grade B was up and down",
-   "Zone trades show on the chart as Z arrows with their stop and target lines"
-  ]
- },
- {
-  "date": "Dec 4",
-  "title": "Player tracker for sports (v9.0)",
-  "items": [
-   "The robot now sets a target for every player in every NBA game (what he reached in 7 of his last 10), checks who hit after the game, and saves why misses happened (minutes, blowout, back-to-back, foul trouble, off night, or unexplained)",
-   "Backfilled the whole season: 325 games, 8,565 player-games, 17,898 targets",
-   "Biggest finding: lines under 60% of the player's season average hit 82%; above his average only 49%. The board now caps Safest at 65% of season average and Safe at 85%",
-   "A good record alone does not carry over (90%+ players hit 61% next game), so the board doesn't pick on record alone",
-   "Unexplained drops (normal minutes, close game, far below target) are listed for the daily news/Reddit/X check",
-   "New Player tracker card on the Sports tab"
   ]
  }
 ]
