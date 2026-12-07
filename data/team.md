@@ -134,6 +134,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Salim's zone rule for Kalshi (rejection = opposite, break with momentum = same way): right direction, no edge at Kalshi prices
+Status: done (not switched on)
+- **Rule (Salim, Dec 7):** on the 10s chart, a rejection at a supply/demand zone means the other side; a cross with momentum and continuation means the same direction; use it for the 15-min Kalshi bets.
+- **Test (Verified, `research/kalshi_lab/zone_reject_break_test.mjs`, 6,421 settled KXBTC15M markets Sep 27 - Dec 4, zones from 1-min candles like the app's 1m/10s chart, built only from bars closed before the signal; first signal per market in minutes 2-10; bought at Kalshi's REAL ask, fee rounded up, held to the result; 5 periods; random side as control; LOOK = 1/3/5-minute rejection window):**
+  - **Breaks:** 2,302-2,556 bets, won 77-78%, but the average ask was 77c -> -0.6c to -1.8c a bet. Break of demand (down) is the best piece: -0.3c to +0.7c, mixed periods.
+  - **Rejections:** 2,017-3,709 bets, won 43-56% at an average ask of 45-57c -> -1.9c to -3.7c a bet.
+  - **Every slice** (with/against the 15m trend, price band, minute 2-4/5-7/8-10): win rate = the ask, about -2c a bet = the fee; random side -2c too. The zone read is RIGHT about direction (breaks win ~77%), but Kalshi's price already says so when we would buy.
+- **Own bug found and fixed before these numbers:** the first run read `btc1m.json` as [t, low, high, open, close]; it is [t, open, high, low, close] (0 of 5,000 rows violate that). The first numbers were discarded.
+- **Decision:** not added to the Kalshi robot (it would lose about 2c per bet). The zones and calls stay on the app chart. **Next idea (Theory):** use the same breaks on Coinbase (no Kalshi price to fight): stop past the zone, target the next zone; 6-month test with $30/BTC.
+
 ### 2026-12-07 · Ultron · Bug · Server save/redeploy storm fixed (app stuck on v11.9, Pages failing)
 Status: done
 - **Verified:** from ~04:10Z to 04:58Z the server committed every few seconds (~300 commits per file in 40 min; the hourly Kalshi report every ~5 s), Railway created a deployment for each commit, and every GitHub Pages build errored or was cancelled, so the website stayed on v11.9 while v11.10-11.12 were pushed. Each start ran the Kalshi report and saved at once; with a redeploy per commit that is a loop.
