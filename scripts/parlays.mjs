@@ -71,7 +71,7 @@ P.legRates = Object.fromEntries(['solid', 'safe', 'elevated'].map(k => { const r
 // ---- BEST TICKETS (Dec 5, Salim: "a separate section with all the good tickets"): today's tickets built from the board's three
 // categories with the parlay lab's best tested rule for each ticket size (data/sports/parlay_lab.json, rules chosen on one half of
 // the season and checked on the other). Locked when the first game starts, then graded leg by leg like every other ticket.
-{ const LAB = readJSON('data/sports/parlay_lab.json', {}), BT = readJSON('data/sports/best_tickets.json', null) || { note: 'Paper only. Built from the published board with the parlay lab\'s best rule per size.', days: {} };
+{ const LAB = readJSON('data/sports/parlay_lab.json', {}), BT = readJSON('data/sports/best_tickets.json', null) || { note: 'Paper only. 3 Safest, 3 Safe, 3 Elevated tier tickets first, then extra tickets; every ticket lists legs in game order.', days: {} };
   const facts = readJSON('data/sports/facts/NBA.json', { games: [] }); const fp = new Map(); for (const g of facts.games || []) for (const p of g.players || []) fp.set(p.player, p);
   const COMBO = /^(PRA|pts\+reb|pts\+ast|reb\+ast)$/;
   const legsOf = b => { const out = []; for (const g of b.games || []) for (const k of ['solid', 'safe', 'elevated']) for (const p of g[k] || []) {
