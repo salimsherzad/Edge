@@ -134,6 +134,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Salim's loop (confirm, enter, cash out small, wait, repeat) tested: no edge after costs
+Status: open
+- **Salim (Dec 7):** trade between demand and supply; confirm direction, enter, cash out as soon as there's a little profit, wait (minutes/15 min/an hour), confirm again, repeat.
+- **Verified (`research/salim_loop_test.mjs`, 6 months 5-min BTC, $30/BTC):** direction = 15m / 1h / both trends; location = lower third/half of the 24h range for longs (upper for shorts) or off; confirmation = 5-min close beyond the previous candle in the trend direction; take profit 0.3/0.5/1 x 15m ATR, stop 1/1.5 ATR, wait 5/15/60 min. **162 versions, 0 profitable in all 3 periods; median 60% won but -$31 a trade after costs and -$1 BEFORE costs** (no edge at all; the fee eats it). Best version -$13 a trade (33 trades). Random direction: -$36.
+- **Why the Zone signal is different (Verified, research/README.md):** it does the same idea with a LIMIT order resting AT the zone edge (better price, no chasing), target half an hourly move: 73-77% won and +$28 to +$50 per BTC in every period, random -$28 to -$35. Salim's loop is already running as the robot's Zone signal and the lab's zone limit scalps (zl15a/b/c).
+
 ### 2026-12-07 · Ultron · Report · Salim: "take profit as soon as it's there" tested on Crowd + our live trades
 Status: open
 - **Salim (Dec 7, after the Crowd short stopped -$27.39):** take the cash as soon as there is profit, then wait for the next confirmed move; also "no supply zone on the chart".
