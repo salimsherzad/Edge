@@ -142,6 +142,7 @@ Status: done (not switched on)
   - **Rejections:** 2,017-3,709 bets, won 43-56% at an average ask of 45-57c -> -1.9c to -3.7c a bet.
   - **Every slice** (with/against the 15m trend, price band, minute 2-4/5-7/8-10): win rate = the ask, about -2c a bet = the fee; random side -2c too. The zone read is RIGHT about direction (breaks win ~77%), but Kalshi's price already says so when we would buy.
 - **Own bug found and fixed before these numbers:** the first run read `btc1m.json` as [t, low, high, open, close]; it is [t, open, high, low, close] (0 of 5,000 rows violate that). The first numbers were discarded.
+- **Coinbase version (Verified, `research/zone_break_coinbase_test.mjs`, 66 days of 1-min BTC, stop past the zone, 1/2/3R targets, $30/BTC):** 5,170-9,352 trades, -0.32 to -0.35R a trade, every third negative, worse than random entries (-0.25 to -0.30R). 1-min zones are too tight for the trading cost. Not used.
 - **Decision:** not added to the Kalshi robot (it would lose about 2c per bet). The zones and calls stay on the app chart. **Next idea (Theory):** use the same breaks on Coinbase (no Kalshi price to fight): stop past the zone, target the next zone; 6-month test with $30/BTC.
 
 ### 2026-12-07 · Ultron · Bug · Server save/redeploy storm fixed (app stuck on v11.9, Pages failing)

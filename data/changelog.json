@@ -1,6 +1,14 @@
 [
  {
   "date": "Dec 7",
+  "title": "Correct price on every chart (v11.14)",
+  "items": [
+   "When the Coinbase live feed failed (on Salim's phone), the app switched to Binance.US, whose BTCUSDT price is ~$20-60 off Coinbase, and mixed it into Coinbase candles, zones and the Kalshi line. Now the app stays on Coinbase only (3-second trade refresh as backup); Binance only if Coinbase can't be reached at all.",
+   "Bad-tick guard: a trade more than 1.5% away from a fresh price is ignored."
+  ]
+ },
+ {
+  "date": "Dec 7",
   "title": "No more frozen price on phones (v11.13)",
   "items": [
    "When the live websocket can't connect (some phones/networks), the app now pulls Coinbase trades every 3 seconds and feeds the price, 1m and 10s candles and order flow from them. Before, the price only refreshed once a minute (Salim lost a bet on a frozen chart).",
