@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.5';
+const VERSION = '11.6';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -733,7 +733,11 @@ function drawChart(R, fc) {
   projS.setData(TF === 1 && fc && fc.line !== null ? [{ time: lb.t, value: lb.c }, { time: fc.we * 60, value: fc.proj }] : []);
   for (const p of priceLines) cs.removePriceLine(p); priceLines = [];
   const pl = (price, color, title, style = 0, w = 1) => priceLines.push(cs.createPriceLine({ price, color, lineWidth: w, lineStyle: style, axisLabelVisible: !!title, title }));
-  if (TF === 1 && fc && fc.line) pl(fc.line, '#ffd23f', (HZ === 60 ? '1h' : HZ + 'm') + ' line', 0, 2); // Kalshi line: 1m view only
+  // KALSHI 15-MIN LINE (Salim, Dec 7: "leave the yellow line on the chart"): the open 15-min market's strike on EVERY timeframe,
+  // labeled ABOVE/BELOW for the live price. Falls back to the forecast line (window start price) if Kalshi can't be read.
+  { const kOk = K && K.strike && K.close > Date.now() && K.close - Date.now() <= 16 * 60000; const kl = kOk ? K.strike : (HZ === 15 && fc && fc.line) || null;
+    if (kl) { const above = R.price >= kl; pl(kl, '#ffd23f', `Kalshi 15m ${above ? '▲ ABOVE' : '▼ BELOW'} ${Math.round(Math.abs(R.price - kl))}`, 0, 2); }
+    else if (TF === 1 && fc && fc.line) pl(fc.line, '#ffd23f', (HZ === 60 ? '1h' : HZ + 'm') + ' line', 0, 2); }
   const px = R.price; const sup = R.zones.sup.filter(z => z.bot > px).sort((a, b) => a.bot - b.bot).slice(0, 2); const dem = R.zones.dem.filter(z => z.top < px).sort((a, b) => b.top - a.top).slice(0, 2);
   if (OLD && KZ) { const OD = E.ZONE_ODDS; const zl = (z, col, t, w) => { if (!z) return; const st = /STRONG/.test(t); pl(z.side === 'sup' ? z.bot : z.top, col, t + ' ' + (st ? OD.strong : OD.normal) + '%', 2, w); pl(z.side === 'sup' ? z.top : z.bot, col, '', 3, 1); }; zl(KZ.sup.near, 'rgba(255,77,94,.8)', KZ.sup.strong === KZ.sup.near ? 'STRONG SUP' : 'SUP', KZ.sup.strong === KZ.sup.near ? 3 : 1); if (KZ.sup.strong !== KZ.sup.near) zl(KZ.sup.strong, 'rgba(255,77,94,1)', 'STRONG SUP', 3); zl(KZ.dem.near, 'rgba(31,209,139,.8)', KZ.dem.strong === KZ.dem.near ? 'STRONG DEM' : 'DEM', KZ.dem.strong === KZ.dem.near ? 3 : 1); if (KZ.dem.strong !== KZ.dem.near) zl(KZ.dem.strong, 'rgba(31,209,139,1)', 'STRONG DEM', 3); }
   else if (OLD) { sup.slice(0, 1).forEach(z => pl(z.bot, 'rgba(255,77,94,.95)', 'SUPPLY', 2, 2)); dem.slice(0, 1).forEach(z => pl(z.top, 'rgba(31,209,139,.95)', 'DEMAND', 2, 2)); }
