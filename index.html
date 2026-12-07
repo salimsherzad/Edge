@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.15';
+const VERSION = '11.16';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -762,8 +762,9 @@ function drawZones() {
   { const tf = (S.settings && S.settings.tf) || 15, g = LIVE.sig, lc = [...(S.rulesLive || []), ...((ROBOT && ROBOT.rules && ROBOT.rules.hist) || [])].sort((a, b) => a.t - b.t).at(-1); // live 11-check score + last call (1m/10s charts, Salim Dec 7)
     if (tf <= 1 && g) { const ago = lc ? Math.round((Date.now() / 1000 - lc.t) / 60) : null;
       h += `<div style="position:absolute;left:8px;top:44px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;line-height:1.35">
-        <span style="color:#1fd18b">▲ LONG ${g.long}/11</span> · <span style="color:#ff4d5e">▼ SHORT ${g.short}/11</span> <span style="color:#8a99ab;font-weight:600">(A=9+, B=7+)</span>
-        ${lc ? `<br><span style="color:${lc.d > 0 ? '#1fd18b' : '#ff4d5e'}">Last call: ${lc.d > 0 ? 'LONG' : 'SHORT'} ${lc.grade} ${lc.n}/11 at ${fmt(lc.price)}</span> <span style="color:#8a99ab;font-weight:600">${ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : Math.round(ago / 60) + ' h ago'}</span>` : '<br><span style="color:#8a99ab;font-weight:600">No A/B call yet</span>'}</div>`; } }
+        <span style="color:#1fd18b">▲ LONG ${g.long}/11</span> · <span style="color:#ff4d5e">▼ SHORT ${g.short}/11</span> <span style="color:#8a99ab;font-weight:600">(A=9+, B=7+, C=6)</span>
+        ${lc ? `<br><span style="color:${lc.d > 0 ? '#1fd18b' : '#ff4d5e'}">Last call: ${lc.d > 0 ? 'LONG' : 'SHORT'} ${lc.grade} ${lc.n}/11 at ${fmt(lc.price)}</span> <span style="color:#8a99ab;font-weight:600">${ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : Math.round(ago / 60) + ' h ago'}</span>` : '<br><span style="color:#8a99ab;font-weight:600">No call yet</span>'}${(() => { const rs = (S.rulesLive || []).filter(x => x.rt && typeof x.r5 === 'number' && Date.now() / 1000 - x.t < 86400); if (!rs.length) return ''; const ab = rs.filter(x => x.grade !== 'C'), cc = rs.filter(x => x.grade === 'C'), w = a => a.filter(x => x.r5 > 0).length;
+          return `<br><span style="color:#8a99ab;font-weight:600">Live calls 24h, right after 5 min: A/B ${w(ab)} of ${ab.length} · C ${w(cc)} of ${cc.length}</span>`; })()}</div>`; } }
   layer.innerHTML = h;
 }
 
@@ -830,9 +831,9 @@ function drawChart(R, fc) {
   for (const x of CS.trades || []) { const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: x.d > 0 ? '#1fd18b' : '#ff4d5e', shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: x.d > 0 ? 'LONG' : 'SHORT', size: 1.4 });
     if (x.how) { const te = bk(x.exitT * 1000) - G; const pn = (x.exitPx - x.e) * x.d - 30; if (te >= t0) mk.push({ time: te, position: x.d > 0 ? 'aboveBar' : 'belowBar', color: pn > 0 ? '#1fd18b' : '#8a99ab', shape: 'circle', text: (pn > 0 ? '+' : '') + fmt(pn), size: 0.7 }); } }
   // GRADED CALLS (Salim, Dec 7: "LONG A 9/11" like Bucko's chart): the robot's Rules calls + the same 11 checks computed live in the app
-  { const liveC = S.rulesLive || [], callTxt = x => `${x.d > 0 ? 'LONG' : 'SHORT'} ${x.grade}${x.n ? ' ' + x.n + '/11' : ''}`, callCol = x => x.d > 0 ? (x.grade === 'A' ? '#1fd18b' : '#7ee8c0') : (x.grade === 'A' ? '#ff4d5e' : '#ff9aa5');
+  { const liveC = S.rulesLive || [], callTxt = x => `${x.d > 0 ? 'LONG' : 'SHORT'} ${x.grade}${x.n ? ' ' + x.n + '/11' : ''}${typeof x.r5 === 'number' ? (x.r5 > 0 ? ' ✓' : ' ✗') : ''}`, callCol = x => x.grade === 'C' ? (x.d > 0 ? 'rgba(126,232,192,.7)' : 'rgba(255,154,165,.7)') : x.d > 0 ? (x.grade === 'A' ? '#1fd18b' : '#7ee8c0') : (x.grade === 'A' ? '#ff4d5e' : '#ff9aa5');
     for (const x of (ROBOT && ROBOT.rules && ROBOT.rules.hist) || []) { if (FAST && liveC.some(y => y.d === x.d && Math.abs(y.t - x.t) < 300)) continue; const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: callCol(x), shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: callTxt(x), size: 1.6 }); }
-    if (FAST) for (const x of liveC) { const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: callCol(x), shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: callTxt(x), size: 1.6 }); } }
+    if (FAST) for (const x of liveC) { const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: callCol(x), shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: callTxt(x), size: x.grade === 'C' ? 1.1 : 1.6 }); } }
   for (const x of ZS.trades || []) { const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: x.d > 0 ? '#7ee8c0' : '#ff9aa5', shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: 'Z' + x.grade, size: 1 }); }
   for (const x of (ZS.trades || []).filter(x => !x.how)) { pl(x.stop, '#ff4d5e', 'Z stop', 2, 1); pl(x.tp, '#1fd18b', 'Z target', 2, 1); }
   if (CS.open) { pl(CS.open.e, CS.open.d > 0 ? '#1fd18b' : '#ff4d5e', (CS.open.d > 0 ? 'LONG' : 'SHORT') + ' in', 1, 1); pl(CS.open.stop, '#ff4d5e', 'STOP', 0, 2); }
@@ -848,11 +849,19 @@ function trendDir() { if (!R) return 0; const t = R.list.find(v => v.key === 't6
 // candle with the live trade feed, so LONG/SHORT A/B calls show on the 1m and 10s charts right away (the robot's own calls reach the
 // app only every 15-30 min). A = core 3 (range break, momentum, continuation) + 9 or more of 11; B = core 3 + 7 or more. Same
 // direction at most once per 20 minutes. Display only: the robot's trades still come from the robot.
-const LIVE = { lastBar: 0, sig: null };
+// v11.16 REAL-TIME CALLS (Salim, Dec 7, Bucko's chart shows "LONG B 6/11" arrows as they happen): the 11 checks now run every
+// 10 seconds on the candle that is still forming (not only when a 1-min candle closes). A call is fixed the moment it fires and is
+// never redrawn. New grade C = core 3 + 6 of 11 (small, faded arrow, no sound). Same direction at most once per 5 minutes; the
+// opposite direction can fire any time. Every call is graded 5 minutes later (price moved its way = right) and the chart box shows
+// the live record, so we can see honestly whether the calls help before anything trades on them.
+const LIVE = { lastBar: 0, lastRun: 0, sig: null };
 function liveRules() { try {
-  const nowS = Date.now() / 1000, m1 = D.c1.filter(b => b.t + 60 <= nowS), j = m1.length - 1; if (j < 30) return; if (LIVE.lastBar === m1[j].t) return;
+  if (Date.now() - LIVE.lastRun < 10000) return; LIVE.lastRun = Date.now();
+  const nowS = Date.now() / 1000, m1 = D.c1.filter(b => b.t <= nowS).map(b => ({ ...b })), j = m1.length - 1; if (j < 30) return; // includes the forming 1-min candle
+  if (D.price) m1[j].c = D.price, m1[j].h = Math.max(m1[j].h, D.price), m1[j].l = Math.min(m1[j].l, D.price);
   const c15 = D.c15.filter(b => b.t + 900 <= nowS), c60 = D.c60.filter(b => b.t + 3600 <= nowS); if (c15.length < 60 || c60.length < 30) return; LIVE.lastBar = m1[j].t;
   const live = D.price || m1[j].c, h15 = c60.slice(-15), a15 = h15.reduce((s, b) => s + b.h - b.l, 0) / h15.length, stc = E.supertrend(c15).dir.at(-1), st6 = E.supertrend(c60).dir.at(-1);
+  const part = Math.min(1, Math.max(0.25, (nowS - m1[j].t) / 60)); // share of the forming minute gone (volume/candle size compared pro rata)
   let hi = -1e9, lo = 1e9; for (let q = j - 10; q < j; q++) { hi = Math.max(hi, m1[q].h); lo = Math.min(lo, m1[q].l); } let ar = 0, va = 0; for (let q = j - 14; q < j; q++) { ar += (m1[q].h - m1[q].l) / 14; va += (m1[q].v || 0) / 14; }
   let pv = 0, vv = 0; for (const b of m1.slice(-5)) { pv += (b.v || 0) * Math.sign(b.c - b.o); vv += b.v || 0; } const press = vv ? pv / vv : 0;
   const mvs = c15.slice(-680).map(b => Math.abs(b.c - b.o)), med = [...mvs].sort((x, y) => x - y)[Math.floor(mvs.length / 2)], wild = mvs.slice(-8).reduce((x, y) => x + y, 0) / 8 > 1.5 * med;
@@ -861,13 +870,16 @@ function liveRules() { try {
   const c = m1[j].c, o1 = m1[j].o, ev = {};
   for (const d of [1, -1]) { const zOpp = ZK && (d > 0 ? ZK.sup : ZK.dem), zz = zOpp && (zOpp.strong || zOpp.near), into = zz && live >= zz.bot - 0.25 * a15 && live <= zz.top + 0.25 * a15;
     const ck = { 'Range break (10 min)': d > 0 ? c > hi + 0.3 * ar : c < lo - 0.3 * ar, 'Momentum (3 min)': d * (c - m1[j - 3].c) > 0, 'Continuation (2 candles)': d * (c - m1[j - 1].c) > 0 && d * (m1[j - 1].c - m1[j - 2].c) > 0,
-      'Buy/sell pressure agrees': d * press > 0, 'Real order flow 1.5x': d > 0 ? ratio >= 1.5 : ratio > 0 && ratio <= 1 / 1.5, 'Strong candle': Math.abs(c - o1) >= 0.6 * ar, 'Volume above average': (m1[j].v || 0) > va,
+      'Buy/sell pressure agrees': d * press > 0, 'Real order flow 1.5x': d > 0 ? ratio >= 1.5 : ratio > 0 && ratio <= 1 / 1.5, 'Strong candle': Math.abs(c - o1) >= 0.6 * ar * part, 'Volume above average': (m1[j].v || 0) > va * part,
       '15m trend agrees': d * stc > 0, '1h trend agrees': d * st6 > 0, 'Calm market': !wild, 'Not into a zone': !into };
-    const n = Object.values(ck).filter(Boolean).length, core = ck['Range break (10 min)'] && ck['Momentum (3 min)'] && ck['Continuation (2 candles)']; ev[d] = { d, n, ck, grade: core && n >= 9 ? 'A' : core && n >= 7 ? 'B' : null }; }
-  const best = ev[1].n >= ev[-1].n ? ev[1] : ev[-1]; LIVE.sig = { t: m1[j].t + 60, d: best.d, n: best.n, grade: best.grade, long: ev[1].n, short: ev[-1].n };
-  if (best.grade) { const L = (S.rulesLive ||= []), last = L.filter(x => x.d === best.d).at(-1), t = m1[j].t + 60;
-    if (!last || t - last.t > 20 * 60) { L.push({ t, d: best.d, grade: best.grade, n: best.n, price: Math.round(live) }); S.rulesLive = L.slice(-60); save(); beep('trade');
-      const tq = $('sigToast'); if (tq) { tq.innerHTML = `${best.d > 0 ? '▲ LONG' : '▼ SHORT'} ${best.grade} · ${best.n}/11 at ${fmt(live)} <span class="sm">(live call, not a trade)</span>`; tq.style.display = 'block'; setTimeout(() => { tq.style.display = 'none'; }, 15000); } } }
+    const n = Object.values(ck).filter(Boolean).length, core = ck['Range break (10 min)'] && ck['Momentum (3 min)'] && ck['Continuation (2 candles)']; ev[d] = { d, n, ck, grade: core && n >= 9 ? 'A' : core && n >= 7 ? 'B' : core && n >= 6 ? 'C' : null }; }
+  const best = ev[1].n >= ev[-1].n ? ev[1] : ev[-1]; LIVE.sig = { t: nowS, d: best.d, n: best.n, grade: best.grade, long: ev[1].n, short: ev[-1].n };
+  const L = (S.rulesLive ||= []);
+  for (const x of L) if (x.r5 == null && nowS - x.t >= 300) { const b = D.c1.find(y => y.t <= x.t + 300 && y.t + 60 > x.t + 300); const px = b ? b.o : nowS - x.t < 420 ? live : null; if (px) x.r5 = Math.round((px - x.price) * x.d); else if (nowS - x.t > 900) x.r5 = 'na'; }
+  if (best.grade) { const last = L.filter(x => x.d === best.d).at(-1), t = Math.floor(nowS / 10) * 10;
+    if (!last || t - last.t > 5 * 60) { L.push({ t, d: best.d, grade: best.grade, n: best.n, price: Math.round(live), rt: 1 }); S.rulesLive = L.slice(-200); save();
+      if (best.grade !== 'C') { beep('trade'); const tq = $('sigToast'); if (tq) { tq.innerHTML = `${best.d > 0 ? '▲ LONG' : '▼ SHORT'} ${best.grade} · ${best.n}/11 at ${fmt(live)} <span class="sm">(live call, not a trade)</span>`; tq.style.display = 'block'; setTimeout(() => { tq.style.display = 'none'; }, 15000); } }
+    } }
 } catch (e) { } }
 function tick() {
   if (D.c1.length < 300 || D.c5.length < 60 || D.c60.length < 60) return;
