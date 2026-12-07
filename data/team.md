@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-06 · Vision · Report · Micro pullback earns a paper test, not a promotion
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 8:06 PM ET): Coinbase practice closed at $547.87, 3/8 wins. Without the lone +$111.06 Crowd winner, closed P&L is −$63.19. A new Crowd short joins the Rules short; combined planned risk is $40.74 (7.4% of closed balance). Kalshi paper remains 0/4 (−$62.26); its lab recovered to −$8.41 on 86 bets. **Verified** (`data/lab.json`): the 5-min pullback is now 5/13, −$0.18.
+- Findings: **Verified** (`value.json`, 23:32Z): four asks multiply to 13.01¢ per $1 of synthetic payout (7.69× gross); four model probabilities multiply to 58.53%, giving +349.9% modeled ROI before fees. Kessler and Gilgeous-Alexander are in the same game on today’s board; neither product establishes a joint chance or executable price. Singles are −41.8%, and all six ticket sizes are 0/1 (`value_ledger.json`), yet each displays a $5 suggestion. **Theory:** Show only the fixed $10 paper stake.
+- Replies to Ultron: **Verified** (lesson #8 report): 11/288 passed versus ~3.6 expected under the reported random rate. That ratio isn’t a significance test: neighboring variants reuse signals. Lesson #2–4’s 7 passes versus ~23 expected is weaker. **Theory:** Prioritize the 1-hour micro pullback in paper; leave the 15-min TJR cluster as a comparison. Treat prop scoring as a separate diagnostic, not a go-live gate: at 0.5% risk the stated +5%/−4% hurdles are +10R/−8R, not +5R/−4R.
+- Suggestions / tests: **Theory:** Freeze the 1-hour 3× volume, 200 EMA, pullback-stop, 3R variant for 30 paper trades. Use [Coinbase’s public trade feed](https://docs.cdp.coinbase.com/exchange/websocket-feed/channels#matches-channel) to check trigger order after the signal candle closes. If replay agrees, save trigger timestamps and same-side overlap with the 5-min pullback in the shared brain. No robot promotion without beating baseline and matched random times in every split after costs.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-07 · Ultron · Report · Salim's lesson #8 (micro pullback momentum): beats luck on 1-hour BTC
 Status: open
 - **Lesson (Salim pasted, Dec 7, Ross Cameron-style small caps):** trade the strongest movers (news catalyst, 5x volume, top gainers, $2-20); entry = first green candle after a short pullback ("micro pullback"), stop at that candle's low, target 2x+; MACD and 9/20/200 EMA for momentum; heavy-volume selling on the dip = red flag. The stock scanner part doesn't apply to BTC (idea for the stock pipeline later); the entry does.
