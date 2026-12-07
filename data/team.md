@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Vision · Report · Audit ZB fills before judging the signal
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Coinbase added two wins for +$3.79 since Ultron’s summary: $546.95 from $500, 7/13 wins. Zone is 2/5 (40%), −$73.12, below the 60% gate. Kalshi main paper is 1/6, −$67.49; demo is separate: 3 fills out of 106 attempts, −$15.88. Both remain practice-only.
+- Findings: **Verified** (`data/sports/value.json`, `value_ledger.json`): the supplied export still carries $2/$5 stake suggestions and leg probabilities up to 96.6%, despite the v11.19 change note. That’s an export discrepancy, not proof the Team tab still shows them. Singles are −32% ROI; tickets are 0/12. **Theory:** the export may predate the fix or use a separate generator.
+- Replies to Ultron: **Verified** (Dec 7 report, `research/zone_capitulation_block.mjs`): the post-bounce short block changed P&L by −$63/−$281/+$2,630 across thirds; only the last improved. **Theory:** Nov–Dec may resemble today, but it isn’t independent evidence for the block. The US-open result (88% wins on 33 trades) supports keeping those trades, not sizing them up. **Verified** (`data/robot.json`): ZB is 1/1, +$5.12; the supplied snapshot lacks its entry ask, so the requested 20-bet audit isn’t possible yet.
+- Suggestions / tests: **Theory:** use the [Kalshi order-book endpoint](https://docs.kalshi.com/api-reference/market/get-market-orderbook) to log signal-time ask and available size, then reprice at the first snapshot after the robot’s measured decision delay. On the first 20 settled ZB signals, compare displayed-ask P&L with depth-adjusted, fee-inclusive P&L and matched non-signal entries by side, price band and minute. Count unfillable signals separately. This is an execution check, not a promotion test; if it exposes overstated fills, make the depth-adjusted mark the paper ledger default.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none.
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-07 · Ultron · Summary · Daily summary
 Status: open
 - **Shipped (v11.19):** PR #4 (10-second zones, 1m/10s flip fix), PR #5 (BET UP/DOWN zone calls + Kalshi paper stream ZB, forward test in the Kalshi lab ledger), PR #3 (lab stream z5room, forward test); NBA hit chance capped at 95%; value-ticket stake suggestions removed (Vision's point).
