@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.20';
+const VERSION = '11.21';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -450,7 +450,7 @@ function mergeBars(old, fresh) { const m = new Map(); for (const b of old) m.set
 // 10-SECOND CANDLES (v11.10, Salim: "the 10s chart is glitchy"): built from Coinbase's public trade list, which works even when the
 // live websocket is down. Each page holds ~1,000 trades (~45 s), so the first load reads 20 pages (~15 min) and then every 4 s the
 // app reads the newest trades (more pages after a gap, e.g. the phone was locked). The live feed (onTrade) moves the last candle in between.
-const C10 = { raw: new Map(), lastId: 0, lastAt: 0, busy: false };
+const C10 = { raw: new Map(), lastId: 0, lastAt: 0, busy: false, minId: 0 };
 // v11.13 (Dec 7, Salim: "paused, the price is not moving"): on phones where the websocket doesn't connect, the price only refreshed once
 // a minute and one hung request could stop this refresh for good. Now every request times out after 8 s, a stuck run is reset after
 // 20 s, it polls every 3 s while the websocket is down, and new trades feed the live price, 1-min candles and order flow (onTrade).
@@ -459,8 +459,14 @@ async function getJSONt(u, ms = 8000) { const ac = new AbortController(), to = s
 async function syncC10() { if (document.hidden || (C10.busy && Date.now() - C10.busyAt < 20000)) return; C10.busy = true; C10.busyAt = Date.now();
   try { const pages = !C10.lastId ? 20 : Math.min(20, Math.ceil((Date.now() - C10.lastAt) / 40000) + 1); let after = null, got = 0; const fresh = [], prevId = C10.lastId;
     for (let p = 0; p < pages; p++) { const r = await getJSONt('https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=1000' + (after ? '&after=' + after : '')); if (!Array.isArray(r) || !r.length) break;
-      let minId = Infinity; for (const x of r) { minId = Math.min(minId, x.trade_id); if (x.trade_id > C10.lastId || !C10.lastId) { C10.raw.set(x.trade_id, { t: Date.parse(x.time), p: +x.price, s: +x.size }); got++; if (prevId && x.trade_id > prevId) fresh.push(x); } }
+      let minId = Infinity; for (const x of r) { minId = Math.min(minId, x.trade_id); if (!C10.minId || x.trade_id < C10.minId) C10.minId = x.trade_id; if (x.trade_id > C10.lastId || !C10.lastId) { C10.raw.set(x.trade_id, { t: Date.parse(x.time), p: +x.price, s: +x.size }); got++; if (prevId && x.trade_id > prevId) fresh.push(x); } }
       if (C10.lastId && minId <= C10.lastId) break; after = minId; await new Promise(res => setTimeout(res, 120)); }
+    // BACKFILL (v11.21, Salim: 10s chart glitchy, only ~5 min of candles): while the 10s chart is open, pull older trade pages
+    // (8 per refresh) until ~15 min of 10-second candles exist, so the chart opens full instead of a thin strip.
+    if (C10.lastId && C10.minId && ((S.settings && S.settings.tf) === 0.1)) { let oldest = Infinity; for (const x of C10.raw.values()) if (x.t < oldest) oldest = x.t;
+      for (let p = 0; p < 8 && oldest > Date.now() - 15 * 60000; p++) { const r = await getJSONt('https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=1000&after=' + C10.minId); if (!Array.isArray(r) || !r.length) break;
+        for (const x of r) { if (x.trade_id < C10.minId) C10.minId = x.trade_id; const t = Date.parse(x.time); if (t < oldest) oldest = t; C10.raw.set(x.trade_id, { t, p: +x.price, s: +x.size }); got++; }
+        await new Promise(res => setTimeout(res, 120)); } }
     if (got) { let mx = C10.lastId; for (const k of C10.raw.keys()) if (k > mx) mx = k; C10.lastId = mx; const cut = Date.now() - 45 * 60000;
       const rows = [...C10.raw.entries()].filter(([k, x]) => { if (x.t < cut) { C10.raw.delete(k); return false; } return true; }).sort((a, b) => a[0] - b[0]); const m = new Map();
       for (const [, x] of rows) { const t = Math.floor(x.t / 10000) * 10, k = m.get(t); if (!k) m.set(t, { t, o: x.p, h: x.p, l: x.p, c: x.p, v: x.s }); else { k.h = Math.max(k.h, x.p); k.l = Math.min(k.l, x.p); k.c = x.p; k.v += x.s; } }
@@ -762,7 +768,7 @@ function zonesShown() { const tf = (S.settings && S.settings.tf) || 15; const K1
   const nx = side => (K1[side].list || []).find(z => z !== K1[side].near && z !== KZ[side].strong && z.tf <= 5) || null; // 2nd zone, a bit further (Salim, Dec 7)
   return { sup: { near: K1.sup.near || KZ.sup.near, next: nx('sup'), strong: KZ.sup.strong }, dem: { near: K1.dem.near || KZ.dem.near, next: nx('dem'), strong: KZ.dem.strong } }; }
 function drawZones() {
-  const layer = $('zoneLayer'); if (!layer || !chart || !cs) return; const bars = chart.__bars || []; if (!bars.length || !KZ) { layer.innerHTML = ''; return; }
+  const layer = $('zoneLayer'); if (!layer || !chart || !cs) return; const bars = chart.__bars || []; if (!bars.length || !KZ) { layer.innerHTML = ((S.settings && S.settings.tf) === 0.1 && D.c10.length < 2) ? `<div style="position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:3;background:rgba(10,15,22,.85);border:1px solid #ffd23f;color:#ffd23f;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800">10s chart is loading${C10.err ? ' (' + esc(C10.err) + ')' : ''}…</div>` : ''; return; }
   const ts = chart.timeScale(), W = layer.clientWidth - chart.priceScale('right').width(); const OD = E.ZONE_ODDS; let h = '';
   const ZZ = zonesShown(); const seen = new Set(); const list = [[ZZ.sup.near, 'sup'], [ZZ.sup.next, 'sup'], [ZZ.sup.strong, 'sup'], [ZZ.dem.near, 'dem'], [ZZ.dem.next, 'dem'], [ZZ.dem.strong, 'dem']].filter(([z]) => z && !seen.has(z) && seen.add(z));
   for (const [z, side] of list) {
@@ -771,7 +777,7 @@ function drawZones() {
     const strong = z === ZZ[side].strong, sup = side === 'sup', col = sup ? '255,77,94' : '31,209,139';
     const top = Math.min(y1, y2), ht = Math.max(4, Math.abs(y2 - y1));
     h += `<div style="position:absolute;left:${x}px;width:${Math.max(30, W - x)}px;top:${top}px;height:${ht}px;background:rgba(${col},${strong ? .22 : .13});border:1px solid rgba(${col},${strong ? .95 : .6})"><span style="position:absolute;right:4px;${sup ? 'top' : 'bottom'}:1px;font-size:9px;font-weight:800;letter-spacing:.5px;color:rgba(${col},1)">${z.flip ? 'FLIPPED → ' : strong ? 'STRONG ' : ''}${sup ? 'SUPPLY' : 'DEMAND'}${z.flip || z.tf <= 5 ? (z.tf === 5 ? ' · 5m' : z.tf === 1 ? (z.s10 ? ' · 10s' : ' · 1m') : '') : ' ' + (strong ? OD.strong : OD.normal) + '%'}</span></div>`; }
-  { const tf0 = (S.settings && S.settings.tf) || 15; if (tf0 === 0.1 && D.c10.length < 30) h += `<div style="position:absolute;left:8px;bottom:8px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #ffd23f;color:#ffd23f;border-radius:8px;padding:3px 7px;font-size:11px;font-weight:800">10s chart is loading (needs Coinbase's trade feed${C10.err ? ': ' + C10.err : ''}) · showing 1-min candles until then</div>`; }
+  { const tf0 = (S.settings && S.settings.tf) || 15; if (tf0 === 0.1 && D.c10.length < 2) h += `<div style="position:absolute;left:8px;bottom:8px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #ffd23f;color:#ffd23f;border-radius:8px;padding:3px 7px;font-size:11px;font-weight:800">10s chart is loading (Coinbase trade feed${C10.err ? ': ' + C10.err : ''})…</div>`; }
   { const tf = (S.settings && S.settings.tf) || 15, g = LIVE.sig, lc = [...(S.rulesLive || []), ...((ROBOT && ROBOT.rules && ROBOT.rules.hist) || [])].sort((a, b) => a.t - b.t).at(-1); // live 11-check score + last call (1m/10s charts, Salim Dec 7)
     if (tf <= 1 && g) { const ago = lc ? Math.round((Date.now() / 1000 - lc.t) / 60) : null;
       h += `<div style="position:absolute;left:8px;top:44px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;line-height:1.35">
@@ -781,7 +787,7 @@ function drawZones() {
     if (tf <= 1) { const L = (S.zbets || []).filter(x => Date.now() / 1000 - x.t < 86400), gk = L.filter(x => x.rK === 0 || x.rK === 1), g5 = L.filter(x => typeof x.r5 === 'number'), w = gk.filter(x => x.rK === 1).length, ak = gk.filter(x => x.ask).map(x => x.ask);
       const rec = gk.length || g5.length ? `Bet calls 24h: Kalshi 15m ${w}/${gk.length} won${ak.length ? ` (avg price ${Math.round(ak.reduce((a, b) => a + b, 0) / ak.length)}c)` : ''} · 5-min move ${g5.filter(x => x.r5 > 0).length}/${g5.length} right` : 'Bet calls: waiting for the first zone reject/break';
       const on = zb && Date.now() / 1000 - zb.t < 60;
-      h += `<div style="position:absolute;left:8px;bottom:${tf === 0.1 && D.c10.length < 30 ? 34 : 8}px;z-index:3;background:rgba(10,15,22,.9);border:2px solid ${on ? (zb.d > 0 ? '#1fd18b' : '#ff4d5e') : '#243041'};border-radius:10px;padding:4px 7px;font-size:10px;font-weight:800;line-height:1.3;max-width:min(66%, 330px)">
+      h += `<div style="position:absolute;left:8px;bottom:${tf === 0.1 && D.c10.length < 2 ? 34 : 8}px;z-index:3;background:rgba(10,15,22,.9);border:2px solid ${on ? (zb.d > 0 ? '#1fd18b' : '#ff4d5e') : '#243041'};border-radius:10px;padding:4px 7px;font-size:10px;font-weight:800;line-height:1.3;max-width:min(66%, 330px)">
         ${on ? `<span style="font-size:15px;color:${zb.d > 0 ? '#1fd18b' : '#ff4d5e'}">${zb.d > 0 ? '▲ BET UP' : '▼ BET DOWN'}</span> <span style="color:#c8d3e0">${esc(zb.why)}${zb.ask != null ? ` · Kalshi ${zb.d > 0 ? 'YES' : 'NO'} ${zb.ask}c` : ''}</span><br>` : ''}<span style="color:#8a99ab">${rec}</span></div>`; } }
   layer.innerHTML = h;
 }
@@ -789,7 +795,7 @@ function drawZones() {
 let TREND = 0; let chartInit = false, stS = null, TF15 = null, SCALP = null, SIG = [], SIGT = null, QS = {}, LEAN = null, PB = null, PEND = [];
 // chart candles: 1m from the live feed; 15m / 1h from history plus the live 1m bars rolled up (so the last candle moves)
 function tfBars(tf) {
-  if (tf === 0.1 && D.c10.length < 30) return D.c1.slice(-480); // v11.17: only before enough 10s candles exist (it used to flip to 1-min and back whenever the trade list failed = jumpy chart) // no trade feed on this network: show 1-min candles (note on chart)
+  if (tf === 0.1 && D.c10.length < 2) return []; // v11.21: empty + "loading" note until the first 10s candles exist (it used to show 1-min candles, then jump to 10s right after tapping 10s); v11.17: only before enough 10s candles exist (it used to flip to 1-min and back whenever the trade list failed = jumpy chart) // no trade feed on this network: show 1-min candles (note on chart)
   if (tf === 0.1) { // 10-second chart: quiet 10-second slots get a flat candle (no fake jumps), and the chart runs up to now
     const src = D.c10.slice(-400), out = []; for (const b of src) { const L = out[out.length - 1]; if (L && b.t - L.t > 10 && b.t - L.t <= 1800) for (let t = L.t + 10; t < b.t; t += 10) out.push({ t, o: L.c, h: L.c, l: L.c, c: L.c, v: 0 }); out.push(b); }
     const L = out[out.length - 1], nb = Math.floor(Date.now() / 10000) * 10; if (L && nb - L.t <= 120) for (let t = L.t + 10; t <= nb; t += 10) out.push({ t, o: L.c, h: L.c, l: L.c, c: L.c, v: 0 });
@@ -804,8 +810,18 @@ function tfBars(tf) {
 function drawChart(R, fc) {
   if (!chart || !D.c1.length) return;
   const TF = S.settings.tf || 15, G = TF === 0.1 ? 10 : TF * 60; const FAST = TF <= 1; /* FAST = 1-min or 10-sec chart (tight zoom, nearby zones, live graded calls) */ const bars = tfBars(TF); const OLD = !!S.settings.oldMarks; // old-system lines/marks: off unless turned on in More tools
+  // STABLE VIEW (v11.21, Salim: "10-second chart buggy, as soon as I click it it changes"): the view is fitted once per timeframe/source,
+  // then every redraw keeps the same candles under the finger: following the newest candle when you're at the live edge, or holding
+  // the spot you scrolled to (older candles added or the oldest dropped no longer slide the chart).
+  const src = TF === 0.1 && D.c10.length < 2 ? 'c1' : 'own', prev = chart.__vw, r0 = chart.__tf === TF && chart.__src === src && prev ? chart.timeScale().getVisibleLogicalRange() : null;
   cs.setData(bars.map(b => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
-  if (chart.__tf !== TF || (!chart.__fit && bars.length > 60)) { chart.__tf = TF; chart.__fit = bars.length > 60; const show = TF === 0.1 ? 90 : TF === 1 ? 60 : TF === 15 ? 70 : 60; chart.timeScale().setVisibleLogicalRange({ from: bars.length - show, to: bars.length + Math.round(show * 0.8) }); }
+  if (!bars.length) { chart.__vw = null; chart.__tf = null; chart.__bars = []; vwS.setData([]); projS.setData([]); for (const p of priceLines) cs.removePriceLine(p); priceLines = []; cs.setMarkers([]); drawZones(); return; } // 10s still loading
+  if (chart.__tf !== TF || chart.__src !== src || (!chart.__fit && bars.length > 60)) { chart.__tf = TF; chart.__src = src; chart.__fit = TF === 0.1 || bars.length > 60; // 10s: fitted once at full width; older candles fill in on the left without moving anything
+    const show = TF === 0.1 ? 90 : Math.max(24, Math.min(TF === 1 ? 60 : TF === 15 ? 70 : 60, bars.length + 4)), right = TF === 0.1 ? 8 : Math.round(show * 0.8);
+    chart.timeScale().setVisibleLogicalRange({ from: bars.length - show, to: bars.length + right }); }
+  else if (r0 && bars.length) { const atEdge = r0.to >= prev.n - 1; const d = atEdge ? bars.length - prev.n : Math.round((prev.first - bars[0].t) / (G || 60));
+    if (d) chart.timeScale().setVisibleLogicalRange({ from: r0.from + d, to: r0.to + d }); else chart.timeScale().setVisibleLogicalRange(r0); }
+  chart.__vw = bars.length ? { n: bars.length, first: bars[0].t } : null;
   let pv = 0, vv = 0; const vw = []; for (const b of D.c1.slice(-900)) { pv += (b.h + b.l + b.c) / 3 * b.v; vv += b.v; if (b.t >= bars[0].t && b.t % G === 0) vw.push({ time: b.t, value: pv / vv }); } // one point per candle, or it squeezes 15m/1h candles
   vwS.setData(TF === 0.1 ? [] : vw); // no VWAP on the 10-second chart (it stretched the scale)
   const lb = bars[bars.length - 1];
