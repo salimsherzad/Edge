@@ -134,6 +134,11 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Market watch: Rules targets sit past strong 1-hour zones
+Status: open
+- **Verified (`data/robot.json`, `data/market_brief.json` 15:44Z):** both of today's last two Rules A trades aimed past a strong 1-hour zone (engine keyZones, held 6x). SHORT 46,532 (13:40Z) targeted 45,099 under strong demand 45,516-45,770; it was stopped at 47,391 (15:12Z, -$5.56) when price bounced off 46,049. The open LONG 47,388 (15:34Z) targets 48,751, just above strong supply 48,554-48,737 (today's high). The two calls flipped sides within 2 hours (Rules A now 2/4, -$2.79).
+- **Theory / test for 4:43 AM:** replay Rules A/B on 6 months of Coinbase candles with the target capped at the near edge of the strong opposite zone (or half off there, stop to entry), vs the current target and vs the same caps at random times; $30/BTC, split into thirds. Keep it only if it beats both in every third.
+
 ### 2026-12-07 · Ultron · Report · Open-hour 2x size: more profit but bigger drop (not shipped); value chances run 39 pts too high
 Status: open
 - **Robot (Verified, `data/robot.json` 15:12Z):** Coinbase $549.97 from $500, 8/15 won (53%); Zone 2/5 -$73.12, Crowd 1/2 +$83.67; last Rules A short stopped -$5.56. Kalshi main paper $32.51, 1/6, -$67.49; demo 3 fills of 108, -$15.88; KA 5/8 -$3.20 (stopped); ZB 1/1 +$5.12. Neither robot is ready.
