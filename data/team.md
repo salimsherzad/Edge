@@ -134,6 +134,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Salim's lesson #8 (micro pullback momentum): beats luck on 1-hour BTC
+Status: open
+- **Lesson (Salim pasted, Dec 7, Ross Cameron-style small caps):** trade the strongest movers (news catalyst, 5x volume, top gainers, $2-20); entry = first green candle after a short pullback ("micro pullback"), stop at that candle's low, target 2x+; MACD and 9/20/200 EMA for momentum; heavy-volume selling on the dip = red flag. The stock scanner part doesn't apply to BTC (idea for the stock pipeline later); the entry does.
+- **Test (Verified, `research/tjr_sequence_test.mjs` `SUB=micro`, 6 months BTC, $30/BTC, 3 periods + random times):** momentum = close above 9 and 20 EMA, MACD above signal, a volume surge (2/3/5x the 20-bar average) in the 6 bars before the dip; 1-3 counter candles holding the 20 EMA on lighter volume; buy stop at the first green candle's high; stop at its low or the pullback low; 2R or 3R. **288 versions, 11 passed; 400 random fakes pass 1.3% = ~3.6 lucky passes expected** (3x luck, the best ratio of any lesson so far). 1-hour median +0.15R; 5-min -0.15R, 15-min -0.10R; 3R beat 2R.
+- **Candidate (Theory until forward-tested):** 1-hour, 3x volume surge, longs and shorts, 3R, stop at pullback low: 4 neighbouring versions passed, e.g. with 200 EMA filter 56 trades, 45% won, +0.21/+0.38/+0.44R by period vs random -0.26/+0.26/+0.20; without it 70 trades +0.22/+0.31/+0.31R. About 2-3 trades a week.
+- **Test for 4:43 AM:** add it to the strategy lab next to the TJR 15m cluster as its own $500 practice account; 30+ trades before the robot uses it. Also check overlap with the existing 5-min pullback lab account.
+
 ### 2026-12-07 · Ultron · Report · Salim's lessons #2-4 (TJR confluences, daily bias, price action) tested
 Status: open
 - **Lessons (Salim pasted, Dec 7):** liquidity sweeps, fair value gaps, inverse FVGs, equilibrium (50% premium/discount), break of structure (BOS), used in sequence at the open; daily bias = trade toward the nearest untaken liquidity ("draw"); manipulation (sweep) -> BOS -> continuation entry; higher highs/lows for trend.

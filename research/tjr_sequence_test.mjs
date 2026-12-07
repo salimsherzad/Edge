@@ -115,6 +115,24 @@ if (process.env.ONLY) { const S = G.find(x => x.id === process.env.ONLY); const 
   // prop challenge: +5R before -4R, start at every trade
   let pass = 0, fail = 0; for (let s0 = 0; s0 < tr.length; s0++) { let e = 0; for (let q = s0; q < tr.length; q++) { e += tr[q].Rn; if (e >= 5) { pass++; break; } if (e <= -4) { fail++; break; } } }
   console.log('prop challenge (+5R before -4R) from every start:', pass, 'pass', fail, 'fail'); process.exit(0); }
+// ===== MICRO PULLBACK (Salim's lesson #8, Ross Cameron-style momentum) =====
+// Momentum: close above 9 and 20 EMA (and 200 EMA if e2), MACD above its signal, a volume surge (>= vx x 20-bar average) in the
+// last 6 candles; then a pullback of 1-3 red candles that stays above the 20 EMA on LIGHTER volume than the surge (heavy
+// selling = red flag, skip); entry = buy stop at the high of the first green candle after the pullback; stop = that green
+// candle's low (or the pullback low, st='pb'); target tp x risk. Shorts are the mirror image (sh=1).
+const micro = p => ({ id: 'micro:' + Object.entries(p).map(([k, v]) => k + '=' + v).join(','), fam: 'Micro pullback (lesson #8)', tf: p.tf, desc: JSON.stringify(p),
+  sig: (X, T, i) => { const c = T.c, b = c[i]; if (i < 220) return null; const t = b.t + T.g; if (p.w !== 'any' && !WIN[p.w](et(t).min)) return null;
+    for (const d of p.sh ? [1, -1] : [1]) { const up = x => d > 0 ? x.c > x.o : x.c < x.o;
+      if (!up(b) || (b.c - T.e9[i]) * d <= 0 || (b.c - T.e20[i]) * d <= 0 || (T.macd[i] - T.macdS[i]) * d <= 0) continue; if (p.e2 && (b.c - T.e200[i]) * d <= 0) continue;
+      let k = i - 1, red = 0; while (k > i - 5 && !up(c[k])) { red++; k--; } if (red < 1 || red > 3) continue;
+      let pbExt = Infinity * d; for (let j = k + 1; j < i; j++) pbExt = d > 0 ? Math.min(pbExt, c[j].l) : Math.max(pbExt, c[j].h); pbExt = d > 0 ? Math.min(pbExt, b.l) : Math.max(pbExt, b.h);
+      if ((pbExt - T.e20[i]) * d < 0) continue;
+      let av = 0; for (let j = i - 26; j < i - 6; j++) av += c[j].v || 0; av /= 20; let surge = 0; for (let j = k - 5; j <= k; j++) surge = Math.max(surge, c[j].v || 0); if (!(av > 0) || surge < p.vx * av) continue;
+      let pbv = 0; for (let j = k + 1; j < i; j++) pbv = Math.max(pbv, c[j].v || 0); if (pbv >= surge) continue; // heavy selling on the dip
+      const a = T.atr[i], px = d > 0 ? b.h : b.l, stop = (p.st === 'pb' ? pbExt : (d > 0 ? b.l : b.h)) - d * 0.05 * a; const R = Math.abs(px - stop); if (R < 0.2 * a || R > 3 * a) continue;
+      return { d, type: 'stop', px, ttl: 2, stop, tp: px + d * p.tp * R, maxH: p.tf === 300 ? 4 : 12 }; }
+    return null; } });
+if (process.env.SUB === 'micro') { G.length = 0; for (const tf of [300, 900, 3600]) for (const vx of [2, 3, 5]) for (const st of ['bar', 'pb']) for (const tp of [2, 3]) for (const e2 of [0, 1]) for (const sh of [0, 1]) for (const w of ['any', 'ny']) G.push(micro({ tf, vx, st, tp, e2, sh, w })); }
 if (process.env.SUB === 'mgmt') { G.length = 0; for (const n of [12, 24]) for (const w of ['ny', 'kz']) for (const tp of [2, 3]) for (const m of ['none', 'be', 'p1', 'p1be']) G.push(tjr({ tf: 900, n, w, pd: 0, bos: 0, tp, f: 'h4', draw: 0, m })); }
 if (process.env.SUB === 'eq') { G.length = 0; for (const tf of [300, 900]) for (const n of [12, 24]) for (const w of ['open', 'ny', 'kz']) for (const tp of [1.33, 2, 3, 'opp']) for (const e of ['mkt', 'eq']) for (const f of ['none', 'h4']) G.push(tjr({ tf, n, w, pd: 0, bos: 0, tp, f, draw: 0, e })); }
 if (process.env.SUB === 'h1h4') { G.length = 0; for (const n of [12, 24]) for (const w of ['kz', 'ny', 'any']) for (const tp of [2, 3]) for (const bos of [0, 1]) for (const f of ['h4', 'h1h4']) G.push(tjr({ tf: 900, n, w, pd: 0, bos, tp, f, draw: 0 })); }
