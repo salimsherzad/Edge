@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.14';
+const VERSION = '11.15';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -466,9 +466,16 @@ async function syncC10() { if (document.hidden || (C10.busy && Date.now() - C10.
       for (const [, x] of rows) { const t = Math.floor(x.t / 10000) * 10, k = m.get(t); if (!k) m.set(t, { t, o: x.p, h: x.p, l: x.p, c: x.p, v: x.s }); else { k.h = Math.max(k.h, x.p); k.l = Math.min(k.l, x.p); k.c = x.p; k.v += x.s; } }
       const keep = D.c10.filter(b => !m.has(b.t) && b.t > Math.max(...m.keys())); D.c10 = [...m.values(), ...keep].sort((a, b) => a.t - b.t).slice(-720); }
     // no websocket: feed the new trades into the live price / 1-min candles / order flow, oldest first (Coinbase side 'sell' = taker bought)
-    if (!wsLive() && fresh.length) { fresh.sort((a, b) => a.trade_id - b.trade_id); for (const x of fresh) onTrade(+x.price, +x.size, x.side === 'sell', Date.parse(x.time)); D.ws = false; D.polled = Date.now(); }
-    C10.lastAt = Date.now(); } catch (e) { } finally { C10.busy = false; } }
-function seedC10() { syncC10(); (function loop() { setTimeout(() => { syncC10(); loop(); }, wsLive() ? 4000 : 3000); })(); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncC10(); }); }
+    if (!wsLive() && fresh.length) { fresh.sort((a, b) => a.trade_id - b.trade_id); for (const x of fresh) onTrade(+x.price, +x.size, x.side === 'sell', Date.parse(x.time)); D.ws = false; D.polled = Date.now(); D.pollHow = 'trades'; }
+    C10.lastAt = Date.now(); C10.err = null; } catch (e) { C10.err = (e && e.name === 'AbortError' ? 'timeout' : (e && e.message) || 'error'); C10.errAt = Date.now(); } finally { C10.busy = false; } }
+// v11.15 FALLBACK (Dec 7): on Salim's phone the websocket AND the trade list fail but the candle download works. Every 3 s, if no live
+// trade arrived for 6 s, read the price from Coinbase's ticker, else from the current 1-min candle (same server the charts load from),
+// and feed it as a price tick (size 0: moves the price and the 1m/10s candles, no fake order flow).
+async function fallbackPrice() { if (document.hidden || Date.now() - D.lastTick < 2500) return; let px = null, how = '';
+  try { const t = await getJSONt('https://api.exchange.coinbase.com/products/BTC-USD/ticker', 5000); px = +t.price; how = 'ticker'; } catch (e) { C10.tickErr = (e && e.message) || 'error'; }
+  if (!(px > 0)) { try { const c = await getJSONt(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&start=${new Date(Date.now() - 180000).toISOString()}&end=${new Date().toISOString()}`, 5000); if (c && c.length) { px = +c[0][4]; how = 'candles'; } } catch (e) { C10.candErr = (e && e.message) || 'error'; } }
+  if (px > 0) { onTrade(px, 0, true, Date.now()); D.ws = false; D.polled = Date.now(); D.pollHow = how; } }
+function seedC10() { setInterval(fallbackPrice, 3000); syncC10(); (function loop() { setTimeout(() => { syncC10(); loop(); }, wsLive() ? 4000 : 3000); })(); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncC10(); }); }
 function onTrade(price, size, buyerAggressor, tsMs) {
   if (D.price && Date.now() - D.lastTick < 60000 && Math.abs(price / D.price - 1) > 0.015) return; // bad tick guard (only vs a fresh price)
   D.price = price; D.lastTick = Date.now();
@@ -513,7 +520,7 @@ function flowStats() {
 function setStatus(ok, msg) { const age = D.lastTick ? Math.round((Date.now() - D.lastTick) / 1000) : null;
   // STALE WARNING (Dec 7, Salim lost a bet on a frozen chart): if no new price for 20 s, say so loudly in the header and on the chart
   { const pw = $('pausedWarn'); const stale = ok && age != null && age > 20; if (pw) { pw.style.display = stale ? 'block' : 'none'; if (stale) pw.textContent = `⚠ PRICE PAUSED ${age}s — not live, don't trade off this chart`; } if (stale) { $('hDot').className = 'dot bad'; $('hSt').textContent = `PAUSED ${age}s · reconnecting`; return; } }
-  const pol = !D.ws && D.polled && Date.now() - D.polled < 15000; $('hDot').className = 'dot ' + (ok ? (D.ws || pol ? 'ok' : '') : 'bad'); $('hSt').textContent = ok ? (D.ws ? 'LIVE · ' + D.ws : pol ? 'LIVE · Coinbase (every 3s)' : 'live prices · ' + (D.src || '')) : msg; }
+  const pol = !D.ws && D.polled && Date.now() - D.polled < 15000; $('hDot').className = 'dot ' + (ok ? (D.ws || pol ? 'ok' : '') : 'bad'); $('hSt').textContent = ok ? (D.ws ? 'LIVE · ' + D.ws : pol ? 'LIVE · Coinbase (every 3s' + (D.pollHow ? ', ' + D.pollHow : '') + ')' + (C10.err && Date.now() - C10.errAt < 60000 ? ' · trades: ' + C10.err : '') : 'live prices · ' + (D.src || '') + (C10.err ? ' · trades: ' + C10.err : '')) : msg; }
 
 // ================= stats =================
 function stat(list) { const b = list.filter(x => x.won != null && !x.void); const n = b.length, w = b.filter(x => x.won).length, ap = n ? b.reduce((a, x) => a + x.p, 0) / n : 0; return { n, w, wr: n ? w / n : 0, ap, edge: n ? (w / n - ap) * 100 : 0 }; }
@@ -751,6 +758,7 @@ function drawZones() {
     const strong = z === ZZ[side].strong, sup = side === 'sup', col = sup ? '255,77,94' : '31,209,139';
     const top = Math.min(y1, y2), ht = Math.max(4, Math.abs(y2 - y1));
     h += `<div style="position:absolute;left:${x}px;width:${Math.max(30, W - x)}px;top:${top}px;height:${ht}px;background:rgba(${col},${strong ? .22 : .13});border:1px solid rgba(${col},${strong ? .95 : .6})"><span style="position:absolute;right:4px;${sup ? 'top' : 'bottom'}:1px;font-size:9px;font-weight:800;letter-spacing:.5px;color:rgba(${col},1)">${z.flip ? 'FLIPPED → ' : strong ? 'STRONG ' : ''}${sup ? 'SUPPLY' : 'DEMAND'}${z.flip || z.tf <= 5 ? (z.tf === 5 ? ' · 5m' : z.tf === 1 ? ' · 1m' : '') : ' ' + (strong ? OD.strong : OD.normal) + '%'}</span></div>`; }
+  { const tf0 = (S.settings && S.settings.tf) || 15; if (tf0 === 0.1 && (D.c10.length < 30 || (C10.err && Date.now() - C10.errAt < 60000 && Date.now() - C10.lastAt > 60000))) h += `<div style="position:absolute;left:8px;bottom:8px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #ffd23f;color:#ffd23f;border-radius:8px;padding:3px 7px;font-size:11px;font-weight:800">10s needs Coinbase's trade feed (blocked on this network${C10.err ? ': ' + C10.err : ''}) · showing 1-min candles, price still live</div>`; }
   { const tf = (S.settings && S.settings.tf) || 15, g = LIVE.sig, lc = [...(S.rulesLive || []), ...((ROBOT && ROBOT.rules && ROBOT.rules.hist) || [])].sort((a, b) => a.t - b.t).at(-1); // live 11-check score + last call (1m/10s charts, Salim Dec 7)
     if (tf <= 1 && g) { const ago = lc ? Math.round((Date.now() / 1000 - lc.t) / 60) : null;
       h += `<div style="position:absolute;left:8px;top:44px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;line-height:1.35">
@@ -762,6 +770,7 @@ function drawZones() {
 let TREND = 0; let chartInit = false, stS = null, TF15 = null, SCALP = null, SIG = [], SIGT = null, QS = {}, LEAN = null, PB = null, PEND = [];
 // chart candles: 1m from the live feed; 15m / 1h from history plus the live 1m bars rolled up (so the last candle moves)
 function tfBars(tf) {
+  if (tf === 0.1 && (D.c10.length < 30 || (C10.err && Date.now() - C10.errAt < 60000 && Date.now() - C10.lastAt > 60000))) return D.c1.slice(-480); // no trade feed on this network: show 1-min candles (note on chart)
   if (tf === 0.1) { // 10-second chart: quiet 10-second slots get a flat candle (no fake jumps), and the chart runs up to now
     const src = D.c10.slice(-400), out = []; for (const b of src) { const L = out[out.length - 1]; if (L && b.t - L.t > 10 && b.t - L.t <= 1800) for (let t = L.t + 10; t < b.t; t += 10) out.push({ t, o: L.c, h: L.c, l: L.c, c: L.c, v: 0 }); out.push(b); }
     const L = out[out.length - 1], nb = Math.floor(Date.now() / 10000) * 10; if (L && nb - L.t <= 120) for (let t = L.t + 10; t <= nb; t += 10) out.push({ t, o: L.c, h: L.c, l: L.c, c: L.c, v: 0 });

@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 7",
+  "title": "Price stays live even when Coinbase's live feed and trade list are blocked (v11.15)",
+  "items": [
+   "Backup price every 3 s from Coinbase's ticker (or the current 1-min candle) when no live trade arrived for 2.5 s.",
+   "The status line now says how the price arrives (live feed / trades / ticker) and what failed, e.g. 'trades: HTTP 429'.",
+   "If the trade list is blocked on a network, the 10s view shows 1-minute candles with a note instead of an empty chart."
+  ]
+ },
+ {
+  "date": "Dec 7",
   "title": "Correct price on every chart (v11.14)",
   "items": [
    "When the Coinbase live feed failed (on Salim's phone), the app switched to Binance.US, whose BTCUSDT price is ~$20-60 off Coinbase, and mixed it into Coinbase candles, zones and the Kalshi line. Now the app stays on Coinbase only (3-second trade refresh as backup); Binance only if Coinbase can't be reached at all.",
