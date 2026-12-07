@@ -33,6 +33,9 @@ for (const gi of input.games || []) {
       // CONSISTENT ELEVATED (Salim, Dec 7: "elevated should be consistent players, best prediction, best pattern"): an Elevated pick
       // needs 6/10+ at its line over the last 10 and a steady player (game-to-game swing, sd/mean, at most 35%).
       if (k === 'elevated') { const b4 = list.length; list = list.filter(p => { const c = steady(f, p); return c && c.r10 >= 0.6 && c.cv <= 0.35; }); patDrops += b4 - list.length; } } // due for a better game: marked so tickets take them first
+    // FANDUEL STATS ONLY (Salim, Dec 7): pts+reb, pts+ast and reb+ast are only offered as one over/under line on FanDuel, so they
+    // can't go on his tickets. Board picks are points, rebounds, assists, threes or PRA only.
+    { const b4 = list.length; list = list.filter(p => !/\+\s*(pts\+reb|pts\+ast|reb\+ast)\s*$/.test(String(p.target))); patDrops += b4 - list.length; }
     const before = (gi[k] || []).length; list = list.filter(p => (+p.hit_prob || 0) >= LV[k] && !/out/i.test(p.status || ''));
     dropped += before - list.length; kept += list.length; g[k] = list;
   }
