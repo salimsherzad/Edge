@@ -87,6 +87,7 @@ const tjr = p => ({ id: 'tjr:' + Object.entries(p).map(([k, v]) => k + '=' + v).
       if (p.bos) { const lv = lastPiv(c, s, d > 0); if (lv == null || (b.c - lv) * d <= 0) return null; }
       if (p.pd) { let hi = -Infinity, lo = Infinity; for (let k = Math.max(0, s - 24); k <= i; k++) { hi = Math.max(hi, c[k].h); lo = Math.min(lo, c[k].l); } const eq = (hi + lo) / 2; if ((b.c - eq) * d > 0) return null; }
       if (p.f === 'h4' && X.dir(14400, t) !== d) return null;
+      if (p.f === 'h1h4' && (X.dir(14400, t) !== d || X.dir(3600, t) !== d)) return null; // lesson #5: bias from 4h AND 1h
       if (p.draw) { // DRAW ON LIQUIDITY (lesson #3): the closest untaken session high/low must be on the trade's side
         let up = null, dn = null; for (const l of X.levels(t)) { if (l.hi > b.c && !X.taken(l.hi, 'hi', l.end, t) && (up == null || l.hi < up)) up = l.hi; if (l.lo < b.c && !X.taken(l.lo, 'lo', l.end, t) && (dn == null || l.lo > dn)) dn = l.lo; }
         const tgtPx = d > 0 ? up : dn, other = d > 0 ? dn : up; if (tgtPx == null) return null; if (other != null && Math.abs(other - b.c) < Math.abs(tgtPx - b.c)) return null; }
@@ -95,6 +96,19 @@ const tjr = p => ({ id: 'tjr:' + Object.entries(p).map(([k, v]) => k + '=' + v).
       return { d, type: 'market', stop, tp, maxH: p.tf === 300 ? 6 : 12 }; }
     return null; } });
 const G = []; for (const tf of [300, 900]) for (const n of [6, 12, 24]) for (const w of ['open', 'ny', 'kz', 'any']) for (const pd of [0, 1]) for (const bos of [0, 1]) for (const tp of [2, 3, 'opp']) for (const f of ['none', 'h4']) for (const draw of [0, 1]) G.push(tjr({ tf, n, w, pd, bos, tp, f, draw }));
+if (process.env.ONLY) { const S = G.find(x => x.id === process.env.ONLY); const tr = simulate(S); const j = judge(tr);
+  const day = {}; for (const x of tr) { const k = Math.floor((x.t - 5 * 3600) / 86400); day[k] = (day[k] || 0) + x.Rn; }
+  const tot = tr.reduce((s, x) => s + x.Rn, 0), wins = tr.map(x => x.Rn).filter(v => v > 0).sort((a, b) => b - a), days = Object.values(day).sort((a, b) => b - a);
+  let eq = 0, pk = 0, dd = 0, ls = 0, lsMax = 0; for (const x of tr) { eq += x.Rn; pk = Math.max(pk, eq); dd = Math.max(dd, pk - eq); ls = x.Rn < 0 ? ls + 1 : 0; lsMax = Math.max(lsMax, ls); }
+  const sess = { Asia: [], London: [], NY: [] }; for (const x of tr) { const m = et(x.t).min; (m >= 1200 || m < 120 ? sess.Asia : m < 420 ? sess.London : sess.NY).push(x.Rn); }
+  console.log(S.id, 'trades', tr.length, 'total', tot.toFixed(1) + 'R', 'won', Math.round(100 * tr.filter(x => x.pnl > 0).length / tr.length) + '%');
+  console.log('best day', days[0].toFixed(2) + 'R =', Math.round(100 * days[0] / tot) + '% of total profit; best 3 trades', Math.round(100 * wins.slice(0, 3).reduce((a, b) => a + b, 0) / tot) + '%; days traded', days.length, 'green days', days.filter(v => v > 0).length);
+  console.log('max drawdown', dd.toFixed(1) + 'R; longest losing streak', lsMax);
+  for (const [k, v] of Object.entries(sess)) if (v.length) console.log(' ', k, v.length, 'trades', (v.reduce((a, b) => a + b, 0) / v.length).toFixed(2) + 'R avg');
+  // prop challenge: +5R before -4R, start at every trade
+  let pass = 0, fail = 0; for (let s0 = 0; s0 < tr.length; s0++) { let e = 0; for (let q = s0; q < tr.length; q++) { e += tr[q].Rn; if (e >= 5) { pass++; break; } if (e <= -4) { fail++; break; } } }
+  console.log('prop challenge (+5R before -4R) from every start:', pass, 'pass', fail, 'fail'); process.exit(0); }
+if (process.env.SUB === 'h1h4') { G.length = 0; for (const n of [12, 24]) for (const w of ['kz', 'ny', 'any']) for (const tp of [2, 3]) for (const bos of [0, 1]) for (const f of ['h4', 'h1h4']) G.push(tjr({ tf: 900, n, w, pd: 0, bos, tp, f, draw: 0 })); }
 const t0 = Date.now(); const rows = G.map(S => { const tr = simulate(S); return { id: S.id, fam: S.fam, ...judge(tr) }; });
 const fakes = fakeStrats(+(process.env.FAKES || 200)).map(S => judge(simulate(S))); const fakePass = fakes.filter(f => f.pass).length / fakes.length;
 const fam = {}; for (const r of rows) { const f = (fam[r.fam] ||= { n: 0, pass: 0, prelim: 0, Rs: [] }); f.n++; if (r.pass) f.pass++; if (r.prelim) f.prelim++; if (r.n >= 20) f.Rs.push(r.R); }
