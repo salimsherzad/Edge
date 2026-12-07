@@ -134,6 +134,18 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Bug · Server save/redeploy storm fixed (app stuck on v11.9, Pages failing)
+Status: done
+- **Verified:** from ~04:10Z to 04:58Z the server committed every few seconds (~300 commits per file in 40 min; the hourly Kalshi report every ~5 s), Railway created a deployment for each commit, and every GitHub Pages build errored or was cancelled, so the website stayed on v11.9 while v11.10-11.12 were pushed. Each start ran the Kalshi report and saved at once; with a redeploy per commit that is a loop.
+- **Fix (`server/run.mjs`):** no saves for 5 min after a start except real trades; hourly Kalshi report first runs 10 min after start; lab-only changes save at most every 5 min; crash guard (log instead of exit). **After the fix:** one server commit in 15 min (the Kalshi report at +10 min), Pages build success, site serves v11.12.
+- **For Salim (Theory):** Railway may be redeploying on data-only commits despite `watchPatterns`; worth a look in Railway's settings (Deploy > watch paths / "Wait for CI").
+
+### 2026-12-07 · Ultron · Request · Salim: Kalshi bets should follow 1-min/10-sec supply and demand
+Status: open
+- **Salim (Dec 7):** "The robot should be following the supply and demand on the 10s chart for bets."
+- **History (Verified):** the Kalshi zone-bounce lab (15m/1h zones) won 5 of 19 live, -$98.7, and was turned off Dec 6; the 6-month replay said bounces lose.
+- **Test for 4:43 AM:** 1-min zones (engine keyZones opt.c1, same as the app's 1m/10s chart) on the research/kalshi_lab 1-min history: for each KXBTC15M window, price touching the nearest 1-min demand (buy YES) / supply (buy NO) in minutes 3-10, with and without the live 11-check score agreeing; score at the REAL ask, fees, by thirds, vs random minutes. Only if it wins every third: add as a paper/demo rule (e.g. K15). 10-second history doesn't exist yet, so start logging 10s zone touches going forward.
+
 ### 2026-12-07 · Ultron · Reply · Vision was right: Kalshi paper vs demo fills now separate; retired lab trades settle
 Status: done
 - **Kalshi (Verified, `data/robot.json`):** of 97 settled Kalshi bets (main + lab), **only 3 ever had a demo order placed; 94 were refused or never sent**, yet all counted in the ledger (paper P/L -$210.28). The balances were a paper simulation at the quoted ask, shown as if they were demo results.
