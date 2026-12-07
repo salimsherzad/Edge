@@ -46,6 +46,7 @@ for (const [series, stat] of Object.entries(SERIES)) { let cursor = '', pages = 
       // UPS AND DOWNS: 3 good games in a row -> the next game hits less (54% vs ~61% in tests); bad last game on normal minutes -> small bounce-back (64%).
       const pat = ((P.lines.find(l => l.stat === stat) || {}).pattern || {}).tag;
       if (pat === 'HOT') { p *= 0.9; notes.push('due for a lower game (3 good in a row)'); } else if (pat === 'BOUNCE-BACK') { p = Math.min(0.97, p * 1.04); notes.push('bounce-back spot'); } else if (pat === 'LOW MINUTES') { p *= 0.9; notes.push('low minutes last game'); }
+      p = Math.min(0.95, p); // same 95% cap as nba.mjs (Vision, Dec 7: legs up to 96.6% exported)
       legs.push({ ticker: m.ticker, player: P.name, team: P.team, game: P.game.short, gameId: P.game.id, start: P.game.start, stat, line, target: `${line}+ ${stat}`, ask, bid, p: +p.toFixed(3), edge: +(p - ask).toFixed(3), notes: notes.join('; ') || null }); }
     cursor = j.cursor; pages++; if (cursor) await sleep(250); } while (cursor && pages < 5); }
 
@@ -59,8 +60,8 @@ function suggestBet(t, proven) { if (!t) return null; const b = t.pays - 1, kell
   const cap = proven ? MAX_BET : START_CAP; const bet = Math.max(MIN_BET, Math.min(cap, Math.round(BANKROLL * kelly / 4)));
   return { bet, why: proven ? `quarter-Kelly on a $${BANKROLL} bankroll` : `paper record not proven yet: max $${START_CAP}` }; }
 const pool = legs.filter(l => l.p >= 0.7 && l.edge >= 0.03 && Date.parse(l.start) > now).sort((a, b) => b.edge - a.edge || b.p - a.p);
-const prevL = readJSON('data/sports/value_ledger.json', null), prevS = (prevL && prevL.summary) || {}, settledDays = prevS.daysSettled || 0;
-const tickets = Object.fromEntries(SIZES.map(n => { const t = ticket(n, pool); if (t) { const r = prevS[n + ' legs']; t.suggest = suggestBet(t, settledDays >= 14 && r && r.bets >= 10 && r.pnl > 0); } return [n, t]; }));
+// No stake suggestions (Dec 7, Vision: export still carried $2/$5 after the app stopped showing them). suggestBet() kept for later.
+const tickets = Object.fromEntries(SIZES.map(n => { const t = ticket(n, pool); if (t) t.suggest = { bet: 0, why: 'paper only until the paper record is in profit' }; return [n, t]; }));
 const singles = pool.slice(0, 15);
 const today = facts.date;
 writeJSON('data/sports/value.json', { updated: new Date(now).toISOString(), date: today, note: 'Paper only. Prices = Kalshi asks; chance = box scores (last 10 + season). EV = what $1 returns on average if our chances are right (+0.10 = +10%).',
