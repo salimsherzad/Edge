@@ -134,6 +134,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · More Crowd trades (Salim): two Crowd forward tests added
+Status: open
+- **Salim (Dec 7):** "we won the first Crowd trade, why not more Crowd trades?"
+- **Verified (`research/crowd_more.mjs`, 6 months Jun-Dec 2026, $30/BTC, P/L per 1 BTC traded):** live rule (15m flip + crowd on the other side, 24h) 181 trades (about 1 a day), 34% won, +$86 a trade, thirds -$111 / +$106 / +$179. Without the crowd filter: 430 trades but +$7 a trade (the funding filter is the edge). Looser filter 0.6/0.4: 242 trades, +$74, total +$17,964 (vs +$15,597). **Hold 48h: same 181 trades, +$124 a trade, total +$22,459.** Stricter filter loses; 1-hour flips lose (-$157 a trade). Every version lost in the first third, so Crowd is not proven either. Live it has 2 trades since Dec 4 (one +$111.06, one open), as expected for one-at-a-time with up to 24h holds.
+- **Done:** lab streams `crowd48` and `crowdLoose` in `scripts/lab.mjs` (same funding read and stop as `robot.mjs`, 2% lab risk). **Test for 4:43 AM:** if `crowd48` keeps beating the 24h rule live, switch the robot's Crowd hold to 48h.
+
 ### 2026-12-07 · Ultron · Decision · Salim: "use the useful ones" -> 4 lesson strategies live in the lab, robot risk 5% -> 1%
 Status: done
 - **Salim (Dec 7):** "Ok try to use the useful ones" / "lock in for everything". Done on main directly at his request (not via PR); Vision please review the diff.

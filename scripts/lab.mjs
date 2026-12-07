@@ -67,7 +67,16 @@ const STRATS = [
     sig: (X, i) => { if (i < 30) return null; const c = X.c, piv = (k, hi) => { for (let j = 1; j <= 3; j++) { if (hi ? c[k - j].h >= c[k].h || c[k + j].h > c[k].h : c[k - j].l <= c[k].l || c[k + j].l < c[k].l) return false; } return true; };
       let sh = null, sl = null; for (let k = i - 4; k >= i - 30 && (sh == null || sl == null); k--) { if (sh == null && piv(k, true)) sh = c[k].h; if (sl == null && piv(k, false)) sl = c[k].l; }
       const b = c[i], p = c[i - 1]; const d = sh != null && b.c > sh && p.c <= sh ? 1 : sl != null && b.c < sl && p.c >= sl ? -1 : 0; return d ? { d, stop: 1.5, tp: 2.5, maxH: 96 } : null; } },
+  // --- Crowd variants (Dec 7, research/crowd_more.mjs, 6 months, $30/BTC per BTC traded): live rule 181 trades +$86 a trade;
+  //     hold 48h: same trades, +$124 a trade (thirds -$127 / +$177 / +$214); looser crowd filter (0.6/0.4): 242 trades, +$74 a trade.
+  //     Not proven (the first 2 months lost in every version), so they run here as forward tests next to the robot's tested Crowd rule.
+  { id: 'crowd48', name: 'Crowd, hold up to 48h', tf: 900, exitFlip: true, desc: 'The robot\'s Crowd signal (15-min trend flip only when funding shows the crowd on the other side), stop 1.5 hourly moves, exit when the 15-min trend flips back or after 48 hours (robot: 24 hours).',
+    sig: (X, i) => crowdSig(X, i, 0.5, 0.5, 48) },
+  { id: 'crowdLoose', name: 'Crowd, looser filter', tf: 900, exitFlip: true, desc: 'Crowd signal with a looser crowd filter (buy when funding is below its 60th percentile, sell above the 40th): about a third more trades. Stop 1.5 hourly moves, exit on the flip or after 24 hours.',
+    sig: (X, i) => crowdSig(X, i, 0.6, 0.4, 24) },
 ];
+function crowdSig(X, i, lo, hi, maxH) { const st = X.st; if (st[i] === st[i - 1]) return null; const d = st[i], tc = X.c[i].t + 900; const p = fundPct(tc); if (p == null || (d > 0 ? !(p < lo) : !(p > hi))) return null;
+  const k = lb(C[3600], tc - 3600); const a60 = k >= 0 ? X60atr[k] : 0, a = X.atr[i]; if (!a60 || !a) return null; return { d, stop: 1.5 * a60 / a, tp: null, maxH }; }
 
 const need = BACKTEST ? { 60: 2880, 300: 900, 900: 400, 3600: 400 } : { 60: 300, 300: 300, 900: 300, 3600: 300 };
 // LAB_DATA=research/data.json: 6-month replay of the 15-min and 1-hour strategies (stops checked on 15-min candles, worst case).
@@ -75,10 +84,15 @@ const LAB_DATA = process.env.LAB_DATA; let WALK = 60;
 const C = {}; if (LAB_DATA) { const { default: fs } = await import('fs'); const D = JSON.parse(fs.readFileSync(LAB_DATA, 'utf8')); C[900] = D.c15; C[3600] = D.c60; C[60] = D.c15; C[300] = D.c15; WALK = 900; }
 else for (const g of [60, 300, 900, 3600]) C[g] = await cb(g, need[g]);
 const live = BACKTEST ? C[60].at(-1).c : (await getJSON('https://api.exchange.coinbase.com/products/BTC-USD/ticker')).price * 1;
+// CROWD streams (Dec 7, Salim: "we won the first Crowd trade, do more Crowd trades"): same Hyperliquid funding read as scripts/robot.mjs.
+let FUND = []; if (!BACKTEST && !LAB_DATA) { try { let st0 = now - 32 * 86400e3; for (let k = 0; k < 4; k++) { const r = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'fundingHistory', coin: 'BTC', startTime: st0 }) }); const a = await r.json(); if (!a.length) break; for (const x of a) FUND.push({ t: Math.floor(x.time / 1000), f: +x.fundingRate }); if (a.length < 500) break; st0 = a.at(-1).time + 1; } } catch (e) { console.log('lab funding error', e.message); } }
+const FAVG8 = FUND.map((x, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 7); k <= i; k++) { s += FUND[k].f; n++; } return s / n; });
+const fundPct = t => { const i = lb(FUND, t); if (i < 0) return null; const w = FAVG8.slice(Math.max(0, i - 720), i + 1); if (w.length < 168) return null; return w.filter(x => x < FAVG8[i]).length / w.length; };
 const dirAt = (c, st) => t => { const k = lb(c, t - (c[1].t - c[0].t)); return k < 0 ? 0 : st[k]; }; // trend of the last candle CLOSED by time t
 // 4-hour candles built from closed 1-hour candles (UTC 00/04/08/12/16/20), only complete 4-hour blocks.
 { const out = []; let cur = null; for (const b of C[3600]) { const k = Math.floor(b.t / 14400) * 14400; if (!cur || cur.t !== k) { if (cur && cur.n === 4) out.push(cur); cur = { t: k, o: b.o, h: b.h, l: b.l, c: b.c, n: 0 }; } cur.h = Math.max(cur.h, b.h); cur.l = Math.min(cur.l, b.l); cur.c = b.c; cur.n++; } if (cur && cur.n === 4) out.push(cur); C[14400] = out; }
 const st15 = E.supertrend(C[900]).dir, st60 = E.supertrend(C[3600]).dir;
+const X60atr = atrS(C[3600]); // 1-hour Wilder ATR for the Crowd streams' stop
 const trend15 = dirAt(C[900], st15), trend60 = dirAt(C[3600], st60);
 const X = {}; for (const g of [60, 300, 900, 3600, 14400]) { const c = C[g], x = c.map(b => b.c);
   X[g] = { c, g, atr: atrS(c), e9: emaS(x, 9), e21: emaS(x, 21), e20: emaS(x, 20), rsi: rsiS(c), st: g === 3600 ? st60 : g === 900 ? st15 : E.supertrend(c).dir, trend15, trend60, c60upTo: t => C[3600].slice(0, lb(C[3600], t - 3600) + 1) }; }
