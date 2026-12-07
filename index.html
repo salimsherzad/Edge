@@ -186,7 +186,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div id="crowdCard"></div>
   <div id="zsigCard"></div>
   <div class="chips" id="hzChips"></div>
-  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="0.1">10s</button><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b class="up">LONG</b> / <b class="down">SHORT</b> arrows = Crowd signal trades (dots show how each ended) · red <b>STOP</b> line = the open trade's stop · <b class="down">red boxes</b> = supply (sellers waited there), <b class="up">green boxes</b> = demand (buyers) · <b>FLIPPED</b> = a zone price broke through that now works the other way · % = how often that kind of zone pushed price back in a 30-day test</div>
+  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="pausedWarn" style="display:none;background:#ff4d5e;color:#fff;font-weight:800;text-align:center;padding:8px;border-radius:10px;margin:6px 0"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="0.1">10s</button><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b class="up">LONG</b> / <b class="down">SHORT</b> arrows = Crowd signal trades (dots show how each ended) · red <b>STOP</b> line = the open trade's stop · <b class="down">red boxes</b> = supply (sellers waited there), <b class="up">green boxes</b> = demand (buyers) · <b>FLIPPED</b> = a zone price broke through that now works the other way · % = how often that kind of zone pushed price back in a 30-day test</div>
   <div id="hourBox"></div>
   <div id="newsBox"></div>
   <details class="card fold" id="foldChart" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">More tools ▸ <span class="sm">older signals, the 16 reads, live buyers vs sellers</span></summary>
@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.12';
+const VERSION = '11.13';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -451,17 +451,24 @@ function mergeBars(old, fresh) { const m = new Map(); for (const b of old) m.set
 // live websocket is down. Each page holds ~1,000 trades (~45 s), so the first load reads 20 pages (~15 min) and then every 4 s the
 // app reads the newest trades (more pages after a gap, e.g. the phone was locked). The live feed (onTrade) moves the last candle in between.
 const C10 = { raw: new Map(), lastId: 0, lastAt: 0, busy: false };
-async function syncC10() { if (C10.busy || document.hidden) return; C10.busy = true;
-  try { const pages = !C10.lastId ? 20 : Math.min(20, Math.ceil((Date.now() - C10.lastAt) / 40000) + 1); let after = null, got = 0;
-    for (let p = 0; p < pages; p++) { const r = await getJSON('https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=1000' + (after ? '&after=' + after : '')); if (!Array.isArray(r) || !r.length) break;
-      let minId = Infinity; for (const x of r) { minId = Math.min(minId, x.trade_id); if (x.trade_id > C10.lastId || !C10.lastId) { C10.raw.set(x.trade_id, { t: Date.parse(x.time), p: +x.price, s: +x.size }); got++; } }
+// v11.13 (Dec 7, Salim: "paused, the price is not moving"): on phones where the websocket doesn't connect, the price only refreshed once
+// a minute and one hung request could stop this refresh for good. Now every request times out after 8 s, a stuck run is reset after
+// 20 s, it polls every 3 s while the websocket is down, and new trades feed the live price, 1-min candles and order flow (onTrade).
+const wsLive = () => D.ws && Date.now() - D.lastTick < 15000;
+async function getJSONt(u, ms = 8000) { const ac = new AbortController(), to = setTimeout(() => ac.abort(), ms); try { return await getJSON(u, { signal: ac.signal }); } finally { clearTimeout(to); } }
+async function syncC10() { if (document.hidden || (C10.busy && Date.now() - C10.busyAt < 20000)) return; C10.busy = true; C10.busyAt = Date.now();
+  try { const pages = !C10.lastId ? 20 : Math.min(20, Math.ceil((Date.now() - C10.lastAt) / 40000) + 1); let after = null, got = 0; const fresh = [], prevId = C10.lastId;
+    for (let p = 0; p < pages; p++) { const r = await getJSONt('https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=1000' + (after ? '&after=' + after : '')); if (!Array.isArray(r) || !r.length) break;
+      let minId = Infinity; for (const x of r) { minId = Math.min(minId, x.trade_id); if (x.trade_id > C10.lastId || !C10.lastId) { C10.raw.set(x.trade_id, { t: Date.parse(x.time), p: +x.price, s: +x.size }); got++; if (prevId && x.trade_id > prevId) fresh.push(x); } }
       if (C10.lastId && minId <= C10.lastId) break; after = minId; await new Promise(res => setTimeout(res, 120)); }
     if (got) { let mx = C10.lastId; for (const k of C10.raw.keys()) if (k > mx) mx = k; C10.lastId = mx; const cut = Date.now() - 45 * 60000;
       const rows = [...C10.raw.entries()].filter(([k, x]) => { if (x.t < cut) { C10.raw.delete(k); return false; } return true; }).sort((a, b) => a[0] - b[0]); const m = new Map();
       for (const [, x] of rows) { const t = Math.floor(x.t / 10000) * 10, k = m.get(t); if (!k) m.set(t, { t, o: x.p, h: x.p, l: x.p, c: x.p, v: x.s }); else { k.h = Math.max(k.h, x.p); k.l = Math.min(k.l, x.p); k.c = x.p; k.v += x.s; } }
       const keep = D.c10.filter(b => !m.has(b.t) && b.t > Math.max(...m.keys())); D.c10 = [...m.values(), ...keep].sort((a, b) => a.t - b.t).slice(-720); }
+    // no websocket: feed the new trades into the live price / 1-min candles / order flow, oldest first (Coinbase side 'sell' = taker bought)
+    if (!wsLive() && fresh.length) { fresh.sort((a, b) => a.trade_id - b.trade_id); for (const x of fresh) onTrade(+x.price, +x.size, x.side === 'sell', Date.parse(x.time)); D.ws = false; D.polled = Date.now(); }
     C10.lastAt = Date.now(); } catch (e) { } finally { C10.busy = false; } }
-function seedC10() { syncC10(); setInterval(syncC10, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncC10(); }); }
+function seedC10() { syncC10(); (function loop() { setTimeout(() => { syncC10(); loop(); }, wsLive() ? 4000 : 3000); })(); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncC10(); }); }
 function onTrade(price, size, buyerAggressor, tsMs) {
   D.price = price; D.lastTick = Date.now();
   const min = Math.floor(tsMs / 60000);
@@ -498,7 +505,10 @@ function flowStats() {
   const pAt = k => { for (let j = k; j > k - 5; j--) { const x = D.flowMin.get(j); if (x && x.close) return x.close; } const b = D.c1.find(z => z.t === k * 60); return b ? b.c : D.price; };
   return { live, buy3: sum(3, x => x.buy), sell3: sum(3, x => x.sell), big15: sum(15, x => x.big), pChg3: D.price - pAt(nowMin - 3), pChg10: D.price - pAt(nowMin - 10), cvdChg10: cvd(nowMin - 9, nowMin), buy15: sum(15, x => x.buy), sell15: sum(15, x => x.sell) };
 }
-function setStatus(ok, msg) { $('hDot').className = 'dot ' + (ok ? (D.ws ? 'ok' : '') : 'bad'); $('hSt').textContent = ok ? (D.ws ? 'LIVE · ' + D.ws : 'live prices · ' + (D.src || '')) : msg; }
+function setStatus(ok, msg) { const age = D.lastTick ? Math.round((Date.now() - D.lastTick) / 1000) : null;
+  // STALE WARNING (Dec 7, Salim lost a bet on a frozen chart): if no new price for 20 s, say so loudly in the header and on the chart
+  { const pw = $('pausedWarn'); const stale = ok && age != null && age > 20; if (pw) { pw.style.display = stale ? 'block' : 'none'; if (stale) pw.textContent = `⚠ PRICE PAUSED ${age}s — not live, don't trade off this chart`; } if (stale) { $('hDot').className = 'dot bad'; $('hSt').textContent = `PAUSED ${age}s · reconnecting`; return; } }
+  const pol = !D.ws && D.polled && Date.now() - D.polled < 15000; $('hDot').className = 'dot ' + (ok ? (D.ws || pol ? 'ok' : '') : 'bad'); $('hSt').textContent = ok ? (D.ws ? 'LIVE · ' + D.ws : pol ? 'LIVE · Coinbase (every 3s)' : 'live prices · ' + (D.src || '')) : msg; }
 
 // ================= stats =================
 function stat(list) { const b = list.filter(x => x.won != null && !x.void); const n = b.length, w = b.filter(x => x.won).length, ap = n ? b.reduce((a, x) => a + x.p, 0) / n : 0; return { n, w, wr: n ? w / n : 0, ap, edge: n ? (w / n - ap) * 100 : 0 }; }
