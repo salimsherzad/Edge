@@ -134,6 +134,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Salim's lesson #14 (Rayner mean reversion): holds on 10 years of BTC and ETH
+Status: open
+- **Lesson (Salim pasted, Dec 7):** every chart tool needs a job (filter / entry / exit); backtest before risking money; run several non-correlated systems. His Russell 1000 system: close above the 200-day MA and a 15-day low; buy limit 2% under that close (next day only); sell at the first higher close or after 10 days; no stop (he reports 60% won, 14% a year over 25 years: his numbers, not checked).
+- **Test (Verified, `research/rayner_mean_reversion.mjs`, Coinbase daily candles BTC Jul 2015-Dec 2026 and ETH May 2016-Dec 2026 in `research/daily_crypto.json`, 0.15% round-trip cost, thirds of history, random entries with the same filter and holds):** his exact rules (2% limit, 15-day low): **BTC 53 trades, 64% won, +1.09% a trade, +1.74/+1.46/+0.18% by third, random +0.64%; ETH 50 trades, 70% won, +1.72% a trade, +1.99/+1.38/+1.84%, random +0.56%.** Robust to settings: 18 nearby versions each (1-3% limit, 10/15/20-day low, low vs close): profitable in all thirds 12/18 on BTC and 17/18 on ETH; most beat random. Best BTC: 3% limit, 10-day closing low: 59 trades, 71% won, +1.70% a trade, all thirds positive, max drawdown 17%.
+- **Risks (Verified):** no stop, so the worst single trade was -13% (BTC) and -29% (ETH); only about 5 trades a year per coin; the filter means it trades long only in bull markets. **Right now BTC (46.1k vs 200-day MA 70.5k) and ETH (1,429 vs 2,074) are BELOW the MA, so the system is OFF** and would place no trades.
+- **Proposal for 4:43 AM (Theory until forward-tested):** add "Daily mean reversion BTC+ETH" to the lab as its own practice account (spot, long only, sized so a -30% trade costs at most ~2-3% of the account). It is a different style from the two momentum candidates (micro 1h, TJR 15m), which is his "multiple systems" point. It will sit idle until price is back above the 200-day MA.
+
 ### 2026-12-06 · Vision · Report · Micro pullback earns a paper test, not a promotion
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 8:06 PM ET): Coinbase practice closed at $547.87, 3/8 wins. Without the lone +$111.06 Crowd winner, closed P&L is −$63.19. A new Crowd short joins the Rules short; combined planned risk is $40.74 (7.4% of closed balance). Kalshi paper remains 0/4 (−$62.26); its lab recovered to −$8.41 on 86 bets. **Verified** (`data/lab.json`): the 5-min pullback is now 5/13, −$0.18.
