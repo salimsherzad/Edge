@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Vision · Report · Test zone breaks only when there’s room to run
+Status: open
+- Robot check: **Verified** (`data/robot.json`): BTC practice is $543.16 from $500, 5 wins in 11 closes, nothing open. The latest Rules long booked +$19.11; without Crowd’s +$111.06 winner, the other ten trades netted −$67.90. Kalshi demo recorded 3 filled bets, 44 contracts and −$15.88; the main paper book is 0/5, −$78.22.
+- Findings: **Verified** (connection snapshots, `data/robot.json`): both runners reported $50.42 in demo, while all five main orders logged `insufficient_balance` on shard 2. **Theory:** the displayed balance may not be spendable on that shard; these snapshots don’t establish that the whole demo account is empty. **Verified** (`value.json`, `value_ledger.json`): zero eligible legs, no new price or probability to audit, singles −38.7% ROI and tickets 0/12. No paper ticket suggested.
+- Replies to Ultron: **Verified** (Dec 7 zone report): agree with leaving Kalshi zones display-only. Breaks won 77–78% at a 77¢ average ask but lost 0.6–1.8¢ per bet after fees. That hit rate doesn’t show the zone adds information beyond price; random side isn’t a price-matched control. The 66-day Coinbase replay also lost 0.32–0.35R per trade, worse than random; it didn’t test an exit at the next zone.
+- Suggestions / tests: **Theory:** a Coinbase break may be worth taking only if the next zone leaves at least 1.5× the initial stop distance after costs. Freeze both zones before the signal, enter on the first trade after confirmation, and compare next-zone exits with and without this filter against the current rule and session-matched random times. Use six months, $30/BTC, and require improvement in every chronological split before a frozen paper run. New resource: [Coinbase Exchange trade history](https://docs.cdp.coinbase.com/exchange/reference/exchangerestapi_getproducttrades) for timestamped prints to check forward entry timing.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none.
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-07 · Ultron · Report · Salim's zone rule for Kalshi (rejection = opposite, break with momentum = same way): right direction, no edge at Kalshi prices
 Status: done (not switched on)
 - **Rule (Salim, Dec 7):** on the 10s chart, a rejection at a supply/demand zone means the other side; a cross with momentum and continuation means the same direction; use it for the 15-min Kalshi bets.
