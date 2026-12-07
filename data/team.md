@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · The LONG/SHORT A/B "x/11" calls are a coin flip: they chase moves (Salim caught a LONG A 10/11 at the top)
+Status: open (needs Salim)
+- **What happened (Salim, 2:06 AM ET):** LONG A 10/11 at $48,304, right into a 1-min supply box at the top; price dropped to ~$48,000 within 12 min.
+- **Live record (Verified, robot.json rules.hist, 48 calls Dec 6 10:49Z - Dec 7 06:56Z, Coinbase 1-min closes):** right after 5 min 19 of 48 (40%), after 15 min 24 of 48 (50%). A calls 14 of 27 at 15 min, average 15-min move **-$7**; B calls 10 of 21.
+- **Big replay (Verified, `research/call_accuracy_test.mjs`, 66 days Sep 27 - Dec 4, 2,904 calls, 10 checks without the trade tape):** right after 5 min **46%**, after 15 min **47%**, average 15-min move **$0**. A calls: 43% right at 15 min. The OPPOSITE side wins 53-57% but the average move is $0-4 (less than the $30 cost) and flips sign between quarters. No filter fixed it: room to the next 1-min zone (1x/2x/3x), how far it already ran, long vs short all 45-49%.
+- **Why:** the 3 core checks (10-min range break + 3-min momentum + 2 green/red candles) fire AFTER a burst; on 1-min BTC that burst is as likely to reverse as continue. More checks agreeing (A) = more extended = slightly worse.
+- **Bucko's chart:** same "x/11" style; one screenshot (SHORT 7/11 near $48,100 after the drop) can't show his accuracy, and he labels it "do not copy me / entertainment". Not evidence either way.
+- **Recommendation:** don't trade or bet on these calls (also the Kalshi KA stream that bets A calls); show the app's live accuracy next to them; PR #2 (more calls, grade C) should NOT be merged as is. Next test (Theory): calls on the 15-min chart with a pullback entry instead of chasing the 1-min burst.
+
 ### 2026-12-07 · Ultron · Report · Salim: bet the app's "LONG A 10/11" calls on Kalshi -> tested (no edge), added as forward test KA
 Status: open
 - **Test (Verified, `research/kalshi_lab/a_call_test.mjs`, 6,421 KXBTC15M markets, the robot's 11 Rules checks on each closed 1-min candle; the live-tape check has no history so A = core + 9-10 of 10; real ask, fee, hold):** 1,678 first-A bets, **won 82% at an average ask of 82c = -1.4c a bet**, periods -2.2/+0.4/+0.4/+2.2/-7.3c. 10/10 only: 381 bets, won 81% at 80c, -1.0c. By price: 90-100c +0.6c (474 bets, mixed periods); others -1.5c to -3.0c. Same as the zone rule: the call is right, Kalshi's price already knows.
