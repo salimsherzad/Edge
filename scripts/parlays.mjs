@@ -38,7 +38,7 @@ function perGame(b) { return (b.games || []).map(g => ({ g, legs: [...(g.solid |
 // TIER TICKETS (Dec 7, Salim): 3 Safest, 3 Safe and 3 Elevated tickets a day, never mixing tiers. A = his full size
 // (Safest 20, Safe 17, Elevated 11, or every leg the board has), B = mid, C = short. Strongest legs first (one per player
 // while possible), then listed in game order.
-const TIER_SIZES = { solid: [20, 12, 6], safe: [17, 10, 5], elevated: [11, 6, 3] };
+const TIER_SIZES = { solid: [20, 12, 6], safe: [17, 10, 5], elevated: [15, 12, 10] }; // Elevated 10-15 legs (Salim, Dec 7)
 // Ranked the Best-tickets way (Dec 7, Salim: "3 categories made from the best tickets"): due-up players first, then the biggest
 // cushion (line as a share of his season average: the parlay lab's strongest signal), then the box-score chance.
 const FACTS_T = readJSON('data/sports/facts/NBA.json', { games: [] }); const FP_T = new Map(); for (const g of FACTS_T.games || []) for (const p of g.players || []) FP_T.set(p.player, p);
@@ -46,9 +46,15 @@ function cushion(b, l) { if (b.date !== FACTS_T.date) return 1; const m = String
   const ln = (F.lines || []).find(x => x.stat === m[2].trim()), sa = ln && ((ln.season && ln.season.avg) || ln.avg10); return sa ? +m[1] / sa : 1; }
 function tierTickets(b) { const out = [];
   for (const kind of ['solid', 'safe', 'elevated']) { const all = []; for (const g of b.games || []) for (const p of g[kind] || []) all.push(legOf(b, g, kind, p));
-    if (all.length < 2) continue; for (const l of all) l.__r = cushion(b, l);
+    // ELEVATED 10-15 LEGS (Salim, Dec 7: "elevated should be around 10 to 15"): every Elevated pick, then filled up with the
+    // strongest Safe picks, then Safest picks (his Dec 6 recipe), so the ticket keeps the upside legs and reaches 10-15 legs.
+    const fill = []; if (kind === 'elevated') for (const k2 of ['safe', 'solid']) { const f = []; for (const g of b.games || []) for (const p of g[k2] || []) f.push(legOf(b, g, k2, p)); for (const l of f) l.__r = cushion(b, l);
+      f.sort((x, y) => (y.due === 'up') - (x.due === 'up') || Math.round((x.__r - y.__r) * 10) || (y.prob || 0) - (x.prob || 0)); for (const l of f) delete l.__r; fill.push(...f); }
+    if (all.length + fill.length < 2) continue; for (const l of all) l.__r = cushion(b, l);
     all.sort((x, y) => (y.due === 'up') - (x.due === 'up') || Math.round((x.__r - y.__r) * 10) || (y.prob || 0) - (x.prob || 0)); for (const l of all) delete l.__r; // due-up first, then cushion, then chance
-    const firsts = [], seconds = [], seen = new Set(); for (const l of all) (seen.has(l.player) ? seconds : firsts).push(l), seen.add(l.player); const ranked = [...firsts, ...seconds];
+    const firsts = [], seconds = [], seen = new Set(); for (const l of all) (seen.has(l.player) ? seconds : firsts).push(l), seen.add(l.player);
+    const ranked = kind === 'elevated' ? [...all, ...fill.filter(l => !seen.has(l.player)), ...fill.filter(l => seen.has(l.player))] : [...firsts, ...seconds];
+    if (kind === 'elevated') { const ff = [], sd = new Set(all.map(l => l.player)); for (const l of fill) if (!sd.has(l.player)) { ff.push(l); sd.add(l.player); } for (const l of fill) if (!ff.includes(l)) ff.push(l); ranked.splice(all.length, ranked.length, ...ff); }
     let sizes = TIER_SIZES[kind].map(n => Math.min(n, ranked.length)); for (let i = 1; i < sizes.length; i++) if (sizes[i] >= sizes[i - 1]) sizes[i] = sizes[i - 1] - 1;
     sizes.forEach((n, i) => { if (n < 2) return; const L = 'ABC'[i]; out.push({ style: 'tier-' + kind + L, name: `${TIERS[kind]} ${L}`, tier: TIERS[kind], legs: inGameOrder(b, ranked.slice(0, n)) }); }); }
   return out; }
