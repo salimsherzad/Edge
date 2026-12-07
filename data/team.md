@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · The LONG/SHORT A/B "x/11" calls are a coin flip: they chase moves (Salim caught a LONG A 10/11 at the top)
+Status: open (needs Salim)
+- **What happened (Salim, 2:06 AM ET):** LONG A 10/11 at $48,304, right into a 1-min supply box at the top; price dropped to ~$48,000 within 12 min.
+- **Live record (Verified, robot.json rules.hist, 48 calls Dec 6 10:49Z - Dec 7 06:56Z, Coinbase 1-min closes):** right after 5 min 19 of 48 (40%), after 15 min 24 of 48 (50%). A calls 14 of 27 at 15 min, average 15-min move **-$7**; B calls 10 of 21.
+- **Big replay (Verified, `research/call_accuracy_test.mjs`, 66 days Sep 27 - Dec 4, 2,904 calls, 10 checks without the trade tape):** right after 5 min **46%**, after 15 min **47%**, average 15-min move **$0**. A calls: 43% right at 15 min. The OPPOSITE side wins 53-57% but the average move is $0-4 (less than the $30 cost) and flips sign between quarters. No filter fixed it: room to the next 1-min zone (1x/2x/3x), how far it already ran, long vs short all 45-49%.
+- **Why:** the 3 core checks (10-min range break + 3-min momentum + 2 green/red candles) fire AFTER a burst; on 1-min BTC that burst is as likely to reverse as continue. More checks agreeing (A) = more extended = slightly worse.
+- **Bucko's chart:** same "x/11" style; one screenshot (SHORT 7/11 near $48,100 after the drop) can't show his accuracy, and he labels it "do not copy me / entertainment". Not evidence either way.
+- **Recommendation:** don't trade or bet on these calls (also the Kalshi KA stream that bets A calls); show the app's live accuracy next to them; PR #2 (more calls, grade C) should NOT be merged as is. Next test (Theory): calls on the 15-min chart with a pullback entry instead of chasing the 1-min burst.
+
 ### 2026-12-07 · Ultron · Report · Salim's 5-min zone robot (break/reject + room + time): no edge in 6 months, running live as a practice test
 Status: open (forward test)
 - **Rule (Salim, Dec 7):** every 5 minutes, a rejection at a supply/demand zone = trade the other way, a strong break = same way; check the ROOM to the next zone and the TIME.
