@@ -343,7 +343,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button><button data-v="team">Team</button>
 </nav>
 
-<script src="engine.js?v=24"></script>
+<script src="engine.js?v=25"></script>
 
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 
@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.17';
+const VERSION = '11.18';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -766,6 +766,12 @@ function drawZones() {
       h += `<div style="position:absolute;left:8px;top:44px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;line-height:1.35">
         <span style="color:#1fd18b">▲ LONG ${g.long}/11</span> · <span style="color:#ff4d5e">▼ SHORT ${g.short}/11</span> <span style="color:#8a99ab;font-weight:600">(A=9+, B=7+)</span>
         ${lc ? `<br><span style="color:${lc.d > 0 ? '#1fd18b' : '#ff4d5e'}">Last call: ${lc.d > 0 ? 'LONG' : 'SHORT'} ${lc.grade} ${lc.n}/11 at ${fmt(lc.price)}</span> <span style="color:#8a99ab;font-weight:600">${ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : Math.round(ago / 60) + ' h ago'}</span>` : '<br><span style="color:#8a99ab;font-weight:600">No A/B call yet</span>'}</div>`; } }
+  { const tf = (S.settings && S.settings.tf) || 15, zb = ZB.show; // BET UP / BET DOWN banner (60 s) + the live record (10s and 1m charts)
+    if (tf <= 1) { const L = (S.zbets || []).filter(x => Date.now() / 1000 - x.t < 86400), gk = L.filter(x => x.rK === 0 || x.rK === 1), g5 = L.filter(x => typeof x.r5 === 'number'), w = gk.filter(x => x.rK === 1).length, ak = gk.filter(x => x.ask).map(x => x.ask);
+      const rec = gk.length || g5.length ? `Bet calls 24h: Kalshi 15m ${w}/${gk.length} won${ak.length ? ` (avg price ${Math.round(ak.reduce((a, b) => a + b, 0) / ak.length)}c)` : ''} · 5-min move ${g5.filter(x => x.r5 > 0).length}/${g5.length} right` : 'Bet calls: waiting for the first zone reject/break';
+      const on = zb && Date.now() / 1000 - zb.t < 60;
+      h += `<div style="position:absolute;left:8px;bottom:${tf === 0.1 && D.c10.length < 30 ? 34 : 8}px;z-index:3;background:rgba(10,15,22,.9);border:2px solid ${on ? (zb.d > 0 ? '#1fd18b' : '#ff4d5e') : '#243041'};border-radius:10px;padding:4px 7px;font-size:10px;font-weight:800;line-height:1.3;max-width:min(66%, 330px)">
+        ${on ? `<span style="font-size:15px;color:${zb.d > 0 ? '#1fd18b' : '#ff4d5e'}">${zb.d > 0 ? '▲ BET UP' : '▼ BET DOWN'}</span> <span style="color:#c8d3e0">${esc(zb.why)}${zb.ask != null ? ` · Kalshi ${zb.d > 0 ? 'YES' : 'NO'} ${zb.ask}c` : ''}</span><br>` : ''}<span style="color:#8a99ab">${rec}</span></div>`; } }
   layer.innerHTML = h;
 }
 
@@ -835,6 +841,7 @@ function drawChart(R, fc) {
   { const liveC = S.rulesLive || [], callTxt = x => `${x.d > 0 ? 'LONG' : 'SHORT'} ${x.grade}${x.n ? ' ' + x.n + '/11' : ''}`, callCol = x => x.d > 0 ? (x.grade === 'A' ? '#1fd18b' : '#7ee8c0') : (x.grade === 'A' ? '#ff4d5e' : '#ff9aa5');
     for (const x of (ROBOT && ROBOT.rules && ROBOT.rules.hist) || []) { if (FAST && liveC.some(y => y.d === x.d && Math.abs(y.t - x.t) < 300)) continue; const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: callCol(x), shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: callTxt(x), size: 1.6 }); }
     if (FAST) for (const x of liveC) { const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: callCol(x), shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: callTxt(x), size: 1.6 }); } }
+  if (FAST) for (const x of S.zbets || []) { const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: x.d > 0 ? '#ffd23f' : '#ff8a3d', shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: (x.d > 0 ? 'BET UP' : 'BET DOWN') + (x.rK === 1 ? ' ✓' : x.rK === 0 ? ' ✗' : ''), size: 1.8 }); }
   for (const x of ZS.trades || []) { const t = bk(x.t * 1000); if (t >= t0) mk.push({ time: t, position: x.d > 0 ? 'belowBar' : 'aboveBar', color: x.d > 0 ? '#7ee8c0' : '#ff9aa5', shape: x.d > 0 ? 'arrowUp' : 'arrowDown', text: 'Z' + x.grade, size: 1 }); }
   for (const x of (ZS.trades || []).filter(x => !x.how)) { pl(x.stop, '#ff4d5e', 'Z stop', 2, 1); pl(x.tp, '#1fd18b', 'Z target', 2, 1); }
   if (CS.open) { pl(CS.open.e, CS.open.d > 0 ? '#1fd18b' : '#ff4d5e', (CS.open.d > 0 ? 'LONG' : 'SHORT') + ' in', 1, 1); pl(CS.open.stop, '#ff4d5e', 'STOP', 0, 2); }
@@ -871,10 +878,34 @@ function liveRules() { try {
     if (!last || t - last.t > 20 * 60) { L.push({ t, d: best.d, grade: best.grade, n: best.n, price: Math.round(live) }); S.rulesLive = L.slice(-60); save(); beep('trade');
       const tq = $('sigToast'); if (tq) { tq.innerHTML = `${best.d > 0 ? '▲ LONG' : '▼ SHORT'} ${best.grade} · ${best.n}/11 at ${fmt(live)} <span class="sm">(live call, not a trade)</span>`; tq.style.display = 'block'; setTimeout(() => { tq.style.display = 'none'; }, 15000); } } }
 } catch (e) { } }
+// ZONE BET CALLS (v11.18, Salim Dec 7): "as soon as the price properly rejects or crosses a supply/demand zone on the 10s chart, with
+// buying/selling pressure and order flow agreeing, say BET UP / BET DOWN". Same rule as the robot's Kalshi paper stream ZB (engine.js
+// zoneBet): zones = the 1-min near zones (as on the 1m chart), confirmation = 2 closed 10-s candles, pressure from the last
+// minute of 10-s candles, order flow = Coinbase taker buys vs sells over 60 s. Same side at most once per 2 minutes. Every call is
+// graded twice: price 5 minutes later (for 5-min markets) and the Kalshi 15-min result (close vs the strike) at the ask it showed.
+// HONEST NOTE: research/kalshi_lab/zone_reject_break_test.mjs (6,421 markets) found zone breaks/rejections win about as often as the
+// Kalshi price says (-2c a bet after fees); the order-flow confirm can't be tested on history, so the live record below is the test.
+const ZB = { lastRun: 0, show: null };
+function zoneBetLive() { try {
+  if (Date.now() - ZB.lastRun < 5000) return; ZB.lastRun = Date.now(); const nowS = Date.now() / 1000;
+  const c10 = D.c10.filter(b => b.t + 10 <= nowS).slice(-20); if (D.c10.length < 30 || c10.length < 8 || nowS - c10.at(-1).t > 40) return;
+  const K0 = KZ1; if (!K0) return; // 1-min near zones, same as the robot's ZB stream (the server can't load enough 10-s history for 10-s zones) const sup = K0.sup.near, dem = K0.dem.near;
+  let pv = 0, vv = 0; for (const b of c10.slice(-6)) { pv += (b.v || 0) * Math.sign(b.c - b.o); vv += b.v || 0; } const press = vv ? pv / vv : 0;
+  let buy = 0, sell = 0; for (const x of D.tape) if (Date.now() - x.t <= 60000 && x.usd > 0) { if (x.buy) buy += x.usd; else sell += x.usd; } const flow = buy > 0 && sell > 0 ? buy / sell : 0;
+  const L = (S.zbets ||= []), live = D.price || c10.at(-1).c;
+  for (const x of L) { if (x.r5 == null && nowS - x.t >= 300) { const b = D.c1.find(y => y.t <= x.t + 300 && y.t + 60 > x.t + 300); x.r5 = b ? Math.round((b.o - x.price) * x.d) : nowS - x.t < 420 ? Math.round((live - x.price) * x.d) : 'na'; }
+    if (x.rK == null && x.close && x.strike && nowS * 1000 >= x.close + 20000) { const b = D.c1.find(y => y.t * 1000 <= x.close - 1000 && (y.t + 60) * 1000 > x.close - 1000); const px = b ? b.c : nowS * 1000 - x.close < 120000 ? live : null; x.rK = px == null ? 'na' : (x.d > 0 ? px >= x.strike : px < x.strike) ? 1 : 0; } }
+  const z = E.zoneBet(c10, sup, dem, press, flow); if (!z) return;
+  const last = L.filter(x => x.d === z.d).at(-1); if (last && nowS - last.t < 120) return;
+  const kOk = K && K.strike && K.close > Date.now() && K.close - Date.now() <= 15 * 60000, ask = kOk ? (z.d > 0 ? K.yes : K.no) : null;
+  const call = { t: Math.floor(nowS / 10) * 10, d: z.d, kind: z.kind, why: z.why, price: Math.round(live), strike: kOk ? K.strike : null, close: kOk ? K.close : null, ask, left: kOk ? Math.round((K.close - Date.now()) / 1000) : null };
+  L.push(call); S.zbets = L.slice(-300); save(); ZB.show = call; beep('trade');
+  const tq = $('sigToast'); if (tq) { tq.innerHTML = `<b>${z.d > 0 ? '▲ BET UP' : '▼ BET DOWN'}</b> · ${esc(z.why)}${ask != null ? ` · Kalshi ${z.d > 0 ? 'YES' : 'NO'} ${ask}c, ${Math.floor(call.left / 60)}:${String(call.left % 60).padStart(2, '0')} left` : ''} <span class="sm">(signal, not a placed bet)</span>`; tq.style.display = 'block'; setTimeout(() => { tq.style.display = 'none'; }, 20000); }
+} catch (e) { } }
 function tick() {
   if (D.c1.length < 300 || D.c5.length < 60 || D.c60.length < 60) return;
   if (D.price) { const lb = D.c1[D.c1.length - 1]; if (lb) lb.c = D.price; }
-  liveRules(); const now = Date.now(); const flow = flowStats(); const c1 = D.c1.slice(-300);
+  liveRules(); zoneBetLive(); const now = Date.now(); const flow = flowStats(); const c1 = D.c1.slice(-300);
   R = E.reads({ c1, c5: D.c5.slice(-150), c15: D.c15.slice(-120), c60: D.c60.slice(-120), eth5: D.eth5.slice(-60), flow, ai: aiCtx(), now });
   const s = E.score(R.list);
   const typed = +$('kStrike').value || null; const autoStrike = K && K.strike && K.close && Math.abs(K.close / 60000 - (Math.floor(now / 900000) + 1) * 15) < 1 ? K.strike : null;
@@ -929,7 +960,7 @@ function tick() {
   // COOL-DOWN (fix Dec 3): after a losing trade, no new trade in the SAME direction for 4 hours. Stops the app re-selling every
   // bounce after being proven wrong. 120-day replay: +$127 a trade vs +$103, 53 stops vs 63, worst losing streak 7 vs 9, drawdown $3,587 vs $3,933;
   // 3, 5 and 6 hours all beat no cool-down too.
-  if (PLAN.dir && S.lossCool && S.lossCool.dir === PLAN.dir && now < S.lossCool.until) PLAN = Object.assign({}, PLAN, { dir: 0, skip: 'cool-down', why: `Checks say ${PLAN.dir > 0 ? 'BUY' : 'SELL'}, but the last ${PLAN.dir > 0 ? 'BUY' : 'SELL'} lost at ${tStr(S.lossCool.t)}. No new ${PLAN.dir > 0 ? 'BUY' : 'SELL'} until ${tStr(S.lossCool.until)} (4-hour cool-down after a loss)` }); KZ = E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, D.c6h.slice(-120), D.c1d, { flip: true, c5: D.c5.slice(-150) }); try { const c1z = D.c1.slice(-241, -1); KZ1 = c1z.length > 80 ? E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, null, null, { c5: D.c5.slice(-150), c1: c1z }) : null; } catch (e) { KZ1 = null; } try { const tz = (S.settings.tf || 15) === 0.1 ? tfBars(0.1).slice(0, -1).slice(-240) : []; KZ10 = tz.length > 40 && D.c10.length >= 30 ? E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, null, null, { c1: tz }) : null; if (KZ10) for (const z of [...KZ10.sup.list, ...KZ10.dem.list, KZ10.sup.near, KZ10.dem.near]) if (z && z.tf === 1) z.s10 = 1; } catch (e) { KZ10 = null; }
+  if (PLAN.dir && S.lossCool && S.lossCool.dir === PLAN.dir && now < S.lossCool.until) PLAN = Object.assign({}, PLAN, { dir: 0, skip: 'cool-down', why: `Checks say ${PLAN.dir > 0 ? 'BUY' : 'SELL'}, but the last ${PLAN.dir > 0 ? 'BUY' : 'SELL'} lost at ${tStr(S.lossCool.t)}. No new ${PLAN.dir > 0 ? 'BUY' : 'SELL'} until ${tStr(S.lossCool.until)} (4-hour cool-down after a loss)` }); KZ = E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, D.c6h.slice(-120), D.c1d, { flip: true, c5: D.c5.slice(-150) }); try { const c1z = D.c1.slice(-241, -1); KZ1 = c1z.length > 80 ? E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, null, null, { c5: D.c5.slice(-150), c1: c1z }) : null; } catch (e) { KZ1 = null; } try { const tz = D.c10.length >= 30 ? tfBars(0.1).slice(0, -1).slice(-240) : []; KZ10 = tz.length > 40 && D.c10.length >= 30 ? E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, null, null, { c1: tz }) : null; if (KZ10) for (const z of [...KZ10.sup.list, ...KZ10.dem.list, KZ10.sup.near, KZ10.dem.near]) if (z && z.tf === 1) z.s10 = 1; } catch (e) { KZ10 = null; }
   manageTrade(now);
   if (S.settings.auto > 0 && S.settings.key && now - lastAuto > S.settings.auto * 60000 && !aiBusy) { lastAuto = now; runAI(true); }
   render(); renderCrowd(); renderZoneSig();

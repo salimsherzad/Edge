@@ -412,11 +412,31 @@ const E = (() => {
     }
     return best;
   }
+  // ZONE BET CALL (Dec 7, Salim: "on the 10s chart, as soon as price properly rejects or crosses a supply/demand zone, with buying/selling
+  // pressure and order flow agreeing, say BET UP / BET DOWN"). Shared by the app (10s chart) and the robot (Kalshi paper stream ZB).
+  // c10 = CLOSED 10-second candles (oldest first), sup/dem = nearest supply above / demand below, press = buy-sell pressure (-1..1),
+  // flow = taker buy/sell dollar ratio over the last 60 s (0 = unknown). Returns { d, kind, why } or null.
+  //  - REJECT: a 10-s candle in the last minute pokes into the zone (high >= supply bottom / low <= demand top) without closing through
+  //    its far side, then the last 2 closed 10-s candles close back outside, the last one further away = confirmed rejection, bet the other way.
+  //  - BREAK: the last 2 closed 10-s candles close beyond the zone's far side and the candle 3 back was not beyond it = fresh, held break, bet that way.
+  //  - CONFIRM: pressure agrees, and order flow agrees (1.2x buy/sell) or, without order flow, pressure is strong (> 0.2).
+  function zoneBet(c10, sup, dem, press, flow) {
+    if (!c10 || c10.length < 8) return null; const n = c10.length, a = c10[n - 1], b = c10[n - 2], p3 = c10[n - 3], win = c10.slice(-7, -2);
+    const ok = d => d * press > 0 && (flow > 0 ? (d > 0 ? flow >= 1.2 : flow <= 1 / 1.2) : Math.abs(press) > 0.2);
+    const out = []; const fx = v => Math.round(v);
+    if (sup) {
+      if (win.some(x => x.h >= sup.bot && x.c <= sup.top) && a.c < sup.bot && b.c < sup.bot && a.c < b.c && ok(-1)) out.push({ d: -1, kind: 'reject supply', why: `rejected supply ${fx(sup.bot)}-${fx(sup.top)}` });
+      if (a.c > sup.top && b.c > sup.top && p3.c <= sup.top && ok(1)) out.push({ d: 1, kind: 'break supply', why: `broke and held above supply ${fx(sup.bot)}-${fx(sup.top)}` }); }
+    if (dem) {
+      if (win.some(x => x.l <= dem.top && x.c >= dem.bot) && a.c > dem.top && b.c > dem.top && a.c > b.c && ok(1)) out.push({ d: 1, kind: 'reject demand', why: `rejected demand ${fx(dem.bot)}-${fx(dem.top)}` });
+      if (a.c < dem.bot && b.c < dem.bot && p3.c >= dem.bot && ok(-1)) out.push({ d: -1, kind: 'break demand', why: `broke and held below demand ${fx(dem.bot)}-${fx(dem.top)}` }); }
+    if (!out.length || out.some(x => x.d !== out[0].d)) return null; // conflicting = no call
+    const x = out[0]; x.why += ` + pressure ${press > 0 ? 'buying' : 'selling'}` + (flow > 0 ? ` + order flow ${flow.toFixed(1)}x` : ' (no order flow feed)'); return x; }
   function lastIdx(arr, tMax) { let lo = 0, hi = arr.length - 1, ans = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t <= tMax) { ans = m; lo = m + 1; } else hi = m - 1; } return ans; }
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { zoneBet, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
