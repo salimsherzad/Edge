@@ -1,6 +1,25 @@
 [
  {
   "date": "Dec 7",
+  "title": "Yellow line = Kalshi's REAL target price only (v11.21)",
+  "items": [
+   "Found why the line was ~$50 off: Kalshi's API refuses every request from a web page (HTTP 403), so the app could never read Kalshi's target. It quietly drew its own Coinbase-made line and still called it 'Kalshi 15m'. On the 8:15 AM window that line was 46,529 while Kalshi's real target was 46,478.91.",
+   "Fix: the robot server (which can read Kalshi) posts each window's real target; the app reads it. If it can't get Kalshi's number, there is NO yellow line and a red warning says to check the price to beat in the Kalshi app.",
+   "The label now shows Kalshi's target, how far the price is from it, and BET UP/DOWN with a % chance. Within $60 it adds TOO CLOSE, because Kalshi settles on the CF Benchmarks 60-second average, not Coinbase.",
+   "UP/DOWN now starts from where the price is vs the target and the minutes left. Zones, pressure, order flow and trend only nudge it. Before, it could say DOWN while the price was well above the line."
+  ]
+ },
+ {
+  "date": "Dec 7",
+  "title": "Always UP or DOWN: yellow line says BET UP / BET DOWN, robot bets every 5 minutes (v11.20)",
+  "items": [
+   "Yellow Kalshi line now says ▲ BET UP / ▼ BET DOWN with the vote score (e.g. +3) instead of ABOVE/BELOW. It adds up all confluences: 10-second zone reject/break (counts 3), price on demand or supply, 10-second buy/sell pressure, real order flow, 15-min trend. '(lean)' = the vote tied and only pressure picks the side; COIN FLIP = nothing points anywhere. The same 'Now: UP/DOWN' line sits in the bet box on the 10s and 1m charts.",
+   "Bug fix: the BET UP/DOWN zone calls never appeared ('waiting for the first zone reject/break') because a line of code was hidden inside a comment, so every check crashed silently. Fixed.",
+   "New Kalshi stream Z5 (Salim): a $5 paper bet on the open 15-min market at minutes 1, 5 and 10 of every window = 12 bets an hour, side from the same vote. It stops only if it is down $60. Not tested on history: live forward test; shows in the Kalshi lab card as Z5."
+  ]
+ },
+ {
+  "date": "Dec 7",
   "title": "Nightly upgrade: 3 pull requests merged, honest sports odds (v11.19)",
   "items": [
    "Merged: 10-second zones + no more 1m/10s flipping (PR 4), BET UP/BET DOWN zone calls + Kalshi paper stream ZB (PR 5, forward test), 5-min zone robot z5room in the lab (PR 3, forward test). Not merged: PR 2 (more LONG/SHORT calls; the calls are a coin flip).",

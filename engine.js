@@ -432,11 +432,30 @@ const E = (() => {
       if (a.c < dem.bot && b.c < dem.bot && p3.c >= dem.bot && ok(-1)) out.push({ d: -1, kind: 'break demand', why: `broke and held below demand ${fx(dem.bot)}-${fx(dem.top)}` }); }
     if (!out.length || out.some(x => x.d !== out[0].d)) return null; // conflicting = no call
     const x = out[0]; x.why += ` + pressure ${press > 0 ? 'buying' : 'selling'}` + (flow > 0 ? ` + order flow ${flow.toFixed(1)}x` : ' (no order flow feed)'); return x; }
+  // BET VOTE (Dec 7, Salim: "always tell me UP or DOWN unless it's a pure coin flip"; also the robot's Z5 stream, a bet every 5 min).
+  // Adds up the confluences: a confirmed 10-s zone rejection/break (zoneBet result, weight 3), price sitting on the nearest demand (+1) or
+  // supply (-1) (within 0.15 hourly ATR), 10-s buy/sell pressure (+-1 if > 0.1), real order flow (+-1 at 1.2x), 15-min trend (+-1).
+  // d = the side; a 0 vote falls back to the pressure, then the last 1-min candle (lean: true). d = 0 only if nothing at all points anywhere.
+  function betVote(o) {
+    const { zb, price, dem, sup, a60 = 0, press = 0, flow = 0, tr15 = 0, last1 = 0, gap = null, gapZ = null, left = null } = o || {}; let v = 0; const why = [], r = Math.round;
+    if (zb) { v += 3 * zb.d; why.push(zb.why.split(' + ')[0]); }
+    if (dem && price - dem.top <= 0.15 * a60 && price >= dem.bot - 0.15 * a60) { v += 1; why.push(`on demand ${r(dem.bot)}-${r(dem.top)}`); }
+    if (sup && sup.bot - price <= 0.15 * a60 && price <= sup.top + 0.15 * a60) { v -= 1; why.push(`on supply ${r(sup.bot)}-${r(sup.top)}`); }
+    if (Math.abs(press) > 0.1) { v += Math.sign(press); why.push(`pressure ${press > 0 ? 'buying' : 'selling'}`); }
+    if (flow > 0 && (flow >= 1.2 || flow <= 1 / 1.2)) { v += flow >= 1.2 ? 1 : -1; why.push(`order flow ${flow.toFixed(1)}x`); }
+    if (tr15) { v += Math.sign(tr15); why.push(`15m trend ${tr15 > 0 ? 'up' : 'down'}`); }
+    // v11.21 (Salim lost a DOWN bet while price sat above Kalshi's target): with a Kalshi target, the side is decided by WHERE PRICE IS vs the
+    // target and how much it normally moves in the minutes left (gapZ = gap / (1-min sigma x sqrt(minutes left))); the confluences above only
+    // nudge it (each point = a tenth of a normal move: our history tests found no proven edge in them). p = chance of finishing on that side. Far above the line late = UP, whatever the pressure.
+    if (gapZ != null && isFinite(gapZ)) { const zA = gapZ + 0.1 * v, pUp = cdf(zA), d = zA > 0 ? 1 : zA < 0 ? -1 : (Math.sign(press) || 1), p = d > 0 ? pUp : 1 - pUp;
+      return { d, v, p: +p.toFixed(3), lean: p < 0.55, why: `price ${gap >= 0 ? '+' : '-'}${r(Math.abs(gap))} vs Kalshi target, ${Math.max(0, left || 0).toFixed(1)} min left` + (why.length ? '; ' + why.join(', ') : '') }; }
+    const d = v > 0 ? 1 : v < 0 ? -1 : (Math.sign(press) || Math.sign(last1) || 0);
+    return { d, v, p: null, lean: v === 0, why: why.join(', ') || 'no signal' }; }
   function lastIdx(arr, tMax) { let lo = 0, hi = arr.length - 1, ans = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t <= tMax) { ans = m; lo = m + 1; } else hi = m - 1; } return ans; }
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { zoneBet, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { zoneBet, betVote, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
