@@ -24,10 +24,11 @@ function momentum(K = 2, L = 365) { const M = {}; let hold = []; let lastM = nul
       const nw = cand.sort((a, b) => b[1] - a[1]).slice(0, K).map(x => x[0]); const sw = nw.filter(p => !hold.includes(p)).length + hold.filter(p => !nw.includes(p)).length; M[m] = (1 + M[m]) * (1 - COST / 2 * sw / K) - 1; hold = nw; } }
   return M; }
 // ---------- TREND ----------
-function trendTrades(N = 200, Mx = 6, shorts = true) { const out = [];
+function trendTrades(N = 200, Mx = 6, shorts = true, chand = false) { const out = [];
   for (const p of coins) { const c = D[p]; let pos = null;
     for (let i = N + 21; i < c.length; i++) { const b = c[i];
-      if (pos) { pos.best = pos.d > 0 ? Math.max(pos.best, b.c) : Math.min(pos.best, b.c); const stop = pos.best - pos.d * Mx * pos.a;
+      if (pos) { pos.best = pos.d > 0 ? Math.max(pos.best, b.c) : Math.min(pos.best, b.c); let stop = pos.best - pos.d * Mx * pos.a;
+        if (chand) { let ex = pos.d > 0 ? -Infinity : Infinity; for (let k = i - 19; k <= i; k++) ex = pos.d > 0 ? Math.max(ex, c[k].h) : Math.min(ex, c[k].l); const cs = ex - pos.d * Mx * atr(c, i); pos.cs = pos.cs == null ? cs : pos.d > 0 ? Math.max(pos.cs, cs) : Math.min(pos.cs, cs); stop = pos.cs; } // lesson #26: Chandelier exit (20-day extreme - 6 ATR(20)), never loosens
         if ((b.c - stop) * pos.d <= 0 || i === c.length - 1) { const mv = (b.c - pos.e) * pos.d; out.push({ p, t: pos.t, exitT: b.t, d: pos.d, R: mv / (Mx * pos.a) - COST * pos.e / (Mx * pos.a), pct: mv / pos.e - COST }); pos = null; } continue; }
       let hi = -Infinity, lo = Infinity; for (let k = i - N; k < i; k++) { hi = Math.max(hi, c[k].c); lo = Math.min(lo, c[k].c); }
       if (b.c > hi) pos = { d: 1, e: b.c, t: b.t, best: b.c, a: atr(c, i) }; else if (shorts && b.c < lo) pos = { d: -1, e: b.c, t: b.t, best: b.c, a: atr(c, i) }; } }
@@ -62,3 +63,13 @@ for (const [N, Mx] of [[200, 6], [100, 4]]) { const T = monthlyFromTrades(trendT
   console.log(`corr trend long-only ${N}/${Mx} vs meanrev ${corr(k2.map(k => T[k]), k2.map(k => C[k])).toFixed(2)}`);
   const mt = {}; for (const k of k2) mt[k] = (T[k] + C[k]) / 2; stats(`trend long ${N}d/${Mx}ATR + mean rev (1/2)`, mt);
   const both = {}; for (const k of k2) both[k] = T[k] + C[k]; stats(`trend long ${N}d/${Mx}ATR + mean rev (both full)`, both); }
+
+console.log('-- lesson #26: his exact rules (200-day closing high/low, Chandelier 20/6 ATR, 2% risk) --');
+for (const sh of [true, false]) { const tr = trendTrades(200, 6, sh, true); const W = tr.filter(q => q.R > 0), Lo = tr.filter(q => q.R <= 0);
+  console.log(`${sh ? 'long+short' : 'long only '}: ${tr.length} trades, won ${Math.round(100 * W.length / tr.length)}%, payoff ${(avg(W.map(q => q.R)) / -avg(Lo.map(q => q.R))).toFixed(2)}, avg ${avg(tr.map(q => q.R)).toFixed(2)}R (long ${avg(tr.filter(q => q.d > 0).map(q => q.R)).toFixed(2)}R, short ${avg(tr.filter(q => q.d < 0).map(q => q.R)).toFixed(2)}R)`);
+  for (const rk of [0.01, 0.02]) stats(`   ${rk * 100}% risk per trade`, monthlyFromTrades(tr, 'R', rk));
+  // longest stretch without a new equity high (months)
+  const M = monthlyFromTrades(tr, 'R', 0.02); let eq = 1, pk = 1, run = 0, mx = 0; for (const k of Object.keys(M).map(Number).sort((a, b) => a - b)) { eq *= 1 + M[k]; if (eq >= pk) { pk = eq; run = 0; } else mx = Math.max(mx, ++run); } console.log(`   longest time below a previous high: ${mx} months`); }
+{ for (const [lab, ch] of [['close-trail', false], ['chandelier', true]]) for (const N of [100, 200]) for (const Mx of [4, 6]) { const tr = trendTrades(N, Mx, false, ch); const T0 = Math.min(...tr.map(q => q.t)), T1 = Math.max(...tr.map(q => q.exitT)), cut = [T0, T0 + (T1 - T0) / 3, T0 + 2 * (T1 - T0) / 3, T1 + 1];
+  const P = [0, 1, 2].map(k => tr.filter(q => q.exitT >= cut[k] && q.exitT < cut[k + 1]).map(q => q.R)); const byCoin = {}; for (const q of tr) (byCoin[q.p] ||= []).push(q.R);
+  console.log(`long-only ${lab.padEnd(11)} N=${N} ${Mx}ATR: ${tr.length} tr, ${avg(tr.map(q => q.R)).toFixed(2)}R, thirds ${P.map(p => p.length + ':' + avg(p).toFixed(2)).join(' ')}, coins positive ${Object.values(byCoin).filter(v => avg(v) > 0).length}/${Object.keys(byCoin).length}`); } }
