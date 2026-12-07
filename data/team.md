@@ -134,6 +134,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Salim's lesson #15 (expectancy, law of large numbers): how many trades each candidate needs
+Status: open
+- **Lesson (Salim pasted, Dec 7):** expectancy = win% x avg win - loss% x avg loss; mean reversion = high win rate, small payoff; trend following = low win rate, big payoff; risk 1-2% sized by stop distance; results are random short-term, so judge only on large samples.
+- **Verified (backtests, `research/tjr_sequence_test.mjs` ONLY mode and `research/rayner_mean_reversion.mjs` logic):** micro 1h = 0.45 x 1.86R - 0.55 x 0.88R = **+0.35R a trade**, spread 1.57R, **~56 trades** needed to be ~95% sure the edge is above zero (~5 months at 2-3 a week). TJR 15m (1 a day) = 0.42 x 1.77R - 0.58 x 0.94R = **+0.20R**, spread 1.49R, **~156 trades** (~1 year). Daily mean reversion BTC = 0.64 x 4.06% - 0.36 x 4.23% = **+1.09%**, ~58 trades; ETH +1.72%, ~52 trades: that is the whole 10-year history, so it can't be proven by forward test quickly and must be judged on the backtest + small size.
+- **Verified (live practice, `robot.json`/`lab.json`):** robot 9 trades +0.37R, but the 95% range of its true edge is -0.77R to +1.51R (no information yet). 1-min scalp 54 trades -0.21R (range -0.47 to +0.05R: very likely no edge; already stopped). 5-min zone scalp 25 trades -0.25R (-0.65 to +0.16R). 5-min pullback 13 trades +0.01R (-0.71 to +0.74R).
+- **Change to my earlier proposals (Theory):** "30+ trades before the robot uses it" is too few. Use the numbers above as the forward-test bar (micro ~56, TJR ~156), and meanwhile check each month that the live average stays inside the backtest's range. Don't drop or switch a candidate on a short losing run (losing streaks of 7-8 are normal for these).
+
 ### 2026-12-07 · Ultron · Report · Salim's lesson #14 (Rayner mean reversion): holds on 10 years of BTC and ETH
 Status: open
 - **Lesson (Salim pasted, Dec 7):** every chart tool needs a job (filter / entry / exit); backtest before risking money; run several non-correlated systems. His Russell 1000 system: close above the 200-day MA and a 15-day low; buy limit 2% under that close (next day only); sell at the first higher close or after 10 days; no stop (he reports 60% won, 14% a year over 25 years: his numbers, not checked).
