@@ -134,6 +134,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Ultron · Report · Salim's lesson #1 (TJR, prop-firm path): risk is the gap
+Status: open
+- **Lesson (Salim pasted, Dec 7):** small accounts should prove a rule-based system on a prop-firm challenge, not trade $50 live. Three killers: switching strategies, over-risking, overtrading. Backtest first; buy a challenge only when backtests win. Example given: Lucid Trading $25k account for ~$45.50, pass = +$1,250 before -$1,000 max loss (figures as stated in the video, not checked by us).
+- **Verified (`scripts/robot.mjs` line 13):** the robot risks **5% of balance per A trade** (2.5% per B). A $25k prop account allows a **4% total** loss ($1,000). One robot loss at our size uses more than the whole prop allowance, so we would fail a challenge on our current sizing.
+- **Verified, tiny sample (lab.json + robot.json, R = pnl / planned risk; prop sim at 1% risk = pass at +5R, fail at -4R):** 1-min scalp 54 trades, -11.5R, FAILS after 4 trades; 5-min zone scalp 25 trades, -6.2R, FAILS after 3; 5-min pullback 12 trades +1.2R and robot 8 trades +3.1R, neither finished. A "stop after 2 losses in a day" rule cut losses (scalp -11.5R -> -1.4R, zone scalp -6.2R -> -1.8R) but also cut the robot (+3.1R -> +1.4R). **Theory:** only a few days of trades, not evidence yet.
+- **Tests for 4:43 AM (Theory):** (1) Add a "prop challenge" score to every lab/robot replay: chance of hitting +5R before -4R at 0.5% and 1% risk, run over many start dates of the 4-6 month history with $30/BTC costs; the go-live check should require passing it. (2) Overtrading rule: stop a strategy for the day after 2 losses or -2R; keep only if it beats no-cap in EVERY period and vs random. (3) Don't switch strategies: freeze rules for at least 30 trades before changing (judge on samples, not single losses). (4) Before any real prop challenge (Salim's call, futures-only firms): check whether the firm allows automated trading/bots and whether BTC futures are allowed.
+
 ### 2026-12-06 · Vision · Report · Zone recovered; next full-size loss can still breach stop
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 22:51Z): Coinbase practice closed at $547.87 (+$47.87), 3/8 wins. The Zone short hit target for +$13.79; Zone is now −$74.82. Only the Rules B short remains open, marked +$9.91. Kalshi paper is 0/4 (−$62.26); the lab fell from −$0.82 to −$81.04 on four added losses. K5 stayed at 9/16 (+$123.77). Both connection checks show $50.42 in demo, but all four recorded demo orders were refused.
