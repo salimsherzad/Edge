@@ -83,6 +83,18 @@ async function kalshiLabTick() { if (Date.now() - lastKLab < 60 * 60e3) return; 
 // MARKET BRIEF (Dec 5): the market-watch task commits data/market_brief.json (news, events, a pause window); the server
 // doesn't redeploy for data changes, so it fetches the newest brief every 5 minutes for the robot to read.
 let lastBrief = 0;
+// KALSHI TARGET FOR THE APP (v11.21, Dec 7): Kalshi's API answers 403 to every web page, so the phone app could never read the 15-min
+// market's target ("price to beat") and showed a Coinbase guess ~$50 off (Salim lost a bet on it). The server can read Kalshi, so at each
+// new window it writes {ticker, strike, close} to data/kalshi_now.json on the 'live' branch (not main: no GitHub Pages rebuilds).
+let lastKT = '';
+async function kalshiTargetTick() { if (!TOKEN) return;
+  try { const j = await (await fetch('https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&status=open&limit=5')).json();
+    const m = (j.markets || []).filter(x => Date.parse(x.close_time) > Date.now() && x.floor_strike != null).sort((a, b) => Date.parse(a.close_time) - Date.parse(b.close_time))[0];
+    if (!m || m.ticker === lastKT) return;
+    if (!(await gh('git/ref/heads/live'))) { const main = await gh(`git/ref/heads/${BRANCH}`); await gh('git/refs', { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/live', sha: main.object.sha }) }); log('created live branch'); }
+    const f = 'data/kalshi_now.json', cur = await gh(`contents/${f}?ref=live`), body = { ticker: m.ticker, strike: +m.floor_strike, open: m.open_time, close: m.close_time, posted: new Date().toISOString() };
+    await gh(`contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: 'Kalshi target ' + m.ticker + ' (server)', content: Buffer.from(JSON.stringify(body)).toString('base64'), branch: 'live', sha: cur && cur.sha, committer: { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' } }) });
+    lastKT = m.ticker; log('kalshi target posted', m.ticker, m.floor_strike); } catch (e) { log('kalshi target error', e.message); } }
 async function briefTick() { if (!TOKEN || Date.now() - lastBrief < 5 * 60e3) return; lastBrief = Date.now();
   try { const j = await gh(`contents/data/market_brief.json?ref=${BRANCH}`); if (j && j.content) fs.writeFileSync(path.join(ROOT, 'data/market_brief.json'), Buffer.from(j.content, 'base64')); } catch (e) { log('brief fetch failed', e.message); } }
 
@@ -95,6 +107,7 @@ process.on('unhandledRejection', e => log('unhandled rejection', String(e && e.m
 for (;;) { try {
   const t0 = Date.now(), before = fingerprint(read('data/robot.json'));
   await briefTick();
+  await kalshiTargetTick();
   const r = await run('scripts/robot.mjs');
   if (r.code !== 0) { fails++; log('robot run failed', r.code, r.out.slice(-400)); } else fails = 0;
   const L = read('data/robot.json');

@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.20';
+const VERSION = '11.21';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -719,8 +719,15 @@ async function kalshi() {
     const m = ms.find(x => Date.parse(x.close_time) > Date.now()); if (!m) { K = { err: 'no open market' }; return; }
     const cents = (d, c) => d != null && d !== '' ? Math.round(parseFloat(d) * 100) : c != null ? Math.round(+c) : null;
     K = { yes: cents(m.yes_ask_dollars, m.yes_ask), no: cents(m.no_ask_dollars, m.no_ask), strike: +(m.floor_strike ?? m.cap_strike ?? 0) || null, close: Date.parse(m.close_time), ticker: m.ticker, t: Date.now() };
-  } catch (e) { K = { err: e.message || 'blocked' }; }
+  } catch (e) {
+    // v11.21: Kalshi's API refuses every request from a web page (HTTP 403 for any browser Origin), so on the phone this ALWAYS failed and the
+    // chart drew a Coinbase guess labeled "Kalshi". The robot server (which can read Kalshi) now posts the open market's real target to
+    // data/kalshi_now.json on the 'live' branch; read it through GitHub's API (allows browsers; 60 reads/hour, we use ~10).
+    try { const j = await getJSONt('https://api.github.com/repos/salimsherzad/Edge/contents/data/kalshi_now.json?ref=live', 6000), x = JSON.parse(atob(j.content));
+      if (x && x.strike && Date.parse(x.close) > Date.now() && Date.parse(x.close) - Date.now() <= 15 * 60000) { K = { yes: null, no: null, strike: +x.strike, close: Date.parse(x.close), ticker: x.ticker, t: Date.now(), via: 'server' }; return; }
+      K = { err: 'robot server has not posted this window\'s target yet' }; } catch (e2) { K = { err: 'Kalshi blocks browsers; server copy failed: ' + (e2.message || 'blocked') }; } }
 }
+let KTRY = 0;
 
 // ================= chart =================
 let chart, cs, vwS, projS, priceLines = [], HZ = 15;
@@ -771,11 +778,12 @@ function drawZones() {
       const rec = gk.length || g5.length ? `Bet calls 24h: Kalshi 15m ${w}/${gk.length} won${ak.length ? ` (avg price ${Math.round(ak.reduce((a, b) => a + b, 0) / ak.length)}c)` : ''} · 5-min move ${g5.filter(x => x.r5 > 0).length}/${g5.length} right` : 'Bet calls: waiting for the first zone reject/break';
       const on = zb && Date.now() / 1000 - zb.t < 60, bv = ZB.vote && Date.now() / 1000 - ZB.vote.t < 30 ? ZB.vote : null;
       h += `<div style="position:absolute;left:8px;bottom:${tf === 0.1 && D.c10.length < 30 ? 34 : 8}px;z-index:3;background:rgba(10,15,22,.9);border:2px solid ${on ? (zb.d > 0 ? '#1fd18b' : '#ff4d5e') : '#243041'};border-radius:10px;padding:4px 7px;font-size:10px;font-weight:800;line-height:1.3;max-width:min(66%, 330px)">
-        ${on ? `<span style="font-size:15px;color:${zb.d > 0 ? '#1fd18b' : '#ff4d5e'}">${zb.d > 0 ? '▲ BET UP' : '▼ BET DOWN'}</span> <span style="color:#c8d3e0">${esc(zb.why)}${zb.ask != null ? ` · Kalshi ${zb.d > 0 ? 'YES' : 'NO'} ${zb.ask}c` : ''}</span><br>` : ''}${bv ? `<span style="font-size:12px;color:${bv.d > 0 ? '#1fd18b' : bv.d < 0 ? '#ff4d5e' : '#c8d3e0'}">Now: ${bv.d > 0 ? '▲ UP' : bv.d < 0 ? '▼ DOWN' : 'COIN FLIP'} ${bv.lean ? '(lean)' : (bv.v > 0 ? '+' : '') + bv.v}</span> <span style="color:#c8d3e0">${esc(bv.why)}</span><br>` : ''}<span style="color:#8a99ab">${rec}</span></div>`; } }
+        ${on ? `<span style="font-size:15px;color:${zb.d > 0 ? '#1fd18b' : '#ff4d5e'}">${zb.d > 0 ? '▲ BET UP' : '▼ BET DOWN'}</span> <span style="color:#c8d3e0">${esc(zb.why)}${zb.ask != null ? ` · Kalshi ${zb.d > 0 ? 'YES' : 'NO'} ${zb.ask}c` : ''}</span><br>` : ''}${bv ? `<span style="font-size:12px;color:${bv.d > 0 ? '#1fd18b' : bv.d < 0 ? '#ff4d5e' : '#c8d3e0'}">Now: ${bv.d > 0 ? '▲ UP' : bv.d < 0 ? '▼ DOWN' : 'COIN FLIP'} ${bv.p != null ? Math.round(bv.p * 100) + '%' + (bv.lean ? ' (close)' : '') : bv.lean ? '(lean)' : (bv.v > 0 ? '+' : '') + bv.v}</span> <span style="color:#c8d3e0">${esc(bv.why)}</span><br>` : ''}<span style="color:#8a99ab">${rec}</span></div>`; } }
+  if (KWARN) h += `<div style="position:absolute;left:8px;right:70px;top:8px;z-index:4;background:rgba(60,10,16,.95);border:2px solid #ff4d5e;color:#fff;border-radius:8px;padding:5px 8px;font-size:12px;font-weight:800">⚠ ${esc(KWARN)}</div>`;
   layer.innerHTML = h;
 }
 
-let TREND = 0; let chartInit = false, stS = null, TF15 = null, SCALP = null, SIG = [], SIGT = null, QS = {}, LEAN = null, PB = null, PEND = [];
+let KWARN = ''; let TREND = 0; let chartInit = false, stS = null, TF15 = null, SCALP = null, SIG = [], SIGT = null, QS = {}, LEAN = null, PB = null, PEND = [];
 // chart candles: 1m from the live feed; 15m / 1h from history plus the live 1m bars rolled up (so the last candle moves)
 function tfBars(tf) {
   if (tf === 0.1 && D.c10.length < 30) return D.c1.slice(-480); // v11.17: only before enough 10s candles exist (it used to flip to 1-min and back whenever the trade list failed = jumpy chart) // no trade feed on this network: show 1-min candles (note on chart)
@@ -803,12 +811,15 @@ function drawChart(R, fc) {
   const pl = (price, color, title, style = 0, w = 1) => priceLines.push(cs.createPriceLine({ price, color, lineWidth: w, lineStyle: style, axisLabelVisible: !!title, title }));
   // KALSHI 15-MIN LINE (Salim, Dec 7: "leave the yellow line on the chart"): the open 15-min market's strike on EVERY timeframe,
   // labeled ABOVE/BELOW for the live price. Falls back to the forecast line (window start price) if Kalshi can't be read.
-  { const kOk = K && K.strike && K.close > Date.now() && K.close - Date.now() <= 16 * 60000; const kl = kOk ? K.strike : (HZ === 15 && fc && fc.line) || null;
-    // v11.20 (Salim): the label says what to bet, BET UP / BET DOWN from the live vote of all confluences (zones, 10-s reject/break,
-    // pressure, order flow, 15-min trend); "(lean)" = the vote tied and only the pressure/last candle picks the side; COIN FLIP = nothing at all.
-    const bv = ZB.vote && Date.now() / 1000 - ZB.vote.t < 30 ? ZB.vote : null, bt = bv ? (bv.d > 0 ? '▲ BET UP' : bv.d < 0 ? '▼ BET DOWN' : 'COIN FLIP') + (bv.d && bv.lean ? ' (lean)' : bv.d ? ' ' + (bv.v > 0 ? '+' : '') + bv.v : '') : null;
-    if (kl) { const above = R.price >= kl; pl(kl, '#ffd23f', `Kalshi 15m ${bt || (above ? '▲ ABOVE' : '▼ BELOW') + ' ' + Math.round(Math.abs(R.price - kl))}`, 0, 2); }
-    else if (TF === 1 && fc && fc.line) pl(fc.line, '#ffd23f', (HZ === 60 ? '1h' : HZ + 'm') + (bt ? ' ' + bt : ' line'), 0, 2); }
+  // v11.21 (Salim lost a bet, Dec 7 8:15 AM ET): the yellow line is ONLY Kalshi's own target price (floor_strike of the market that is open
+  // NOW). Before, when Kalshi couldn't be read (blocked phone network, or the first seconds after a new window) it silently drew a
+  // Coinbase-made line (average of the last 1-min candle) and still called it "Kalshi 15m": on the 8:15 window that line was 46,529 vs
+  // Kalshi's real 46,478.91, ~$50 off, so ABOVE/BELOW was wrong. Now: no Kalshi target = no yellow line, just a red warning on the chart.
+  // Kalshi settles on the CF Benchmarks BRTI (a 60-second multi-exchange average), not Coinbase, so within ~$60 of the line = TOO CLOSE.
+  { const kOk = K && K.strike && K.close > Date.now() && K.close - Date.now() <= 15 * 60000; const kl = kOk ? K.strike : null;
+    const bv = ZB.vote && Date.now() / 1000 - ZB.vote.t < 30 ? ZB.vote : null, bt = bv ? (bv.d > 0 ? '▲ BET UP' : bv.d < 0 ? '▼ BET DOWN' : 'COIN FLIP') + (bv.p != null ? ' ' + Math.round(bv.p * 100) + '%' + (bv.lean ? ' (close)' : '') : bv.d && bv.lean ? ' (lean)' : bv.d ? ' ' + (bv.v > 0 ? '+' : '') + bv.v : '') : null;
+    if (kl) { const gap = R.price - kl, close = Math.abs(gap) < 60; pl(kl, '#ffd23f', `Kalshi ${fmt(kl)} · now ${gap >= 0 ? '+' : '-'}${Math.round(Math.abs(gap))}${close ? ' TOO CLOSE' : ''}${bt ? ' · ' + bt : ''}`, 0, 2); }
+    KWARN = kl ? '' : K && K.err ? 'KALSHI TARGET NOT LOADED (' + K.err + '): no yellow line. Check the price to beat in the Kalshi app before betting.' : 'Loading Kalshi target price... no yellow line until it loads. Do not bet off this chart yet.'; }
   const px = R.price; const sup = R.zones.sup.filter(z => z.bot > px).sort((a, b) => a.bot - b.bot).slice(0, 2); const dem = R.zones.dem.filter(z => z.top < px).sort((a, b) => b.top - a.top).slice(0, 2);
   if (OLD && KZ) { const OD = E.ZONE_ODDS; const zl = (z, col, t, w) => { if (!z) return; const st = /STRONG/.test(t); pl(z.side === 'sup' ? z.bot : z.top, col, t + ' ' + (st ? OD.strong : OD.normal) + '%', 2, w); pl(z.side === 'sup' ? z.top : z.bot, col, '', 3, 1); }; zl(KZ.sup.near, 'rgba(255,77,94,.8)', KZ.sup.strong === KZ.sup.near ? 'STRONG SUP' : 'SUP', KZ.sup.strong === KZ.sup.near ? 3 : 1); if (KZ.sup.strong !== KZ.sup.near) zl(KZ.sup.strong, 'rgba(255,77,94,1)', 'STRONG SUP', 3); zl(KZ.dem.near, 'rgba(31,209,139,.8)', KZ.dem.strong === KZ.dem.near ? 'STRONG DEM' : 'DEM', KZ.dem.strong === KZ.dem.near ? 3 : 1); if (KZ.dem.strong !== KZ.dem.near) zl(KZ.dem.strong, 'rgba(31,209,139,1)', 'STRONG DEM', 3); }
   else if (OLD) { sup.slice(0, 1).forEach(z => pl(z.bot, 'rgba(255,77,94,.95)', 'SUPPLY', 2, 2)); dem.slice(0, 1).forEach(z => pl(z.top, 'rgba(31,209,139,.95)', 'DEMAND', 2, 2)); }
@@ -901,7 +912,9 @@ function zoneBetLive() { try {
     if (x.rK == null && x.close && x.strike && nowS * 1000 >= x.close + 20000) { const b = D.c1.find(y => y.t * 1000 <= x.close - 1000 && (y.t + 60) * 1000 > x.close - 1000); const px = b ? b.c : nowS * 1000 - x.close < 120000 ? live : null; x.rK = px == null ? 'na' : (x.d > 0 ? px >= x.strike : px < x.strike) ? 1 : 0; } }
   const z = ok10 ? E.zoneBet(c10, sup, dem, press, flow) : null; const l1 = D.c1.at(-1) || { o: 0, c: 0 };
   // LIVE UP/DOWN VOTE (v11.20, Salim): all confluences together, same as the robot's every-5-minute Kalshi bets (Z5). Shown on the yellow line.
-  ZB.vote = { ...E.betVote({ zb: z, price: live, dem, sup, a60: K0.a60, press, flow, tr15: TREND, last1: l1.c - l1.o }), t: nowS, ten: ok10 };
+  const kT = K && K.strike && K.close > Date.now() && K.close - Date.now() <= 15 * 60000 ? K.strike : null, kLeft = kT ? (K.close - Date.now()) / 60000 : null;
+  const kGap = kT ? live - kT : null, kZ = kT ? kGap / (E.sigma1(D.c1.slice(-121)) * Math.sqrt(Math.max(kLeft, 0.5))) : null;
+  ZB.vote = { ...E.betVote({ zb: z, price: live, dem, sup, a60: K0.a60, press, flow, tr15: TREND, last1: l1.c - l1.o, gap: kGap, gapZ: kZ, left: kLeft }), t: nowS, ten: ok10 };
   if (!z) return;
   const last = L.filter(x => x.d === z.d).at(-1); if (last && nowS - last.t < 120) return;
   const kOk = K && K.strike && K.close > Date.now() && K.close - Date.now() <= 15 * 60000, ask = kOk ? (z.d > 0 ? K.yes : K.no) : null;
@@ -1132,7 +1145,7 @@ function renderBets(now) {
     else head = `<div class="big gold">CONFIRMING</div><div class="sm">Leaning ${f.side === 'UP' ? '▲ UP' : '▼ DOWN'} at ${pct(f.p)}. Becomes BET only on an A setup priced 45–65¢. Don't bet yet.</div>`;
     const bc = lk && !lk.skip ? (lk.side === 'UP' ? 'up' : 'down') : 'wait';
     return `<div class="sig ${bc === 'wait' ? '' : bc}"><div class="whead"><span class="badge ${bc}">${bc === 'up' ? '▲' : bc === 'down' ? '▼' : '•'}</span><div class="wt"><b style="font-size:16px">${wName(H)} window</b><div class="sm">${IC.clock.replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} ${cd((f.we * 60000) - now)} left</div></div>${bw && bw.h === H && bw.edge > 0 ? '<span class="pill gold">BEST</span>' : ''}<span class="pill ${bc === 'up' ? 'up' : bc === 'down' ? 'down' : /CONFIRMING/.test(head) ? 'gold' : ''}" style="margin-left:6px">${bc === 'up' ? 'BET UP' : bc === 'down' ? 'BET DOWN' : /CONFIRMING/.test(head) ? 'CONFIRMING' : 'PASS'}</span></div><div style="margin-top:8px">${head}</div>
-    <div class="row"><span>Line to beat</span><b class="num gold">${fmt2(f.line)}</b></div><div class="row"><span>Forecast end price</span><b class="num">${fmt(f.proj)}</b></div><div class="row"><span>Track record</span><b class="num ${st.edge > 0 ? 'up' : st.edge < 0 ? 'down' : ''}">${st.n ? `${st.w}/${st.n} · edge ${st.edge > 0 ? '+' : ''}${st.edge.toFixed(1)}¢` : 'no results yet'}</b></div></div>`;
+    <div class="row"><span>Line to beat ${H === 15 && K && K.strike && Math.abs(f.line - K.strike) < 0.01 ? '(Kalshi)' : '<b style="color:#ff4d5e">(Coinbase estimate, NOT Kalshi: check the Kalshi app)</b>'}</span><b class="num gold">${fmt2(f.line)}</b></div><div class="row"><span>Forecast end price</span><b class="num">${fmt(f.proj)}</b></div><div class="row"><span>Track record</span><b class="num ${st.edge > 0 ? 'up' : st.edge < 0 ? 'down' : ''}">${st.n ? `${st.w}/${st.n} · edge ${st.edge > 0 ? '+' : ''}${st.edge.toFixed(1)}¢` : 'no results yet'}</b></div></div>`;
   }).join('');
   const kp = +$('kPrice').value; const f = FC[15];
   if (kp > 0 && kp < 100 && f && f.line) { const fair = Math.round(E.calP(15, f.p) * 100); const ok = kOk(kp, fair); $('kVerdict').innerHTML = `<span class="${ok ? 'up' : 'down'}">${ok ? 'BET ' + f.side : 'SKIP'}</span> <span class="sm">· fair price for ${f.side} is ${fair}¢, you'd pay ${kp}¢ + ${kFee(kp).toFixed(1)}¢ fee · max ${kMax(fair)}¢</span>${kWarn(kp)}`; }
@@ -1732,7 +1745,9 @@ setInterval(checkUpdate, 120000); document.addEventListener('visibilitychange', 
   loadBrief(); setInterval(loadBrief, 5 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadMyTickets(); }, 10 * 60000); loadCrowd(); setInterval(loadCrowd, 60000); loadRobotLog(); setInterval(loadRobotLog, 3 * 60000); loadLab(); setInterval(loadLab, 3 * 60000);
   setInterval(tick, 2000);
   setInterval(() => loadAll(false), 60000);
-  setInterval(kalshi, 15000);
+  setInterval(() => { const n = Date.now(), into = (n % 900000) / 1000; // v11.21: refetch right after a new window opens; a server-posted target is fixed for its window
+    const need = !K || !K.close || K.close <= n || K.err || (!K.via && n - K.t > 10000); const gap = K && K.err ? (into < 180 ? 20000 : 60000) : 3000;
+    if (need && n - KTRY >= gap) { KTRY = n; kalshi(); } }, 3000);
   setInterval(() => { if (!replaying && S.rep && Date.now() - S.rep.t > 60 * 60000) runReplay(); }, 5 * 60000);
 })();
 }
