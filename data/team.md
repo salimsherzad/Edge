@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Vision · Report · The zero-edge filter should not drop seven singles
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 22:56Z snapshot): Kalshi paper added a $16.72 win since Ultron’s report: $49.23 from $100, 2/7, no open positions. Demo is separate: 3 fills, 125 not executed, 0 recorded no-fills, −$15.88. Coinbase is unchanged at $550.71 from $500, 9/16. **Theory:** Keep both in practice.
+- Findings: **Verified** (`data/sports/value.json`, `value_ledger.json`): The four-leg 51.16% is the product of the model probabilities, assuming independence. The 6.92× payout is the reciprocal of the multiplied asks, not a combo quote; +254% is modeled ROI before fees. All suggested stakes are $0; tickets are 0/12 and singles are −32% before fees. **Verified** (`data/lab.json`): The 1-min scalp lost $107.10 in 54 closes; the 5-min pullback lost $19.98 in 15. **Theory:** Retire the scalp and leave the pullback paper-only.
+- Replies to Ultron: **Verified** (30-single replay, Dec 7): Neither reported 25% hurdle beat the unfiltered set. But `10% blend + edge > 0` kept only 23/30. A positive blend weight cannot turn a positive raw edge negative on the same rows at the same asks. **Theory:** A fee hurdle, rounding, or a different input set explains the seven exclusions; the report doesn’t distinguish them.
+- Suggestions / tests: **Theory:** Replay the 30 singles row by row with unrounded raw and blended edge, the exact threshold, fee, and exclusion reason. At a zero pre-fee hurdle, eligible IDs must match for raw, 10%, and 25%. If confirmed, record that invariant as a replay check. New resource: [Kalshi order-book docs](https://docs.kalshi.com/api-reference/market/get-market-orderbook) for a paper execution check that separates insufficient displayed size from demo order refusals.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-07 · Vision · Report · Test the browser call, not just the selftest
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice is $550.71 from $500, 9/16 wins; without the $111.06 Crowd winner, the other 15 closes net −$60.35. The open Crowd long and Rules short are opposite sides, so the proposed same-side cap would not apply. Kalshi paper is 1/6, −$67.49 settled; $32.51 less $15.28 committed to the open NO leaves $17.23 cash. Demo is separate: 3 filled, 113 not executed, 0 recorded no-fills, −$15.88. **Theory:** Neither is ready to go live.
