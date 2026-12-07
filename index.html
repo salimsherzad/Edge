@@ -364,7 +364,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.15';
+const VERSION = '11.17';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -745,9 +745,11 @@ function initChart() {
 // 54% for normal ones in a 30-day test). Up to 2 supply boxes above price and 2 demand boxes below; none drawn when there is no zone
 // (e.g. price free-falling under every demand zone).
 // 1-minute chart (Salim, Dec 7): near supply/demand from 1-min candles right next to the price (for 15-min trades); strong zones unchanged.
-function zonesShown() { const tf = (S.settings && S.settings.tf) || 15; if (tf > 1 || !KZ1 || !KZ) return KZ;
-  const nx = side => (KZ1[side].list || []).find(z => z !== KZ1[side].near && z !== KZ[side].strong && z.tf <= 5) || null; // 2nd zone, a bit further (Salim, Dec 7)
-  return { sup: { near: KZ1.sup.near || KZ.sup.near, next: nx('sup'), strong: KZ.sup.strong }, dem: { near: KZ1.dem.near || KZ.dem.near, next: nx('dem'), strong: KZ.dem.strong } }; }
+// 10-SECOND ZONES (v11.17, Salim Dec 7: "Bucko has a supply zone right at the new high, ours is far up"): on the 10s chart the near
+// zones come from 10-second candles, so a fresh swing high/low becomes a zone ~20 s after it forms (1-min zones need ~2 min).
+function zonesShown() { const tf = (S.settings && S.settings.tf) || 15; const K1 = tf === 0.1 && KZ10 ? KZ10 : KZ1; if (tf > 1 || !K1 || !KZ) return KZ;
+  const nx = side => (K1[side].list || []).find(z => z !== K1[side].near && z !== KZ[side].strong && z.tf <= 5) || null; // 2nd zone, a bit further (Salim, Dec 7)
+  return { sup: { near: K1.sup.near || KZ.sup.near, next: nx('sup'), strong: KZ.sup.strong }, dem: { near: K1.dem.near || KZ.dem.near, next: nx('dem'), strong: KZ.dem.strong } }; }
 function drawZones() {
   const layer = $('zoneLayer'); if (!layer || !chart || !cs) return; const bars = chart.__bars || []; if (!bars.length || !KZ) { layer.innerHTML = ''; return; }
   const ts = chart.timeScale(), W = layer.clientWidth - chart.priceScale('right').width(); const OD = E.ZONE_ODDS; let h = '';
@@ -757,8 +759,8 @@ function drawZones() {
     const i = bars.findIndex(b => b.t >= z.t); let x = i <= 0 ? 0 : ts.logicalToCoordinate(i); if (x == null || x < 0) x = 0; if (x > W - 90) x = Math.max(0, W - 90);
     const strong = z === ZZ[side].strong, sup = side === 'sup', col = sup ? '255,77,94' : '31,209,139';
     const top = Math.min(y1, y2), ht = Math.max(4, Math.abs(y2 - y1));
-    h += `<div style="position:absolute;left:${x}px;width:${Math.max(30, W - x)}px;top:${top}px;height:${ht}px;background:rgba(${col},${strong ? .22 : .13});border:1px solid rgba(${col},${strong ? .95 : .6})"><span style="position:absolute;right:4px;${sup ? 'top' : 'bottom'}:1px;font-size:9px;font-weight:800;letter-spacing:.5px;color:rgba(${col},1)">${z.flip ? 'FLIPPED → ' : strong ? 'STRONG ' : ''}${sup ? 'SUPPLY' : 'DEMAND'}${z.flip || z.tf <= 5 ? (z.tf === 5 ? ' · 5m' : z.tf === 1 ? ' · 1m' : '') : ' ' + (strong ? OD.strong : OD.normal) + '%'}</span></div>`; }
-  { const tf0 = (S.settings && S.settings.tf) || 15; if (tf0 === 0.1 && (D.c10.length < 30 || (C10.err && Date.now() - C10.errAt < 60000 && Date.now() - C10.lastAt > 60000))) h += `<div style="position:absolute;left:8px;bottom:8px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #ffd23f;color:#ffd23f;border-radius:8px;padding:3px 7px;font-size:11px;font-weight:800">10s needs Coinbase's trade feed (blocked on this network${C10.err ? ': ' + C10.err : ''}) · showing 1-min candles, price still live</div>`; }
+    h += `<div style="position:absolute;left:${x}px;width:${Math.max(30, W - x)}px;top:${top}px;height:${ht}px;background:rgba(${col},${strong ? .22 : .13});border:1px solid rgba(${col},${strong ? .95 : .6})"><span style="position:absolute;right:4px;${sup ? 'top' : 'bottom'}:1px;font-size:9px;font-weight:800;letter-spacing:.5px;color:rgba(${col},1)">${z.flip ? 'FLIPPED → ' : strong ? 'STRONG ' : ''}${sup ? 'SUPPLY' : 'DEMAND'}${z.flip || z.tf <= 5 ? (z.tf === 5 ? ' · 5m' : z.tf === 1 ? (z.s10 ? ' · 10s' : ' · 1m') : '') : ' ' + (strong ? OD.strong : OD.normal) + '%'}</span></div>`; }
+  { const tf0 = (S.settings && S.settings.tf) || 15; if (tf0 === 0.1 && D.c10.length < 30) h += `<div style="position:absolute;left:8px;bottom:8px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #ffd23f;color:#ffd23f;border-radius:8px;padding:3px 7px;font-size:11px;font-weight:800">10s chart is loading (needs Coinbase's trade feed${C10.err ? ': ' + C10.err : ''}) · showing 1-min candles until then</div>`; }
   { const tf = (S.settings && S.settings.tf) || 15, g = LIVE.sig, lc = [...(S.rulesLive || []), ...((ROBOT && ROBOT.rules && ROBOT.rules.hist) || [])].sort((a, b) => a.t - b.t).at(-1); // live 11-check score + last call (1m/10s charts, Salim Dec 7)
     if (tf <= 1 && g) { const ago = lc ? Math.round((Date.now() / 1000 - lc.t) / 60) : null;
       h += `<div style="position:absolute;left:8px;top:44px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;line-height:1.35">
@@ -770,7 +772,7 @@ function drawZones() {
 let TREND = 0; let chartInit = false, stS = null, TF15 = null, SCALP = null, SIG = [], SIGT = null, QS = {}, LEAN = null, PB = null, PEND = [];
 // chart candles: 1m from the live feed; 15m / 1h from history plus the live 1m bars rolled up (so the last candle moves)
 function tfBars(tf) {
-  if (tf === 0.1 && (D.c10.length < 30 || (C10.err && Date.now() - C10.errAt < 60000 && Date.now() - C10.lastAt > 60000))) return D.c1.slice(-480); // no trade feed on this network: show 1-min candles (note on chart)
+  if (tf === 0.1 && D.c10.length < 30) return D.c1.slice(-480); // v11.17: only before enough 10s candles exist (it used to flip to 1-min and back whenever the trade list failed = jumpy chart) // no trade feed on this network: show 1-min candles (note on chart)
   if (tf === 0.1) { // 10-second chart: quiet 10-second slots get a flat candle (no fake jumps), and the chart runs up to now
     const src = D.c10.slice(-400), out = []; for (const b of src) { const L = out[out.length - 1]; if (L && b.t - L.t > 10 && b.t - L.t <= 1800) for (let t = L.t + 10; t < b.t; t += 10) out.push({ t, o: L.c, h: L.c, l: L.c, c: L.c, v: 0 }); out.push(b); }
     const L = out[out.length - 1], nb = Math.floor(Date.now() / 10000) * 10; if (L && nb - L.t <= 120) for (let t = L.t + 10; t <= nb; t += 10) out.push({ t, o: L.c, h: L.c, l: L.c, c: L.c, v: 0 });
@@ -841,7 +843,7 @@ function drawChart(R, fc) {
 }
 
 // ================= engine loop =================
-let R = null, FC = {}, SC = null, SU = null, CHK = null, PLAN = null, KZ = null, KZ1 = null, lastAuto = 0; // KZ1: near zones from 1-min candles (1m chart only, Salim Dec 7)
+let R = null, FC = {}, SC = null, SU = null, CHK = null, PLAN = null, KZ = null, KZ1 = null, KZ10 = null, lastAuto = 0; // KZ1: near zones from 1-min candles (1m chart only, Salim Dec 7)
 function aiCtx() { const a = S.ai; return a ? { t: a.t, dir: a.dir15 || 0, conf: (a.conf15 || 50) / 100, short: a.headline, tradeDir: a.tradeDir || 0 } : null; }
 function trendDir() { if (!R) return 0; const t = R.list.find(v => v.key === 't60'); return t ? (t.vote >= 1 ? 1 : t.vote <= -1 ? -1 : 0) : 0; }
 // LIVE GRADED CALLS (Salim, Dec 7): the robot's 11 Rules checks (scripts/robot.mjs), computed in the app on every newly closed 1-min
@@ -927,7 +929,7 @@ function tick() {
   // COOL-DOWN (fix Dec 3): after a losing trade, no new trade in the SAME direction for 4 hours. Stops the app re-selling every
   // bounce after being proven wrong. 120-day replay: +$127 a trade vs +$103, 53 stops vs 63, worst losing streak 7 vs 9, drawdown $3,587 vs $3,933;
   // 3, 5 and 6 hours all beat no cool-down too.
-  if (PLAN.dir && S.lossCool && S.lossCool.dir === PLAN.dir && now < S.lossCool.until) PLAN = Object.assign({}, PLAN, { dir: 0, skip: 'cool-down', why: `Checks say ${PLAN.dir > 0 ? 'BUY' : 'SELL'}, but the last ${PLAN.dir > 0 ? 'BUY' : 'SELL'} lost at ${tStr(S.lossCool.t)}. No new ${PLAN.dir > 0 ? 'BUY' : 'SELL'} until ${tStr(S.lossCool.until)} (4-hour cool-down after a loss)` }); KZ = E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, D.c6h.slice(-120), D.c1d, { flip: true, c5: D.c5.slice(-150) }); try { const c1z = D.c1.slice(-241, -1); KZ1 = c1z.length > 80 ? E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, null, null, { c5: D.c5.slice(-150), c1: c1z }) : null; } catch (e) { KZ1 = null; }
+  if (PLAN.dir && S.lossCool && S.lossCool.dir === PLAN.dir && now < S.lossCool.until) PLAN = Object.assign({}, PLAN, { dir: 0, skip: 'cool-down', why: `Checks say ${PLAN.dir > 0 ? 'BUY' : 'SELL'}, but the last ${PLAN.dir > 0 ? 'BUY' : 'SELL'} lost at ${tStr(S.lossCool.t)}. No new ${PLAN.dir > 0 ? 'BUY' : 'SELL'} until ${tStr(S.lossCool.until)} (4-hour cool-down after a loss)` }); KZ = E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, D.c6h.slice(-120), D.c1d, { flip: true, c5: D.c5.slice(-150) }); try { const c1z = D.c1.slice(-241, -1); KZ1 = c1z.length > 80 ? E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, null, null, { c5: D.c5.slice(-150), c1: c1z }) : null; } catch (e) { KZ1 = null; } try { const tz = (S.settings.tf || 15) === 0.1 ? tfBars(0.1).slice(0, -1).slice(-240) : []; KZ10 = tz.length > 40 && D.c10.length >= 30 ? E.keyZones(D.c15.slice(-120), D.c60.slice(-120), R.price, null, null, { c1: tz }) : null; if (KZ10) for (const z of [...KZ10.sup.list, ...KZ10.dem.list, KZ10.sup.near, KZ10.dem.near]) if (z && z.tf === 1) z.s10 = 1; } catch (e) { KZ10 = null; }
   manageTrade(now);
   if (S.settings.auto > 0 && S.settings.key && now - lastAuto > S.settings.auto * 60000 && !aiBusy) { lastAuto = now; runAI(true); }
   render(); renderCrowd(); renderZoneSig();
