@@ -291,17 +291,11 @@ try {
           for (const b of c10.filter(x => x.t + 10 <= Tn)) { const P = full.at(-1); if (P) for (let t = P.t + 10; t < b.t; t += 10) full.push({ t, o: P.c, h: P.c, l: P.c, c: P.c, v: 0 }); full.push(b); }
           const fresh = full.length >= 8 && Tn - full.at(-1).t <= 40, last = full.slice(-20); let pv = 0, vv = 0; for (const b of last.slice(-6)) { pv += b.v * Math.sign(b.c - b.o); vv += b.v; }
           const press10 = fresh && vv ? pv / vv : snap.press, zb = fresh ? E.zoneBet(last, ZK5.sup.near, ZK5.dem.near, press10, flowRatio) : null;
-          const a60 = ZK5.a60 || 0, nd = ZK5.dem.near, ns = ZK5.sup.near, why = []; let v = 0;
-          if (zb) { v += 3 * zb.d; why.push(zb.why); }
-          if (nd && px - nd.top <= 0.15 * a60) { v += 1; why.push(`on demand ${Math.round(nd.bot)}-${Math.round(nd.top)}`); }
-          if (ns && ns.bot - px <= 0.15 * a60) { v -= 1; why.push(`on supply ${Math.round(ns.bot)}-${Math.round(ns.top)}`); }
-          if (Math.abs(press10) > 0.1) { v += Math.sign(press10); why.push(`10-s pressure ${press10 > 0 ? 'buying' : 'selling'} ${press10.toFixed(2)}`); }
-          if (flowRatio > 0 && (flowRatio >= 1.2 || flowRatio <= 1 / 1.2)) { v += flowRatio >= 1.2 ? 1 : -1; why.push(`order flow ${flowRatio.toFixed(2)}x`); }
-          if (row.tr15) { v += row.tr15; why.push(`15m trend ${row.tr15 > 0 ? 'up' : 'down'}`); }
-          const d = v > 0 ? 1 : v < 0 ? -1 : (Math.sign(press10) || Math.sign(m1[j].c - m1[j].o) || 1);
+          const BV = E.betVote({ zb, price: px, dem: ZK5.dem.near, sup: ZK5.sup.near, a60: ZK5.a60, press: press10, flow: flowRatio, tr15: row.tr15, last1: m1[j].c - m1[j].o });
+          const v = BV.v, d = BV.d || 1, why = [BV.why + (BV.lean ? ' (tie: lean)' : '')];
           const side = d > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2);
           if (ask >= 0.03 && ask <= 0.97) { const n = Math.max(1, Math.floor(5 / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
-            const bet = { k, rule: 'Z5', vote: v, flow: +flowRatio.toFixed(2), why: `Z5 slot ${slot + 1}/3: ${d > 0 ? 'UP' : 'DOWN'} vote ${v} (${why.join(', ') || 'no signal, tie-break'}) | every 5 min | forward test`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
+            const bet = { k, rule: 'Z5', vote: v, flow: +flowRatio.toFixed(2), why: `Z5 slot ${slot + 1}/3: ${d > 0 ? 'UP' : 'DOWN'} vote ${v} (${why.join(', ')}) | every 5 min | forward test`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
             bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi Z5 bet', side, ask, v); } } catch (e) { console.log('kalshi Z5 error', e.message); } } }
       if ([5, 7, 9, 10].includes(mm) && j >= 22) for (const [id, N, kk, cont, needVol, win] of [['G1', 10, 0.3, 1, 0, 'eve'], ['G2', 5, 0.6, 1, 0, 'eve'], ['G3', 5, 0.6, 0, 1, 'nonmorn'], ['G4', 5, 0.6, 1, 1, 'nonmorn']]) {
         if (capHit(id)) continue; if (win === 'eve' ? h < 16 : !(h >= 16 || h < 3)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;

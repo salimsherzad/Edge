@@ -1,11 +1,11 @@
 [
  {
   "date": "Dec 7",
-  "title": "Kalshi robot now bets every 5 minutes (Z5)",
+  "title": "Always UP or DOWN: yellow line says BET UP / BET DOWN, robot bets every 5 minutes (v11.20)",
   "items": [
-   "New Kalshi stream Z5 (Salim): a $5 paper bet on the open 15-min market at minutes 1, 5 and 10 of every window = 12 bets an hour, no skipping.",
-   "Side = a vote of: confirmed 10-second zone rejection/break (strongest), price sitting on the nearest 1-min demand or supply, 10-second buy/sell pressure, real Coinbase order flow, 15-min trend; ties go to pressure.",
-   "Why ZB only bet once: it waits for a confirmed zone rejection/break with pressure AND order flow agreeing and allows one bet per 15-min market. Z5 always bets. It stops only if it is down $60. Not tested on history: live forward test; shows in the Kalshi lab card as Z5."
+   "Yellow Kalshi line now says ▲ BET UP / ▼ BET DOWN with the vote score (e.g. +3) instead of ABOVE/BELOW. It adds up all confluences: 10-second zone reject/break (counts 3), price on demand or supply, 10-second buy/sell pressure, real order flow, 15-min trend. '(lean)' = the vote tied and only pressure picks the side; COIN FLIP = nothing points anywhere. The same 'Now: UP/DOWN' line sits in the bet box on the 10s and 1m charts.",
+   "Bug fix: the BET UP/DOWN zone calls never appeared ('waiting for the first zone reject/break') because a line of code was hidden inside a comment, so every check crashed silently. Fixed.",
+   "New Kalshi stream Z5 (Salim): a $5 paper bet on the open 15-min market at minutes 1, 5 and 10 of every window = 12 bets an hour, side from the same vote. It stops only if it is down $60. Not tested on history: live forward test; shows in the Kalshi lab card as Z5."
   ]
  },
  {
