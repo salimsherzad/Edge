@@ -1,0 +1,90 @@
+// ZONE SCALPER (v11.27, Dec 7, Salim): "the robot should be scalping between supply and demand on the 10-second chart, the way
+// the bet calls do: as soon as it reaches a demand or supply zone, get out. If it rejects (confirmed), go the opposite way. If it
+// just continues, open another trade up to the next zone, with the confluences, structure and buy/sell pressure. Every 5 seconds."
+// PRACTICE MONEY ONLY (its own fake $500). Nothing here places a real order.
+//
+// Every 5 s (server/run.mjs): new Coinbase trades -> 10-second candles + real order flow (taker buy vs sell $, last 60 s).
+// Every 60 s: 1-min / 15-min / 1-hour candles -> the same near zones as the app's 1m/10s charts (engine.js keyZones with c1).
+//  ENTRY = the app's BET UP / BET DOWN call (engine.js zoneBet) on CLOSED 10-s candles:
+//    reject supply -> SHORT, reject demand -> LONG (confirmed: 2 closes back outside, pressure + order flow agree)
+//    break supply -> LONG, break demand -> SHORT (2 closes held beyond the zone, pressure + flow agree) - breaks only WITH the 15-min trend (structure)
+//  TARGET = the edge of the NEXT zone in the trade's direction (long: bottom of the next supply above; short: top of the next demand below).
+//    It gets out as soon as price touches that zone; the next call there (reject = reverse, break = keep going) opens the next trade.
+//  STOP = just past the zone the trade came from (0.15 x the 1-min average range, at least $15).
+//  Also out: an opposite call (flip), or 30 minutes without reaching either.
+//  Skips: target closer than the risk (reward/risk < 1) or under $60 (2x the cost), same zone + same call within 2 minutes.
+//  Size: risk 1% of the practice balance, at most 10x the balance in notional. Cost $30 per BTC round trip (same as the robot).
+import { createRequire } from 'module';
+import { getJSON, readJSON, writeJSON } from './lib.mjs';
+const E = createRequire(import.meta.url)('../engine.js');
+const API = 'https://api.exchange.coinbase.com/products/BTC-USD';
+export const CFG = { RISK: 0.01, LEV: 10, COST: 30, MIN_RR: 1, MIN_REWARD: 60, MAX_HOLD: 30 * 60, COOL: 20, SAME_ZONE: 120 };
+
+// ---- pure decision helpers (also used by the replay test, research/scalper_replay.mjs) ----
+export function pressure(c10) { let pv = 0, vv = 0; for (const b of c10.slice(-6)) { pv += (b.v || 0) * Math.sign(b.c - b.o); vv += b.v || 0; } return vv ? pv / vv : 0; }
+export function fillGaps(c10) { const out = []; for (const b of c10) { const P = out.at(-1); if (P && b.t - P.t > 10 && b.t - P.t <= 1800) for (let t = P.t + 10; t < b.t; t += 10) out.push({ t, o: P.c, h: P.c, l: P.c, c: P.c, v: 0 }); out.push(b); } return out; }
+const avgRange = c1 => { const c = c1.slice(-14); return c.length ? c.reduce((s, b) => s + b.h - b.l, 0) / c.length : 30; };
+// Next zone in the trade's direction, beyond a price: long -> supply whose bottom is above `from`; short -> demand whose top is below.
+function nextZone(Z, d, from) { const L = d > 0 ? (Z.sup.list || []).filter(z => z.bot > from).sort((a, b) => a.bot - b.bot) : (Z.dem.list || []).filter(z => z.top < from).sort((a, b) => b.top - a.top); return L[0] || null; }
+// Decide a new trade from a zoneBet call. Returns { trade } or { skip }.
+export function plan(call, Z, px, c1, trend15, t) {
+  const d = call.d, buf = Math.max(15, 0.15 * avgRange(c1)), sup = Z.sup.near, dem = Z.dem.near; let stop, from;
+  if (call.kind === 'reject demand') { stop = dem.bot - buf; from = dem; }
+  else if (call.kind === 'reject supply') { stop = sup.top + buf; from = sup; }
+  else if (call.kind === 'break supply') { if (trend15 !== 1) return { skip: 'break against the 15-min trend' }; stop = sup.bot - buf; from = sup; }
+  else { if (trend15 !== -1) return { skip: 'break against the 15-min trend' }; stop = dem.top + buf; from = dem; }
+  const to = nextZone(Z, d, d > 0 ? Math.max(px, from.top) : Math.min(px, from.bot)); if (!to) return { skip: 'no next zone to aim at' };
+  const target = d > 0 ? to.bot : to.top, risk = d * (px - stop), reward = d * (target - px);
+  if (!(risk > 0)) return { skip: 'price already past the stop' };
+  if (reward < CFG.MIN_REWARD) return { skip: `next zone too close ($${Math.round(reward)})` };
+  if (reward < CFG.MIN_RR * risk) return { skip: `reward $${Math.round(reward)} < risk $${Math.round(risk)}` };
+  return { trade: { t, d, kind: call.kind, e: px, stop: +stop.toFixed(2), tp: +target.toFixed(2), why: call.why, zone: `${Math.round(from.bot)}-${Math.round(from.top)}`, toZone: `${Math.round(to.bot)}-${Math.round(to.top)}`, risk: +risk.toFixed(2), reward: +reward.toFixed(2) } };
+}
+// Walk an open trade through price ticks [{t, p}]: returns the exit or null.
+export function manage(T, ticks) { for (const x of ticks) { if (x.t < T.t) continue;
+    if (T.d > 0 ? x.p <= T.stop : x.p >= T.stop) return { how: 'stop', exitT: x.t, exitPx: T.stop };
+    if (T.d > 0 ? x.p >= T.tp : x.p <= T.tp) return { how: 'target zone', exitT: x.t, exitPx: T.tp };
+    if (x.t - T.t >= CFG.MAX_HOLD) return { how: '30 min', exitT: x.t, exitPx: x.p }; } return null; }
+export function settle(T, X, bal) { const pnl = T.d * (X.exitPx - T.e) * T.qty - CFG.COST * T.qty; return Object.assign(T, X, { pnl: +pnl.toFixed(2), bal: +(bal + pnl).toFixed(2) }); }
+export const sizeFor = (bal, T) => +Math.min(bal * CFG.RISK / T.risk, bal * CFG.LEV / T.e).toFixed(4);
+
+// ---- live scalper (server) ----
+export function createScalper(file = 'data/scalper.json') {
+  const S = readJSON(file, null) || { started: Date.now(), note: 'Practice money only. Zone scalper on 10-second candles (scripts/scalper.mjs).', balance: 500, start: 500, open: null, closed: [], skips: [] };
+  const raw = new Map(); let lastId = 0, minT = 0, c1 = [], c15 = [], c60 = [], lastCandles = 0, Z = null, lastZ = 0, recent = []; let dirty = false;
+  async function trades() { // newest pages until we reach what we already have (first run: ~20 minutes back)
+    let after = null, fresh = []; for (let p = 0; p < (lastId ? 8 : 40); p++) { const r = await getJSON(`${API}/trades?limit=1000${after ? '&after=' + after : ''}`); if (!Array.isArray(r) || !r.length) break;
+      let mn = Infinity; for (const x of r) { mn = Math.min(mn, x.trade_id); if (x.trade_id > lastId) { const v = { t: Date.parse(x.time) / 1000, p: +x.price, s: +x.size, buy: x.side === 'sell' }; raw.set(x.trade_id, v); fresh.push(v); } }
+      if (lastId && mn <= lastId) break; if (!lastId && Date.now() / 1000 - Math.min(...r.map(x => Date.parse(x.time) / 1000)) > 20 * 60) break; after = mn; }
+    for (const k of raw.keys()) if (k > lastId) lastId = k; const cut = Date.now() / 1000 - 60 * 60; for (const [k, v] of raw) if (v.t < cut) raw.delete(k);
+    return fresh.sort((a, b) => a.t - b.t); }
+  const candles = async g => (await getJSON(`${API}/candles?granularity=${g}`)).map(x => ({ t: x[0], l: x[1], h: x[2], o: x[3], c: x[4], v: x[5] })).sort((a, b) => a.t - b.t);
+  async function tick() {
+    const now = Date.now() / 1000, fresh = await trades(); if (!raw.size) return;
+    if (now - lastCandles >= 60) { [c1, c15, c60] = await Promise.all([candles(60), candles(900), candles(3600)]); lastCandles = now; }
+    const T = Math.floor(now), cl = a => a.filter(b => b.t + (a === c1 ? 60 : a === c15 ? 900 : 3600) <= T);
+    const rows = [...raw.values()].sort((a, b) => a.t - b.t), px = rows.at(-1).p, m = new Map();
+    for (const x of rows) { const b = Math.floor(x.t / 10) * 10, k = m.get(b); if (!k) m.set(b, { t: b, o: x.p, h: x.p, l: x.p, c: x.p, v: x.s * x.p }); else { k.h = Math.max(k.h, x.p); k.l = Math.min(k.l, x.p); k.c = x.p; k.v += x.s * x.p; } }
+    const c10 = fillGaps([...m.values()].filter(b => b.t + 10 <= T)).slice(-40);
+    let buy = 0, sell = 0; for (const x of rows) if (now - x.t <= 60) { if (x.buy) buy += x.s * x.p; else sell += x.s * x.p; } const flow = buy > 0 && sell > 0 ? buy / sell : 0;
+    if (now - lastZ >= 15 || !Z) { Z = E.keyZones(cl(c15).slice(-120), cl(c60).slice(-120), px, null, null, { c1: cl(c1).slice(-240) }); lastZ = now; }
+    const tr15 = cl(c15).length > 30 ? E.supertrend(cl(c15)).dir.at(-1) : 0, press = pressure(c10);
+    const call = c10.length >= 8 && T - c10.at(-1).t <= 40 ? E.zoneBet(c10.slice(-20), Z.sup.near, Z.dem.near, press, flow) : null;
+    S.live = { t: T, px, sup: Z.sup.near && [Math.round(Z.sup.near.bot), Math.round(Z.sup.near.top)], dem: Z.dem.near && [Math.round(Z.dem.near.bot), Math.round(Z.dem.near.top)], press: +press.toFixed(2), flow: +flow.toFixed(2), trend15: tr15, call: call ? call.kind : null };
+    // 1) manage the open trade with every new trade price since the last check
+    if (S.open) { let X = manage(S.open, fresh.length ? fresh : [{ t: T, p: px }]);
+      if (!X && call && call.d === -S.open.d) X = { how: 'opposite call: ' + call.kind, exitT: T, exitPx: px };
+      if (X) { settle(S.open, X, S.balance); S.balance = S.open.bal; S.closed.push(S.open); S.closed = S.closed.slice(-300); console.log('scalper closed', S.open.d > 0 ? 'LONG' : 'SHORT', S.open.how, S.open.pnl); S.open = null; dirty = true; } }
+    // 2) a new call -> new trade (cool-down after an exit, no repeat of the same call at the same zone within 2 minutes)
+    if (!S.open && call) { const last = S.closed.at(-1), key = call.kind + '@' + (call.d > 0 ? (Z.dem.near || Z.sup.near || {}).bot : (Z.sup.near || Z.dem.near || {}).top);
+      recent = recent.filter(r => T - r.t < CFG.SAME_ZONE);
+      if ((!last || T - last.exitT >= CFG.COOL || /opposite/.test(last.how)) && !recent.some(r => r.key === key)) { recent.push({ key, t: T });
+        const P = plan(call, Z, px, cl(c1), tr15, T);
+        if (P.trade) { P.trade.qty = sizeFor(S.balance, P.trade); P.trade.flow = +flow.toFixed(2); P.trade.press = +press.toFixed(2); P.trade.trend15 = tr15; S.open = P.trade; dirty = true; console.log('scalper opened', P.trade.d > 0 ? 'LONG' : 'SHORT', P.trade.kind, P.trade.e, '->', P.trade.tp, 'stop', P.trade.stop); }
+        else { S.skips.push({ t: T, kind: call.kind, why: P.skip }); S.skips = S.skips.slice(-30); } } }
+    const C = S.closed, won = C.filter(x => x.pnl > 0).length, pnl = C.reduce((s, x) => s + x.pnl, 0);
+    S.summary = { trades: C.length, won, winRate: C.length ? +(won / C.length).toFixed(3) : null, pnl: +pnl.toFixed(2), avg: C.length ? +(pnl / C.length).toFixed(2) : null,
+      byKind: Object.fromEntries(['reject demand', 'reject supply', 'break supply', 'break demand'].map(k => { const a = C.filter(x => x.kind === k); return [k, { n: a.length, won: a.filter(x => x.pnl > 0).length, pnl: +a.reduce((s, x) => s + x.pnl, 0).toFixed(2) }]; })) };
+    S.updated = new Date().toISOString(); writeJSON(file, S); }
+  return { tick, get dirty() { return dirty; }, clean() { dirty = false; }, state: S };
+}

@@ -19,7 +19,7 @@ const CHECK = Math.max(15, +(env.CHECK_SECONDS || 30)) * 1000, SAVE = Math.max(1
 // The account check only runs here if the Kalshi/Coinbase keys were added on the server too; otherwise GitHub keeps doing it.
 const HAS_KEYS = ['KALSHI_DEMO_KEY_ID', 'KALSHI_KEY_ID', 'COINBASE_KEY_NAME'].some(k => env[k]);
 // The server's own key check goes to data/connect_server.json, so it never overwrites GitHub's check (data/connect.json).
-const FILES = HAS_KEYS ? ['data/robot.json', 'data/lab.json', 'data/connect_server.json'] : ['data/robot.json', 'data/lab.json']; // lab.json = strategy lab (v10.9)
+const FILES = HAS_KEYS ? ['data/robot.json', 'data/lab.json', 'data/connect_server.json', 'data/scalper.json'] : ['data/robot.json', 'data/lab.json', 'data/scalper.json']; // scalper.json = 10s zone scalper (v11.27) // lab.json = strategy lab (v10.9)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 
@@ -29,7 +29,7 @@ async function gh(p, opt = {}) {
 }
 // Start from the newest saved robot state in the repo (the server's own disk is wiped on every redeploy).
 async function pull() {
-  for (const f of ['data/robot.json', 'data/lab.json', 'data/connect_server.json']) { try { const j = await gh(`contents/${f}?ref=${BRANCH}`); if (j && j.content) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), Buffer.from(j.content, 'base64')); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
+  for (const f of ['data/robot.json', 'data/lab.json', 'data/connect_server.json', 'data/scalper.json']) { try { const j = await gh(`contents/${f}?ref=${BRANCH}`); if (j && j.content) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), Buffer.from(j.content, 'base64')); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
 }
 async function push(why, list) {
   for (const f of list || FILES) {
@@ -89,6 +89,14 @@ async function briefTick() { if (!TOKEN || Date.now() - lastBrief < 5 * 60e3) re
 if (!TOKEN) log('WARNING: GITHUB_TOKEN is missing - the robot will run but the app will not see its results.');
 log(`robot server starting: checks every ${CHECK / 1000}s, saves at least every ${SAVE / 60e3} min, repo ${REPO}`);
 if (TOKEN) await pull();
+// ZONE SCALPER (v11.27, Dec 7, Salim: "scalp between supply and demand on the 10-second chart, every 5 seconds"): its own loop next to the
+// robot, practice money only (scripts/scalper.mjs). Saved with every robot save, and on its own at most every 10 minutes after a trade
+// (GitHub Pages builds are capped at ~10 an hour).
+const SCALP = Math.max(3, +(env.SCALP_SECONDS || 5)) * 1000; let SC = null, lastScalpSave = Date.now();
+try { SC = (await import('../scripts/scalper.mjs')).createScalper(); log(`zone scalper on: every ${SCALP / 1000}s`); } catch (e) { log('scalper failed to start', e.message); }
+if (SC) (async () => { for (;;) { const t0 = Date.now(); try { await SC.tick(); } catch (e) { log('scalper error', String(e && e.message || e).slice(0, 160)); }
+  try { if (TOKEN && SC.dirty && Date.now() - lastScalpSave > 10 * 60e3 && Date.now() - START > 5 * 60e3) { await push('scalper', ['data/scalper.json']); SC.clean(); lastScalpSave = Date.now(); } } catch (e) { log('scalper save failed', e.message); }
+  await sleep(Math.max(500, SCALP - (Date.now() - t0))); } })();
 let lastSave = Date.now(), lastConnect = 0, lastPrint = '', fails = 0, lastLabSave = Date.now(); const START = Date.now();
 // Crash guard (Dec 7): log instead of dying, so Railway's restart policy doesn't turn one error into a restart (and save) loop.
 process.on('unhandledRejection', e => log('unhandled rejection', String(e && e.message || e).slice(0, 200))); process.on('uncaughtException', e => log('uncaught exception', String(e && e.message || e).slice(0, 200)));
@@ -111,6 +119,6 @@ for (;;) { try {
   // 5 minutes after a start; otherwise every SAVE minutes. Keeps GitHub Pages under its ~10 builds/hour.
   const tradeChanged = fingerprint(L) !== before, labDue = labChanged && Date.now() - lastLabSave > 5 * 60e3, warm = Date.now() - START > 5 * 60e3;
   const changed = tradeChanged || (warm && labDue);
-  if (TOKEN && (changed || (warm && Date.now() - lastSave > SAVE))) { await push(tradeChanged ? 'trade' : ''); lastSave = Date.now(); lastLabSave = Date.now(); if (changed) log('change saved to GitHub'); }
+  if (TOKEN && (changed || (warm && Date.now() - lastSave > SAVE))) { await push(tradeChanged ? 'trade' : ''); lastSave = Date.now(); lastLabSave = Date.now(); if (SC) { SC.clean(); lastScalpSave = Date.now(); } if (changed) log('change saved to GitHub'); }
   await sleep(Math.max(1000, CHECK * (fails > 3 ? 4 : 1) - (Date.now() - t0)));
   } catch (e) { log('loop error', String(e && e.message || e).slice(0, 200)); await sleep(CHECK); } }

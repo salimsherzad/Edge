@@ -218,6 +218,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
 <!-- ============ TRADE ============ -->
 <section class="view" id="v-trade">
   <div class="hero"><div class="ic" data-i="trade"></div><div><b>Day trades</b><span>Plus500 Micro Bitcoin · limit, target, stop</span></div></div>
+  <div id="scalpCard"></div>
   <div id="robotCard"></div>
   <div id="labCard"></div>
   <div id="crowdCard2"></div>
@@ -1659,7 +1660,21 @@ function renderLab() {
       <div style="margin-top:6px"><b class="sm">Live forward tests</b>${lv}</div><div style="margin-top:6px"><b class="sm">Every family (best first)</b>${fam}</div></details>` : ''}
     <div class="note" style="margin-top:6px">Updated ${L.updated ? tStr(Date.parse(L.updated)) : '—'}. A strategy moves to the real robot only after it keeps winning on NEW trades here.</div></div>`;
 }
-async function loadRobotLog() { try { ROBOT = await getJSON('data/robot.json?t=' + Date.now()); } catch (e) { } try { CONN = await getJSON('data/connect.json?t=' + Date.now()); } catch (e) { } try { CONNS = await getJSON('data/connect_server.json?t=' + Date.now()); } catch (e) { CONNS = null; } renderRobot(); }
+// ZONE SCALPER CARD (v11.27, Dec 7, Salim): the robot's 10-second supply/demand scalps (scripts/scalper.mjs on the server, practice money).
+let SCALPD = null;
+async function loadScalper() { try { SCALPD = await getJSON('data/scalper.json?t=' + Date.now()); } catch (e) { SCALPD = null; } renderScalper(); }
+function renderScalper() { const el = $('scalpCard'); if (!el) return; const X = SCALPD; if (!X) { el.innerHTML = ''; return; }
+  const sm = X.summary || {}, o = X.open, lv = X.live || {}, ch = (X.balance || 500) - (X.start || 500), tm = t => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const age = X.updated ? Math.round((Date.now() - Date.parse(X.updated)) / 60000) : null;
+  let h = `<div class="card"><h3>Zone scalper (10s) <span class="pill">practice</span></h3><div class="sm" style="margin:-4px 0 8px">The robot scalps between supply and demand on 10-second candles, checking every 5 seconds: confirmed rejection = trade the other way, held break = keep going, out as soon as price reaches the next zone. Fake $${X.start || 500}. ${age != null ? 'Saved ' + age + ' min ago (the server saves about every 10-15 min).' : ''}</div>`;
+  h += `<div class="row"><span>Balance</span><b class="${ch >= 0 ? 'up' : 'down'}">$${(X.balance || 0).toFixed(2)} (${ch >= 0 ? '+' : ''}${ch.toFixed(2)})</b></div>`;
+  h += `<div class="row"><span>Trades</span><b>${sm.trades || 0} · ${sm.won || 0} won${sm.trades ? ' (' + Math.round(sm.winRate * 100) + '%)' : ''}</b></div>`;
+  if (o) h += `<div class="note" style="margin:6px 0"><b class="${o.d > 0 ? 'up' : 'down'}">${o.d > 0 ? '▲ LONG' : '▼ SHORT'}</b> since ${tm(o.t)} at ${fmt(o.e)} (${esc(o.kind)} ${esc(o.zone)}) → target zone ${esc(o.toZone)} at ${fmt(o.tp)} · stop ${fmt(o.stop)}</div>`;
+  else h += `<div class="sm" style="margin:6px 0">No open scalp. ${lv.sup ? 'Supply ' + lv.sup.join('-') : ''}${lv.dem ? ' · demand ' + lv.dem.join('-') : ''} · waiting for a confirmed rejection or held break.</div>`;
+  const L = (X.closed || []).slice(-8).reverse();
+  if (L.length) h += `<div class="sm"><b>Last scalps</b><br>${L.map(x => `${tm(x.t)} ${x.d > 0 ? '▲' : '▼'} ${esc(x.kind)} ${fmt(x.e)} → ${fmt(x.exitPx)} · ${esc(x.how)} · <b class="${x.pnl >= 0 ? 'up' : 'down'}">${x.pnl >= 0 ? '+' : ''}$${x.pnl.toFixed(2)}</b>`).join('<br>')}</div>`;
+  el.innerHTML = h + '</div>'; }
+async function loadRobotLog() { loadScalper(); try { ROBOT = await getJSON('data/robot.json?t=' + Date.now()); } catch (e) { } try { CONN = await getJSON('data/connect.json?t=' + Date.now()); } catch (e) { } try { CONNS = await getJSON('data/connect_server.json?t=' + Date.now()); } catch (e) { CONNS = null; } renderRobot(); }
 function renderRules() {
   const el = $('rulesCard'); if (!el) return; const R_ = ROBOT && ROBOT.rules; if (!R_ || !R_.sig) { el.innerHTML = ''; return; } const g = R_.sig, h = (R_.hist || []).slice(-6).reverse(), ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
   const live = g.grade, col = !live ? 'var(--mut,#8a99ab)' : g.grade === 'A' ? '#ffd23f' : '#39c6f4', dirTxt = g.d > 0 ? 'LONG ▲' : 'SHORT ▼';
