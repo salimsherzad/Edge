@@ -109,6 +109,13 @@ try { SC = (await import('../scripts/scalper.mjs')).createScalper(); log(`zone s
 if (SC) (async () => { for (;;) { const t0 = Date.now(); try { await SC.tick(); } catch (e) { log('scalper error', String(e && e.message || e).slice(0, 160)); }
   try { if (TOKEN && SC.dirty && Date.now() - lastScalpSave > 10 * 60e3 && Date.now() - START > 5 * 60e3) { await push('scalper', ['data/scalper.json']); SC.clean(); lastScalpSave = Date.now(); } } catch (e) { log('scalper save failed', e.message); }
   await sleep(Math.max(500, SCALP - (Date.now() - t0))); } })();
+// MULTIPLIER ROBOT (v11.47, Dec 8, Salim: "same zones and confluences on the 30-45x multiplier markets, with a 5-minute robot"):
+// practice money only (scripts/multi.mjs), every 60 s; saved at most every 15 min after a trade (Pages build cap).
+let MU = null, lastMultiSave = Date.now();
+try { MU = (await import('../scripts/multi.mjs')).createMulti(); log('multiplier robot on: every 60s'); } catch (e) { log('multi failed to start', e.message); }
+if (MU) (async () => { await sleep(20e3); for (;;) { const t0 = Date.now(); try { await MU.tick(); } catch (e) { log('multi error', String(e && e.message || e).slice(0, 160)); }
+  try { if (TOKEN && Date.now() - lastMultiSave > (MU.dirty ? 15 : 30) * 60e3 && Date.now() - START > 5 * 60e3) { await push('multi', ['data/multi.json']); MU.clean(); lastMultiSave = Date.now(); } } catch (e) { log('multi save failed', e.message); }
+  await sleep(Math.max(5000, 60e3 - (Date.now() - t0))); } })();
 let lastSave = Date.now(), lastConnect = 0, lastPrint = '', fails = 0, lastLabSave = Date.now(); const START = Date.now();
 // Crash guard (Dec 7): log instead of dying, so Railway's restart policy doesn't turn one error into a restart (and save) loop.
 process.on('unhandledRejection', e => log('unhandled rejection', String(e && e.message || e).slice(0, 200))); process.on('uncaughtException', e => log('uncaught exception', String(e && e.message || e).slice(0, 200)));

@@ -475,11 +475,27 @@ const E = (() => {
     let next = null; const w0 = Math.floor(sec / 900) * 900, key = T.join('|');
     for (let k = 1; k <= 12; k++) { const T2 = sessTags(w0 + k * 900), nw = T2.filter(t => !T.includes(t)); if (T2.join('|') !== key && nw.length) { const nm = nw.sort((a, b) => st(b).moveX - st(a).moveX)[0]; next = { name: nm, inMin: Math.round((w0 + k * 900 - sec) / 60), moveX: st(nm).moveX, lean: st(nm).lean, upRate: st(nm).upRate }; break; } }
     return { tags: T, main, moveX: st(main).moveX, lean, leanTag: lt || null, upRate: lt ? st(lt).upRate : null, next }; }
+  // MULTIPLIER MARKETS (v11.47, Salim Dec 8: "do the same as Bitcoin for the 30-45x multiplier markets: supply/demand zones, calls,
+  // confluences, a 5-minute robot"). One read per market from 1-min / 15-min / 1-hour candles (Kraken; any price scale, zones use ATR):
+  //  zones (keyZones with 1-min zones), the BET UP/DOWN zone call on 1-min candles (reject/break + buy/sell pressure; no order-flow feed,
+  //  so pressure must be strong), confluences (15-min trend, 1-hour trend, 5-min momentum) and a next-5-minute lean (-1..1).
+  //  A call is TRADEABLE only when at least one confluence agrees and none is against it.
+  function multiRead(c1, c15, c60, px) {
+    if (!c1 || c1.length < 60 || !c15 || c15.length < 40 || !c60 || c60.length < 40) return null;
+    const Z = keyZones(c15.slice(-120), c60.slice(-120), px, null, null, { c1: c1.slice(-240) }), last = c1.slice(-20);
+    let pv = 0, vv = 0; for (const b of last.slice(-6)) { pv += (b.v || 0) * Math.sign(b.c - b.o); vv += b.v || 0; } const press = vv ? pv / vv : 0;
+    const tr15 = supertrend(c15).dir.at(-1) || 0, tr60 = supertrend(c60).dir.at(-1) || 0, s1 = Math.max(sigma1(c1, 60), 1e-9), a1 = atr(c1.slice(-30)) || s1;
+    const m5 = (px - c1.at(-6).c) / (s1 * Math.sqrt(5)), m15 = (px - c1.at(-16).c) / (s1 * Math.sqrt(15)), md = Math.abs(m5) < 0.5 ? 0 : Math.sign(m5);
+    const lean = clamp(0.35 * clamp(m5 / 2, -1, 1) + 0.25 * clamp(m15 / 2, -1, 1) + 0.25 * tr15 + 0.15 * clamp(press * 2, -1, 1), -1, 1);
+    let call = null; const z = zoneBet(last, Z.sup.near, Z.dem.near, press, 0);
+    if (z) { const cf = { '15-min trend': tr15, '1-hour trend': tr60, '5-min momentum': md }, agree = Object.keys(cf).filter(k => cf[k] === z.d), against = Object.keys(cf).filter(k => cf[k] === -z.d);
+      call = { ...z, agree, against, ok: agree.length >= 1 && !against.length }; }
+    return { Z, call, tr15, tr60, press: +press.toFixed(2), mom: md, lean: +lean.toFixed(2), s1, a1 }; }
   function lastIdx(arr, tMax) { let lo = 0, hi = arr.length - 1, ans = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t <= tMax) { ans = m; lo = m + 1; } else hi = m - 1; } return ans; }
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
