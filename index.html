@@ -365,7 +365,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.45';
+const VERSION = '11.46';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1991,10 +1991,10 @@ function hourlyPicks() {
   return { px, close, secs, sd, mu, lean, dir, sess, safeUp, safeDn, el, SAFE, ELEV, lo: at(-1.04), hi: at(1.04), real: !!lad, event: KH && KH.event };
 }
 function hourlyGrade(H) { const L = (S.hourly ||= []), hk = Math.floor(H.close / 1000);
-  if (H.secs <= 3000 && H.secs > 300 && !L.some(x => x.hk === hk)) { L.push({ hk, close: H.close, safe: H.SAFE[0] && { k: H.SAFE[0].k, d: H.SAFE[0].d }, elev: H.ELEV[0] && { k: H.ELEV[0].k, d: H.ELEV[0].d }, lo: Math.round(H.lo), hi: Math.round(H.hi) }); S.hourly = L.slice(-300); save(); }
+  if (H.secs <= 3000 && H.secs > 300 && !L.some(x => x.hk === hk)) { L.push({ hk, close: H.close, safe: H.SAFE.filter(Boolean).map(o => ({ k: o.k, d: o.d })), elev: H.ELEV.filter(Boolean).map(o => ({ k: o.k, d: o.d })), lo: Math.round(H.lo), hi: Math.round(H.hi) }); S.hourly = L.slice(-300); save(); }
   for (const x of L) if (x.r == null && Date.now() >= x.close + 20000) { const b = D.c1.find(y => y.t * 1000 <= x.close - 1000 && (y.t + 60) * 1000 > x.close - 1000); if (!b) { if (Date.now() - x.close > 900000) x.r = 'na'; continue; }
-    const p = b.c, ok = o => !o ? null : o.d > 0 ? p >= o.k : p < o.k; x.r = { safe: ok(x.safe), el: ok(x.elev), range: p >= x.lo && p <= x.hi, px: Math.round(p) }; }
-  const G = L.filter(x => x.r && x.r !== 'na'), cnt = k => { const a = G.filter(x => x.r[k] != null); return `${a.filter(x => x.r[k]).length}/${a.length}`; };
+    const p = b.c, ok = o => o.d > 0 ? p >= o.k : p < o.k, arr = v => Array.isArray(v) ? v : v ? [v] : []; x.r = { safe: arr(x.safe).map(ok), el: arr(x.elev).map(ok), range: p >= x.lo && p <= x.hi, px: Math.round(p) }; }
+  const G = L.filter(x => x.r && x.r !== 'na'), cnt = k => { const a = G.flatMap(x => [].concat(x.r[k] ?? [])).filter(v => v != null); return `${a.filter(Boolean).length}/${a.length}`; };
   return { safe: cnt('safe'), el: cnt('el'), range: cnt('range'), n: G.length }; }
 let HRT = 0;
 function renderHourly() { const el = $('hourly'); if (!el || Date.now() - HRT < 2000) return; HRT = Date.now(); kalshiHourly();
@@ -2004,12 +2004,21 @@ function renderHourly() { const el = $('hourly'); if (!el || Date.now() - HRT < 
   const pick = (title, col, main, sub) => `<div style="border:2px solid ${col};border-radius:10px;padding:8px;margin-top:8px"><div class="sm" style="font-size:10px;letter-spacing:.5px;font-weight:800;color:${col}">${title}</div><div style="font-size:17px;font-weight:900">${main}</div><div class="sm">${sub}</div></div>`;
   el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="sm" style="letter-spacing:.6px;font-size:10px">HOURLY · BTC PRICE AT ${hr.toUpperCase()}</span><b>⏱ ${mm} left</b></div>
     <div class="sm" style="margin:4px 0">BTC now <b>${fmt2(H.px)}</b> · normal move by ${hr}: ±${f(H.sd)} · lean ${H.lean > 0.1 ? '<b class="up">UP</b>' : H.lean < -0.1 ? '<b class="down">DOWN</b>' : 'none'} · ${esc(H.sess.main)}${H.real ? '' : ' · <i>Kalshi ladder not readable; $100 steps shown</i>'}</div>
-    ${pick('SAFE RANGE (70% of the time BTC ends here)', '#39c6f4', `${f(H.lo)} – ${f(H.hi)}`, 'Where the hour usually ends from here; not a bet by itself.')}
-    ${(() => { const say = o => o.d > 0 ? `ABOVE ${f(o.k)}` : `BELOW ${f(o.k)}`, how = o => o.d > 0 ? `buy YES on "${f(o.k)} or above"` : `buy NO on "${f(o.k)} or above"`;
-      const val = o => o.price == null ? '' : ` · Kalshi ${o.price}c → ${Math.round(o.chance * 100) - o.price >= 3 ? '<b class="up">cheaper than our chance (value)</b>' : Math.round(o.chance * 100) - o.price <= -3 ? '<b class="down">pricier than our chance</b>' : 'about fair'}`;
-      const sec = (title, col, P, note) => { const [m, alt] = P; if (!m) return ''; return pick(title + ' · our chance ' + Math.round(m.chance * 100) + '%', col, `${m.d > 0 ? '▲' : '▼'} YES, BTC ${say(m)} at ${hr}`, `${how(m)}${val(m)}. ${note}${alt ? `<br>Other option: ${say(alt)} (${Math.round(alt.chance * 100)}%${alt.price != null ? ', Kalshi ' + alt.price + 'c' : ''})` : ''}`); };
-      return sec('SAFE', '#1fd18b', H.SAFE, 'Furthest target we still give 85%+.') + sec('ELEVATED (possible, not a dream)', '#ffd23f', H.ELEV, 'Furthest target we still give 52-72%.'); })()}
-    <div class="sm" style="margin-top:8px">Record (picks saved the first time the app is open with 50-5 min left, graded at the hour): safe ${G.safe} · elevated ${G.el} · range ${G.range}${G.n ? '' : ' · first grade after this hour'}. Simple math from distance, time and the normal move: Kalshi's prices usually match it, so look for picks where Kalshi is cheaper than our chance.</div>`;
+    ${(() => { // v11.46 (Salim: "for the hour give me BOTH: above which price and below which price it can end, in every section")
+      const r10 = v => Math.round(v / 10) * 10, pc = o => Math.round(o.chance * 100);
+      const val = o => o.price == null ? '' : `<br>Kalshi ${o.price}c · ${pc(o) - o.price >= 3 ? '<b class="up">value</b>' : pc(o) - o.price <= -3 ? '<b class="down">pricey</b>' : 'fair'}`;
+      const col = (o, best) => !o ? '<div class="sm" style="padding:6px">no target that fits</div>' : `<div style="flex:1;border:1px solid ${o.d > 0 ? '#1fd18b' : '#ff4d5e'};border-radius:8px;padding:6px;${best ? 'box-shadow:0 0 0 2px #ffd23f' : ''}">
+        <div style="font-weight:900;font-size:15px;color:${o.d > 0 ? '#1fd18b' : '#ff4d5e'}">${o.d > 0 ? '▲ ABOVE' : '▼ BELOW'} ${f(o.k)}</div>
+        <div class="sm">our chance <b>${pc(o)}%</b>${val(o)}<br><span style="font-size:10px">${o.d > 0 ? 'YES' : 'NO'} on "${f(o.k)} or above"${best ? ' · ★ better now' : ''}</span></div></div>`;
+      const pair = (title, colr, P, note) => { const up = [P[0], P[1]].find(o => o && o.d > 0) || null, dn = [P[0], P[1]].find(o => o && o.d < 0) || null;
+        return `<div style="border:2px solid ${colr};border-radius:10px;padding:8px;margin-top:8px"><div class="sm" style="font-size:10px;letter-spacing:.5px;font-weight:800;color:${colr}">${title}</div>
+          ${up && dn ? `<div style="font-size:15px;font-weight:900;margin:2px 0 6px">Ends between ${f(up.k)} and ${f(dn.k)}</div>` : ''}
+          <div style="display:flex;gap:6px">${col(up, P[0] === up && !!up)}${col(dn, P[0] === dn && !!dn)}</div><div class="sm" style="margin-top:4px">${note}</div></div>`; };
+      return `<div style="border:2px solid #39c6f4;border-radius:10px;padding:8px;margin-top:8px"><div class="sm" style="font-size:10px;letter-spacing:.5px;font-weight:800;color:#39c6f4">LIKELY RANGE (BTC ends here 70% of the time)</div>
+          <div style="font-size:17px;font-weight:900">ABOVE ${f(r10(H.lo))} and BELOW ${f(r10(H.hi))}</div><div class="sm">Where ${hr} usually ends from here (each side ~85%).</div></div>`
+        + pair('SAFE (85%+ each side)', '#1fd18b', H.SAFE, 'The furthest targets we still give 85%+. ★ = the better one right now (more value vs Kalshi, then higher chance).')
+        + pair('ELEVATED (possible, 52-72%, not random)', '#ffd23f', H.ELEV, 'Closer targets with a real chance (52-72%) and a bigger payout.'); })()}
+    <div class="sm" style="margin-top:8px">Record (both sides saved the first time the app is open with 50-5 min left, graded at the hour): safe ${G.safe} · elevated ${G.el} · range ${G.range}${G.n ? '' : ' · first grade after this hour'}. Simple math from distance, time and the normal move: Kalshi's prices usually match it, so look for picks where Kalshi is cheaper than our chance.</div>`;
 }
 setInterval(() => { try { renderHourly(); } catch (e) { } }, 2000);
 // ================= start =================
