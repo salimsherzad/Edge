@@ -272,10 +272,11 @@ try {
         const ZK1 = E.keyZones(c15.slice(-120), c60.slice(-120), px, null, null, { c1: m1.slice(-240) }), full = []; // same 1-min near zones as the app's 1m/10s charts
         for (const b of c10.filter(x => x.t + 10 <= Tn)) { const P = full.at(-1); if (P) for (let t = P.t + 10; t < b.t; t += 10) full.push({ t, o: P.c, h: P.c, l: P.c, c: P.c, v: 0 }); full.push(b); }
         if (full.length >= 8 && Tn - full.at(-1).t <= 40) { const last = full.slice(-20); let pv = 0, vv = 0; for (const b of last.slice(-6)) { pv += b.v * Math.sign(b.c - b.o); vv += b.v; }
-          const zb = E.zoneBet(last, ZK1.sup.near, ZK1.dem.near, vv ? pv / vv : 0, flowRatio);
+          // v11.30 TIME + DISTANCE (Salim Dec 8): same check as the app: can price be past the strike at the close? else bet the other way.
+          const zb = E.betReach(E.zoneBet(last, ZK1.sup.near, ZK1.dem.near, vv ? pv / vv : 0, flowRatio), { price: px, strike: +m.floor_strike, secs: (Date.parse(m.close_time) - now) / 1000, sig10: E.sigma1(full.slice(-60), 59), mom: full.length > 18 ? (full.at(-1).c - full.at(-19).c) / 18 : 0 });
           if (zb) { const side = zb.d > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2);
             if (ask >= 0.3 && ask <= 0.8 && !flipped(side)) { const n = Math.max(1, Math.floor(5 / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
-              const bet = { k: 'ZB:' + m.ticker, rule: 'ZB', kind: zb.kind, flow: +flowRatio.toFixed(2), why: `ZB: ${zb.why} | 1-min zones, 10-s confirm | minutes 1-12 | 30-80c | hold | forward test`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
+              const bet = { k: 'ZB:' + m.ticker, rule: 'ZB', kind: zb.kind, flow: +flowRatio.toFixed(2), p: zb.p ?? null, flipped: !!zb.flipped, why: `ZB: ${zb.why} | 1-min zones, 10-s confirm | minutes 1-12 | 30-80c | hold | forward test`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
               bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi ZB bet', side, ask, zb.kind); } } } } catch (e) { console.log('kalshi ZB error', e.message); } }
       if ([5, 7, 9, 10].includes(mm) && j >= 22) for (const [id, N, kk, cont, needVol, win] of [['G1', 10, 0.3, 1, 0, 'eve'], ['G2', 5, 0.6, 1, 0, 'eve'], ['G3', 5, 0.6, 0, 1, 'nonmorn'], ['G4', 5, 0.6, 1, 1, 'nonmorn']]) {
         if (capHit(id)) continue; if (win === 'eve' ? h < 16 : !(h >= 16 || h < 3)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;

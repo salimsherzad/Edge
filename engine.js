@@ -432,11 +432,32 @@ const E = (() => {
       if (a.c < dem.bot && b.c < dem.bot && p3.c >= dem.bot && ok(-1)) out.push({ d: -1, kind: 'break demand', why: `broke and held below demand ${fx(dem.bot)}-${fx(dem.top)}` }); }
     if (!out.length || out.some(x => x.d !== out[0].d)) return null; // conflicting = no call
     const x = out[0]; x.why += ` + pressure ${press > 0 ? 'buying' : 'selling'}` + (flow > 0 ? ` + order flow ${flow.toFixed(1)}x` : ' (no order flow feed)'); return x; }
+  // TIME + DISTANCE CHECK (v11.30, Salim Dec 8: "you say BET UP but don't consider the time and the distance to the target. If the time
+  // can't make it, bet DOWN instead"). For a Kalshi 15-min call, a zone reject/break only tilts the odds; what decides UP/DOWN is whether
+  // the price can be on that side of the strike at the close. o = { price, strike, secs (left), sig10 (normal 10-s move), mom (avg 10-s
+  // change over the last 3 min) }. Model: price at close = now + tilt + drift +/- normal move * sqrt(10-s steps left).
+  //  - tilt: the zone call (pressure + order flow agreed) is worth about one normal 2-min move its way, at most half the move left.
+  //  - drift: half of the last 3 minutes' pace carried to the close, at most one normal move left.
+  // Returns { d, p (our chance), why, kind, flipped } or null when it's a coin flip (under 58%). No Kalshi window = the zone call as is.
+  function betReach(z, o) {
+    if (!z) return null; if (!o || !(o.strike > 0) || !(o.secs > 5) || !(o.price > 0)) return { ...z, p: null, flipped: false };
+    const n = Math.max(1, o.secs / 10), s10 = Math.max(o.sig10 || 0, 0.5), sd = s10 * Math.sqrt(n);
+    const tilt = z.d * Math.min(s10 * Math.sqrt(12), 0.5 * sd), drift = clamp(0.5 * (o.mom || 0) * n, -sd, sd);
+    const pUp = cdf((o.price + tilt + drift - o.strike) / sd), d = pUp >= 0.5 ? 1 : -1, p = d > 0 ? pUp : 1 - pUp;
+    if (p < 0.58) return null;
+    const gap = Math.round(o.strike - o.price), left = `${Math.floor(o.secs / 60)}:${String(Math.round(o.secs % 60)).padStart(2, '0')} left`;
+    const side = gap > 0 ? `$${gap} below the line` : gap < 0 ? `$${-gap} above the line` : 'on the line';
+    const mustCross = d > 0 ? o.price < o.strike : o.price >= o.strike, need = Math.round(Math.abs(gap) / Math.max(o.secs / 60, 0.25));
+    const how = mustCross ? `needs ~$${need}/min to cross, normal move by close ±$${Math.round(sd)}` : `normal move by close ±$${Math.round(sd)}`;
+    const flipped = d !== z.d;
+    const why = flipped ? `${z.why}, BUT price is ${side} with ${left} (${how}): can't make it in time, so bet ${d > 0 ? 'UP' : 'DOWN'} · our chance ${Math.round(p * 100)}%`
+      : `${z.why} · ${side}, ${left} (${how}) · our chance ${Math.round(p * 100)}%`;
+    return { d, p: +p.toFixed(3), kind: (flipped ? 'time-flip ' : '') + z.kind, why, flipped }; }
   function lastIdx(arr, tMax) { let lo = 0, hi = arr.length - 1, ans = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t <= tMax) { ans = m; lo = m + 1; } else hi = m - 1; } return ans; }
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { zoneBet, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { zoneBet, betReach, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
