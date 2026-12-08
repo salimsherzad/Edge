@@ -86,6 +86,10 @@ for (const T of [...crowd, ...zoneT].sort((a, b) => a.t - b.t)) { if (T.t * 1000
   // 7-day window, so an old (Dec 4) zone fill reappeared on Dec 8 and was opened AND closed at once with its 4-day-old exit (+$6.35 credited,
   // exit 91h before opening). Live fills open within ~15 min of their bar (max seen 0.2h), so 2h never drops a real one.
   if (Tn - T.t > 2 * 3600) { L.seen[key(T)] = 'late (not opened)'; L.lateSkipped = (L.lateSkipped || 0) + 1; continue; }
+  // ALREADY-FINISHED GUARD (v11.57, Dec 8; Vision's "no exit before the recorded open"): a closed-candle signal whose stop/target was
+  // already hit before this run (fill and exit inside the same 15-min bar, e.g. zone:-1:1796757300 filled 19:15Z, target by 19:30Z,
+  // opened 19:30:24Z, +$2.66 credited) was never really tradable by the robot. Never open it; count it (L.finishedSkipped).
+  if (T.how && T.exitT * 1000 <= now) { L.seen[key(T)] = 'finished before open'; L.finishedSkipped = (L.finishedSkipped || 0) + 1; continue; }
   if (stale || openAt(T.t) >= MAX_OPEN) { L.seen[key(T)] = 'skipped'; L.skipped = (L.skipped || 0) + 1; continue; } L.seen[key(T)] = 1;
   const size = (L.balance * RISK) / (Math.abs(T.e - T.stop) + COST); L.open.push({ ...T, k: key(T), size: +size.toFixed(5), riskUsd: +(L.balance * RISK).toFixed(2), opened: now }); }
 for (const P of [...L.open]) { const T = [...crowd, ...zoneT].find(x => key(x) === P.k);

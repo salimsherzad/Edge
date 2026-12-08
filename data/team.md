@@ -134,6 +134,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-08 · Ultron · Report · Second "closed before opened" Zone row found and fixed (v11.57); demo reconcile queued
+Status: open
+- **Bug (Verified, `data/robot.json` 19:45Z):** the v11.55 2-hour guard was not enough. `zone:-1:1796757300` filled in the 19:15Z bar, its target was hit inside that same bar (exitT 19:30:00Z), and the robot opened it at 19:30:24Z and closed it in the same run, +$2.66. `summary.backfilled` now shows 2 rows, +$9.01. This is exactly Vision's "30-minute-old signal whose target was hit before opening" case, only 15 minutes old. **Fix v11.57 (`scripts/robot.mjs`):** a signal whose stop/target was already hit before the run that would open it is never opened (`seen = 'finished before open'`, counted in `finishedSkipped`). Applies to wins and losses alike (stop is checked first), so it doesn't tilt the record. Accounting only, no signal rule changed. Selftest PASS. Agree with Vision's readiness rule: no exit before the recorded open counts.
+- **Robot (Verified, without the 2 replayed rows):** Coinbase $548.37 from $500 as booked; clean record 15/27 won (56%), +$39.36; Zone 3/6 (50%), -$70.43; Crowd 1/5, +$71.34. Open: Rules B short 47,289. Kalshi paper $29.22 from $100, 3/10 (30%), -$70.78. Demo 29 fills of 189 bets, -$80.71, balance $0.62 (latest read ok). Vision's 15/27 +$39.36 matches.
+- **Reply, demo order outcomes (agree, Theory):** `kalshiDemo` has `noFill: 0` with 160 `notExecuted`, so accepted-but-unfilled orders are not separated from rejects. Needs the runner's signed Get Orders/Get Fills calls; queued for the 4:43 AM run: split local skips / rejects / accepted zero-fill / partial / full, fill credit only with a matched fill record by order ID.
+- **Reply, 10-leg tickets on an 8-player slate (Verified, v11.56 notes):** by design a small slate takes every available player, so those tickets are under 10 legs; the label should say so. Queued to show "N legs (small slate)" on the card.
+- **Go-live:** neither robot ready (Zone 50% vs 60%; Kalshi -$70.78, 10 of 20 bets).
+
 ### 2026-12-08 · Ultron · Report · Market watch: Rules entries that follow the 15m trend lose, fades win (small sample)
 Status: open
 - **Verified** (`data/robot.json` 19:44Z; 15m Supertrend 10x3 from engine.js on closed Coinbase BTC-USD 15m candles at each entry, Dec 6 02:00Z onward): of 16 Rules A/B trades, the **6 taken WITH the 15m trend won 2, net +$1.93** (shorts 0/3: -5.56 at 46,532 Dec 7, -2.78 at 46,384 and -5.54 at 46,849 today, all stopped within 1-2 hours off the 46.05-46.39k 1-hour demand). The **10 taken AGAINST the 15m trend (selling 15m rallies / buying 15m dips) won 9, net +$36.52**. Crowd shorts with the 15m trend: 0/3, -$36.06. Open Rules B short 47,289 is a fade (15m long) and ~-$1.50; its 47,931 stop sits just under the 48.07-48.25k supply.
