@@ -51,15 +51,26 @@ function steadyT(b, l) { if (b.date !== FACTS_T.date) return null; const m = Str
 // needs a steady player on that stat (swing sd/mean <= 35%) or 9/10+ at the line; players on Salim's unpredictable list
 // (banned.json noElevate) only as a near-lock: 10/10 at the line and set at or under ~65% of his season average.
 const BANNED_T = readJSON('data/sports/banned.json', { players: [] }); const SHAKY = new Set((BANNED_T.players || []).filter(x => x.noElevate).map(x => x.player.toLowerCase()));
+// UNRELIABLE LATELY (v11.40, Salim Dec 8: "keep the bad players off"): 3+ graded picks in the last 7 days and under 60% hit = treated
+// like the unpredictable list (near-locks only). MINUTES (Dec 7 review: 32+ min players hit 23/26, under 32 min 11/17): ticket legs need
+// 30+ min a night (last 5), Safe/Elevated legs 32+.
+const UNREL = (() => { const cut = Date.now() - 7 * 864e5, m = {}; for (const p of results.picks) { if ((p.result !== 'hit' && p.result !== 'miss') || Date.parse(p.date) < cut) continue; const s = (m[p.player.toLowerCase()] ||= { h: 0, n: 0 }); s.n++; if (p.result === 'hit') s.h++; }
+  return new Set(Object.entries(m).filter(([, s]) => s.n >= 3 && s.h / s.n < 0.6).map(([k]) => k)); })();
+const minsOf = l => { const F = FP_T.get(l.player); return F ? F.min5 || 0 : null; };
 function sure(b, l) { const c = steadyT(b, l); if (!c) return b.date !== FACTS_T.date; // past days: no facts to check, keep as built
-  if (SHAKY.has(String(l.player).toLowerCase())) return c.r10 >= 1 && cushion(b, l) <= 0.66; return c.cv <= 0.35 || c.r10 >= 0.9; }
-function tierTickets(b) { const out = [];
+  const mn = minsOf(l); if (mn != null && (mn < 30 || (l.kind !== 'solid' && mn < 32))) return false;
+  const nm = String(l.player).toLowerCase(); if (SHAKY.has(nm) || UNREL.has(nm)) return c.r10 >= 1 && cushion(b, l) <= 0.66; return c.cv <= 0.35 || c.r10 >= 0.9; }
+// TRUSTED (Elevated tickets, Salim Dec 8: "Elevated should always have the good, consistent players you can trust"): steady on that stat
+// (swing <= 30%, 8/10+ at the line), 32+ min, not on the unpredictable or unreliable-lately lists.
+function trusted(b, l) { const c = steadyT(b, l), mn = minsOf(l), nm = String(l.player).toLowerCase(); if (!c) return b.date !== FACTS_T.date;
+  return c.cv <= 0.30 && c.r10 >= 0.8 && (mn == null || mn >= 32) && !SHAKY.has(nm) && !UNREL.has(nm); }
+function tierTickets(b) { const out = []; const USED_ALL = new Map();
   for (const kind of ['solid', 'safe', 'elevated']) { const all = []; for (const g of b.games || []) for (const p of g[kind] || []) all.push(legOf(b, g, kind, p));
     // ELEVATED 10-15 LEGS / SAFE 7-10 LEGS (Salim, Dec 7): every pick of the tier first; Elevated is then filled up with the
     // strongest Safe, then Safest picks (his Dec 6 recipe); Safe only with Safest picks, and only when the board is short.
     const fill = []; if (kind !== 'solid') for (const k2 of (kind === 'elevated' ? ['safe', 'solid'] : ['solid'])) { const f = []; for (const g of b.games || []) for (const p of g[k2] || []) f.push(legOf(b, g, k2, p)); for (const l of f) l.__r = cushion(b, l);
       f.sort((x, y) => (y.due === 'up') - (x.due === 'up') || Math.round((x.__r - y.__r) * 10) || (y.prob || 0) - (x.prob || 0)); for (const l of f) delete l.__r; fill.push(...f); }
-    { const ok = all.filter(l => sure(b, l)); all.length = 0; all.push(...ok); const okf = fill.filter(l => sure(b, l)); fill.length = 0; fill.push(...okf); }
+    { const chk = kind === 'elevated' ? (l => sure(b, l) && trusted(b, l)) : (l => sure(b, l)); const ok = all.filter(chk); all.length = 0; all.push(...ok); const okf = fill.filter(chk); fill.length = 0; fill.push(...okf); }
     if (all.length + fill.length < 2) continue; for (const l of all) l.__r = cushion(b, l);
     if (kind === 'elevated') { for (const l of all) { const c = steadyT(b, l); l.__h = c ? c.r10 : 0; l.__v = c ? c.cv : 1; } // Elevated: most consistent first (Salim)
       all.sort((x, y) => (y.due === 'up') - (x.due === 'up') || Math.round((y.__h - x.__h) * 10) || x.__v - y.__v); for (const l of all) { delete l.__h; delete l.__v; } }
@@ -68,6 +79,18 @@ function tierTickets(b) { const out = [];
     // one leg per player first: this tier's players, then fill players not on the ticket yet; second legs of a player only if still short
     let ranked = [...firsts, ...seconds];
     if (kind !== 'solid') { const sd = new Set(firsts.map(l => l.player)), ff = [], fs = []; for (const l of fill) (sd.has(l.player) ? fs : ff).push(l), sd.add(l.player); ranked = [...firsts, ...ff, ...seconds, ...fs]; }
+    // SEPARATE PLAYERS (v11.40, Salim Dec 8: "with more than 3 games, each ticket should have separate players, so one player can't sink
+    // two tickets"): with 4+ games the 3 tickets of a tier share NO player, and a player already on another tier's ticket is used last
+    // (at most 2 tickets in all). Players are dealt round-robin in rank order so every ticket gets strong legs; short boards = fewer/shorter tickets.
+    if ((b.games || []).length > 3) { const mk = cap => { const pool = [], sp = new Set(); for (const l of ranked) { if (sp.has(l.player) || (USED_ALL.get(l.player) || 0) >= cap) continue; sp.add(l.player); pool.push(l); } return pool; };
+      let pool = mk(2); if (pool.length < 3) pool = mk(3); // short board: a player may then be on one ticket per tier
+      const ownK = pool.filter(l => l.kind === kind), other = pool.filter(l => l.kind !== kind), order = l => (USED_ALL.get(l.player) || 0);
+      const seq = [...ownK.sort((x, y) => order(x) - order(y)), ...other.sort((x, y) => order(x) - order(y))];
+      const nT = seq.length >= 9 ? 3 : seq.length >= 6 ? 2 : seq.length >= 3 ? 1 : 0, caps = TIER_SIZES[kind].slice(0, nT), T = caps.map(() => []);
+      let i = 0; for (const l of seq) { let k = 0; while (k < nT && T[i % nT].length >= caps[i % nT]) { i++; k++; } if (k >= nT) break; T[i % nT].push(l); i++; }
+      T.forEach((t, j) => { if (t.length < 3) return; for (const l of t) USED_ALL.set(l.player, (USED_ALL.get(l.player) || 0) + 1); const L = 'ABC'[j];
+        out.push({ style: 'tier-' + kind + L, name: `${TIERS[kind]} ${L}`, tier: TIERS[kind], legs: inGameOrder(b, t), split: true }); });
+      continue; }
     let sizes = TIER_SIZES[kind].map(n => Math.min(n, ranked.length)); for (let i = 1; i < sizes.length; i++) if (sizes[i] >= sizes[i - 1]) sizes[i] = sizes[i - 1] - 1;
     // DIFFERENT MIXES (Salim, Dec 7: "if one player fails all 3 tickets fail... the best players in all the tickets, but not all of them"):
     // a small CORE (the best-ranked legs) rides on all 3 tickets; every other player goes on at most 2 of the 3 when the board allows,
