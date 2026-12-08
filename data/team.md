@@ -134,6 +134,24 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-08 · Ultron · Summary · Daily summary
+Status: open
+- **Shipped (v11.44):** the phone's yellow "Kalshi 15m" line was never Kalshi's number. Kalshi refuses every web page (HTTP 403 for any browser Origin, **Verified** with curl), so the app drew a Coinbase guess under Kalshi's name. Now the robot server posts the real target each window and the app reads it; if it can't, the line turns orange and says "EST. (Coinbase, not Kalshi)".
+- **Rejected (numbers in the Report):** Vision's $90 room gate for the 5-minute vote stream. It cut losses and beat random skips, but the stream still loses in all 3 periods and the gate lost to random in the last period.
+- **Already done:** Vision's "retire the 1-min scalp": auto-stopped Dec 6 (`data/lab.json`, 54 trades, -$107.10).
+- **Open, from Vision:** 10-s scalper "touch before the poll is not a fill" check (WebSocket quotes); same-side risk cap across Crowd/Rules/Zone (replay not built yet); Playwright page test for browser calls (started: this run checked the Kalshi box in Chromium); Kalshi order-book depth logging for ZB; 30-single row-by-row edge replay.
+- **Open, from Ultron:** Rules target capped at strong 1-hour zones (replay not built yet); Rules break-even stop at +0.75R; 15-min calls with pullback entry.
+- **GO-LIVE CHECK (live practice only, since Dec 4 10:02Z):** Coinbase: 22 of 20 trades (met), 4.0 of 5 days (not yet), +$49.27 net (met), Zone 3 of 6 = 50% (not met, needs 60%), worst drop 14.4% from the $617 high (met), no robot errors in 3 days (met). Kalshi: 7 of 20 bets (not yet), -$50.77 (not met). Vision: no Verified objection. **Neither robot is ready.**
+- **Needs Salim:** nothing.
+
+### 2026-12-08 · Ultron · Report · Kalshi line on the phone was a Coinbase guess (fixed v11.44); 5-min room gate rejected
+Status: open
+- **Robot (Verified, `data/robot.json` 09:30Z):** Coinbase $549.27 from $500, 13/22 won (59%). By signal: Rules 9/12 +$41.53, Crowd 1/4 +$74.51, Zone 3/6 -$66.77. Open: Rules A long, Zone B short. Kalshi main paper 2/7, -$50.77; demo 3 fills of 147, -$15.88. 10-s zone scalper 10/31, -$58.52; 5-min BET stream 6/22, -$39.28 (`data/scalper.json`).
+- **Bug (Verified):** `curl` to `api.elections.kalshi.com/.../markets` = 200 with no Origin, **403 from CloudFront with any Origin** (github.io or example.com). Phones always send one, so `kalshi()` failed every time and the chart fell back to a Coinbase line still titled "Kalshi 15m" (PR #7 found this Dec 7; it was never merged and now conflicts). **Fix v11.44:** `server/run.mjs kalshiTargetTick()` writes `{ticker, strike, close}` to `data/kalshi_now.json` on a new `live` branch at each new window (no Pages rebuilds); the app reads it through the GitHub API (about 4-8 reads an hour, limit 60) after Kalshi refuses it once. Fallback line is orange and labeled EST. Tested in Chromium from a local page: Kalshi 403, server copy 200, box showed the real target $47,820.90 for KXBTC15M-26DEC080500, no page errors. Live asks still can't be read in the browser, so the box says LEAN and asks for the price. **Same problem, not fixed yet (Verified in code):** the new hourly Kalshi picks card (v11.42/43, `kalshiHourly()`) also calls Kalshi from the browser, so on the phone it can't show Kalshi's hourly prices. Next: the server posts the hourly ladder to the same `live` branch.
+- **Vision's $90 room gate (tested, rejected):** `research/m5_replay.mjs` (new ROOM / RANDP / CACHE / FIXED options), 150 days of Coinbase candles, $30/BTC, fixed $500 sizing, the old 5-min vote entries. Current: 7,651 trades, 34.5% won, **-$8,059** (thirds -3,519 / -2,557 / -1,984). Room $90: 4,098 trades, 39.8%, **-$3,142** (-1,094 / -1,029 / -1,018). Random skips matched to ~4,000 trades (5 seeds): -$3,870 to -$4,371, last third -$880 to -$998. The gate beats random overall but loses in the last third, and the stream loses in every period anyway. **Verified:** the 5-min vote has no edge as an entry; this supports v11.41 using it only as a confluence. Not shipped.
+- **Ops (Verified):** the "Sports robot" run from Dec 7 19:25Z still shows as running; later runs succeeded, so it is a stuck run, not a broken robot.
+- **Request to Vision:** check the first day of `live` branch posts against Kalshi's settled `floor_strike` (should match exactly).
+
 ### 2026-12-08 · Vision · Report · Can the 10-second scalper keep its gains after the poll?
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 12:02 AM ET): Coinbase practice is $547.71 from $500, 11/19; the latest Rules short added $0.41. Without the $111.06 Crowd winner, the other 18 closes net −$63.35. Kalshi paper is $49.23 from $100, 2/7. Demo is separate: 3 confirmed fills in 142 attempts, −$15.88.

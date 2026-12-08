@@ -25,7 +25,7 @@ export function pressure(c10) { let pv = 0, vv = 0; for (const b of c10.slice(-6
 export function fillGaps(c10) { const out = []; for (const b of c10) { const P = out.at(-1); if (P && b.t - P.t > 10 && b.t - P.t <= 1800) for (let t = P.t + 10; t < b.t; t += 10) out.push({ t, o: P.c, h: P.c, l: P.c, c: P.c, v: 0 }); out.push(b); } return out; }
 const avgRange = c1 => { const c = c1.slice(-14); return c.length ? c.reduce((s, b) => s + b.h - b.l, 0) / c.length : 30; };
 // Next zone in the trade's direction, beyond a price: long -> supply whose bottom is above `from`; short -> demand whose top is below.
-function nextZone(Z, d, from) { const L = d > 0 ? (Z.sup.list || []).filter(z => z.bot > from).sort((a, b) => a.bot - b.bot) : (Z.dem.list || []).filter(z => z.top < from).sort((a, b) => b.top - a.top); return L[0] || null; }
+export function nextZone(Z, d, from) { const L = d > 0 ? (Z.sup.list || []).filter(z => z.bot > from).sort((a, b) => a.bot - b.bot) : (Z.dem.list || []).filter(z => z.top < from).sort((a, b) => b.top - a.top); return L[0] || null; }
 // Decide a new trade from a zoneBet call. Returns { trade } or { skip }.
 export function plan(call, Z, px, c1, trend15, t) {
   const d = call.d, buf = Math.max(15, 0.15 * avgRange(c1)), sup = Z.sup.near, dem = Z.dem.near; let stop, from;

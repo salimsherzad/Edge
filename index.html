@@ -365,7 +365,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.43';
+const VERSION = '11.44';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -740,7 +740,21 @@ async function kalshi() {
     const m = ms.find(x => Date.parse(x.close_time) > Date.now()); if (!m) { K = { err: 'no open market' }; return; }
     const cents = (d, c) => d != null && d !== '' ? Math.round(parseFloat(d) * 100) : c != null ? Math.round(+c) : null;
     K = { yes: cents(m.yes_ask_dollars, m.yes_ask), no: cents(m.no_ask_dollars, m.no_ask), strike: +(m.floor_strike ?? m.cap_strike ?? 0) || null, close: Date.parse(m.close_time), ticker: m.ticker, t: Date.now() };
-  } catch (e) { K = { err: e.message || 'blocked' }; }
+  } catch (e) { KBLOCK = true; await kalshiServer(e.message || 'blocked'); }
+}
+// v11.44 (Ultron, Dec 8): Kalshi's API answers HTTP 403 to ANY request that carries a web-page Origin (checked: no Origin = 200,
+// Origin https://salimsherzad.github.io = 403, CloudFront), so on the phone kalshi() always failed and the yellow line was a Coinbase
+// guess labeled "Kalshi 15m" (Dec 7: ~$50 off on the 8:15 window; first found in PR #7, never merged). The robot server can read Kalshi,
+// so at each new 15-min window it posts {ticker, strike, close} to data/kalshi_now.json on the 'live' branch (no Pages rebuilds).
+// The app reads that through GitHub's API (browsers allowed; 60 reads/hour per phone, this uses about 4-8).
+let KBLOCK = false, KSRV = 0;
+async function kalshiServer(why) {
+  if (K && K.via === 'server' && K.close > Date.now()) return; // this window's target is already known (it never changes inside a window)
+  if (Date.now() - KSRV < ((Date.now() % 900000) < 120000 ? 20000 : 60000)) return; KSRV = Date.now();
+  try { const j = await getJSONt('https://api.github.com/repos/salimsherzad/edge/contents/data/kalshi_now.json?ref=live', 6000), x = JSON.parse(atob(j.content)), c = Date.parse(x.close);
+    if (x && x.strike && c > Date.now() && c - Date.now() <= 15 * 60000) { K = { yes: null, no: null, strike: +x.strike, close: c, ticker: x.ticker, t: Date.now(), via: 'server' }; return; }
+    K = { err: 'Kalshi blocks web pages; the robot server has not posted this window yet' };
+  } catch (e2) { K = { err: 'Kalshi blocks web pages (' + why + '); server copy failed: ' + (e2.message || 'blocked') }; }
 }
 
 // ================= chart =================
@@ -835,8 +849,8 @@ function tfBars(tf) {
 // YELLOW LINE TIMER (v11.36, Salim Dec 8: "a timer on the yellow line"): the Kalshi line's label shows the price to beat, the distance and
 // the time left in the window, ticking every second (not only when the chart redraws).
 let KLINE = null;
-function kLineTitle(kl, px, close) { const s = Math.max(0, Math.round((close - Date.now()) / 1000)); return `Kalshi 15m ${px >= kl ? '▲ ABOVE' : '▼ BELOW'} ${Math.round(Math.abs(px - kl))} · ⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
-setInterval(() => { try { if (KLINE && KLINE.line && D.price) { const c = KLINE.close || (Math.floor(Date.now() / 900000) + 1) * 900000; KLINE.line.applyOptions({ title: kLineTitle(KLINE.strike, D.price, c) }); } } catch (e) { } }, 1000);
+function kLineTitle(kl, px, close, est) { const s = Math.max(0, Math.round((close - Date.now()) / 1000)); return `${est ? 'EST. (Coinbase, not Kalshi)' : 'Kalshi 15m'} ${px >= kl ? '▲ ABOVE' : '▼ BELOW'} ${Math.round(Math.abs(px - kl))} · ⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+setInterval(() => { try { if (KLINE && KLINE.line && D.price) { const c = KLINE.close || (Math.floor(Date.now() / 900000) + 1) * 900000; KLINE.line.applyOptions({ title: kLineTitle(KLINE.strike, D.price, c, KLINE.est) }); } } catch (e) { } }, 1000);
 function drawChart(R, fc) {
   if (!chart || !D.c1.length) return;
   const TF = S.settings.tf || 15, G = TF === 0.1 ? 10 : TF * 60; const FAST = TF <= 1; /* FAST = 1-min or 10-sec chart (tight zoom, nearby zones, live graded calls) */ const bars = tfBars(TF); const OLD = !!S.settings.oldMarks; // old-system lines/marks: off unless turned on in More tools
@@ -861,7 +875,7 @@ function drawChart(R, fc) {
   // KALSHI 15-MIN LINE (Salim, Dec 7: "leave the yellow line on the chart"): the open 15-min market's strike on EVERY timeframe,
   // labeled ABOVE/BELOW for the live price. Falls back to the forecast line (window start price) if Kalshi can't be read.
   KLINE = null; { const kOk = K && K.strike && K.close > Date.now() && K.close - Date.now() <= 16 * 60000; const kl = kOk ? K.strike : (HZ === 15 && fc && fc.line) || null;
-    if (kl) { const above = R.price >= kl; pl(kl, '#ffd23f', kLineTitle(kl, R.price, kOk ? K.close : (Math.floor(Date.now() / 900000) + 1) * 900000), 0, 2); KLINE = { line: priceLines.at(-1), strike: kl, close: kOk ? K.close : null }; }
+    if (kl) { const above = R.price >= kl; pl(kl, kOk ? '#ffd23f' : '#ff9f43', kLineTitle(kl, R.price, kOk ? K.close : (Math.floor(Date.now() / 900000) + 1) * 900000, !kOk), 0, 2); KLINE = { line: priceLines.at(-1), strike: kl, close: kOk ? K.close : null, est: !kOk }; }
     else if (TF === 1 && fc && fc.line) pl(fc.line, '#ffd23f', (HZ === 60 ? '1h' : HZ + 'm') + ' line', 0, 2); }
   const px = R.price; const sup = R.zones.sup.filter(z => z.bot > px).sort((a, b) => a.bot - b.bot).slice(0, 2); const dem = R.zones.dem.filter(z => z.top < px).sort((a, b) => b.top - a.top).slice(0, 2);
   if (OLD && KZ) { const OD = E.ZONE_ODDS; const zl = (z, col, t, w) => { if (!z) return; const st = /STRONG/.test(t); pl(z.side === 'sup' ? z.bot : z.top, col, t + ' ' + (st ? OD.strong : OD.normal) + '%', 2, w); pl(z.side === 'sup' ? z.top : z.bot, col, '', 3, 1); }; zl(KZ.sup.near, 'rgba(255,77,94,.8)', KZ.sup.strong === KZ.sup.near ? 'STRONG SUP' : 'SUP', KZ.sup.strong === KZ.sup.near ? 3 : 1); if (KZ.sup.strong !== KZ.sup.near) zl(KZ.sup.strong, 'rgba(255,77,94,1)', 'STRONG SUP', 3); zl(KZ.dem.near, 'rgba(31,209,139,.8)', KZ.dem.strong === KZ.dem.near ? 'STRONG DEM' : 'DEM', KZ.dem.strong === KZ.dem.near ? 3 : 1); if (KZ.dem.strong !== KZ.dem.near) zl(KZ.dem.strong, 'rgba(31,209,139,1)', 'STRONG DEM', 3); }
@@ -1186,7 +1200,7 @@ function renderBets(now) {
   const f15 = FC[15];
   if (K && !K.err && f15) {
     const fair = Math.round(E.calP(15, f15.p) * 100); const ask = f15.side === 'UP' ? K.yes : K.no; const ok = kOk(ask, fair);
-    $('kalshiBox').innerHTML = `<div class="sig ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}"><div class="sm">Kalshi live · ${esc(K.ticker || '')}</div><div class="big ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}">${ok ? 'BET ' + f15.side : 'SKIP'}</div><div class="row"><span>Kalshi asks (${f15.side === 'UP' ? 'YES / up' : 'NO / down'})</span><b class="num">${ask ?? '—'}¢</b></div><div class="row"><span>App's fair price</span><b class="num">${fair}¢</b></div><div class="row"><span>Kalshi fee (per contract)</span><b class="num">${ask != null ? kFee(ask).toFixed(1) + '¢' : '—'}</b></div><div class="row"><span>Price to beat</span><b class="num gold">${fmt2(K.strike)}</b></div>${kWarn(ask)}<div class="note">BET only when Kalshi's price plus the fee is at least ${S.settings.edge}¢ under fair. Use a limit order at or under ${kMax(fair)}¢ instead of buying at market. Odds refresh every 15 seconds.</div></div>`;
+    $('kalshiBox').innerHTML = `<div class="sig ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}"><div class="sm">Kalshi live · ${esc(K.ticker || '')}</div><div class="big ${ok ? (f15.side === 'UP' ? 'up' : 'down') : ''}">${ask == null ? 'LEAN ' + f15.side : ok ? 'BET ' + f15.side : 'SKIP'}</div>${ask == null ? '<div class="sm">Kalshi blocks the phone from reading its prices; the target below is Kalshi\'s real one (from the robot server). Type the ask below to check it.</div>' : ''}<div class="row"><span>Kalshi asks (${f15.side === 'UP' ? 'YES / up' : 'NO / down'})</span><b class="num">${ask ?? '—'}¢</b></div><div class="row"><span>App's fair price</span><b class="num">${fair}¢</b></div><div class="row"><span>Kalshi fee (per contract)</span><b class="num">${ask != null ? kFee(ask).toFixed(1) + '¢' : '—'}</b></div><div class="row"><span>Price to beat</span><b class="num gold">${fmt2(K.strike)}</b></div>${kWarn(ask)}<div class="note">BET only when Kalshi's price plus the fee is at least ${S.settings.edge}¢ under fair. Use a limit order at or under ${kMax(fair)}¢ instead of buying at market. Odds refresh every 15 seconds.</div></div>`;
   } else $('kalshiBox').innerHTML = K && K.err ? `<div class="note" style="margin-bottom:10px">Kalshi live odds couldn't load from here (${esc(K.err)}). Type the price below instead.</div>` : '';
   $('betCards').innerHTML = [5, 15, 60].map(H => {
     const f = FC[H]; const lk = betFor(H, f.ws); const src = lk ? (lk.src || 'classic') : 'setup'; const st = stat(allBets(H, src)); const pay = kMax(Math.round((lk ? lk.p : f.p) * 100));
@@ -2002,7 +2016,7 @@ setInterval(checkUpdate, 120000); document.addEventListener('visibilitychange', 
   loadBrief(); setInterval(loadBrief, 5 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadMyTickets(); }, 10 * 60000); loadCrowd(); setInterval(loadCrowd, 60000); loadRobotLog(); setInterval(loadRobotLog, 3 * 60000); loadLab(); setInterval(loadLab, 3 * 60000);
   setInterval(tick, 2000);
   setInterval(() => loadAll(false), 60000);
-  setInterval(kalshi, 15000);
+  setInterval(() => KBLOCK ? kalshiServer('blocked') : kalshi(), 15000); // v11.44: once Kalshi has refused this page, only read the server copy
   setInterval(() => { if (!replaying && S.rep && Date.now() - S.rep.t > 60 * 60000) runReplay(); }, 5 * 60000);
 })();
 }

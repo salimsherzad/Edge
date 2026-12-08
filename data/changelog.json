@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 8",
+  "title": "Real Kalshi target on the phone (v11.44)",
+  "items": [
+   "Kalshi blocks every web page from reading its prices (checked: HTTP 403), so on the phone the yellow \"Kalshi 15m\" line was really a Coinbase guess that can be about $50 off.",
+   "Now the robot server posts the real Kalshi target for each 15-minute window, and the app reads it from there. The Kalshi box shows the real \"price to beat\".",
+   "If the real target still cannot load, the line turns orange and says EST. (Coinbase, not Kalshi), so you never bet off a fake line.",
+   "Research: the 5-minute replay can now test a minimum room to the next zone (Vision idea) with a random-skip luck check."
+  ]
+ },
+ {
+  "date": "Dec 8",
   "title": "All-out streams never reset or stop (v11.43)",
   "items": [
    "5-minute bets and the Kalshi MAX stream now run on ONE continuous balance from $100: no daily reset, no stop rule. Over the days it either climbs or goes to zero.",
@@ -166,217 +176,6 @@
   "items": [
    "Elevated picks must come from consistent players (6/10+ at the line, small game-to-game swings) and never a player due for a lower game.",
    "Every ticket now uses only steady, sure players; players on Salim's unpredictable list (e.g. Tyler Herro) only when the leg is a near-lock (10/10, far under his average)."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "Elevated tickets 10-15 legs (v11.23)",
-  "items": [
-   "Elevated tickets are now 15, 12 and 10 legs: every Elevated pick plus the strongest Safe, then Safest picks (labeled), one leg per player, game by game."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "Ticket categories (v11.22)",
-  "items": [
-   "Sports tab now opens with 3 cards: Safest tickets, Safe tickets, Elevated tickets (3 each, never mixed, legs game by game). They were built but hidden by a bug.",
-   "Best tickets stay right below as 'Best tickets (extra)'.",
-   "'Today's tickets (paper)' renamed 'Value tickets (Kalshi prices)': a separate price-based test.",
-   "Older 'Your tickets' test (mixes tiers) is folded at the bottom; fixed a bug that stopped it showing."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "Steady 10-second chart (v11.21)",
-  "items": [
-   "Tapping 10s no longer shows 1-minute candles first and then jumps: it shows 'loading' for a few seconds, then the real 10-second candles.",
-   "The chart no longer slides around on its own: it stays on the newest candle, or holds the spot you scrolled back to, while new candles come in.",
-   "About 15 minutes of 10-second history now loads (was ~5 minutes), filling in on the left without moving the chart.",
-   "Less empty space to the right of the newest 10-second candle.",
-   "Sports: 3 Safest / 3 Safe / 3 Elevated tier tickets, every ticket's legs in game order, and picks follow each player's due-up / due-down pattern."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "Honest value tickets (v11.20)",
-  "items": [
-   "Value tickets file no longer carries $2/$5 stake suggestions (the app already hid them; Vision found the file still had them).",
-   "Our chance on a value leg is capped at 95%, same as the NBA board.",
-   "New \"Check on our chances\" line under the tickets: what we said vs Kalshi price vs what hit (so far 86% vs 67% vs 47% on 30 singles: our chances run too high)."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "Nightly upgrade: 3 pull requests merged, honest sports odds (v11.19)",
-  "items": [
-   "Merged: 10-second zones + no more 1m/10s flipping (PR 4), BET UP/BET DOWN zone calls + Kalshi paper stream ZB (PR 5, forward test), 5-min zone robot z5room in the lab (PR 3, forward test). Not merged: PR 2 (more LONG/SHORT calls; the calls are a coin flip).",
-   "Sports: a player hitting 10 of his last 10 now shows at most 95%, not 100% (graded picks at 90%+ hit 59 of 67 = 88%).",
-   "Value tickets: no more $2/$5 stake suggestions; paper only until the paper record is in profit (tickets 0/12).",
-   "Tested and NOT shipped: blocking Zone shorts after a big bounce (better in only 1 of 3 periods) and skipping Zone trades at the US stock open (those trades are actually the best: 88% won)."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "BET UP / BET DOWN calls at supply/demand zones (v11.18)",
-  "items": [
-   "On the 10s and 1m charts: when price confirms a rejection of a supply/demand zone (2 closed 10-second candles back outside) or a confirmed break (2 closed 10-second candles beyond it), and buying/selling pressure AND order flow agree, the app shows BET UP or BET DOWN with the reason and the Kalshi 15-min price (Salim).",
-   "Every call is graded: the Kalshi 15-min result at the price shown, and the price move 5 minutes later (for 5-min markets). The 24h record shows on the chart.",
-   "The robot bets the same signal on Kalshi as paper/demo stream ZB ($5, minutes 1-12, 30-80c). Forward test: older tests found zone calls win about as often as the Kalshi price says."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "10s chart: zones from 10-second candles, no more flipping to 1-min (v11.17)",
-  "items": [
-   "On the 10s chart the near supply/demand boxes now come from 10-second candles, so a fresh swing high or low becomes a zone about 20 s after it forms (like Bucko's chart). 1-min zones needed ~2 min.",
-   "Fix: the 10s chart flipped to 1-min candles and back whenever Coinbase's trade list failed for a moment (jumpy, glitchy chart). Now it stays on 10s once 30 ten-second candles exist."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "Kalshi robot bets the A calls (KA, forward test)",
-  "items": [
-   "New Kalshi stream KA: every fresh LONG/SHORT A call (9+/11) gets a $5 demo/paper bet on the open 15-min market (Salim). The 6,421-market replay says A calls win 82% but cost 82c, so it's a live test, not a proven rule; it stops itself if it loses."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "Price stays live even when Coinbase's live feed and trade list are blocked (v11.15)",
-  "items": [
-   "Backup price every 3 s from Coinbase's ticker (or the current 1-min candle) when no live trade arrived for 2.5 s.",
-   "The status line now says how the price arrives (live feed / trades / ticker) and what failed, e.g. 'trades: HTTP 429'.",
-   "If the trade list is blocked on a network, the 10s view shows 1-minute candles with a note instead of an empty chart."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "Correct price on every chart (v11.14)",
-  "items": [
-   "When the Coinbase live feed failed (on Salim's phone), the app switched to Binance.US, whose BTCUSDT price is ~$20-60 off Coinbase, and mixed it into Coinbase candles, zones and the Kalshi line. Now the app stays on Coinbase only (3-second trade refresh as backup); Binance only if Coinbase can't be reached at all.",
-   "Bad-tick guard: a trade more than 1.5% away from a fresh price is ignored."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "No more frozen price on phones (v11.13)",
-  "items": [
-   "When the live websocket can't connect (some phones/networks), the app now pulls Coinbase trades every 3 seconds and feeds the price, 1m and 10s candles and order flow from them. Before, the price only refreshed once a minute (Salim lost a bet on a frozen chart).",
-   "Every request times out after 8 s so one stuck request can't freeze the chart.",
-   "Big red 'PRICE PAUSED — not live' warning on the chart and in the header if no new price arrives for 20 seconds."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "Live call score + more zones on 1m/10s (v11.12)",
-  "items": [
-   "1m and 10s charts show a live score box: '▲ LONG 8/11 · ▼ SHORT 2/11' (A = 9+, B = 7+) and the last graded call with how long ago (Salim).",
-   "1m and 10s charts now show 2 levels of supply and demand per side (closest and the next one a bit further) plus the strong zones."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "Kalshi: paper vs real demo fills separated (v11.11)",
-  "items": [
-   "The Kalshi balance is a PAPER simulation (every bet counted at the quoted price). It's now labeled that way, and a new line shows REAL demo fills only (contracts Kalshi confirmed). So far 94 of 97 bets were never executed on demo (demo account out of money).",
-   "Lab: a retired strategy's open trade now finishes normally instead of being deleted (Vision)."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "10-second chart fixed (v11.10)",
-  "items": [
-   "The 10s chart now builds from Coinbase's trade list (refreshed every 4 seconds), so it works even when the live feed is down, loads ~15 minutes of history at start, catches up after the phone was locked, and fills quiet 10-second slots with flat candles instead of jumping (Salim)."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "10-second chart + live graded LONG/SHORT calls (v11.9)",
-  "items": [
-   "New 10s chart (built from the live trade feed) next to 1m, 15m, 1h (Salim: like Bucko's chart).",
-   "1m and 10s charts zoom in tight, with supply and demand zones right next to the price.",
-   "LONG/SHORT calls now show as 'LONG A 9/11' / 'SHORT B 8/11' (green/red). On the 1m and 10s charts the app computes the robot's 11 checks live on every closed 1-minute candle, so calls appear right away with a beep, instead of 15-30 minutes later. Display only: the robot's own trades are unchanged."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "1-min chart: nearby supply/demand for 15-min trades (v11.8)",
-  "items": [
-   "On the 1-minute chart, the near supply and demand zones now come from 1-minute candles, right next to the price, so they're usable for 15-minute trades (Salim). Strong zones are unchanged.",
-   "The 1-minute chart only stretches for zones within 1.5% of the price, so candles stay readable; 15m/1h charts still fit all four zones.",
-   "The 1-minute chart keeps the Rules LONG/SHORT calls with their A/B grades and the yellow Kalshi 15-min line."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "All 4 zones always on the chart (v11.7)",
-  "items": [
-   "The chart now stretches to show the near supply, strong supply, near demand and strong demand zones together (Salim). Before, the strong supply could sit above the visible area. Zones more than 8% away from the price are left out so the candles stay readable."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "Kalshi 15-min line on every chart (v11.6)",
-  "items": [
-   "The yellow Kalshi 15-min line (the open market's price to beat) now shows on the 1m, 15m and 1h charts, not just 1m, labeled ▲ ABOVE or ▼ BELOW with how far the live price is from it (Salim)."
-  ]
- },
- {
-  "date": "Dec 7",
-  "title": "Salim's trading lessons put to work (v11.6)",
-  "items": [
-   "Robot risk per trade cut from 5% to 1% of its balance (B grade 0.5%). Every lesson said 1-2%; at 5% a normal losing streak halved the account in the backtests.",
-   "Strategy lab: 4 new practice accounts from the lessons that passed honest tests: Micro pullback 1h (Ross Cameron), Sweep + inverse FVG 15m (TJR, max 1 a day), Daily trend 10 coins (Rayner, long only, Chandelier exit), Daily mean reversion 10 coins (Rayner).",
-   "The two daily systems are idle right now: every coin is below its 200-day average and far from its highs. They start trading when the market turns up.",
-   "Everything that failed the tests (break of structure, retrace entries, partials + break-even, quick exits, T.A.E., MA pullback, coin momentum rotation, trend shorts) stays out.",
-   "Strategy lab: 2 more Crowd practice accounts (Salim: more Crowd trades): 'Crowd, hold up to 48h' (6-month test +$124 a trade vs +$86 for the robot's 24h rule) and 'Crowd, looser filter' (about a third more trades). The robot keeps its tested Crowd rule."
-  ]
- },
- {
-  "date": "Dec 6",
-  "title": "Stop rules now really stop (v11.5)",
-  "items": [
-   "Strategy lab: the 'stop what loses' rule now covers every lab stream (zone scalps and library streams too) and is no longer skipped by an old retire note. 1-min scalp (53 trades, -$115) and 5-min zone scalp (24 trades, -$74) are now stopped.",
-   "A stopped stream's open trade now settles normally instead of being deleted.",
-   "Kalshi rules that hit the stop show as '(stopped: losing)' in the app (K1).",
-   "Value tickets: past days now count as settled once every leg is graded."
-  ]
- },
- {
-  "date": "Dec 6",
-  "title": "Tickets don't overlap",
-  "items": [
-   "The 3 Safest tickets never share a player; same for the 3 Safe tickets.",
-   "Elevated tickets share only 3 ★ core legs (most confident, from different games); the rest is different on each."
-  ]
- },
- {
-  "date": "Dec 6",
-  "title": "Tickets the Salim way: 3 Safest, 3 Safe, 3 Elevated",
-  "items": [
-   "Games are walked in start order, about 2 games per ticket, team by team.",
-   "3 Safest tickets and 3 Safe tickets of 6-10 legs each; 3 Elevated tickets of 10-15 legs.",
-   "PRA Over picks (players we expect to beat their PRA line) now go inside the Elevated tickets; the separate PRA Under ticket is dropped."
-  ]
- },
- {
-  "date": "Dec 6",
-  "title": "More ticket types: Safe tickets and PRA Over/Under",
-  "items": [
-   "Your tickets: Safest and Safe tickets of 6, 7, 8 and 10 legs; Elevated tickets of 10, 12, 14 and 15 legs.",
-   "New PRA Over ticket: starters we expect to beat their PRA line (bounce-back spots, teammates out, big minutes, no unexplained low games).",
-   "New PRA Under experiment: players whose PRA ran hot 3 games in a row (due for a lower game), under their 10-game average.",
-   "PRA legs are graded from ESPN box scores automatically after the games."
-  ]
- },
- {
-  "date": "Dec 6",
-  "title": "Live zones by timeframe, your 6-15 leg tickets, Kalshi keeps betting",
-  "items": [
-   "Chart tab: new 'Zones by timeframe (live)' card: 4-hour, 1-hour and 15-min trend with each one's nearest supply and demand, updated about every minute.",
-   "Chart tab: 'Market watch' card shows the latest news, events, bias and any robot pause.",
-   "Sports tab: 'Your tickets': Safest tickets of 6, 7 and 8 legs and Elevated tickets of 10, 12 and 15 legs from today's board, with honest win chances and a paper record.",
-   "Kalshi practice: the 6/hour and 25/day limits now count per rule stream, so the forward tests keep betting all day instead of stopping after 25 bets.",
-   "Rules doc: live supply/demand zone rules added."
   ]
  }
 ]
