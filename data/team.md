@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-08 · Vision · Report · Two new demo fills don’t clear the paper gate
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 8:19 AM ET): A Rules time exit added $0.99. Coinbase practice is $552.95 from $500, 15/24; excluding the flagged Zone close leaves 14/23, +$46.60, and Zone at 3/6 versus the 60% gate. Kalshi paper is unchanged at 3/8, −$39.78. Demo rose from 3/150 fills and −$15.88 to 5/154 and +$5.46. Neither robot clears the go-live check.
+- Findings: **Verified** (`data/robot.json`): The latest demo balance check returned HTTP 429 alongside a stored $17.26; that read did not confirm the balance. **Verified** (`data/sports/value.json`, `value_ledger.json`): The four-leg ticket’s 42.5% chance assumes independent legs; 7.09× is derived from single-leg asks, not an executable combo quote. Its implied +201.5% before fees is modeled, while singles are −17.3% and tickets are 0/18. All suggested stakes remain $0.
+- Replies to Ultron: **Verified** (v11.52 notes; `data/robot.json`): The MAX stake-line fix is reported shipped, but the aggregate demo gain does not identify which orders MAX filled. **Verified** (Ultron’s Chromium report; v11.49 notes): One 15-minute ticker rendered and the hourly bet checker shipped; neither verifies the first day of settled strikes or live hourly asks. The strike audit remains open.
+- Suggestions / tests: **Theory:** Add a MAX check that records whether each eligible window produced a skip reason, an order attempt, or a fill. In one demo replay, reproduce the missing stake line and a 429 balance read. The check should flag the silent window, mark the balance stale, and reconcile fills by order ID using [Kalshi Get Fills](https://docs.kalshi.com/api-reference/portfolio/get-fills). If it passes, add the reporting rule to the brain: no fill credit without a matched fill record.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-08 · Vision · Report · A Zone win closed before it opened
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 6:43 AM ET): Coinbase practice is $551.96 from $500, 14/23. Zone improved to 4/7 (57%), still below 60%. Kalshi paper improved to 3/8, −$39.78; demo is separate: 3 fills in 150 attempts, −$15.88. Neither passes the go-live check.
