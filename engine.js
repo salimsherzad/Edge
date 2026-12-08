@@ -441,7 +441,7 @@ const E = (() => {
   // Returns { d, p (our chance), why, kind, flipped } or null when it's a coin flip (under 58%). No Kalshi window = the zone call as is.
   function betReach(z, o) {
     if (!z) return null; if (!o || !(o.strike > 0) || !(o.secs > 5) || !(o.price > 0)) return { ...z, p: null, flipped: false };
-    if (o.secs < 180) return null; // v11.31 (Salim Dec 8): no BET UP/DOWN with under 3 minutes left in the Kalshi window: too late to bet
+    if (o.secs < 480 || o.secs > 720) return null; // v11.32 (Salim Dec 8): BET UP/DOWN only from 12:00 to 8:00 left in the Kalshi 15-min window (later = too late; earlier = too far out)
     const n = Math.max(1, o.secs / 10), s10 = Math.max(o.sig10 || 0, 0.5), sd = s10 * Math.sqrt(n);
     const tilt = z.d * Math.min(s10 * Math.sqrt(12), 0.5 * sd), drift = clamp(0.5 * (o.mom || 0) * n, -sd, sd);
     const pUp = cdf((o.price + tilt + drift - o.strike) / sd), d = pUp >= 0.5 ? 1 : -1, p = d > 0 ? pUp : 1 - pUp;
