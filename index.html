@@ -1848,12 +1848,12 @@ function kFav() { const live = K && K.close > Date.now() && K.close - Date.now()
     const hist = price < 60 ? 53 : price < 70 ? 63 : price < 80 ? 76 : price < 90 ? 83 : 96; return { d: up ? 1 : -1, price, hist, est: false, strength: price < 60 ? 'slightly' : price < 70 ? 'leaning' : price < 80 ? 'clearly' : price < 90 ? 'strongly' : 'heavily' }; }
   const px = D.price, w0 = Math.floor(Date.now() / 900000) * 900, ob = D.c1.find(b => b.t === w0), line = live && K.strike ? K.strike : ob ? ob.o : null; if (!px || !line) return null;
   return { d: px >= line ? 1 : -1, price: null, hist: null, est: true, gap: Math.round(px - line), strength: 'est.' }; }
-// SNAPSHOTS of Kalshi's favorite at 9:00, 8:00 and 5:00 left in each window (v11.38, Salim: "a bit earlier too, 8 or 9 min; 5 is the
+// SNAPSHOTS of Kalshi's favorite at 12:00 (v11.44, Salim: 'add 13 or 12'), 9:00, 8:00 and 5:00 left in each window (v11.38, Salim: "a bit earlier too, 8 or 9 min; 5 is the
 // good time"), graded at the close. Past win rate of Kalshi's favorite by time left and price (6,774 markets, research/kalshi_lab):
-const KF_HIST = { 9: [54.5, 64.9, 73.1, 85.8, 94.6, 72.9], 8: [54.6, 63.1, 75.0, 85.6, 94.7, 74.9], 5: [53.4, 62.7, 75.9, 82.5, 96.0, 81.0] }; // 50-60,60-70,70-80,80-90,90+,all
+const KF_HIST = { 12: [53.6, 64.6, 75.2, 85.4, 93.9, 66.3], 9: [54.5, 64.9, 73.1, 85.8, 94.6, 72.9], 8: [54.6, 63.1, 75.0, 85.6, 94.7, 74.9], 5: [53.4, 62.7, 75.9, 82.5, 96.0, 81.0] }; // 50-60,60-70,70-80,80-90,90+,all
 const kfBand = p => p < 60 ? 0 : p < 70 ? 1 : p < 80 ? 2 : p < 90 ? 3 : 4;
 function kFavSnaps() { const L = (S.kfavS ||= []), f = kFav();
-  if (f && !f.est && K.strike) { const secs = (K.close - Date.now()) / 1000; for (const at of [9, 8, 5]) if (secs <= at * 60 && secs > at * 60 - 50 && !L.some(x => x.ticker === K.ticker && x.at === at)) { L.push({ ticker: K.ticker, at, d: f.d, price: f.price, strike: K.strike, close: K.close }); S.kfavS = L.slice(-600); save(); } }
+  if (f && !f.est && K.strike) { const secs = (K.close - Date.now()) / 1000; for (const at of [12, 9, 8, 5]) if (secs <= at * 60 && secs > at * 60 - 50 && !L.some(x => x.ticker === K.ticker && x.at === at)) { L.push({ ticker: K.ticker, at, d: f.d, price: f.price, strike: K.strike, close: K.close }); S.kfavS = L.slice(-600); save(); } }
   for (const x of L) if (x.r == null && Date.now() >= x.close + 20000) { const b = D.c1.find(y => y.t * 1000 <= x.close - 1000 && (y.t + 60) * 1000 > x.close - 1000); if (b) x.r = (b.c >= x.strike ? 1 : -1) === x.d ? 1 : 0; else if (Date.now() - x.close > 600000) x.r = 'na'; }
   const rec = at => { const G = L.filter(x => x.at === at && (x.r === 1 || x.r === 0)); return { w: G.filter(x => x.r === 1).length, n: G.length }; };
   return { cur: at => K && L.find(x => x.ticker === K.ticker && x.at === at), rec }; }
@@ -1935,8 +1935,8 @@ function renderOracle() {
     ${f ? `<div style="font-size:26px;font-weight:900;color:${c};line-height:1.15">${f.d > 0 ? '▲ KALSHI FAVORS UP' : '▼ KALSHI FAVORS DOWN'}</div>
     <div style="font-size:14px;font-weight:800;color:${c}">${f.est ? `BTC is $${Math.abs(f.gap)} ${f.gap >= 0 ? 'above' : 'below'} the line (Kalshi price loading, side estimated)` : `${f.strength} · ${f.d > 0 ? 'UP (YES)' : 'DOWN (NO)'} costs ${f.price}c · ${f.d > 0 ? 'DOWN' : 'UP'} costs ${100 - f.price}c`}</div>
     <div class="sm">${f.est ? '' : `At this price Kalshi's side won <b>${f.hist}%</b> of past markets. `}${O.d ? `Oracle ${O.d === f.d ? '<b style="color:#1fd18b">agrees ✓</b>' : '<b style="color:#ff4d5e">disagrees ✗</b>'}.` : 'Oracle: mixed.'}</div>` : '<div class="sm">Waiting for the price and the line…</div>'}
-    <div style="display:flex;gap:6px;margin-top:8px">${chip(9)}${chip(8)}${chip(5)}</div>
-    <div class="sm" style="font-size:10px;margin-top:4px">Kalshi's favorite at 9:00 / 8:00 / 5:00 left (★ = best time). Past win rate from 6,774 markets; "here" = this app's own record. Direction only: buying the favorite at its price didn't pay extra.</div></div>`; })()}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">${chip(12)}${chip(9)}${chip(8)}${chip(5)}</div>
+    <div class="sm" style="font-size:10px;margin-top:4px">Kalshi's favorite at 12:00 / 9:00 / 8:00 / 5:00 left (★ = best time; the later, the more often it's right). Past win rate from 6,774 markets; "here" = this app's own record. Direction only: buying the favorite at its price didn't pay extra.</div></div>`; })()}
   ${(() => { const se = O.sess, xs = v => v >= 1.15 ? `<b style="color:#ffd23f">${v}x normal moves</b>` : v <= 0.85 ? `${v}x (quieter)` : `${v}x (normal)`;
     return `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><div class="sm" style="font-size:10px;letter-spacing:.5px">SESSION</div>
     <div style="font-size:13px;line-height:1.45"><b>${esc([se.main, ...se.tags.filter(t => t !== se.main && (/\(/.test(t) || /overlap/.test(t)))].join(' · '))}</b> — ${xs(se.moveX)} · ${se.lean ? `<b style="color:${se.lean > 0 ? '#1fd18b' : '#ff4d5e'}">${se.lean > 0 ? 'UP' : 'DOWN'} lean: closed UP only ${Math.round(se.upRate * 100)}% of the time</b>` : 'no UP/DOWN lean (about 50/50)'}
