@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.52';
+const VERSION = '11.53';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -986,7 +986,8 @@ function zoneBetLive() { try {
   const last = L.filter(x => x.d === z.d).at(-1); if (last && nowS - last.t < 120) return;
   const ask = kOk ? (z.d > 0 ? K.yes : K.no) : null;
   // KALSHI FAVORS (v11.37, Salim Dec 8: "mention which side Kalshi favors on each bet"): the side Kalshi's price leans to, and whether our call agrees
-  const kf = kFav(); if (kf) z.why += kf.est ? ` · Kalshi favors ${kf.d > 0 ? 'UP' : 'DOWN'} (est.: price ${kf.gap >= 0 ? 'above' : 'below'} the line; ${kf.d === z.d ? 'agrees ✓' : 'AGAINST ✗'})` : ` · Kalshi favors ${kf.d > 0 ? 'UP' : 'DOWN'} ${kf.price}c (${kf.d === z.d ? 'agrees ✓' : 'AGAINST ✗'}; Kalshi's side won ${kf.hist}% of past markets at this price)`;
+  // v11.53: 'Kalshi favors' is only named once the time rule has decided (6:00 left); the price favorite stays in kSide/kPrice for the record
+  const kf = kFav(), kt = kTime(); if (kt && kt.dec) z.why += ` · Kalshi favors ${kt.dec.d > 0 ? 'UP' : 'DOWN'} (time rule; ${kt.dec.d === z.d ? 'agrees ✓' : 'AGAINST ✗'})`;
   const call = { t: Math.floor(nowS / 10) * 10, d: z.d, kind: z.kind, why: z.why, p: z.p ?? null, flipped: !!z.flipped, kSide: kf ? kf.d : null, kPrice: kf ? kf.price : null, price: Math.round(live), strike: kOk ? K.strike : null, close: kOk ? K.close : null, ask, left: kOk ? Math.round((K.close - Date.now()) / 1000) : null };
   L.push(call); S.zbets = L.slice(-300); save(); ZB.show = call; beep('trade');
   const tq = $('sigToast'); if (tq) { tq.innerHTML = `<b>${z.d > 0 ? '▲ BET UP' : '▼ BET DOWN'}</b> · ${esc(z.why)}${ask != null ? ` · Kalshi ${z.d > 0 ? 'YES' : 'NO'} ${ask}c, ${Math.floor(call.left / 60)}:${String(call.left % 60).padStart(2, '0')} left` : ''} <span class="sm">(signal, not a placed bet)</span>`; tq.style.display = 'block'; setTimeout(() => { tq.style.display = 'none'; }, 20000); }
@@ -1858,6 +1859,30 @@ function kFavSnaps() { const L = (S.kfavS ||= []), f = kFav();
   for (const x of L) if (x.r == null && Date.now() >= x.close + 20000) { const b = D.c1.find(y => y.t * 1000 <= x.close - 1000 && (y.t + 60) * 1000 > x.close - 1000); if (b) x.r = (b.c >= x.strike ? 1 : -1) === x.d ? 1 : 0; else if (Date.now() - x.close > 600000) x.r = 'na'; }
   const rec = at => { const G = L.filter(x => x.at === at && (x.r === 1 || x.r === 0)); return { w: G.filter(x => x.r === 1).length, n: G.length }; };
   return { cur: at => K && L.find(x => x.ticker === K.ticker && x.at === at), rec }; }
+// KALSHI FAVORS = TIME RULE (v11.53, Salim Dec 8: "read the market at 12-13, 9-10 and 7-8 minutes left; around 6 minutes left decide which side the
+// market spent more time on; before that don't say UP or DOWN; disregard all other signs"). Time share above/below the price to beat over the FIRST
+// 8 MINUTES of the window (10-second candles; 1-min closes if the app opened late), locked at 6:00 left, graded at the close. 120-day Coinbase replay
+// (11,520 windows, 1-min closes): right 73.2% (73.6/73.6/72.6% in thirds); "where price is at 6:00 left" was right 78.8%; when the two disagree (16%)
+// the time side was right 32%; when they agree (84%) 80.9%. Accuracy only (no stored Kalshi prices), so the money result is a forward test (robot stream KT).
+const KT_SL = [[120, 180, '13-12'], [300, 360, '10-9'], [420, 480, '8-7']];
+function kTime() {
+  const nowS = Date.now() / 1000, live = !!(K && K.close > Date.now() && K.close - Date.now() <= 15 * 60000), w0 = live ? Math.round(K.close / 1000) - 900 : Math.floor(nowS / 900) * 900;
+  const ob = D.c1.find(b => b.t === w0), strike = live && K.strike ? K.strike : ob ? ob.o : null; if (strike == null) return null;
+  const L = (S.kfavT ||= []), key = 'W' + w0, el = nowS - w0, upto = Math.min(el, 480);
+  // seconds above / below the line, per 10 s (gaps keep the last side); fall back to 1-min closes when 10-s data doesn't reach the window start
+  const m10 = new Map(D.c10.filter(b => b.t >= w0 - 60 && b.t < w0 + 480).map(b => [b.t, b])), has10 = [...m10.keys()].some(t => t <= w0 + 20);
+  const side = []; // one entry per 10 s from the window start: 1 above, -1 below, 0 unknown
+  if (has10) { let last = 0; for (let t = w0; t + 10 <= w0 + upto; t += 10) { const b = m10.get(t); if (b) last = b.c >= strike ? 1 : -1; side.push(last); } }
+  else for (let t = w0; t + 60 <= w0 + upto; t += 60) { const b = D.c1.find(x => x.t === t); const v = b ? (b.c >= strike ? 1 : -1) : 0; for (let q = 0; q < 6; q++) side.push(v); }
+  const cnt = (a, z) => { let u = 0, d = 0; for (let i = Math.floor(a / 10); i < Math.min(side.length, Math.floor(z / 10)); i++) { if (side[i] > 0) u++; else if (side[i] < 0) d++; } return { u, d, n: u + d }; };
+  const all = cnt(0, 480), sl = KT_SL.map(([a, z, nm]) => { const c = cnt(a, z); return { nm, done: el >= z, ...c }; });
+  let dec = L.find(x => x.key === key);
+  if (!dec && el >= 540 && all.n >= 24) { const d = all.u > all.d ? 1 : all.d > all.u ? -1 : ((D.price || 0) >= strike ? 1 : -1); const px = D.price;
+    dec = { key, w0, strike, d, upPct: Math.round(100 * all.u / all.n), src: has10 ? '10s' : '1m', nowAgree: px ? (px >= strike ? 1 : -1) === d : null, close: (w0 + 900) * 1000, late: el > 600 };
+    L.push(dec); S.kfavT = L.slice(-400); save(); }
+  for (const x of L) if (x.r == null && Date.now() >= x.close + 20000) { const b = D.c1.find(y => y.t * 1000 <= x.close - 1000 && (y.t + 60) * 1000 > x.close - 1000); if (b) x.r = (b.c >= x.strike ? 1 : -1) === x.d ? 1 : 0; else if (Date.now() - x.close > 600000) x.r = 'na'; }
+  const G = L.filter(x => x.r === 1 || x.r === 0), GA = G.filter(x => x.nowAgree);
+  return { w0, strike, el, secs: w0 + 900 - nowS, all, sl, dec: dec && dec.key === key ? dec : null, rec: { w: G.filter(x => x.r === 1).length, n: G.length, wa: GA.filter(x => x.r === 1).length, na: GA.length } }; }
 let SESSJ = null; fetch('data/sessions.json?u=' + Math.floor(Date.now() / 3600e3)).then(r => r.json()).then(j => { SESSJ = j; }).catch(() => { });
 // session change before the close: if a bigger/smaller-move session starts inside the window, widen/narrow the normal move for the time after it
 function sessVolx(sess, secs) { if (!sess || !sess.next || !(secs > 0) || sess.next.inMin * 60 >= secs) return 1; const ta = secs - sess.next.inMin * 60, r = (sess.next.moveX || 1) / (sess.moveX || 1);
@@ -1924,20 +1949,22 @@ function renderOracle() {
   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">
     ${sub('BTC NOW', fmt2(O.px))}${sub('PRICE TO BEAT' + (O.est ? ' (EST.)' : ''), O.kOk ? fmt2(O.strike) : '—')}${sub('VS. PRICE TO BEAT', gap == null ? '—' : (gap >= 0 ? '+' : '-') + '$' + Math.abs(gap).toFixed(2), gap == null ? null : gap >= 0 ? '#1fd18b' : '#ff4d5e')}
     ${sub('SETTLEMENT BASELINE', O.kOk ? `${O.word(Math.abs(O.base) < 0.2 ? 0 : O.base)} · ${Math.round(O.pUp * 100)}% up` : '—')}${sub('FAST MOMENTUM', O.word(O.mom))}${sub('KALSHI ODDS', upFav == null ? '—' : upFav >= 50 ? `UP favored ${upFav}%` : `DOWN favored ${100 - upFav}%`)}</div>
-  ${(() => { const f = kFav(), KS = kFavSnaps(), c = f ? (f.d > 0 ? '#1fd18b' : '#ff4d5e') : 'var(--ink)';
-    const chip = at => { const x = KS.cur(at), r = KS.rec(at), h = x ? KF_HIST[at][kfBand(x.price)] : null, cc = x ? (x.d > 0 ? '#1fd18b' : '#ff4d5e') : '#8a99ab', wait = O.kOk && O.secs > at * 60;
-      return `<div style="flex:1;border:2px solid ${x ? cc : 'var(--line)'};border-radius:10px;padding:6px 4px;text-align:center;${at === 5 ? 'box-shadow:0 0 0 1px #ffd23f inset' : ''}">
-        <div class="sm" style="font-size:10px;font-weight:800">${at}:00 LEFT${at === 5 ? ' ★' : ''}</div>
-        <div style="font-size:17px;font-weight:900;color:${x ? cc : f ? (f.d > 0 ? 'rgba(31,209,139,.55)' : 'rgba(255,77,94,.55)') : cc}">${x ? (x.d > 0 ? '▲ UP' : '▼ DOWN') : f ? (f.d > 0 ? '▲ UP' : '▼ DOWN') + '<span style="font-size:10px"> now</span>' : '—'}</div>
-        ${!x && wait ? `<div class="sm" style="font-size:10px">locks in ${Math.floor((O.secs - at * 60) / 60)}:${String(Math.floor((O.secs - at * 60) % 60)).padStart(2, '0')}</div>` : ''}
-        <div class="sm" style="font-size:10px">${x ? `${x.price}c · won ${h}% before` : `past: right ${KF_HIST[at][5]}%`}${x && x.r === 1 ? ' ✓' : x && x.r === 0 ? ' ✗' : ''}</div>
-        <div class="sm" style="font-size:9px">here ${r.n ? r.w + '/' + r.n : '—'}</div></div>`; };
-    return `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><div class="sm" style="font-size:10px;letter-spacing:.5px">KALSHI FAVORS</div>
-    ${f ? `<div style="font-size:26px;font-weight:900;color:${c};line-height:1.15">${f.d > 0 ? '▲ KALSHI FAVORS UP' : '▼ KALSHI FAVORS DOWN'}</div>
-    <div style="font-size:14px;font-weight:800;color:${c}">${f.est ? `BTC is $${Math.abs(f.gap)} ${f.gap >= 0 ? 'above' : 'below'} the line (Kalshi price loading, side estimated)` : `${f.strength} · ${f.d > 0 ? 'UP (YES)' : 'DOWN (NO)'} costs ${f.price}c · ${f.d > 0 ? 'DOWN' : 'UP'} costs ${100 - f.price}c`}</div>
-    <div class="sm">${f.est ? '' : `At this price Kalshi's side won <b>${f.hist}%</b> of past markets. `}${O.d ? `Oracle ${O.d === f.d ? '<b style="color:#1fd18b">agrees ✓</b>' : '<b style="color:#ff4d5e">disagrees ✗</b>'}.` : 'Oracle: mixed.'}</div>` : '<div class="sm">Waiting for the price and the line…</div>'}
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">${chip(12)}${chip(9)}${chip(8)}${chip(5)}</div>
-    <div class="sm" style="font-size:10px;margin-top:4px">Kalshi's favorite at 12:00 / 9:00 / 8:00 / 5:00 left (★ = best time; the later, the more often it's right). Past win rate from 6,774 markets; "here" = this app's own record. Direction only: buying the favorite at its price didn't pay extra.</div></div>`; })()}
+  ${(() => { const T = kTime(); if (!T) return `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><div class="sm" style="font-size:10px;letter-spacing:.5px">KALSHI FAVORS</div><div class="sm">Waiting for the price and the line…</div></div>`;
+    const X = T.dec, c = X ? (X.d > 0 ? '#1fd18b' : '#ff4d5e') : '#ffd23f', mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, f = kFav(), live = f && !f.est;
+    const chip = q => { const pct = q.n ? Math.round(100 * q.u / q.n) : null, cc = !q.done || pct == null ? '#8a99ab' : pct > 50 ? '#1fd18b' : pct < 50 ? '#ff4d5e' : '#b48cff';
+      return `<div style="flex:1;border:2px solid ${q.done ? cc : 'var(--line)'};border-radius:10px;padding:6px 4px;text-align:center"><div class="sm" style="font-size:10px;font-weight:800">${q.nm} LEFT</div>
+        <div style="font-size:14px;font-weight:900;color:${cc}">${!q.n ? '—' : q.done ? (pct > 50 ? 'above line' : pct < 50 ? 'below line' : 'even') : 'reading…'}</div>
+        <div class="sm" style="font-size:10px">${q.n ? `above ${pct}% of the time` : 'not yet'}</div></div>`; };
+    const allPct = T.all.n ? Math.round(100 * T.all.u / T.all.n) : null;
+    return `<div style="margin-top:10px;border:2px solid ${c};border-radius:12px;padding:8px"><div class="sm" style="font-size:10px;letter-spacing:.5px">KALSHI FAVORS · WHERE THE MARKET SPENT ITS TIME</div>
+    ${X ? `<div style="font-size:26px;font-weight:900;color:${c};line-height:1.15">${X.d > 0 ? '▲ KALSHI FAVORS UP' : '▼ KALSHI FAVORS DOWN'}</div>
+      <div style="font-size:14px;font-weight:800;color:${c}">BTC spent ${X.d > 0 ? X.upPct : 100 - X.upPct}% of the first 8 minutes ${X.d > 0 ? 'above' : 'below'} the line${live ? ` · ${X.d > 0 ? 'UP (YES)' : 'DOWN (NO)'} costs ${X.d === f.d ? f.price : 100 - f.price}c now` : ''}</div>
+      <div class="sm">Decided at 6:00 left${X.late ? ' (app opened late, worked out from the saved price history)' : ''}. ${X.nowAgree == null ? '' : X.nowAgree ? 'Price was on the same side at 6:00 left ✓ (past: right 81% of the time).' : '<b style="color:#ffd23f">Price was on the OTHER side at 6:00 left ✗ (past: the time side was right only 32% when this happened).</b>'}</div>`
+    : `<div style="font-size:22px;font-weight:900;color:#ffd23f;line-height:1.2">⏳ READING THE MARKET</div>
+      <div style="font-size:14px;font-weight:800">Decision at 6:00 left${T.secs > 360 ? ` · in ${mmss(T.secs - 360)}` : ''}</div>
+      <div class="sm">No UP/DOWN until then. Counting how long BTC sits above vs below the line ($${Math.round(T.strike).toLocaleString()}) in the first 8 minutes${allPct != null ? `: above ${allPct}% so far` : ''}.</div>`}
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px">${T.sl.map(chip).join('')}</div>
+    <div class="sm" style="font-size:10px;margin-top:4px">Rule (Salim): the side BTC spent more time on in the first 8 minutes, decided at 6:00 left, nothing else. 120-day test: right 73% of windows; 81% when price is also on that side at 6:00 left. Here: ${T.rec.n ? `${T.rec.w}/${T.rec.n}` : '—'}${T.rec.na ? ` (same side: ${T.rec.wa}/${T.rec.na})` : ''}. Robot paper stream KT bets it.</div></div>`; })()}
   ${(() => { const se = O.sess, xs = v => v >= 1.15 ? `<b style="color:#ffd23f">${v}x normal moves</b>` : v <= 0.85 ? `${v}x (quieter)` : `${v}x (normal)`;
     return `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><div class="sm" style="font-size:10px;letter-spacing:.5px">SESSION</div>
     <div style="font-size:13px;line-height:1.45"><b>${esc([se.main, ...se.tags.filter(t => t !== se.main && (/\(/.test(t) || /overlap/.test(t)))].join(' · '))}</b> — ${xs(se.moveX)} · ${se.lean ? `<b style="color:${se.lean > 0 ? '#1fd18b' : '#ff4d5e'}">${se.lean > 0 ? 'UP' : 'DOWN'} lean: closed UP only ${Math.round(se.upRate * 100)}% of the time</b>` : 'no UP/DOWN lean (about 50/50)'}
