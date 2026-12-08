@@ -292,7 +292,7 @@ try {
               bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi ZB bet', side, ask, zb.kind); } } } } catch (e) { console.log('kalshi ZB error', e.message); } }
       // MAX (v11.39, Salim Dec 8: "why is the balance stuck? I want it to go to 0 or 100 within a day, just keep betting"): an all-out
       // PAPER/DEMO stream with NO stop rule and NO caps. Every 15-min window, between 12:00 and 8:00 left, it bets ONE side: where price
-      // sits vs the strike with the time left (distance model snap.pUp), tilted by buy/sell pressure; ask 25-85c. Stake = 25% of its own
+      // sits vs the strike with the time left (distance model snap.pUp), tilted by buy/sell pressure; ask 15-92c (v11.46). Stake = 25% of its own
       // balance (one continuous run, v11.43). Expect it to swing hard either way.
       if (mm >= 3 && mm <= 7 && !LB.open.concat(LB.closed).some(b => b.k === 'MAX:' + m.ticker)) { try {
         // v11.43 (Salim: "don't stop, no reset"): ONE continuous balance per run (no daily reset). Broke (under $1, nothing open) = the run
@@ -302,7 +302,7 @@ try {
         let bal = 100 + mine.filter(b => b.pnl != null).reduce((a, b) => a + b.pnl, 0) - openM.reduce((a, b) => a + b.n * b.price + b.fee, 0);
         if (bal < 1 && !openM.length) { (L.maxRuns ||= []).push({ run: MR.run, from: MR.since, to: now, bets: mine.length, end: +bal.toFixed(2) }); MR.run++; MR.since = now; mine = []; bal = 100; }
         const lean = (snap.pUp - 0.5) + 0.1 * Math.sign(snap.press || 0), d = lean >= 0 ? 1 : -1, side = d > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2);
-        if (bal >= 1 && ask >= 0.25 && ask <= 0.85 && !flipped(side)) { const n = Math.max(1, Math.floor(0.25 * bal / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
+        if (bal >= 1 && ask >= 0.15 && ask <= 0.92 && !flipped(side)) { // v11.46: 15-92c (was 25-85c) so it bets nearly every window const n = Math.max(1, Math.floor(0.25 * bal / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
           const bet = { k: 'MAX:' + m.ticker, rule: 'MAX', day, balBefore: +bal.toFixed(2), why: `MAX: ${d > 0 ? 'UP' : 'DOWN'} | distance model ${Math.round(snap.pUp * 100)}% up, pressure ${snap.press > 0 ? 'buying' : 'selling'} | Kalshi favors ${ya >= 0.5 ? 'UP' : 'DOWN'} | 25% of $${bal.toFixed(2)}`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
           bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi MAX bet', side, ask, n); }
         const days = (L.maxDays ||= {}); days[day] = +bal.toFixed(2); L.maxNow = { run: MR.run, bal: +bal.toFixed(2), bets: mine.length, since: MR.since }; } catch (e) { console.log('kalshi MAX error', e.message); } }
