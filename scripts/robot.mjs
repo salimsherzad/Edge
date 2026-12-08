@@ -138,9 +138,11 @@ async function demoReq(method, path, body) { const ts = String(Date.now());
 // DEMO money from shard 0 to the market's shard and retry once. Demo host only (DEMO constant).
 // v10.93 (Dec 5): $50 ran out after 3 bets and every demo order from 10:30 UTC was refused with plain "insufficient_balance",
 // which did not trigger a top-up. Now either error tops up $100 of DEMO money, at most once an hour.
-async function demoFund(b) { const F = (L.kalshi.demoFund ||= {}); if (F.t && Date.now() - F.t < 3600e3) return false; F.t = Date.now();
-  try { const { r, j } = await demoReq('POST', '/trade-api/v2/portfolio/intra_exchange_instance_transfer', { source: 'event_contract', destination: 'event_contract', amount: 100 * 10000, client_transfer_id: crypto.randomUUID(), source_exchange_shard: 0, destination_exchange_shard: b.shard ?? 2 });
-    F.status = r.ok ? 'moved $100 demo money to shard ' + (b.shard ?? 2) : 'transfer refused (' + r.status + '): ' + JSON.stringify(j).slice(0, 200); return r.ok;
+// v11.52: move what the account actually has (Salim topped up ~$50; the fixed $100 transfer was refused) and retry every 10 min, not hourly.
+async function demoFund(b) { const F = (L.kalshi.demoFund ||= {}); if (F.t && Date.now() - F.t < 600e3) return false; F.t = Date.now();
+  const have = await demoBalance(true), amt = have != null && have >= 100 ? Math.floor(have * 0.98) * 100 : 100 * 10000; // cents -> 1/10000 dollars
+  try { const { r, j } = await demoReq('POST', '/trade-api/v2/portfolio/intra_exchange_instance_transfer', { source: 'event_contract', destination: 'event_contract', amount: amt, client_transfer_id: crypto.randomUUID(), source_exchange_shard: 0, destination_exchange_shard: b.shard ?? 2 });
+    F.status = r.ok ? `moved $${(amt / 10000).toFixed(2)} demo money to shard ` + (b.shard ?? 2) : 'transfer refused (' + r.status + '): ' + JSON.stringify(j).slice(0, 200); return r.ok;
   } catch (e) { F.status = 'transfer error: ' + e.message.slice(0, 80); return false; } }
 // DEMO BALANCE (v11.44, Salim Dec 8: "I don't see any change in the Kalshi demo account"): every refused order was "insufficient
 // balance" (the demo account is out of play money). Read the real demo balance (GET /portfolio/balance, cents) so the app can show
@@ -302,7 +304,8 @@ try {
         let bal = 100 + mine.filter(b => b.pnl != null).reduce((a, b) => a + b.pnl, 0) - openM.reduce((a, b) => a + b.n * b.price + b.fee, 0);
         if (bal < 1 && !openM.length) { (L.maxRuns ||= []).push({ run: MR.run, from: MR.since, to: now, bets: mine.length, end: +bal.toFixed(2) }); MR.run++; MR.since = now; mine = []; bal = 100; }
         const lean = (snap.pUp - 0.5) + 0.1 * Math.sign(snap.press || 0), d = lean >= 0 ? 1 : -1, side = d > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2);
-        if (bal >= 1 && ask >= 0.15 && ask <= 0.92 && !flipped(side)) { // v11.46: 15-92c (was 25-85c) so it bets nearly every window const n = Math.max(1, Math.floor(0.25 * bal / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
+        // v11.46: 15-92c (was 25-85c) so it bets nearly every window. v11.52 FIX: that comment had swallowed the stake line (no MAX bet since 5:30 AM Dec 8).
+        if (bal >= 1 && ask >= 0.15 && ask <= 0.92 && !flipped(side)) { const n = Math.max(1, Math.floor(0.25 * bal / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
           const bet = { k: 'MAX:' + m.ticker, rule: 'MAX', day, balBefore: +bal.toFixed(2), why: `MAX: ${d > 0 ? 'UP' : 'DOWN'} | distance model ${Math.round(snap.pUp * 100)}% up, pressure ${snap.press > 0 ? 'buying' : 'selling'} | Kalshi favors ${ya >= 0.5 ? 'UP' : 'DOWN'} | 25% of $${bal.toFixed(2)}`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
           bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi MAX bet', side, ask, n); }
         const days = (L.maxDays ||= {}); days[day] = +bal.toFixed(2); L.maxNow = { run: MR.run, bal: +bal.toFixed(2), bets: mine.length, since: MR.since }; } catch (e) { console.log('kalshi MAX error', e.message); } }
