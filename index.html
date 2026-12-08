@@ -365,7 +365,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.39';
+const VERSION = '11.41';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1714,10 +1714,10 @@ function renderScalper() { const el = $('scalpCard'); if (!el) return; const X =
   if (o) h += `<div class="note" style="margin:6px 0"><b class="${o.d > 0 ? 'up' : 'down'}">${o.d > 0 ? '▲ LONG' : '▼ SHORT'}</b> since ${tm(o.t)} at ${fmt(o.e)} (${esc(o.kind)} ${esc(o.zone)}) → target zone ${esc(o.toZone)} at ${fmt(o.tp)} · stop ${fmt(o.stop)}</div>`;
   else h += `<div class="sm" style="margin:6px 0">No open scalp. ${lv.sup ? 'Supply ' + lv.sup.join('-') : ''}${lv.dem ? ' · demand ' + lv.dem.join('-') : ''} · waiting for a confirmed rejection or held break.</div>`;
   { const F = X.m5; if (F) { const fs = F.summary || {}, fc = (F.balance || 500) - (F.start || 500), fo = F.open;
-    h += `<div style="margin:10px 0 4px;font-weight:800">5-minute stream</div><div class="sm" style="margin-bottom:4px">Trades almost every 5-minute candle: 7 votes (5m and 15m trend, momentum, last candle, buy/sell pressure, order flow, room to the next zone); skips only weak 2-3 vote edges (about 1 in 3). Out at the next zone, the stop, or when the vote flips. Separate fake $${F.start || 500}.</div>
+    h += `<div style="margin:10px 0 4px;font-weight:800">5-minute stream</div><div class="sm" style="margin-bottom:4px">Follows the <b>BET UP / BET DOWN</b> calls on the 10-second chart (zone reject or break + buy/sell pressure + real order flow), and only when a second confluence agrees (the 5-minute vote or the 15-min trend) and none is against it. Target = next zone, stop = past the zone it came from; out on an opposite call, when the 5-min vote turns against it, or after 15 min. Separate fake $${F.start || 500}. (Trades before Dec 8 used the old 7-vote rule.)</div>
       <div class="row"><span>Balance</span><b class="${fc >= 0 ? 'up' : 'down'}">$${(F.balance || 0).toFixed(2)} (${fc >= 0 ? '+' : ''}${fc.toFixed(2)})</b></div>
       <div class="row"><span>Trades</span><b>${fs.trades || 0} · ${fs.won || 0} won${fs.trades ? ' (' + Math.round(fs.winRate * 100) + '%)' : ''} · today ${fs.today || 0}</b></div>
-      ${fo ? `<div class="note" style="margin:6px 0"><b class="${fo.d > 0 ? 'up' : 'down'}">${fo.d > 0 ? '▲ LONG' : '▼ SHORT'}</b> ${esc(fo.kind)} at ${fmt(fo.e)} → ${fmt(fo.tp)} · stop ${fmt(fo.stop)} · ${esc(fo.why)}</div>` : F.last ? `<div class="sm">Last vote ${F.last.score > 0 ? '+' : ''}${F.last.score}/7: ${F.last.d ? (F.last.d > 0 ? 'LONG' : 'SHORT') : 'coin flip, skipped'}</div>` : ''}
+      ${fo ? `<div class="note" style="margin:6px 0"><b class="${fo.d > 0 ? 'up' : 'down'}">${fo.d > 0 ? '▲ LONG' : '▼ SHORT'}</b> ${esc(fo.kind)} at ${fmt(fo.e)} → ${fmt(fo.tp)} · stop ${fmt(fo.stop)} · ${esc(fo.why)}</div>` : F.last ? `<div class="sm">Waiting for a BET UP/DOWN call · 5-min vote ${F.last.score > 0 ? '+' : ''}${F.last.score}/7 (${F.last.d ? (F.last.d > 0 ? 'LONG' : 'SHORT') : 'coin flip'})${F.skipNote ? ` · last skipped: ${esc(F.skipNote.call)} (${esc(F.skipNote.why)})` : ''}</div>` : ''}
       ${(F.closed || []).length ? `<div class="sm" style="margin-top:4px">${F.closed.slice(-5).reverse().map(x => `${tm(x.t)} ${x.d > 0 ? '▲' : '▼'} ${fmt(x.e)} → ${fmt(x.exitPx)} · ${esc(x.how)} · <b class="${x.pnl >= 0 ? 'up' : 'down'}">${x.pnl >= 0 ? '+' : ''}$${x.pnl.toFixed(2)}</b>`).join('<br>')}</div>` : ''}`;
     h += `<div style="margin:10px 0 4px;font-weight:800">10-second zone scalps</div>`; } }
   const L = (X.closed || []).slice(-8).reverse();

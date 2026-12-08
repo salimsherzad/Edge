@@ -105,11 +105,22 @@ export function createScalper(file = 'data/scalper.json') {
     // 3) 5-minute stream (its own fake $500): stops/targets on every new trade price, decisions at each 5-minute close
     const F = S.m5 ||= { balance: 500, start: 500, open: null, closed: [], skipped: 0, decisions: 0, lastBar: 0 };
     if (F.open) { const X = manage(F.open, fresh.length ? fresh : [{ t: T, p: px }]); if (X) { settle(F.open, X, F.balance); F.balance = F.open.bal; F.closed.push(F.open); F.closed = F.closed.slice(-400); console.log('5m closed', F.open.how, F.open.pnl); F.open = null; dirty = true; } }
+    // v11.41 (Salim Dec 8: "the 5-minute robot should follow BET UP / BET DOWN on the 10-second chart, with all the confluences, every
+    // time"): ENTRY = the same 10-s BET UP/DOWN call as the app (zone reject/break + buy/sell pressure + real order flow, engine.js zoneBet),
+    // and it only goes when at least one more confluence agrees: the 5-minute vote (7 votes at the last 5-min close) or the 15-min trend,
+    // and neither is against it. Breaks also need the 15-min trend (plan()). Target = the next zone that way, stop = past the zone it came
+    // from (same as the zone scalper); also out on an opposite call, when the 5-min vote turns against it, or after 15 minutes.
     const c5 = await c5Bars(); const bar = c5.length ? c5.at(-1).t : 0;
-    if (bar && bar > F.lastBar) { F.lastBar = bar; const V = m5Vote(c5, cl(c15), cl(c1), Z, px, flow);
-      if (V) { F.decisions++; F.last = { t: T, score: V.score, d: V.d, votes: V.v };
-        if (F.open && V.d !== F.open.d && (V.d || !M5.HOLD)) { settle(F.open, { how: V.d ? '5-min vote flipped' : '5-min vote = coin flip', exitT: T, exitPx: px }, F.balance); F.balance = F.open.bal; F.closed.push(F.open); F.open = null; dirty = true; }
-        if (!V.d) F.skipped++; else if (!F.open) { const P = m5Plan(V, Z, px, T); P.qty = sizeFor(F.balance, P); P.flow = +flow.toFixed(2); F.open = P; dirty = true; console.log('5m opened', P.kind, P.e, '->', P.tp); } } }
+    if (bar && bar > F.lastBar) { F.lastBar = bar; const V = m5Vote(c5, cl(c15), cl(c1), Z, px, flow); if (V) { F.decisions++; F.last = { t: T, score: V.score, d: V.d, votes: V.v }; F.lastV = { d: V.d, score: V.score, t: T };
+        if (F.open && V.d === -F.open.d) { settle(F.open, { how: '5-min vote turned against it', exitT: T, exitPx: px }, F.balance); F.balance = F.open.bal; F.closed.push(F.open); F.open = null; dirty = true; } } }
+    if (F.open && ((call && call.d === -F.open.d) || T - F.open.t >= 15 * 60)) { settle(F.open, { how: call && call.d === -F.open.d ? 'opposite call: ' + call.kind : '15 minutes up', exitT: T, exitPx: px }, F.balance); F.balance = F.open.bal; F.closed.push(F.open); F.open = null; dirty = true; }
+    if (!F.open && call) { const v5 = F.lastV && T - F.lastV.t < 600 ? F.lastV.d : 0, agree = [v5 === call.d && '5-min vote ' + Math.abs(F.lastV.score) + '/7', tr15 === call.d && '15-min trend'].filter(Boolean), against = v5 === -call.d || tr15 === -call.d;
+      const key = 'm5:' + call.kind + '@' + Math.round(call.d > 0 ? ((Z.dem.near || {}).bot || 0) : ((Z.sup.near || {}).top || 0)), lastC = F.closed.at(-1);
+      if (!agree.length || against) { F.skipped++; F.skipNote = { t: T, call: call.kind, why: against ? 'a confluence is against it' : 'no second confluence (5-min vote / 15-min trend)' }; }
+      else if ((!lastC || T - lastC.exitT >= CFG.COOL || /opposite/.test(lastC.how)) && F.lastKey !== key + ':' + Math.floor(T / CFG.SAME_ZONE)) { F.lastKey = key + ':' + Math.floor(T / CFG.SAME_ZONE);
+        const P = plan(call, Z, px, cl(c1), tr15, T);
+        if (P.trade) { const tr = P.trade; tr.kind = 'BET ' + (call.d > 0 ? 'UP' : 'DOWN') + ' · ' + call.kind; tr.why = call.why + ' + ' + agree.join(' + '); tr.qty = sizeFor(F.balance, tr); tr.flow = +flow.toFixed(2); tr.press = +press.toFixed(2); F.open = tr; dirty = true; console.log('5m opened', tr.kind, tr.e, '->', tr.tp); }
+        else { F.skipped++; F.skipNote = { t: T, call: call.kind, why: P.skip }; } } }
     { const C5 = F.closed, w = C5.filter(x => x.pnl > 0).length, pp = C5.reduce((q, x) => q + x.pnl, 0), today = new Date().toISOString().slice(0, 10);
       F.summary = { trades: C5.length, won: w, winRate: C5.length ? +(w / C5.length).toFixed(3) : null, pnl: +pp.toFixed(2), takenShare: F.decisions ? +(1 - F.skipped / F.decisions).toFixed(2) : null, today: C5.filter(x => new Date(x.t * 1000).toISOString().slice(0, 10) === today).length }; }
     const C = S.closed, won = C.filter(x => x.pnl > 0).length, pnl = C.reduce((s, x) => s + x.pnl, 0);
