@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.53';
+const VERSION = '11.54';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -647,10 +647,21 @@ async function loadRobot() {
   if ($('v-more').classList.contains('on')) renderBrain();
 }
 // VALUE TICKETS (v10.12): daily 4/5/7/10-leg tickets priced with real Kalshi prices (scripts/value.mjs). Paper results under them.
-let VALUE = null, VLEDGER = null;
-async function loadTickets() { try { VALUE = await getJSON('data/sports/value.json?t=' + Date.now()); } catch (e) { VALUE = null; } try { VLEDGER = await getJSON('data/sports/value_ledger.json?t=' + Date.now()); } catch (e) { VLEDGER = null; } renderTickets(); }
+let VALUE = null, VLEDGER = null, KTIX = null;
+async function loadTickets() { try { VALUE = await getJSON('data/sports/value.json?t=' + Date.now()); } catch (e) { VALUE = null; } try { VLEDGER = await getJSON('data/sports/value_ledger.json?t=' + Date.now()); } catch (e) { VLEDGER = null; } try { KTIX = await getJSON('data/sports/kalshi_tickets.json?t=' + Date.now()); } catch (e) { KTIX = null; } renderTickets(); }
 function amerOdds(dec) { return dec >= 2 ? '+' + Math.round((dec - 1) * 100) : '-' + Math.round(100 / (dec - 1)); }
-function renderTickets() { const box = $('ticketsBox'); if (!box) return; if (!VALUE) { box.innerHTML = ''; return; }
+// KALSHI TICKET LAB card (v11.54, Salim Dec 8: "try the tickets on Kalshi: 10-15 elevated, 10-15 safest and the same tickets you give me; keep giving me results")
+function kalshiTixCard() { const O = KTIX; if (!O || !O.summary) return ''; const S = O.summary, L = O.legStudy || {}, money = v => (v >= 0 ? '+' : '-') + '$' + Math.abs(v).toFixed(2);
+  const row = (nm, s) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)"><b>${nm}</b><span>${s.won}/${s.graded} won · ${s.priced} priced on Kalshi · <b class="${s.pnl >= 0 ? 'up' : 'down'}">${money(s.pnl)}</b> on $${s.staked}</span></div>`;
+  const lrow = (nm, s) => s ? `<div class="sm">${nm}: hit <b>${Math.round(s.hitRate * 100)}%</b> vs Kalshi price ${Math.round(s.kalshiSays * 100)}c (${s.legs} legs) · $1 singles ${s.perDollarSingle >= 0 ? '+' : ''}${Math.round(s.perDollarSingle * 100)}%</div>` : '';
+  const days = Object.entries(O.days || {}).sort().reverse().filter(([, D]) => Object.values(D.groups || {}).some(g => g.length)).slice(0, 5);
+  const tline = t => `<div class="sm" style="margin:2px 0">${t.result === 'won' ? '✅' : t.result === 'lost' ? '❌' : '⏳'} <b>${esc(t.name)}</b> ${t.n} legs${t.price ? ` · pays x${(1 / t.price).toFixed(1)}` : ` · ${t.onKalshi}/${t.n} legs on Kalshi (not priced)`}${t.pnl != null ? ` · <b class="${t.pnl >= 0 ? 'up' : 'down'}">${money(t.pnl)}</b>` : ''}${t.result === 'lost' ? ` · missed ${t.miss}` : ''}</div>`;
+  return `<div class="card"><h3>Kalshi ticket lab</h3><div class="sm" style="margin:-4px 0 8px">Your tickets, 12 Safest (6-8 legs) and 12 Elevated (10-15 legs) every day, priced at Kalshi's real player-prop asks and graded from Kalshi's results. Paper $10 a ticket (the Kalshi demo account has no money). "~" = Kalshi's nearest easier line. Tickets on the same day share legs, so one day can swing them all.</div>
+    ${row('Your tickets', S.yours)}${row('Safest 12/day', S.safest)}${row('Elevated 12/day', S.elevated)}
+    <div style="margin-top:8px"><b>Do our picks beat Kalshi's price?</b>${lrow('Safest legs', L.solid)}${lrow('Safe legs', L.safe)}${lrow('Elevated legs', L.elevated)}</div>
+    ${days.map(([d, D]) => `<details style="margin:6px 0"><summary><b>${esc(d)}</b> · ${Object.entries(D.groups).map(([g, T]) => `${g} ${T.filter(t => t.result === 'won').length}/${T.length}`).join(' · ')}</summary>
+      ${Object.values(D.groups).flat().map(t => `<details style="margin-left:8px">${'<summary>' + tline(t) + '</summary>'}<div class="sm" style="margin:4px 0 6px 8px">${t.legs.map(l => `${l.result === 'hit' ? '✓' : l.result === 'miss' ? '✗' : l.result === 'void' ? '–' : '·'} ${esc(l.player)} ${esc(l.target)}${l.k ? ` <span style="opacity:.7">Kalshi ${l.k.exact ? '' : '~' + l.k.kLine + '+ '}${l.k.ask ? Math.round(l.k.ask * 100) + 'c' : ''}</span>` : ' <span style="opacity:.7">not on Kalshi</span>'}${l.actual != null ? ` (${l.actual})` : ''}`).join('<br>')}</div></details>`).join('')}</details>`).join('')}</div>`; }
+function renderTickets() { const box = $('ticketsBox'); if (!box) return; if (!VALUE) { box.innerHTML = kalshiTixCard(); return; }
   const T = VALUE.tickets || {}, sizes = Object.keys(T).filter(n => T[n]);
   const sm = VLEDGER && VLEDGER.summary; const rec = sm ? Object.entries(sm).filter(([k, v]) => v && typeof v === 'object').map(([k, v]) => `${esc(k)}: ${v.won}/${v.bets}${v.bets ? ' (' + (v.pnl >= 0 ? '+' : '') + '$' + v.pnl + ')' : ''}`).join(' · ') : '';
   let h = `<div class="card"><h3>Value tickets (Kalshi prices)</h3><div class="sm" style="margin:-4px 0 8px">A separate test, not one of the 3 categories: legs picked by PRICE using real Kalshi prices: only legs where our box-score chance beats the price. Paper only, no money yet. The bigger tickets reuse the smaller tickets' legs, so one miss can sink several sizes at once: judge them as one slate, not separate bets. ${VALUE.date ? 'Board ' + esc(VALUE.date) : ''}</div>`;
@@ -665,7 +676,7 @@ function renderTickets() { const box = $('ticketsBox'); if (!box) return; if (!V
   if (gl.length >= 10) { const avg = f => Math.round(gl.reduce((a, l) => a + f(l), 0) / gl.length * 100), ours = avg(l => l.p), mkt = avg(l => l.ask), hit = avg(l => l.res === 'yes' ? 1 : 0);
     h += `<div class="note" style="margin-top:8px"><b>Check on our chances</b> (${gl.length} graded singles): we said ${ours}%, Kalshi priced ${mkt}%, they hit ${hit}%.${ours - hit >= 10 ? ' Our chances have run too high, so the "our chance" and break-even numbers above are too optimistic.' : ''}</div>`; }
   if (rec) h += `<div class="sm" style="margin-top:8px">Paper record ($10 each at Kalshi prices): ${rec}</div>`;
-  box.innerHTML = h + '</div>'; }
+  box.innerHTML = kalshiTixCard() + h + '</div>'; }
 document.addEventListener('click', e => { const n = e.target && e.target.dataset && e.target.dataset.copyticket; if (!n || !VALUE) return; const t = VALUE.tickets[n]; if (!t) return;
   const txt = `Edge ${n}-leg ticket (break-even ${amerOdds(1 / t.chance)}, paper only)\n` + t.legs.map((l, i) => `${i + 1}. ${l.player} - ${l.target} (${l.game})`).join('\n');
   try { navigator.clipboard.writeText(txt).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; }); } catch (err) { e.target.textContent = 'Copy failed'; } });
