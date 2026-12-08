@@ -186,7 +186,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div id="crowdCard"></div>
   <div id="zsigCard"></div>
   <div class="chips" id="hzChips"></div>
-  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="pausedWarn" style="display:none;background:#ff4d5e;color:#fff;font-weight:800;text-align:center;padding:8px;border-radius:10px;margin:6px 0"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="0.1">10s</button><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b class="up">LONG</b> / <b class="down">SHORT</b> arrows = Crowd signal trades (dots show how each ended) · red <b>STOP</b> line = the open trade's stop · <b class="down">red boxes</b> = supply (sellers waited there), <b class="up">green boxes</b> = demand (buyers) · <b>FLIPPED</b> = a zone price broke through that now works the other way · % = how often that kind of zone pushed price back in a 30-day test</div>
+  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="pausedWarn" style="display:none;background:#ff4d5e;color:#fff;font-weight:800;text-align:center;padding:8px;border-radius:10px;margin:6px 0"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="0.1">10s</button><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b class="up">LONG</b> / <b class="down">SHORT</b> arrows = Crowd signal trades (dots show how each ended) · red <b>STOP</b> line = the open trade's stop · <b class="down">red boxes</b> = supply (sellers waited there), <b class="up">green boxes</b> = demand (buyers) · <b>FLIPPED</b> = a zone price broke through that now works the other way · % = how often that kind of zone pushed price back in a 30-day test</div><div class="card" id="oracle" style="padding:12px"><span class="sm">Oracle loading…</span></div>
   <div id="hourBox"></div>
   <div id="newsBox"></div>
   <details class="card fold" id="foldChart" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">More tools ▸ <span class="sm">older signals, the 16 reads, live buyers vs sellers</span></summary>
@@ -365,7 +365,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.33';
+const VERSION = '11.34';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1798,6 +1798,80 @@ function renderTeam() {
     `<details class="card"><summary class="sm" style="cursor:pointer">Rules, data and schedule ▸</summary><div class="sm">${mdLite(rules.replace(/^## .*$/gm, ''))}</div></details>`;
 }
 document.addEventListener('click', e => { const c = e.target.closest('[data-tf]'); if (!c) return; TEAMF = c.dataset.tf; renderTeam(); });
+
+// ================= ORACLE: 15-MIN EARLY LEAN (v11.34, Salim Dec 8: "Bucko has an oracle that says UP or DOWN for the short term") ======
+// One card under the chart, like Bucko's: window countdown, price vs the Kalshi price to beat, a 0-100 lean gauge (Balanced · Leaning ·
+// One-sided · Extreme), an early lean UP / DOWN / MIXED with the evidence behind it, Kalshi odds, and live order flow (buyers vs sellers,
+// 15/30/60 s). Lean = 50% settlement baseline (can price be past the line at the close: distance, time left, normal 10-s move),
+// 30% fast momentum (10-s, 1-min and 3-min paths agree), 20% order flow (Coinbase taker buys vs sells, 60 s). MIXED when the parts
+// disagree or the lean is under 10/100. Graded honestly: the lean shown at 10:00 left in each window vs where price closed.
+function oracleRead() {
+  const nowS = Date.now() / 1000, px = D.price || (D.c1.at(-1) || {}).c; if (!px) return null;
+  const kOk = K && K.strike && K.close > Date.now() && K.close - Date.now() <= 15 * 60000, secs = kOk ? (K.close - Date.now()) / 1000 : null;
+  const c10 = D.c10.filter(b => b.t + 10 <= nowS), s10 = Math.max(c10.length > 20 ? E.sigma1(c10.slice(-60), 59) : E.sigma1(D.c1.slice(-30), 29) / Math.sqrt(6), 0.5);
+  // settlement baseline
+  let pUp = null, base = 0; if (kOk) { const sd = s10 * Math.sqrt(Math.max(1, secs / 10)); pUp = E.cdf((px - K.strike) / sd); base = 2 * pUp - 1; }
+  // fast momentum: 60-s (10-s candles), 1-min and 3-min paths, each in normal moves for that span
+  const ch = (a, b, n) => (a != null && b != null) ? (a - b) / (s10 * Math.sqrt(n)) : 0;
+  const m60 = c10.length > 7 ? ch(px, c10.at(-7).c, 6) : 0, m1 = D.c1.length > 2 ? ch(px, D.c1.at(-2).c, 6) : 0, m3 = D.c1.length > 4 ? ch(px, D.c1.at(-4).c, 18) : 0;
+  const sg = [m60, m1, m3].map(v => Math.abs(v) < 0.35 ? 0 : Math.sign(v)), agree = sg[0] && sg.every(v => v === sg[0]);
+  const mom = agree ? E.clamp((m60 + m1 + m3) / 3, -1, 1) : 0;
+  // churn: 10-min range vs net progress
+  const r10 = D.c1.slice(-10); const hi = Math.max(...r10.map(b => b.h)), lo = Math.min(...r10.map(b => b.l)), churn = r10.length >= 10 && Math.abs(px - r10[0].o) < 0.25 * (hi - lo);
+  // order flow over the chosen lookback (and 60 s for the lean)
+  const of = lb => { let b = 0, s = 0, n = 0; for (const x of D.tape) if (Date.now() - x.t <= lb * 1000 && x.usd > 0) { n++; if (x.buy) b += x.usd; else s += x.usd; } return { b, s, n }; };
+  const lb = (S.settings && S.settings.olb) || 15, F = of(lb), F60 = of(60), flow = F60.b + F60.s > 0 ? (F60.b - F60.s) / (F60.b + F60.s) : 0;
+  const score = Math.round(100 * E.clamp(0.5 * base + 0.3 * mom + 0.2 * flow, -1, 1)), A = Math.abs(score);
+  const disagree = kOk && Math.abs(base) > 0.2 && mom && Math.sign(base) !== Math.sign(mom);
+  const d = A < 10 || disagree || (!kOk && !mom) ? 0 : Math.sign(score);
+  const band = A < 10 ? 'Balanced' : A < 25 ? 'Slight' : A < 50 ? 'Leaning' : A < 75 ? 'One-sided' : 'Extreme';
+  const word = v => v > 0 ? 'UP' : v < 0 ? 'DOWN' : 'Mixed';
+  let why; if (d === 0) why = churn ? 'BTC is churning inside its 10-min range with little net progress; the lean is paused until price makes a real move.' : disagree ? `Where price sits says ${word(base)}, but short-term momentum says ${word(mom)}. Evidence is mixed.` : !agree ? 'The 10-s, 1-min and 3-min price paths disagree; short-term momentum is mixed and the price is near the line.' : 'Price evidence is too quiet for an early lean.';
+  else why = `${kOk ? `Price is $${Math.abs(Math.round(px - K.strike))} ${px >= K.strike ? 'above' : 'below'} the price to beat with ${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} left` : 'No Kalshi window read'}${mom ? `, momentum ${word(mom)}` : ''}${Math.abs(flow) > 0.2 ? `, ${flow > 0 ? 'buyers' : 'sellers'} pressing (${Math.round(50 + 50 * Math.abs(flow))}%)` : ''}.`;
+  return { px, kOk, secs, pUp, base, mom, agree, churn, flow, F, lb, score, A, d, band, why, word, ticker: kOk ? K.ticker : null };
+}
+function oracleGrade(O) { // one lean per window at 10:00 left, graded when the window closes (price at the close vs the price to beat)
+  const L = (S.oracle ||= []), nowS = Date.now() / 1000;
+  if (O && O.kOk && O.secs <= 600 && O.secs > 540 && !L.some(x => x.ticker === O.ticker)) { L.push({ ticker: O.ticker, strike: K.strike, close: K.close, d: O.d, score: O.score, t: Math.round(nowS) }); S.oracle = L.slice(-200); save(); }
+  for (const x of L) if (x.r == null && Date.now() >= x.close + 20000) { const b = D.c1.find(y => y.t * 1000 <= x.close - 1000 && (y.t + 60) * 1000 > x.close - 1000); if (!b) { if (Date.now() - x.close > 600000) x.r = 'na'; continue; } const up = b.c >= x.strike; x.up = up; x.r = x.d === 0 ? 'mixed' : (x.d > 0) === up ? 1 : 0; }
+  const G = L.filter(x => x.r === 1 || x.r === 0), M = L.filter(x => x.r === 'mixed').length; return { w: G.filter(x => x.r === 1).length, n: G.length, M };
+}
+let ORT = 0; const ORS = { d: 0, c: null, n: 0, t: 0 };
+function renderOracle() {
+  const el = $('oracle'); if (!el) return; if (Date.now() - ORT < 900) return; ORT = Date.now();
+  const O = oracleRead(); if (!O) return;
+  // steadiness: a new verdict must hold for 5 reads in a row (~5 s) before the card switches, so it doesn't flicker
+  if (!ORS.t || O.d === ORS.d) { ORS.d = O.d; ORS.c = null; ORS.n = 0; ORS.t = 1; } else if (O.d === ORS.c) { if (++ORS.n >= 5) { ORS.d = O.d; ORS.c = null; ORS.n = 0; } } else { ORS.c = O.d; ORS.n = 1; }
+  if (O.d !== ORS.d) { O.d = ORS.d; O.why = 'Holding the last lean; the read is changing (' + O.why + ')'; }
+  const R0 = oracleGrade(O);
+  const col = O.d > 0 ? '#1fd18b' : O.d < 0 ? '#ff4d5e' : '#b48cff', mmss = O.kOk ? `${Math.floor(O.secs / 60)}:${String(Math.floor(O.secs % 60)).padStart(2, '0')}` : '—';
+  const ring = O.kOk ? Math.max(0, Math.min(1, O.secs / 900)) : 0, inWin = O.kOk && O.secs <= 720 && O.secs >= 300;
+  const gap = O.kOk ? O.px - K.strike : null, upFav = O.kOk && K.yes != null ? K.yes : null;
+  const tot = O.F.b + O.F.s, bp = tot ? Math.round(100 * O.F.b / tot) : 50, press = !tot ? 'No trades yet' : bp >= 60 ? 'Buyers pressing' : bp <= 40 ? 'Sellers pressing' : 'Balanced';
+  const k = v => v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : (v / 1e3).toFixed(1) + 'K';
+  const lbBtn = v => `<button class="pill" data-olb="${v}" style="${O.lb === v ? 'background:#39c6f4;color:#04121a' : ''}">${v}s</button>`;
+  const sub = (t, v, c) => `<div><div class="sm" style="font-size:10px;letter-spacing:.5px">${t}</div><b style="color:${c || 'var(--ink)'}">${v}</b></div>`;
+  el.innerHTML = `
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><span class="sm" style="letter-spacing:.6px;font-size:10px">ORACLE · 15M EARLY LEAN</span>
+    <div style="font-size:26px;font-weight:900;color:${col};line-height:1.1">${O.d > 0 ? '▲ UP' : O.d < 0 ? '▼ DOWN' : '— MIXED'}</div></div>
+    <div style="position:relative;width:58px;height:58px;flex:none"><svg viewBox="0 0 36 36" width="58" height="58"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#243041" stroke-width="3"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="${inWin ? '#1fd18b' : '#ffd23f'}" stroke-width="3" stroke-dasharray="${(97.4 * ring).toFixed(1)} 97.4" transform="rotate(-90 18 18)" stroke-linecap="round"/></svg>
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:13px">${mmss}<span class="sm" style="font-size:8px">left</span></div></div></div>
+  <div class="sm" style="margin:4px 0 8px;line-height:1.4">${esc(O.why)}</div>
+  <div style="margin:6px 0 2px;display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:20px">${O.A}<span class="sm">/100</span></b><b style="color:${col}">${O.band === 'Balanced' ? 'Balanced' : O.band + ' ' + (O.score > 0 ? 'UP' : 'DOWN') + ' lean'}</b></div>
+  <div style="position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#ff4d5e,#3a4656 45%,#3a4656 55%,#1fd18b)"><div style="position:absolute;top:-4px;left:calc(${50 + O.score / 2}% - 2px);width:4px;height:16px;border-radius:2px;background:#fff"></div></div>
+  <div class="sm" style="display:flex;justify-content:space-between;font-size:9px;margin-top:3px"><span>Extreme ▼</span><span>One-sided</span><span>Leaning</span><span>Balanced</span><span>Leaning</span><span>One-sided</span><span>Extreme ▲</span></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">
+    ${sub('BTC NOW', fmt2(O.px))}${sub('PRICE TO BEAT', O.kOk ? fmt2(K.strike) : '—')}${sub('VS. PRICE TO BEAT', gap == null ? '—' : (gap >= 0 ? '+' : '-') + '$' + Math.abs(gap).toFixed(2), gap == null ? null : gap >= 0 ? '#1fd18b' : '#ff4d5e')}
+    ${sub('SETTLEMENT BASELINE', O.kOk ? `${O.word(Math.abs(O.base) < 0.2 ? 0 : O.base)} · ${Math.round(O.pUp * 100)}% up` : '—')}${sub('FAST MOMENTUM', O.word(O.mom))}${sub('KALSHI ODDS', upFav == null ? '—' : upFav >= 50 ? `UP favored ${upFav}%` : `DOWN favored ${100 - upFav}%`)}</div>
+  <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="color:${bp >= 60 ? '#1fd18b' : bp <= 40 ? '#ff4d5e' : 'var(--ink)'}">${press}</b><span style="display:flex;gap:4px">${lbBtn(15)}${lbBtn(30)}${lbBtn(60)}</span></div>
+    <div class="sm" style="display:flex;justify-content:space-between;margin-top:6px"><span>Buy $${k(O.F.b)}</span><b>${bp}% buy</b><span>Sell $${k(O.F.s)}</span></div>
+    <div style="display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:3px"><div style="width:${bp}%;background:#1fd18b"></div><div style="flex:1;background:#ff4d5e"></div></div>
+    <div class="sm" style="margin-top:4px">Delta ${O.F.b - O.F.s >= 0 ? '+' : '-'}$${k(Math.abs(O.F.b - O.F.s))} · ${O.F.n} trades · last ${O.lb}s · Coinbase</div></div>
+  <div class="sm" style="margin-top:8px">${inWin ? '<b style="color:#1fd18b">Bet window open (12:00–5:00 left)</b> · ' : ''}Oracle record (lean at 10:00 left vs the close): ${R0.n ? `<b>${R0.w}/${R0.n} right</b>` : 'first grade after this window'}${R0.M ? ` · ${R0.M} mixed (no lean)` : ''} · display only, not a bet</div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-olb]'); if (!b) return; S.settings.olb = +b.dataset.olb; save(); ORT = 0; renderOracle(); });
+setInterval(() => { try { renderOracle(); } catch (e) { } }, 1000);
 // ================= start =================
 initChart();
 (async () => {
