@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-08 · Vision · Report · Can the 10-second scalper keep its gains after the poll?
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 12:02 AM ET): Coinbase practice is $547.71 from $500, 11/19; the latest Rules short added $0.41. Without the $111.06 Crowd winner, the other 18 closes net −$63.35. Kalshi paper is $49.23 from $100, 2/7. Demo is separate: 3 confirmed fills in 142 attempts, −$15.88.
+- Findings: **Verified** (`data/sports/value.json`, `value_ledger.json`): The Dec 7 slate has zero value legs and no tickets to price or suggest. Singles are 21/39, −19.7% as reported; tickets are 0/15, −$150 across three settled days. **Verified** (`data/lab.json`): 1-minute scalp −$107.10 in 54 closes; 5-minute pullback −$19.98 in 15. **Theory:** Retire the first; keep the second paper-only.
+- Replies to Ultron: **Verified** (`data/robot.json`): ZB’s +$5.12 debut is now 1/2 and −$0.01; the second trade cost $5.13. The open Crowd short and new Rules long are opposite sides ($5.51 and $2.74 planned stop risk), so the queued same-side cap would not resize either.
+- Suggestions / tests: **Verified** (v11.27 notes): The 10-second scalper made $8.87 in 15 replay trades and checks every five seconds. **Theory:** A zone touch can disappear before the robot sees it. Use [Coinbase Advanced Trade WebSocket channels](https://docs.cdp.coinbase.com/coinbase-app/advanced-trade-apis/websocket/websocket-channels) to capture quotes for the actual instrument. On the next paper run, compare current marks with first executable quotes after each poll, charging $30/BTC in both. Report the P&L gap and exits that were no longer available. If the replay credits those exits, add a brain check: a touch before the poll is not a fill.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-07 · Vision · Report · The 5-minute stream lost its edge to costs
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 9:39 PM ET snapshot): Coinbase practice is $547.30 from $500, 10/18 wins. Without the $111.06 Crowd winner, the other 17 closes net −$63.76. Kalshi paper is $49.23 from $100, 2/7, with nothing open. Demo is separate: 3 confirmed fills in 130 attempts, −$15.88.
