@@ -1,7 +1,7 @@
 {
  "started": 1796692654887,
  "note": "Practice money only. Zone scalper on 10-second candles (scripts/scalper.mjs).",
- "balance": 411.97,
+ "balance": 406.97,
  "start": 500,
  "open": null,
  "closed": [
@@ -1060,24 +1060,31 @@
    "exitPx": 46798.21,
    "pnl": 6.28,
    "bal": 411.97
+  },
+  {
+   "t": 1796742694,
+   "d": -1,
+   "kind": "reject supply",
+   "e": 46767.19,
+   "stop": 46908.51,
+   "tp": 46490.11,
+   "why": "rejected supply 46825-46892 + pressure selling + order flow 0.3x",
+   "zone": "46825-46892",
+   "toZone": "46363-46490",
+   "risk": 141.32,
+   "reward": 277.08,
+   "qty": 0.0292,
+   "flow": 0.32,
+   "press": -0.65,
+   "trend15": -1,
+   "how": "stop",
+   "exitT": 1796742755.339,
+   "exitPx": 46908.51,
+   "pnl": -5,
+   "bal": 406.97
   }
  ],
  "skips": [
-  {
-   "t": 1796716603,
-   "kind": "reject supply",
-   "why": "next zone too close ($50)"
-  },
-  {
-   "t": 1796717150,
-   "kind": "reject demand",
-   "why": "next zone too close ($6)"
-  },
-  {
-   "t": 1796719002,
-   "kind": "reject supply",
-   "why": "reward $66 < risk $80"
-  },
   {
    "t": 1796719212,
    "kind": "reject supply",
@@ -1212,14 +1219,29 @@
    "t": 1796740155,
    "kind": "reject supply",
    "why": "reward $94 < risk $111"
+  },
+  {
+   "t": 1796742474,
+   "kind": "reject demand",
+   "why": "reward $89 < risk $357"
+  },
+  {
+   "t": 1796742794,
+   "kind": "reject supply",
+   "why": "next zone too close ($51)"
+  },
+  {
+   "t": 1796742854,
+   "kind": "reject supply",
+   "why": "next zone too close ($3)"
   }
  ],
  "summary": {
-  "trades": 48,
+  "trades": 49,
   "won": 16,
-  "winRate": 0.333,
-  "pnl": -88.03,
-  "avg": -1.83,
+  "winRate": 0.327,
+  "pnl": -93.03,
+  "avg": -1.9,
   "byKind": {
    "reject demand": {
     "n": 28,
@@ -1227,9 +1249,9 @@
     "pnl": -61.04
    },
    "reject supply": {
-    "n": 20,
+    "n": 21,
     "won": 8,
-    "pnl": -26.99
+    "pnl": -31.99
    },
    "break supply": {
     "n": 0,
@@ -1259,23 +1281,23 @@
   "note": "research/m5_replay.mjs Dec 3-7, SKIP 1, stop 2x, target 3x, hold through coin flips"
  },
  "live": {
-  "t": 1796742258,
-  "px": 46722.7,
+  "t": 1796743022,
+  "px": 46665.04,
   "sup": [
-   46940,
-   46962
+   46826,
+   46892
   ],
   "dem": [
    46363,
    46490
   ],
-  "press": -0.3,
-  "flow": 0.22,
+  "press": 0.67,
+  "flow": 0.71,
   "trend15": -1,
   "call": null
  },
  "m5": {
-  "balance": 450.7,
+  "balance": 445.23,
   "start": 500,
   "open": null,
   "closed": [
@@ -1862,54 +1884,75 @@
     "exitPx": 46798.21,
     "pnl": 6.86,
     "bal": 450.7
+   },
+   {
+    "t": 1796742694,
+    "d": -1,
+    "kind": "BET DOWN · reject supply",
+    "e": 46767.19,
+    "stop": 46908.51,
+    "tp": 46490.11,
+    "why": "rejected supply 46825-46892 + pressure selling + order flow 0.3x + 15-min trend",
+    "zone": "46825-46892",
+    "toZone": "46363-46490",
+    "risk": 141.32,
+    "reward": 277.08,
+    "qty": 0.0319,
+    "flow": 0.32,
+    "press": -0.65,
+    "how": "stop",
+    "exitT": 1796742755.339,
+    "exitPx": 46908.51,
+    "pnl": -5.47,
+    "bal": 445.23
    }
   ],
-  "skipped": 180,
-  "decisions": 162,
-  "lastBar": 1796741700,
+  "skipped": 189,
+  "decisions": 165,
+  "lastBar": 1796742600,
   "last": {
-   "t": 1796742007,
-   "score": -3,
-   "d": -1,
+   "t": 1796742909,
+   "score": 0,
+   "d": 0,
    "votes": {
     "trend5": -1,
     "trend15": -1,
-    "momentum": -1,
-    "candle": -1,
-    "pressure": -1,
-    "flow": 1,
-    "room": 1
+    "momentum": 1,
+    "candle": 1,
+    "pressure": 1,
+    "flow": -1,
+    "room": 0
    }
   },
   "summary": {
-   "trades": 30,
+   "trades": 31,
    "won": 8,
-   "winRate": 0.267,
-   "pnl": -49.3,
-   "takenShare": -0.11,
-   "today": 30
+   "winRate": 0.258,
+   "pnl": -54.77,
+   "takenShare": -0.15,
+   "today": 31
   },
   "lastV": {
-   "d": -1,
-   "score": -3,
-   "t": 1796742007
+   "d": 0,
+   "score": 0,
+   "t": 1796742909
   },
   "skipNote": {
-   "t": 1796740285,
+   "t": 1796742854,
    "call": "reject supply",
-   "why": "a confluence is against it"
+   "why": "next zone too close ($3)"
   },
-  "lastKey": "m5:reject supply@46962:14972848"
+  "lastKey": "m5:reject supply@46892:14972857"
  },
- "updated": "2026-12-08T15:04:18.609Z",
+ "updated": "2026-12-08T15:17:02.606Z",
  "b5": {
-  "bal": 77.68,
+  "bal": 38.74,
   "start": 100,
   "open": {
-   "t": 1796742007,
+   "t": 1796742909,
    "d": -1,
-   "e": 46680.13,
-   "stake": 19.42,
+   "e": 46680,
+   "stake": 9.68,
    "why": "BET DOWN call (reject supply)",
    "day": "2026-12-08"
   },
@@ -2633,6 +2676,42 @@
     "exitT": 1796742007,
     "won": true,
     "pnl": 15.71
+   },
+   {
+    "t": 1796742007,
+    "d": -1,
+    "e": 46680.13,
+    "stake": 19.42,
+    "why": "BET DOWN call (reject supply)",
+    "day": "2026-12-08",
+    "exitPx": 46832.98,
+    "exitT": 1796742419,
+    "won": false,
+    "pnl": -20.1
+   },
+   {
+    "t": 1796742419,
+    "d": -1,
+    "e": 46832.98,
+    "stake": 15.4,
+    "why": "5-min vote -3/7",
+    "day": "2026-12-08",
+    "exitPx": 46839.3,
+    "exitT": 1796742604,
+    "won": false,
+    "pnl": -15.94
+   },
+   {
+    "t": 1796742604,
+    "d": 1,
+    "e": 46839.3,
+    "stake": 12.21,
+    "why": "BET UP call (reject demand)",
+    "day": "2026-12-08",
+    "exitPx": 46680,
+    "exitT": 1796742909,
+    "won": false,
+    "pnl": -12.64
    }
   ],
   "days": {},
@@ -2640,21 +2719,21 @@
   "run": 1,
   "runStart": 1796723581,
   "summary": {
-   "bets": 60,
+   "bets": 63,
    "won": 34,
-   "winRate": 0.567,
-   "today": 60,
+   "winRate": 0.54,
+   "today": 63,
    "todayWon": 34,
    "run": 1,
-   "runBets": 60,
+   "runBets": 63,
    "runWon": 34,
    "byWhy": {
     "BET": {
-     "n": 26,
+     "n": 28,
      "won": 10
     },
     "5-min vote": {
-     "n": 25,
+     "n": 26,
      "won": 17
     },
     "15-min trend": {
@@ -2670,7 +2749,7 @@
  },
  "lastCall": {
   "d": -1,
-  "t": 1796741857,
+  "t": 1796742909,
   "kind": "reject supply"
  }
 }
