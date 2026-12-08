@@ -116,14 +116,18 @@ export function createScalper(file = 'data/scalper.json') {
       // B5 (v11.42, Salim Dec 8: "keep betting every 5 minutes on the robot, take it to zero or find a way out"): a PAPER UP/DOWN bet on
       // BTC's next 5 minutes at EVERY 5-min close (Kalshi has no 5-min BTC market, so it's priced like a 50c binary: win +$0.96 per $1,
       // lose $1, fee included). Side: the latest BET UP/DOWN call (last 5 min) unless the 5-min vote is against it; else the 5-min vote;
-      // else the 15-min trend; else the last 5-min candle. Stake 20% of its balance; fresh $100 every ET day (B.days keeps each day's end).
+      // else the 15-min trend; else the last 5-min candle. Stake 20% of its balance; one continuous balance (v11.43, see below).
       { const B = S.b5 ||= { bal: 100, start: 100, open: null, closed: [], days: {} }, day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(T * 1000));
         if (B.open) { const o = B.open, won = o.d * (px - o.e) > 0, pnl = won ? o.stake * 0.965 : -o.stake * 1.035; Object.assign(o, { exitPx: px, exitT: T, won, pnl: +pnl.toFixed(2) }); B.bal = +(B.bal + o.stake + pnl).toFixed(2); B.closed.push(o); B.closed = B.closed.slice(-600); B.open = null; dirty = true; }
-        if (B.day !== day) { if (B.day) B.days[B.day] = B.bal; B.day = day; B.bal = 100; }
+        // v11.43 (Salim: "don't stop, no reset; after a few days I want it at zero or all the way up"): ONE continuous balance, no daily
+        // reset. B.days only logs each day's end. If it goes broke (under $1) the run is recorded in B.runs and a new $100 run starts
+        // at once, so betting never stops.
+        if (B.day !== day) { if (B.day) B.days[B.day] = +(B.bal + (B.open ? B.open.stake : 0)).toFixed(2); B.day = day; }
+        B.run ||= 1; B.runStart ||= T; if (B.bal < 1 && !B.open) { (B.runs ||= []).push({ run: B.run, from: B.runStart, to: T, bets: B.closed.filter(x => x.t >= B.runStart).length, end: B.bal }); B.run++; B.runStart = T; B.bal = 100; }
         const lc = S.lastCall && T - S.lastCall.t <= 300 ? S.lastCall : null, vd = V ? V.d : 0, c5l = c5.at(-1);
         const pickD = lc && vd !== -lc.d ? [lc.d, 'BET ' + (lc.d > 0 ? 'UP' : 'DOWN') + ' call (' + lc.kind + ')'] : vd ? [vd, '5-min vote ' + V.score + '/7'] : tr15 ? [tr15, '15-min trend'] : [c5l && c5l.c >= c5l.o ? 1 : -1, 'last 5-min candle'];
         if (B.bal >= 1) { const stake = +(0.2 * B.bal).toFixed(2); B.bal = +(B.bal - stake).toFixed(2); B.open = { t: T, d: pickD[0], e: px, stake, why: pickD[1], day }; dirty = true; }
-        const C = B.closed, w = C.filter(x => x.won).length, td = C.filter(x => x.day === day); B.summary = { bets: C.length, won: w, winRate: C.length ? +(w / C.length).toFixed(3) : null, today: td.length, todayWon: td.filter(x => x.won).length,
+        const C = B.closed, w = C.filter(x => x.won).length, td = C.filter(x => x.day === day), rn = C.filter(x => x.t >= B.runStart); B.summary = { bets: C.length, won: w, winRate: C.length ? +(w / C.length).toFixed(3) : null, today: td.length, todayWon: td.filter(x => x.won).length, run: B.run, runBets: rn.length, runWon: rn.filter(x => x.won).length,
           byWhy: Object.fromEntries(['BET', '5-min vote', '15-min trend', 'last 5-min candle'].map(k => { const a = C.filter(x => x.why.startsWith(k)); return [k, { n: a.length, won: a.filter(x => x.won).length }]; })) }; }
       if (V) { F.decisions++; F.last = { t: T, score: V.score, d: V.d, votes: V.v }; F.lastV = { d: V.d, score: V.score, t: T };
         if (F.open && V.d === -F.open.d) { settle(F.open, { how: '5-min vote turned against it', exitT: T, exitPx: px }, F.balance); F.balance = F.open.bal; F.closed.push(F.open); F.open = null; dirty = true; } } }
