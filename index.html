@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.47';
+const VERSION = '11.48';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2046,13 +2046,36 @@ function multiChart(M, L) { const box = $('muChart'); if (!box || !window.Lightw
   if (!MU.chart || MU.chart.__el !== box) { box.innerHTML = ''; MU.chart = LightweightCharts.createChart(box, { layout: { background: { color: '#121923' }, textColor: '#8a99ab' }, grid: { vertLines: { color: '#1a2330' }, horzLines: { color: '#1a2330' } }, rightPriceScale: { borderColor: '#243041' }, timeScale: { borderColor: '#243041', timeVisible: true, secondsVisible: false }, width: box.clientWidth, height: 260, localization: { priceFormatter: p => p.toFixed(M.dp) } });
     MU.chart.__el = box; MU.cs = MU.chart.addCandlestickSeries({ upColor: '#1fd18b', downColor: '#ff4d5e', borderVisible: false, wickUpColor: '#1fd18b', wickDownColor: '#ff4d5e', priceFormat: { type: 'price', precision: M.dp, minMove: 1 / 10 ** M.dp } }); MU.lines = []; MU.chartId = null; }
   if (MU.chartId !== M.id + ':' + MU.tf) { MU.chart.applyOptions({ localization: { priceFormatter: p => p.toFixed(M.dp) } }); MU.cs.applyOptions({ priceFormat: { type: 'price', precision: M.dp, minMove: 1 / 10 ** M.dp } }); }
-  const src = MU.tf === 1 ? (L.raw || []).slice(-180) : MU.tf === 5 ? (L.c5 || []).slice(-150) : (L.c15 || []).slice(-120); if (!src.length) return;
+  const src = MU.tf === 1 ? (L.raw || []).slice(-180) : MU.tf === 5 ? (L.c5 || []).slice(-150) : MU.tf === 15 ? (L.c15 || []).slice(-120) : (L.c60 || []).slice(-120); if (!src.length) return;
   MU.cs.setData(src.map(b => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c }))); for (const l of MU.lines) MU.cs.removePriceLine(l); MU.lines = [];
   const R = L.R; if (R) { const zl = (z, side) => { if (!z) return; const col = side === 'sup' ? 'rgba(255,77,94,.9)' : 'rgba(31,209,139,.9)'; MU.lines.push(MU.cs.createPriceLine({ price: side === 'sup' ? z.bot : z.top, color: col, lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: side === 'sup' ? 'SUPPLY' : 'DEMAND' })); MU.lines.push(MU.cs.createPriceLine({ price: side === 'sup' ? z.top : z.bot, color: col, lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' })); };
     zl(R.Z.sup.near, 'sup'); zl(R.Z.dem.near, 'dem'); if (R.Z.sup.strong && R.Z.sup.strong !== R.Z.sup.near) zl(R.Z.sup.strong, 'sup'); if (R.Z.dem.strong && R.Z.dem.strong !== R.Z.dem.near) zl(R.Z.dem.strong, 'dem');
     const A = MU.data && MU.data.markets && MU.data.markets[M.id], o = A && A.open; if (o) { MU.lines.push(MU.cs.createPriceLine({ price: o.e, color: '#39c6f4', lineWidth: 1, title: (o.d > 0 ? 'robot LONG' : 'robot SHORT') })); MU.lines.push(MU.cs.createPriceLine({ price: o.stop, color: '#ff4d5e', lineWidth: 1, lineStyle: 2, title: 'stop' })); MU.lines.push(MU.cs.createPriceLine({ price: o.tp, color: '#1fd18b', lineWidth: 1, lineStyle: 2, title: 'target' })); }
+    { const P = muPlan(M, L); if (P) { MU.lines.push(MU.cs.createPriceLine({ price: P.tp, color: '#c8f23c', lineWidth: 2, lineStyle: 1, axisLabelVisible: true, title: `your TP +$${P.tpUsd}` })); MU.lines.push(MU.cs.createPriceLine({ price: P.sl, color: '#ff9aa5', lineWidth: 2, lineStyle: 1, axisLabelVisible: true, title: `your SL -$${P.slUsd}` })); } }
     MU.cs.setMarkers(R.call ? [{ time: src.at(-1).t, position: R.call.d > 0 ? 'belowBar' : 'aboveBar', color: R.call.ok ? (R.call.d > 0 ? '#c8f23c' : '#ff4d6a') : '#8a99ab', shape: R.call.d > 0 ? 'arrowUp' : 'arrowDown', text: (R.call.d > 0 ? 'BET UP' : 'BET DOWN') + (R.call.ok ? ' ✓' : ' (no confluence)') }] : []); }
   if (MU.chartId !== M.id + ':' + MU.tf) { MU.chart.timeScale().fitContent(); MU.chartId = M.id + ':' + MU.tf; } }
+// AUTO-CLOSE PLAN (v11.48, Salim: "on Kalshi multipliers you pick long or short and it auto-closes when it hits +$X or -$Y; show where
+// that is on each chart, with the zones, so I know if it gets rejected"). Pick side, stake, take-profit $ and stop $ (chips, saved).
+// Price levels: TP = now x (1 +/- TP$ / (stake x multiplier)), SL the other way. Chance to hit TP before SL from a no-edge random walk =
+// SL / (TP + SL), adjusted a little by the lean; time = how long the normal 1-min swing takes to cover the TP distance.
+function muSet() { return (S.settings.mu ||= { d: 1, stake: 10, tp: 5, sl: 5 }); }
+function muPlan(M, L) { const R = L.R, px = L.px; if (!R || !px) return null; const u = muSet(), pos = u.stake * M.mult, d = u.d;
+  const tp = px * (1 + d * u.tp / pos), sl = px * (1 - d * u.sl / pos), dist = Math.abs(tp - px), s1 = R.s1 || 1e-9;
+  const base = u.sl / (u.tp + u.sl), adj = Math.max(-0.1, Math.min(0.1, 0.1 * d * R.lean)), chance = Math.max(0.02, Math.min(0.98, base + adj));
+  const mins = Math.round((dist / s1) ** 2); // random-walk time for a 1-sigma path to cover the distance
+  const way = d > 0 ? (R.Z.sup.list || []).filter(z => z.bot > px && z.bot < tp).sort((a, b) => a.bot - b.bot)[0] : (R.Z.dem.list || []).filter(z => z.top < px && z.top > tp).sort((a, b) => b.top - a.top)[0];
+  const back = d > 0 ? (R.Z.dem.list || []).filter(z => z.top < px && z.top > sl).sort((a, b) => b.top - a.top)[0] : (R.Z.sup.list || []).filter(z => z.bot > px && z.bot < sl).sort((a, b) => a.bot - b.bot)[0];
+  return { d, pos, tp, sl, tpUsd: u.tp, slUsd: u.sl, movePct: u.tp / pos * 100, slPct: u.sl / pos * 100, chance, mins, way, back }; }
+// What price is doing at the zones right now (last few closed 1-min candles)
+function muZoneNow(M, L) { const R = L.R, c = (L.raw || []).slice(-6, -1), px = L.px; if (!R || !c.length) return '';
+  const sup = R.Z.sup.near, dem = R.Z.dem.near, f = v => v.toFixed(M.dp), pct = v => (Math.abs(v - px) / px * 100).toFixed(2) + '%';
+  const inS = sup && px >= sup.bot && px <= sup.top, inD = dem && px >= dem.bot && px <= dem.top, touchedS = sup && c.some(b => b.h >= sup.bot), touchedD = dem && c.some(b => b.l <= dem.top);
+  if (R.call) return `<b style="color:${R.call.d > 0 ? '#1fd18b' : '#ff4d5e'}">${R.call.kind === 'reject supply' ? 'Supply is REJECTING price' : R.call.kind === 'reject demand' ? 'Demand is HOLDING (rejected lower)' : R.call.kind === 'break supply' ? 'Price BROKE ABOVE supply' : 'Price BROKE BELOW demand'}</b>`;
+  if (inS) return '<b style="color:#ffd23f">Price is INSIDE supply now: watch for a rejection (down) or a break (up)</b>';
+  if (inD) return '<b style="color:#ffd23f">Price is INSIDE demand now: watch for a bounce (up) or a break (down)</b>';
+  if (touchedS) return `Price tested supply ${f(sup.bot)} in the last 5 min and is ${pct(sup.bot)} below it`;
+  if (touchedD) return `Price tested demand ${f(dem.top)} in the last 5 min and is ${pct(dem.top)} above it`;
+  return `Between zones: ${sup ? 'supply ' + pct(sup.bot) + ' above' : 'no supply near'} · ${dem ? 'demand ' + pct(dem.top) + ' below' : 'no demand near'}`; }
 function renderMulti() { const el = $('multiCard'); if (!el) return; const D0 = (MU.data && MU.data.markets) || {};
   const rows = MKTS.map(M => { const L = MU.live[M.id] || {}, A = D0[M.id] || {}, f = (A.summary && A.summary.form) || { color: 'yellow', n: 0 }, R = L.R, setup = R && R.call && R.call.ok ? R.call.d : 0;
     return { M, L, A, f, R, setup, rank: (f.color === 'green' ? 0 : f.color === 'yellow' ? 1 : 2) * 2 - (setup ? 1 : 0) }; }).sort((a, b) => a.rank - b.rank);
@@ -2067,12 +2090,26 @@ function renderMulti() { const el = $('multiCard'); if (!el) return; const D0 = 
     if (MU.sel === M.id) { const tr = v => v > 0 ? '<b class="up">UP</b>' : v < 0 ? '<b class="down">DOWN</b>' : 'flat', pos = 10 * M.mult;
       const news = ((NEWS && NEWS.items) || []).filter(n => NEWSKW[M.id].test(n.title + ' ' + (n.desc || ''))).slice(0, 3);
       const ses = E.sessionInfo(Date.now() / 1000, SESSJ), ny = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).format(new Date()).replace(':', '');
-      h += `<div style="padding:6px 0 10px"><div style="display:flex;gap:4px;margin-bottom:6px">${[1, 5, 15].map(v => `<button class="pill" data-mutf="${v}" style="${MU.tf === v ? 'background:#39c6f4;color:#04121a' : ''}">${v}m</button>`).join('')}</div>
+      h += `<div style="padding:6px 0 10px"><div style="display:flex;gap:4px;margin-bottom:6px">${[1, 5, 15, 60].map(v => `<button class="pill" data-mutf="${v}" style="${MU.tf === v ? 'background:#39c6f4;color:#04121a' : ''}">${v === 60 ? '1h' : v + 'm'}</button>`).join('')}</div>
         <div id="muChart" style="height:260px;border-radius:10px;overflow:hidden;border:1px solid var(--line)"></div>
         ${R ? `<div style="margin-top:8px;font-size:15px"><b>Next 5 min:</b> ${R.lean >= 0.3 ? '<b class="up">▲ UP lean</b>' : R.lean <= -0.3 ? '<b class="down">▼ DOWN lean</b>' : '<b>no clear lean</b>'} <span class="sm">(${Math.round(Math.abs(R.lean) * 100)}/100)</span></div>
           <div class="sm">Call: ${R.call ? `<b style="color:${R.call.d > 0 ? '#1fd18b' : '#ff4d5e'}">${R.call.d > 0 ? 'BET UP' : 'BET DOWN'}</b> · ${esc(R.call.kind)} · ${R.call.ok ? '<b class="up">tradeable</b> (agrees: ' + esc(R.call.agree.join(', ')) + ')' : '<b class="down">not tradeable</b> (' + (R.call.against.length ? 'against: ' + esc(R.call.against.join(', ')) : 'no confluence') + ')'}` : 'no zone reject/break right now'}</div>
           <div class="sm">Confluences: 15-min trend ${tr(R.tr15)} · 1-hour trend ${tr(R.tr60)} · 5-min momentum ${tr(R.mom)} · pressure ${R.press > 0.2 ? '<b class="up">buying</b>' : R.press < -0.2 ? '<b class="down">selling</b>' : 'balanced'}</div>
           <div class="sm">Zones: supply ${R.Z.sup.near ? R.Z.sup.near.bot.toFixed(M.dp) + '–' + R.Z.sup.near.top.toFixed(M.dp) : '—'} · demand ${R.Z.dem.near ? R.Z.dem.near.bot.toFixed(M.dp) + '–' + R.Z.dem.near.top.toFixed(M.dp) : '—'}</div>` : '<div class="sm">Loading candles…</div>'}
+        <div style="margin-top:6px;font-size:13px">At the zones now: ${muZoneNow(M, L)}</div>
+        ${(() => { const u = muSet(), P = muPlan(M, L), ch = (k, v, lab) => `<button class="pill" data-muset="${k}:${v}" style="${u[k] === v ? 'background:#39c6f4;color:#04121a' : ''}">${lab}</button>`;
+          return `<div style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px"><b>Auto-close plan</b> <span class="sm">(like Kalshi: closes itself at +TP or -SL)</span>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${ch('d', 1, '▲ LONG')}${ch('d', -1, '▼ SHORT')}</div>
+          <div class="sm" style="margin-top:4px">Stake</div><div style="display:flex;flex-wrap:wrap;gap:4px">${[5, 10, 25, 50, 100].map(v => ch('stake', v, '$' + v)).join('')}</div>
+          <div class="sm" style="margin-top:4px">Take profit</div><div style="display:flex;flex-wrap:wrap;gap:4px">${[2, 5, 10, 25, 50, 160].map(v => ch('tp', v, '+$' + v)).join('')}</div>
+          <div class="sm" style="margin-top:4px">Stop loss</div><div style="display:flex;flex-wrap:wrap;gap:4px">${[2, 5, 10, 25, 50].map(v => ch('sl', v, '-$' + v)).join('')}</div>
+          ${P ? `<div style="margin-top:8px;font-size:13px;line-height:1.5"><b class="${P.d > 0 ? 'up' : 'down'}">${P.d > 0 ? 'LONG' : 'SHORT'}</b> $${u.stake} x ${M.mult} = $${P.pos.toFixed(0)} position<br>
+            TP <b style="color:#c8f23c">+$${P.tpUsd} at ${P.tp.toFixed(M.dp)}</b> (a ${P.movePct.toFixed(3)}% move) · SL <b style="color:#ff9aa5">-$${P.slUsd} at ${P.sl.toFixed(M.dp)}</b> (${P.slPct.toFixed(3)}% against)<br>
+            Chance TP hits first: <b>~${Math.round(P.chance * 100)}%</b> <span class="sm">(no-edge math ${Math.round(P.slUsd / (P.tpUsd + P.slUsd) * 100)}% + the lean)</span> · typical time to reach TP: ~${P.mins < 1 ? '<1' : P.mins > 600 ? '10h+' : P.mins} min<br>
+            ${P.way ? `<b style="color:#ffd23f">⚠ ${P.d > 0 ? 'Supply' : 'Demand'} at ${(P.d > 0 ? P.way.bot : P.way.top).toFixed(M.dp)} sits before your TP: price may reject there.</b>` : `<span class="up">No zone between price and your TP.</span>`}
+            ${P.back ? `<br><span class="sm">${P.d > 0 ? 'Demand' : 'Supply'} at ${(P.d > 0 ? P.back.top : P.back.bot).toFixed(M.dp)} sits before your SL: it may protect the trade.</span>` : ''}
+            ${R && R.call && R.call.ok && R.call.d !== P.d ? `<br><b class="down">The current call is ${R.call.d > 0 ? 'BET UP' : 'BET DOWN'}: against your ${P.d > 0 ? 'LONG' : 'SHORT'}.</b>` : R && R.call && R.call.ok ? '<br><b class="up">The current call agrees with your side.</b>' : ''}</div>` : ''}
+          <div class="sm" style="margin-top:4px">Lines on the chart: <span style="color:#c8f23c">your TP</span> and <span style="color:#ff9aa5">your SL</span> from the live price. Planning only; Kalshi's own fees and close rules decide the real result.</div></div>`; })()}
         <div class="sm" style="margin-top:6px"><b>${M.mult}x math:</b> $10 = a $${pos.toFixed(0)} position; every 0.1% move = $${(pos * 0.001).toFixed(2)}; about ${(100 / M.mult).toFixed(1)}% against wipes the $10. ${M.mult >= 30 ? 'A normal hour can move FX 0.1-0.3%: tiny moves swing this a lot.' : ''}</div>
         <div class="sm" style="margin-top:4px"><b>Session:</b> ${esc(ses.main)}${/USD|EUR|GBP|AUD|CAD|JPY/.test(M.id) ? ' · FX moves most in London and New York hours' : ''}${ny >= 830 && ny < 930 ? ' · <b style="color:#ffd23f">US data hour (8:30-9:30 ET): big sudden moves</b>' : ''}</div>
         <div class="sm" style="margin-top:4px"><b>News:</b> ${news.length ? news.map(n => esc(n.title)).join(' · ') : 'nothing in our feed for this one'} <span style="opacity:.7">(our feed is crypto-focused; no FX economic calendar yet)</span></div>
@@ -2080,6 +2117,7 @@ function renderMulti() { const el = $('multiCard'); if (!el) return; const D0 = 
         <div class="sm" style="margin-top:6px">Robot (practice $100, $10 x ${M.mult} per trade, 5-min trades): balance <b>$${(A.bal ?? 100).toFixed(2)}</b> · ${s.won || 0}/${s.trades || 0} won · form last ${f.n}: ${f.won || 0} won ${f.n ? '(' + (f.pnl >= 0 ? '+' : '') + '$' + (+f.pnl).toFixed(2) + ')' : ''}</div></div>`; } }
   h += `<div class="sm" style="margin-top:6px">Gold uses the PAXG token (tracks gold, trades 24/7). NVIDIA/Tesla: no free live price feed here yet. Robot rules: a tradeable call → stop past the zone, target the next zone, out at stop/target/opposite call/5 min; a $10 loss max per trade.</div></div>`;
   el.innerHTML = h; const M = MKTS.find(m => m.id === MU.sel); if (M) multiChart(M, MU.live[M.id] || {}); else { MU.chart = null; } }
+document.addEventListener('click', e => { const q = e.target.closest('[data-muset]'); if (q) { const [k, v] = q.dataset.muset.split(':'); muSet()[k] = +v; save(); renderMulti(); return; } });
 document.addEventListener('click', e => { const t = e.target.closest('[data-mutf]'); if (t) { MU.tf = +t.dataset.mutf; MU.chartId = null; liveMulti(); renderMulti(); return; }
   const r = e.target.closest('[data-mu]'); if (r) { MU.sel = MU.sel === r.dataset.mu ? null : r.dataset.mu; MU.chart = null; renderMulti(); if (MU.sel) liveMulti(); } });
 setInterval(() => { try { liveMulti(); } catch (e) { } }, 30000); setInterval(loadMulti, 60000); setTimeout(() => { loadMulti(); liveMulti(); }, 3000);
