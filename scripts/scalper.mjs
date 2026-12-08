@@ -90,6 +90,7 @@ export function createScalper(file = 'data/scalper.json') {
     if (now - lastZ >= 15 || !Z) { Z = E.keyZones(cl(c15).slice(-120), cl(c60).slice(-120), px, null, null, { c1: cl(c1).slice(-240) }); lastZ = now; }
     const tr15 = cl(c15).length > 30 ? E.supertrend(cl(c15)).dir.at(-1) : 0, press = pressure(c10);
     const call = c10.length >= 8 && T - c10.at(-1).t <= 40 ? E.zoneBet(c10.slice(-20), Z.sup.near, Z.dem.near, press, flow) : null;
+    if (call) S.lastCall = { d: call.d, t: T, kind: call.kind };
     S.live = { t: T, px, sup: Z.sup.near && [Math.round(Z.sup.near.bot), Math.round(Z.sup.near.top)], dem: Z.dem.near && [Math.round(Z.dem.near.bot), Math.round(Z.dem.near.top)], press: +press.toFixed(2), flow: +flow.toFixed(2), trend15: tr15, call: call ? call.kind : null };
     // 1) manage the open trade with every new trade price since the last check
     if (S.open) { let X = manage(S.open, fresh.length ? fresh : [{ t: T, p: px }]);
@@ -111,7 +112,20 @@ export function createScalper(file = 'data/scalper.json') {
     // and neither is against it. Breaks also need the 15-min trend (plan()). Target = the next zone that way, stop = past the zone it came
     // from (same as the zone scalper); also out on an opposite call, when the 5-min vote turns against it, or after 15 minutes.
     const c5 = await c5Bars(); const bar = c5.length ? c5.at(-1).t : 0;
-    if (bar && bar > F.lastBar) { F.lastBar = bar; const V = m5Vote(c5, cl(c15), cl(c1), Z, px, flow); if (V) { F.decisions++; F.last = { t: T, score: V.score, d: V.d, votes: V.v }; F.lastV = { d: V.d, score: V.score, t: T };
+    if (bar && bar > F.lastBar) { F.lastBar = bar; const V = m5Vote(c5, cl(c15), cl(c1), Z, px, flow);
+      // B5 (v11.42, Salim Dec 8: "keep betting every 5 minutes on the robot, take it to zero or find a way out"): a PAPER UP/DOWN bet on
+      // BTC's next 5 minutes at EVERY 5-min close (Kalshi has no 5-min BTC market, so it's priced like a 50c binary: win +$0.96 per $1,
+      // lose $1, fee included). Side: the latest BET UP/DOWN call (last 5 min) unless the 5-min vote is against it; else the 5-min vote;
+      // else the 15-min trend; else the last 5-min candle. Stake 20% of its balance; fresh $100 every ET day (B.days keeps each day's end).
+      { const B = S.b5 ||= { bal: 100, start: 100, open: null, closed: [], days: {} }, day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(T * 1000));
+        if (B.open) { const o = B.open, won = o.d * (px - o.e) > 0, pnl = won ? o.stake * 0.965 : -o.stake * 1.035; Object.assign(o, { exitPx: px, exitT: T, won, pnl: +pnl.toFixed(2) }); B.bal = +(B.bal + o.stake + pnl).toFixed(2); B.closed.push(o); B.closed = B.closed.slice(-600); B.open = null; dirty = true; }
+        if (B.day !== day) { if (B.day) B.days[B.day] = B.bal; B.day = day; B.bal = 100; }
+        const lc = S.lastCall && T - S.lastCall.t <= 300 ? S.lastCall : null, vd = V ? V.d : 0, c5l = c5.at(-1);
+        const pickD = lc && vd !== -lc.d ? [lc.d, 'BET ' + (lc.d > 0 ? 'UP' : 'DOWN') + ' call (' + lc.kind + ')'] : vd ? [vd, '5-min vote ' + V.score + '/7'] : tr15 ? [tr15, '15-min trend'] : [c5l && c5l.c >= c5l.o ? 1 : -1, 'last 5-min candle'];
+        if (B.bal >= 1) { const stake = +(0.2 * B.bal).toFixed(2); B.bal = +(B.bal - stake).toFixed(2); B.open = { t: T, d: pickD[0], e: px, stake, why: pickD[1], day }; dirty = true; }
+        const C = B.closed, w = C.filter(x => x.won).length, td = C.filter(x => x.day === day); B.summary = { bets: C.length, won: w, winRate: C.length ? +(w / C.length).toFixed(3) : null, today: td.length, todayWon: td.filter(x => x.won).length,
+          byWhy: Object.fromEntries(['BET', '5-min vote', '15-min trend', 'last 5-min candle'].map(k => { const a = C.filter(x => x.why.startsWith(k)); return [k, { n: a.length, won: a.filter(x => x.won).length }]; })) }; }
+      if (V) { F.decisions++; F.last = { t: T, score: V.score, d: V.d, votes: V.v }; F.lastV = { d: V.d, score: V.score, t: T };
         if (F.open && V.d === -F.open.d) { settle(F.open, { how: '5-min vote turned against it', exitT: T, exitPx: px }, F.balance); F.balance = F.open.bal; F.closed.push(F.open); F.open = null; dirty = true; } } }
     if (F.open && ((call && call.d === -F.open.d) || T - F.open.t >= 15 * 60)) { settle(F.open, { how: call && call.d === -F.open.d ? 'opposite call: ' + call.kind : '15 minutes up', exitT: T, exitPx: px }, F.balance); F.balance = F.open.bal; F.closed.push(F.open); F.open = null; dirty = true; }
     if (!F.open && call) { const v5 = F.lastV && T - F.lastV.t < 600 ? F.lastV.d : 0, agree = [v5 === call.d && '5-min vote ' + Math.abs(F.lastV.score) + '/7', tr15 === call.d && '15-min trend'].filter(Boolean), against = v5 === -call.d || tr15 === -call.d;
