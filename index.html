@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.51';
+const VERSION = '11.52';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2072,7 +2072,7 @@ const NEWSKW = { EURUSD: /euro|ecb|eur\b|dollar|fed\b|powell|inflation|cpi|jobs|
 async function krOHLC(pair, iv) { const j = await getJSONt(`https://api.kraken.com/0/public/OHLC?pair=${pair}&interval=${iv}`, 9000); const k = Object.keys(j.result || {}).find(x => x !== 'last');
   return k ? j.result[k].map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[6] })) : []; }
 async function loadMulti() { try { MU.data = await getJSON('data/multi.json?t=' + Date.now()); } catch (e) { } renderMulti(); }
-async function liveMulti() { if (MU.busy || !$('v-trade') || !$('v-trade').classList.contains('on')) return; MU.busy = true; const T = Date.now() / 1000;
+async function liveMulti() { if (MU.busy || !MU.open || !$('v-trade') || !$('v-trade').classList.contains('on')) return; // v11.52: only when the folded section is opened MU.busy = true; const T = Date.now() / 1000;
   try { for (const M of MKTS) { const L = (MU.live[M.id] ||= { t15: 0, t60: 0, c15: [], c60: [] });
       try { const raw = await krOHLC(M.k, 1); if (T - L.t15 > 600) { L.c15 = (await krOHLC(M.k, 15)).slice(0, -1); L.t15 = T; } if (T - L.t60 > 1200) { L.c60 = (await krOHLC(M.k, 60)).slice(0, -1); L.t60 = T; } if (MU.sel === M.id && (!L.tD || T - L.tD > 1800)) { L.cD = (await krOHLC(M.k, 1440)).slice(0, -1); L.tD = T; }
         if (MU.sel === M.id && MU.tf === 5) L.c5 = (await krOHLC(M.k, 5)); L.raw = raw; L.px = raw.length ? raw.at(-1).c : null; L.R = raw.length > 80 ? E.multiRead(raw.slice(0, -1), L.c15, L.c60, L.px) : null; L.err = null;
@@ -2141,7 +2141,9 @@ function muZoneNow(M, L) { const R = L.R, c = (L.raw || []).slice(-6, -1), px = 
   if (touchedS) return `Price tested supply ${f(sup.bot)} in the last 5 min and is ${pct(sup.bot)} below it`;
   if (touchedD) return `Price tested demand ${f(dem.top)} in the last 5 min and is ${pct(dem.top)} above it`;
   return `Between zones: ${sup ? 'supply ' + pct(sup.bot) + ' above' : 'no supply near'} · ${dem ? 'demand ' + pct(dem.top) + ' below' : 'no demand near'}`; }
-function renderMulti() { const el = $('multiCard'); if (!el) return; const D0 = (MU.data && MU.data.markets) || {};
+function renderMulti() { const el = $('multiCard'); if (!el) return;
+  // v11.52 (Salim Dec 8: "forget the multiplier markets, not profitable, too slow; maybe keep it in case"): folded and paused by default.
+  if (!MU.open) { el.innerHTML = `<div class="card" data-muopen="1" style="cursor:pointer;opacity:.75"><b>Multiplier markets</b> <span class="sm">· paused (too slow, not profitable) · tap to open</span></div>`; return; } const D0 = (MU.data && MU.data.markets) || {};
   const rows = MKTS.map(M => { const L = MU.live[M.id] || {}, A = D0[M.id] || {}, f = (A.summary && A.summary.form) || { color: 'yellow', n: 0 }, R = L.R, setup = R && R.call && R.call.ok ? R.call.d : 0;
     return { M, L, A, f, R, setup, rank: (f.color === 'green' ? 0 : f.color === 'yellow' ? 1 : 2) * 2 - (setup ? 1 : 0) }; }).sort((a, b) => a.rank - b.rank);
   const dot = c => `<span style="display:inline-block;width:12px;height:12px;border-radius:6px;background:${c === 'green' ? '#1fd18b' : c === 'red' ? '#ff4d5e' : '#ffd23f'};margin-right:6px;flex:none"></span>`;
@@ -2154,7 +2156,7 @@ function renderMulti() { const el = $('multiCard'); if (!el) return; const D0 = 
       ${(Q.open || []).map(o => `<div class="note" style="margin:4px 0"><b class="${o.d > 0 ? 'up' : 'down'}">${o.d > 0 ? '▲ LONG' : '▼ SHORT'} ${esc(o.name)}</b> $${o.stake} x ${o.mult} at ${o.e} · TP +$${o.tpUsd} at ${o.tp} · SL -$${o.slUsd} at ${o.sl}<br><span class="sm">${esc(o.why)} · opened ${Math.max(0, Math.round((Date.now() / 1000 - o.t) / 60))} min ago</span></div>`).join('') || '<div class="sm">No open trade: waiting for a market with 2+ confirmations.</div>'}
       ${last.length ? `<div class="sm" style="margin-top:4px">Last: ${last.map(x => `${esc(x.name)} ${x.d > 0 ? 'L' : 'S'} <b class="${x.pnl >= 0 ? 'up' : 'down'}">${x.pnl >= 0 ? '+' : ''}$${x.pnl.toFixed(2)}</b> (${esc(x.how)})`).join(' · ')}</div>` : ''}
       <div class="sm" style="margin-top:4px;opacity:.8">Updates every 15-30 min on the phone (the robot trades every minute on the server). Practice only: Kalshi's multiplier has no robot connection.</div></div>`; }
-  let h = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Multiplier markets</b><span class="sm">practice · tap one</span></div>${rot}
+  let h = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Multiplier markets</b><span class="sm" data-muclose="1" style="cursor:pointer">✕ fold away</span></div><div class="sm" style="color:#ffd23f">Paused: the robot isn't trading these (too slow, not profitable). Charts still work.</div>${rot}
     <div class="sm" style="margin:4px 0 6px">Same supply/demand zones, BET UP/DOWN calls and confluences as Bitcoin, on live Kraken prices. Dot = robot's form on it (last 20 practice trades): <b style="color:#1fd18b">green</b> winning · <b style="color:#ffd23f">yellow</b> mixed/new · <b style="color:#ff4d5e">red</b> losing. <b>SETUP NOW</b> = a call with confluence. Lean = next 5 min.</div>`;
   for (const x of rows) { const { M, L, A, f, R, setup } = x, s = A.summary || {};
     h += `<div class="row" data-mu="${M.id}" style="cursor:pointer;align-items:center;padding:8px 0;border-top:1px solid var(--line);${MU.sel === M.id ? 'background:rgba(57,198,244,.08)' : ''}">
@@ -2202,6 +2204,7 @@ function renderMulti() { const el = $('multiCard'); if (!el) return; const D0 = 
         <div class="sm" style="margin-top:6px">Robot (practice $100, $10 x ${M.mult} per trade, 5-min trades): balance <b>$${(A.bal ?? 100).toFixed(2)}</b> · ${s.won || 0}/${s.trades || 0} won · form last ${f.n}: ${f.won || 0} won ${f.n ? '(' + (f.pnl >= 0 ? '+' : '') + '$' + (+f.pnl).toFixed(2) + ')' : ''}</div></div>`; } }
   h += `<div class="sm" style="margin-top:6px">Gold uses the PAXG token (tracks gold, trades 24/7). NVIDIA/Tesla: no free live price feed here yet. Robot rules: a tradeable call → stop past the zone, target the next zone, out at stop/target/opposite call/5 min; a $10 loss max per trade.</div></div>`;
   el.innerHTML = h; const M = MKTS.find(m => m.id === MU.sel); if (M) multiChart(M, MU.live[M.id] || {}); else { MU.chart = null; } }
+document.addEventListener('click', e => { if (e.target.closest('[data-muclose]')) { MU.open = false; MU.sel = null; MU.chart = null; renderMulti(); return; } if (e.target.closest('[data-muopen]')) { MU.open = true; renderMulti(); liveMulti(); loadMulti(); } });
 document.addEventListener('click', e => { const q = e.target.closest('[data-muset]'); if (q) { const [k, v] = q.dataset.muset.split(':'); muSet()[k] = +v; save(); renderMulti(); return; } });
 document.addEventListener('click', e => { const t = e.target.closest('[data-mutf]'); if (t) { MU.tf = +t.dataset.mutf; MU.chartId = null; liveMulti(); renderMulti(); return; }
   const r = e.target.closest('[data-mu]'); if (r) { MU.sel = MU.sel === r.dataset.mu ? null : r.dataset.mu; MU.chart = null; renderMulti(); if (MU.sel) liveMulti(); } });
