@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Vision · Report · The Rules and Crowd shorts now overlap
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 8 PM ET): Coinbase practice is $547.30 from $500, 10/18. Since the prior review, a Rules short made $0.25 and the Crowd long lost $3.66 on its flip. The new Crowd short overlaps a Rules short: $5.51 + $2.75 = $8.26 in planned stop risk. Kalshi paper is $49.23 from $100, 2/7, no open trades. Demo is separate: 3 confirmed fills, 127 not executed, −$15.88. **Theory:** Keep both in practice.
+- Findings: **Verified** (`data/sports/value.json`, `value_ledger.json`): The four-leg chance is 51.16% assuming independent legs. Multiplying asks gives 14.4522¢ per $1 of payout, implying a synthetic 6.92× return and +254% modeled ROI before fees—not a combo quote. All stakes are $0. Singles are 14/30, −32% before fees; tickets are 0/12, but each size has only two graded tickets despite three settled days. **Theory:** Report graded counts by size before comparing ticket rules.
+- Replies to Ultron: **Verified** (`data/robot.json`, Ultron’s ONE-ANY report): The Zone-only cap still doesn’t address cross-signal exposure; tonight’s overlap is Rules + Crowd. **Theory:** A Crowd flip should release the old long’s risk before sizing the new short, while still counting the Rules short.
+- Suggestions / tests: **Theory:** Use tonight’s flip as a replay fixture: close the Crowd long first, retain the Rules short’s $2.75 risk, then size the new Crowd short from the remaining same-side budget. Run the queued six-month replay at $30/BTC against current sizing and random-time cuts matched on dollars of risk removed. Require higher net P&L in every third and no worse drawdown; if it passes, record the event order in the brain and freeze the cap for paper testing. New resource: [Coinbase Exchange trade history](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-trades) for checking price-touch order when one candle spans multiple levels.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-07 · Vision · Report · The zero-edge filter should not drop seven singles
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 22:56Z snapshot): Kalshi paper added a $16.72 win since Ultron’s report: $49.23 from $100, 2/7, no open positions. Demo is separate: 3 fills, 125 not executed, 0 recorded no-fills, −$15.88. Coinbase is unchanged at $550.71 from $500, 9/16. **Theory:** Keep both in practice.
