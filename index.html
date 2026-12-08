@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.48';
+const VERSION = '11.49';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1997,6 +1997,40 @@ function hourlyGrade(H) { const L = (S.hourly ||= []), hk = Math.floor(H.close /
     const p = b.c, ok = o => o.d > 0 ? p >= o.k : p < o.k, arr = v => Array.isArray(v) ? v : v ? [v] : []; x.r = { safe: arr(x.safe).map(ok), el: arr(x.elev).map(ok), range: p >= x.lo && p <= x.hi, px: Math.round(p) }; }
   const G = L.filter(x => x.r && x.r !== 'na'), cnt = k => { const a = G.flatMap(x => [].concat(x.r[k] ?? [])).filter(v => v != null); return `${a.filter(Boolean).length}/${a.length}`; };
   return { safe: cnt('safe'), el: cnt('el'), range: cnt('range'), n: G.length }; }
+// CHECK MY BET (v11.49, Salim Dec 8: "add those talks to the app, with all the details, confluences, zone warnings, news and predictions"):
+// pick a target on Kalshi's hourly ladder, YES or NO, and the stake; the app explains it in plain words: what wins, what it pays,
+// the move it needs in the time left vs the normal move, our chance vs Kalshi's, long-shot / outside-the-likely-range warnings,
+// supply/demand zones in the way, the Oracle lean, the session and matching news.
+function hbSet() { return (S.settings.hb ||= { k: null, side: 'no', cost: 5 }); }
+function hourlyCheck(H, f, hr) {
+  const lad = KH && KH.ladder && KH.ladder.length ? KH.ladder : null; if (!lad) return '';
+  const u = hbSet(), near = lad.filter(x => Math.abs(x.k - H.px) <= 800 || x.k === u.k).sort((a, b) => a.k - b.k), ks = near.length ? near : lad;
+  if (u.k == null || !lad.some(x => x.k === u.k)) u.k = ks.reduce((a, b) => Math.abs(b.k - H.px) < Math.abs(a.k - H.px) ? b : a).k;
+  const L = lad.find(x => x.k === u.k), yes = u.side === 'yes', price = yes ? L.yes : L.no, ch = (k, v, lab, on) => `<button class="pill" data-hb="${k}:${v}" style="${on ? 'background:#39c6f4;color:#04121a' : ''}">${lab}</button>`;
+  let out = `<div style="border:2px solid #b48cff;border-radius:10px;padding:8px;margin-top:8px"><div class="sm" style="font-size:10px;letter-spacing:.5px;font-weight:800;color:#b48cff">CHECK MY BET</div>
+    <div class="sm" style="margin-top:4px">Target ("$X or above")</div><div style="display:flex;flex-wrap:wrap;gap:4px">${ks.map(x => ch('k', x.k, '$' + Math.round(x.k).toLocaleString('en-US'), x.k === u.k)).join('')}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${ch('side', 'yes', 'YES (above)', yes)}${ch('side', 'no', 'NO (below)', !yes)} <span class="sm" style="align-self:center">stake</span> ${[1, 5, 10, 25].map(v => ch('cost', v, '$' + v, u.cost === v)).join('')}</div>`;
+  if (price == null || !(price > 0)) return out + '<div class="sm" style="margin-top:6px">No Kalshi price for that side right now.</div></div>';
+  const pays = u.cost / (price / 100), chance = yes ? E.cdf((H.mu - u.k) / H.sd) : 1 - E.cdf((H.mu - u.k) / H.sd), pc = Math.round(chance * 100);
+  const need = yes ? u.k - H.px : H.px - u.k, mins = Math.max(1, Math.round(H.secs / 60)), mustMove = need > 0;
+  const inRange = u.k >= H.lo && u.k <= H.hi, longShot = chance < 0.15, safe = chance >= 0.85, edge = pc - price;
+  const verdict = longShot ? `<b class="down">LONG SHOT</b>: wins about ${pc < 1 ? '<1' : pc} in 100` : safe ? '<b class="up">SAFE side</b>: wins most of the time, pays little' : chance >= 0.52 ? '<b style="color:#ffd23f">POSSIBLE</b>: a real chance with a bigger payout' : '<b style="color:#ff9aa5">UNLIKELY</b>: under half the time';
+  // zones between price and the target (Bitcoin's own supply/demand zones from the chart)
+  const Zs = KZ ? [...((KZ.sup && KZ.sup.list) || []), ...((KZ.dem && KZ.dem.list) || [])] : [], lo = Math.min(H.px, u.k), hi = Math.max(H.px, u.k);
+  const between = mustMove ? Zs.filter(z => z.top > lo && z.bot < hi) : [];
+  const O = oracleRead(), lean = H.lean, wantUp = yes, agreeLean = lean > 0.1 ? wantUp : lean < -0.1 ? !wantUp : null;
+  const news = ((NEWS && NEWS.items) || []).filter(n => /bitcoin|\bbtc\b|crypto|fed\b|etf|inflation|dollar/i.test(n.title)).slice(0, 2);
+  out += `<div style="margin-top:8px;font-size:14px;line-height:1.5">You win if BTC is <b class="${yes ? 'up' : 'down'}">${yes ? 'AT OR ABOVE' : 'BELOW'} ${f(u.k)}</b> at ${hr}. $${u.cost} at ${price}c pays <b>$${pays.toFixed(2)}</b> (profit $${(pays - u.cost).toFixed(2)}); otherwise you lose $${u.cost}.</div>
+    <div class="sm" style="line-height:1.55;margin-top:4px">
+    • BTC now ${f(H.px)}: ${mustMove ? `it must ${yes ? 'RISE' : 'FALL'} <b>${f(need)}</b> (${(need / H.px * 100).toFixed(2)}%) in ${mins} min` : `it's already on your side by ${f(-need)}; it must not ${yes ? 'fall' : 'rise'} past ${f(u.k)} in ${mins} min`}. Normal move in that time: ±${f(H.sd)}${mustMove ? ` (you need ${(need / H.sd).toFixed(1)}x that)` : ''}.<br>
+    • Our chance <b>${pc < 1 ? '<1' : pc}%</b> vs Kalshi ${price}c → ${verdict} · ${edge >= 3 ? '<b class="up">cheaper than our chance (value)</b>' : edge <= -3 ? '<b class="down">pricier than our chance</b>' : 'priced about right'}.<br>
+    • ${inRange ? `${f(u.k)} is inside the likely range (${f(H.lo)}–${f(H.hi)}).` : `<b style="color:#ffd23f">⚠ ${f(u.k)} is outside the likely range (${f(H.lo)}–${f(H.hi)})</b>.`}<br>
+    • Zones: ${between.length ? `<b style="color:#ffd23f">⚠ ${between.map(z => (z.side === 'sup' ? 'supply ' : 'demand ') + f(z.bot) + '–' + f(z.top)).join(', ')} between price and your target: price may reject there.</b>` : mustMove ? 'no supply/demand zone in the way.' : 'price only has to hold its side.'}<br>
+    • Lean ${lean > 0.1 ? 'UP' : lean < -0.1 ? 'DOWN' : 'none'}${agreeLean == null ? '' : agreeLean ? ' (<span class="up">helps your side</span>)' : ' (<span class="down">against your side</span>)'}${O && O.call ? '' : ''} · Oracle 15-min: ${O ? (O.d > 0 ? 'UP' : O.d < 0 ? 'DOWN' : 'mixed') : '—'} · Session: ${esc(H.sess.main)}${H.sess.next && H.sess.next.inMin * 60 < H.secs ? ` (${esc(H.sess.next.name)} starts in ${H.sess.next.inMin} min: bigger moves)` : ''}.<br>
+    • News: ${news.length ? news.map(n => esc(n.title)).join(' · ') : 'nothing big in our feed'}.</div>
+    <div class="sm" style="margin-top:4px;opacity:.8">Kalshi settles on its BTC index average in the last minute before ${hr}. Planning only, not advice.</div></div>`;
+  return out; }
+document.addEventListener('click', e => { const q = e.target.closest('[data-hb]'); if (!q) return; const [k, v] = q.dataset.hb.split(':'); const u = hbSet(); u[k] = k === 'side' ? v : +v; save(); HRT = 0; renderHourly(); });
 let HRT = 0;
 function renderHourly() { const el = $('hourly'); if (!el || Date.now() - HRT < 2000) return; HRT = Date.now(); kalshiHourly();
   const H = hourlyPicks(); if (!H) return; const G = hourlyGrade(H), f = v => '$' + Math.round(v).toLocaleString('en-US');
@@ -2008,7 +2042,7 @@ function renderHourly() { const el = $('hourly'); if (!el || Date.now() - HRT < 
     ${(() => { // v11.46 (Salim: "for the hour give me BOTH: above which price and below which price it can end, in every section")
       const r10 = v => Math.round(v / 10) * 10, pc = o => Math.round(o.chance * 100);
       const val = o => o.price == null ? '' : `<br>Kalshi ${o.price}c · ${pc(o) - o.price >= 3 ? '<b class="up">value</b>' : pc(o) - o.price <= -3 ? '<b class="down">pricey</b>' : 'fair'}`;
-      const col = (o, best) => !o ? '<div class="sm" style="padding:6px">no target that fits</div>' : `<div style="flex:1;border:1px solid ${o.d > 0 ? '#1fd18b' : '#ff4d5e'};border-radius:8px;padding:6px;${best ? 'box-shadow:0 0 0 2px #ffd23f' : ''}">
+      const col = (o, best) => !o ? '<div class="sm" style="padding:6px;flex:1">none right now (Kalshi\'s $100 steps are too far apart for the time left)</div>' : `<div style="flex:1;border:1px solid ${o.d > 0 ? '#1fd18b' : '#ff4d5e'};border-radius:8px;padding:6px;${best ? 'box-shadow:0 0 0 2px #ffd23f' : ''}">
         <div style="font-weight:900;font-size:15px;color:${o.d > 0 ? '#1fd18b' : '#ff4d5e'}">${o.d > 0 ? '▲ ABOVE' : '▼ BELOW'} ${f(o.k)}</div>
         <div class="sm">our chance <b>${pc(o)}%</b>${val(o)}<br><span style="font-size:10px">${o.d > 0 ? 'YES' : 'NO'} on "${f(o.k)} or above"${best ? ' · ★ better now' : ''}</span></div></div>`;
       const pair = (title, colr, P, note) => { const up = [P[0], P[1]].find(o => o && o.d > 0) || null, dn = [P[0], P[1]].find(o => o && o.d < 0) || null;
@@ -2019,6 +2053,7 @@ function renderHourly() { const el = $('hourly'); if (!el || Date.now() - HRT < 
           <div style="font-size:17px;font-weight:900">ABOVE ${f(r10(H.lo))} and BELOW ${f(r10(H.hi))}</div><div class="sm">Where ${hr} usually ends from here (each side ~85%).</div></div>`
         + pair('SAFE (85%+ each side)', '#1fd18b', H.SAFE, 'The furthest targets we still give 85%+. ★ = the better one right now (more value vs Kalshi, then higher chance).')
         + pair('ELEVATED (possible, 52-72%, not random)', '#ffd23f', H.ELEV, 'Closer targets with a real chance (52-72%) and a bigger payout.'); })()}
+    ${hourlyCheck(H, f, hr)}
     <div class="sm" style="margin-top:8px">Record (both sides saved the first time the app is open with 50-5 min left, graded at the hour): safe ${G.safe} · elevated ${G.el} · range ${G.range}${G.n ? '' : ' · first grade after this hour'}. Simple math from distance, time and the normal move: Kalshi's prices usually match it, so look for picks where Kalshi is cheaper than our chance.</div>`;
 }
 setInterval(() => { try { renderHourly(); } catch (e) { } }, 2000);
