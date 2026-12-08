@@ -11,7 +11,7 @@ export const FILTS = { none: () => true, normal: r => !r.wild, wild: r => r.wild
   'kalshi lags': (r, s, d) => s.kmom !== d, 'kalshi agrees': (r, s, d) => s.kmom === d, 'press, kalshi lags': (r, s, d) => Math.sign(s.press) === d && s.kmom !== d };
 const HR = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }), etHour = t => +HR.format(new Date(t * 1000));
 FILTS['press, ET 4pm-12am'] = (r, s, d) => Math.sign(s.press) === d && etHour(r.t) >= 16;
-export const MINS = { '1-3': [1, 2, 3], '5-7': [5, 7], '9-10': [9, 10], '11-12': [11, 12], any: [1, 2, 3, 5, 7, 9, 10, 11, 12] };
+export const MINS = { '5': [5], '1-3': [1, 2, 3], '5-7': [5, 7], '9-10': [9, 10], '11-12': [11, 12], any: [1, 2, 3, 5, 7, 9, 10, 11, 12] };
 export const name = u => `back ${u.side} | ${u.filt} | min ${u.mins} | ${Math.round(u.minP * 100)}-${Math.round(u.maxP * 100)}c | edge ${u.edge < 0 ? 'any' : u.edge} | ${u.co ? 'cash out ' + Math.round(u.co * 100) + 'c' : 'hold'}`;
 // one bet per market at most: the first decision minute where the rule fires
 export function sim(rows, u) { const sf = SIDES[u.side], ff = FILTS[u.filt], out = [];

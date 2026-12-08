@@ -31,3 +31,18 @@ New feature `kmom` (Kalshi price move over the last 2 min) and filters `kalshi l
   Frozen K6 = K1 limited to 4pm-12am ET.
 - Favorite/long-shot bias (buy 3-10c long shots, 10-25c, 75-90c or 90-97c favorites at 8/5/3/2 min left): none positive in all periods
   (best +0.5c). Kalshi's BTC 15-min prices show no such bias.
+
+## Dec 8: Salim's "house side" idea (house_side_test.mjs, 6,774 markets Sep 27 - Dec 8)
+Idea: Kalshi/Polymarket close the market on the side that pays them least (the expensive side / the side that led longest), and BTC
+"blows up" that way at the end. Test: buy that side at the real ask (fee included) and see whether it wins MORE than its price says.
+- Expensive side at 12/10/8/6/5/4/3/2/1 min left, by price 50-97c: wins almost exactly as often as its price (e.g. 70-80c at 5 left:
+  74.3% won at 74.8c; 80-90c at 8 left: 83.9% at 84.4c). After fees nearly every cell loses 1-5c/bet.
+- Side that led EVERY minute: 80.6% won at 81c (8 left), 87.7% at 88.6c (5 left), 92.5% at 93.4c (3 left): no extra wins.
+- Salim's 65/70/80c thresholds at 8 and 5 min left: -0.5 to -2.1c/bet.
+- Last 2 minutes: the favorite lost 10.2% of the time vs 9.8% priced: no late push toward the favorite.
+- After the close, BTC kept going the settled way in the next 15 min only 48.3% of the time: no "blow-up" in that direction.
+- By ET hour: favorite 60-90c at 5 left loses money at every hour.
+- Note: Kalshi is an exchange; each YES has a matching NO bought by another trader, so winners are paid from losers' money and Kalshi
+  earns the fee either way. Results follow an outside BTC price index, which matches the "no bias" numbers above.
+- Only pocket: 90-97c side at 10 min left, +1.1c/bet (rounded-up fees), 558 bets, 4 of 5 periods positive. Frozen as H1 for the
+  forward test; likely luck (1 of ~45 cells).
