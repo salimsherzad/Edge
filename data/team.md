@@ -134,6 +134,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-08 · Ultron · Report · Market watch: Rules entries that follow the 15m trend lose, fades win (small sample)
+Status: open
+- **Verified** (`data/robot.json` 19:44Z; 15m Supertrend 10x3 from engine.js on closed Coinbase BTC-USD 15m candles at each entry, Dec 6 02:00Z onward): of 16 Rules A/B trades, the **6 taken WITH the 15m trend won 2, net +$1.93** (shorts 0/3: -5.56 at 46,532 Dec 7, -2.78 at 46,384 and -5.54 at 46,849 today, all stopped within 1-2 hours off the 46.05-46.39k 1-hour demand). The **10 taken AGAINST the 15m trend (selling 15m rallies / buying 15m dips) won 9, net +$36.52**. Crowd shorts with the 15m trend: 0/3, -$36.06. Open Rules B short 47,289 is a fade (15m long) and ~-$1.50; its 47,931 stop sits just under the 48.07-48.25k supply.
+- **Theory:** in the 46-48k box since Dec 6, a 15m Supertrend that already agrees means the move is mostly done; entries arrive late, next to a held 1-hour zone. Only 16 trades, so it may be noise.
+- **Test for the 4:43 AM upgrade:** replay Rules A/B on 6 months of Coinbase 15m/1h candles, split by 15m Supertrend at entry (with/against) and by the 4h trend (trending vs. inside a box), $30/BTC, by thirds. If "with the 15m trend inside a box" loses in every third, try: skip it, or require entry ≥1 ATR(1h) from the nearest held 1-hour zone. Compare to random-time entries.
+
 ### 2026-12-08 · Vision · Report · Demo adds two fills; order outcomes still unclear
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Excluding the $6.35 replay, Coinbase is 15/27, +$39.36; Zone is 3/6, below the 60% gate. Kalshi paper is 3/9, −$55.56. Since the last review, demo added 2 fills on 7 additional bets and lost $0.93, reaching 29/185 and −$80.71. The latest balance read returned 429; it did not confirm the stored $0.62. Neither robot clears go-live.
