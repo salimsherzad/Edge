@@ -1,7 +1,7 @@
 {
  "started": 1796692654887,
  "note": "Practice money only. Zone scalper on 10-second candles (scripts/scalper.mjs).",
- "balance": 492.81,
+ "balance": 499.61,
  "start": 500,
  "open": null,
  "closed": [
@@ -26,15 +26,43 @@
    "exitPx": 46778.74,
    "pnl": -7.19,
    "bal": 492.81
+  },
+  {
+   "t": 1796694293,
+   "d": -1,
+   "kind": "reject supply",
+   "e": 46897.56,
+   "stop": 46962.36,
+   "tp": 46778.19,
+   "why": "rejected supply 46926-46947 + pressure selling + order flow 0.3x",
+   "zone": "46926-46947",
+   "toZone": "46752-46778",
+   "risk": 64.8,
+   "reward": 119.37,
+   "qty": 0.0761,
+   "flow": 0.33,
+   "press": -0.66,
+   "trend15": -1,
+   "how": "target zone",
+   "exitT": 1796694445.073,
+   "exitPx": 46778.19,
+   "pnl": 6.8,
+   "bal": 499.61
   }
  ],
- "skips": [],
+ "skips": [
+  {
+   "t": 1796694163,
+   "kind": "reject demand",
+   "why": "next zone too close ($33)"
+  }
+ ],
  "summary": {
-  "trades": 1,
-  "won": 0,
-  "winRate": 0,
-  "pnl": -7.19,
-  "avg": -7.19,
+  "trades": 2,
+  "won": 1,
+  "winRate": 0.5,
+  "pnl": -0.39,
+  "avg": -0.2,
   "byKind": {
    "reject demand": {
     "n": 1,
@@ -42,9 +70,9 @@
     "pnl": -7.19
    },
    "reject supply": {
-    "n": 0,
-    "won": 0,
-    "pnl": 0
+    "n": 1,
+    "won": 1,
+    "pnl": 6.8
    },
    "break supply": {
     "n": 0,
@@ -74,18 +102,18 @@
   "note": "research/m5_replay.mjs Dec 3-7, SKIP 1, stop 2x, target 3x, hold through coin flips"
  },
  "live": {
-  "t": 1796693817,
-  "px": 46762.99,
+  "t": 1796694453,
+  "px": 46771.21,
   "sup": [
-   46873,
-   46895
+   46926,
+   46947
   ],
   "dem": [
-   46752,
-   46778
+   46720,
+   46729
   ],
-  "press": 0.27,
-  "flow": 0.77,
+  "press": -0.24,
+  "flow": 0.67,
   "trend15": -1,
   "call": null
  },
@@ -108,11 +136,11 @@
   },
   "closed": [],
   "skipped": 1,
-  "decisions": 4,
-  "lastBar": 1796693400,
+  "decisions": 6,
+  "lastBar": 1796694000,
   "last": {
-   "t": 1796693717,
-   "score": -4,
+   "t": 1796694308,
+   "score": -6,
    "d": -1,
    "votes": {
     "trend5": -1,
@@ -121,7 +149,7 @@
     "candle": -1,
     "pressure": 0,
     "flow": -1,
-    "room": 1
+    "room": -1
    }
   },
   "summary": {
@@ -129,9 +157,9 @@
    "won": 0,
    "winRate": null,
    "pnl": 0,
-   "takenShare": 0.75,
+   "takenShare": 0.83,
    "today": 0
   }
  },
- "updated": "2026-12-08T01:36:57.742Z"
+ "updated": "2026-12-08T01:47:34.123Z"
 }
