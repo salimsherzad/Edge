@@ -1,6 +1,18 @@
 [
  {
   "date": "Dec 8",
+  "title": "Trading sessions + more chart calls (v11.35)",
+  "items": [
+   "Oracle now knows the trading session (Asia/Tokyo, London, New York, their overlap, opens/closes, US data hour, weekend) and the next one coming, measured on 120 days of BTC 15-min windows (data/sessions.json).",
+   "Size: London+NY overlap ~2.0x normal moves, NY open hour 2.2x, London close 1.7x, Asia ~1x, weekend 0.8x. When a bigger session starts before the window closes, the oracle and BET UP/DOWN widen the expected move.",
+   "Direction: only the US data hour (8:30-9:30 ET) leaned clearly: closed UP 38% (DOWN lean, steady in older and newer data). No other session has a real UP/DOWN lean, so the app says so.",
+   "Price to beat falls back to the Coinbase price at the window start (marked EST.) when Kalshi cannot be read, so the card is never blank.",
+   "Order flow bar explained: green = buyers (push UP), red = sellers (push DOWN).",
+   "LONG/SHORT quick calls on the chart come more often: lead of 1+ checks (was 2+), same side again after 5 min (was 15). Grade + x/11 kept."
+  ]
+ },
+ {
+  "date": "Dec 8",
   "title": "Oracle: 15-min early lean (v11.34)",
   "items": [
    "New Oracle card under the chart, like Bucko: UP / DOWN / MIXED early lean for the Kalshi 15-min window, with the reason in plain words.",

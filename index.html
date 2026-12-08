@@ -344,7 +344,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button><button data-v="team">Team</button>
 </nav>
 
-<script src="engine.js?v=29"></script>
+<script src="engine.js?v=30"></script>
 
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 
@@ -365,7 +365,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.34';
+const VERSION = '11.35';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -930,11 +930,12 @@ function liveRules() { try {
     if (!last || t - last.t > 20 * 60) { L.push({ t, d: best.d, grade: best.grade, n: best.n, price: Math.round(live) }); S.rulesLive = L.slice(-60); save(); beep('trade');
       const tq = $('sigToast'); if (tq) { tq.innerHTML = `${best.d > 0 ? '▲ LONG' : '▼ SHORT'} ${best.grade} · ${best.n}/11 at ${fmt(live)} <span class="sm">(live call, not a trade)</span>`; tq.style.display = 'block'; setTimeout(() => { tq.style.display = 'none'; }, 15000); } } }
   // BUCKO-STYLE CALLS (v11.29, Salim Dec 8): far more often than the strict A/B calls above. Each closed 1-min candle: the leading side
-  // with 5+ of the 11 checks, ahead of the other side by 2+, and 3-min momentum agreeing. A new call when the side flips, or the same
-  // side again after 15 min. Grade A = 7+, B = 5-6 (Bucko's scale). Every call is graded: did price move its way 15 min later?
+  // with 5+ of the 11 checks, ahead of the other side by 1+ (v11.35; was 2+), and 3-min momentum agreeing. A new call when the side
+  // flips, or the same side again after 5 min (v11.35; was 15). Grade A = 7+, B = 5-6 (Bucko's scale). Every call is graded: did price move its way 15 min later?
   { const Q = (S.qcalls ||= []), t = m1[j].t + 60, oth = ev[-best.d].n, last = Q.at(-1);
     for (const x of Q) if (x.r == null && t >= x.t + 900) { const b = m1.find(y => y.t >= x.t + 840); if (b) x.r = x.d * (b.c - x.price) > 0 ? 1 : 0; }
-    if (best.n >= 5 && best.n - oth >= 2 && best.ck['Momentum (3 min)'] && (!last || (last.t !== t && (last.d !== best.d || t - last.t >= 900)))) {
+    // v11.35 (Salim Dec 8: "more often"): leading side by 1+ (was 2+), same side again after 5 min (was 15)
+    if (best.n >= 5 && best.n - oth >= 1 && best.ck['Momentum (3 min)'] && (!last || (last.t !== t && (last.d !== best.d || t - last.t >= 300)))) {
       Q.push({ t, d: best.d, n: best.n, g: best.n >= 7 ? 'A' : 'B', price: Math.round(m1[j].c) }); S.qcalls = Q.slice(-300); save();
       const tq = $('sigToast'); if (tq && !best.grade) { tq.innerHTML = `${best.d > 0 ? '▲ LONG' : '▼ SHORT'} ${best.n >= 7 ? 'A' : 'B'} · ${best.n}/11 at ${fmt(m1[j].c)} <span class="sm">(quick call, not a trade)</span>`; tq.style.display = 'block'; setTimeout(() => { tq.style.display = 'none'; }, 8000); } } }
 } catch (e) { } }
@@ -960,7 +961,7 @@ function zoneBetLive() { try {
   // TIME + DISTANCE (v11.30, Salim Dec 8): the zone call only tilts the odds; the side comes from whether price can be past the Kalshi
   // line at the close (distance, time left, normal 10-s move, recent pace). Can't make it in time = bet the other way. Coin flip = no call.
   const kOk = K && K.strike && K.close > Date.now() && K.close - Date.now() <= 15 * 60000;
-  const z = kOk ? E.betReach(z0, { price: live, strike: K.strike, secs: (K.close - Date.now()) / 1000, sig10: E.sigma1(D.c10.filter(b => b.t + 10 <= nowS).slice(-60), 59), mom: c10.length > 18 ? (c10.at(-1).c - c10.at(-19).c) / 18 : 0 }) : z0;
+  const z = kOk ? E.betReach(z0, { price: live, strike: K.strike, secs: (K.close - Date.now()) / 1000, sig10: E.sigma1(D.c10.filter(b => b.t + 10 <= nowS).slice(-60), 59), mom: c10.length > 18 ? (c10.at(-1).c - c10.at(-19).c) / 18 : 0, volx: sessVolx(E.sessionInfo(nowS, SESSJ), (K.close - Date.now()) / 1000) }) : z0;
   if (!z) return;
   const last = L.filter(x => x.d === z.d).at(-1); if (last && nowS - last.t < 120) return;
   const ask = kOk ? (z.d > 0 ? K.yes : K.no) : null;
@@ -1805,12 +1806,20 @@ document.addEventListener('click', e => { const c = e.target.closest('[data-tf]'
 // 15/30/60 s). Lean = 50% settlement baseline (can price be past the line at the close: distance, time left, normal 10-s move),
 // 30% fast momentum (10-s, 1-min and 3-min paths agree), 20% order flow (Coinbase taker buys vs sells, 60 s). MIXED when the parts
 // disagree or the lean is under 10/100. Graded honestly: the lean shown at 10:00 left in each window vs where price closed.
+let SESSJ = null; fetch('data/sessions.json?u=' + Math.floor(Date.now() / 3600e3)).then(r => r.json()).then(j => { SESSJ = j; }).catch(() => { });
+// session change before the close: if a bigger/smaller-move session starts inside the window, widen/narrow the normal move for the time after it
+function sessVolx(sess, secs) { if (!sess || !sess.next || !(secs > 0) || sess.next.inMin * 60 >= secs) return 1; const ta = secs - sess.next.inMin * 60, r = (sess.next.moveX || 1) / (sess.moveX || 1);
+  return Math.sqrt(((secs - ta) + ta * r * r) / secs); }
 function oracleRead() {
   const nowS = Date.now() / 1000, px = D.price || (D.c1.at(-1) || {}).c; if (!px) return null;
-  const kOk = K && K.strike && K.close > Date.now() && K.close - Date.now() <= 15 * 60000, secs = kOk ? (K.close - Date.now()) / 1000 : null;
+  // price to beat: Kalshi's strike; if Kalshi can't be read (or the new window has no strike yet), estimate it as the Coinbase price
+  // at the window's start (v11.35, Salim's screenshot showed blanks at 3:01)
+  const kReal = !!(K && K.strike && K.close > Date.now() && K.close - Date.now() <= 15 * 60000), w0 = Math.floor(nowS / 900) * 900, ob = D.c1.find(b => b.t === w0);
+  const strike = kReal ? K.strike : ob ? ob.o : null, close = kReal ? K.close : (w0 + 900) * 1000, kOk = strike != null, est = kOk && !kReal, secs = kOk ? (close - Date.now()) / 1000 : null;
   const c10 = D.c10.filter(b => b.t + 10 <= nowS), s10 = Math.max(c10.length > 20 ? E.sigma1(c10.slice(-60), 59) : E.sigma1(D.c1.slice(-30), 29) / Math.sqrt(6), 0.5);
+  const sess = E.sessionInfo(nowS, SESSJ), volx = sessVolx(sess, secs);
   // settlement baseline
-  let pUp = null, base = 0; if (kOk) { const sd = s10 * Math.sqrt(Math.max(1, secs / 10)); pUp = E.cdf((px - K.strike) / sd); base = 2 * pUp - 1; }
+  let pUp = null, base = 0; if (kOk) { const sd = s10 * Math.sqrt(Math.max(1, secs / 10)) * volx; pUp = E.cdf((px - strike) / sd); base = 2 * pUp - 1; }
   // fast momentum: 60-s (10-s candles), 1-min and 3-min paths, each in normal moves for that span
   const ch = (a, b, n) => (a != null && b != null) ? (a - b) / (s10 * Math.sqrt(n)) : 0;
   const m60 = c10.length > 7 ? ch(px, c10.at(-7).c, 6) : 0, m1 = D.c1.length > 2 ? ch(px, D.c1.at(-2).c, 6) : 0, m3 = D.c1.length > 4 ? ch(px, D.c1.at(-4).c, 18) : 0;
@@ -1821,18 +1830,18 @@ function oracleRead() {
   // order flow over the chosen lookback (and 60 s for the lean)
   const of = lb => { let b = 0, s = 0, n = 0; for (const x of D.tape) if (Date.now() - x.t <= lb * 1000 && x.usd > 0) { n++; if (x.buy) b += x.usd; else s += x.usd; } return { b, s, n }; };
   const lb = (S.settings && S.settings.olb) || 15, F = of(lb), F60 = of(60), flow = F60.b + F60.s > 0 ? (F60.b - F60.s) / (F60.b + F60.s) : 0;
-  const score = Math.round(100 * E.clamp(0.5 * base + 0.3 * mom + 0.2 * flow, -1, 1)), A = Math.abs(score);
+  const score = Math.round(100 * E.clamp(0.45 * base + 0.3 * mom + 0.15 * flow + 0.1 * sess.lean, -1, 1)), A = Math.abs(score);
   const disagree = kOk && Math.abs(base) > 0.2 && mom && Math.sign(base) !== Math.sign(mom);
   const d = A < 10 || disagree || (!kOk && !mom) ? 0 : Math.sign(score);
   const band = A < 10 ? 'Balanced' : A < 25 ? 'Slight' : A < 50 ? 'Leaning' : A < 75 ? 'One-sided' : 'Extreme';
   const word = v => v > 0 ? 'UP' : v < 0 ? 'DOWN' : 'Mixed';
   let why; if (d === 0) why = churn ? 'BTC is churning inside its 10-min range with little net progress; the lean is paused until price makes a real move.' : disagree ? `Where price sits says ${word(base)}, but short-term momentum says ${word(mom)}. Evidence is mixed.` : !agree ? 'The 10-s, 1-min and 3-min price paths disagree; short-term momentum is mixed and the price is near the line.' : 'Price evidence is too quiet for an early lean.';
-  else why = `${kOk ? `Price is $${Math.abs(Math.round(px - K.strike))} ${px >= K.strike ? 'above' : 'below'} the price to beat with ${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} left` : 'No Kalshi window read'}${mom ? `, momentum ${word(mom)}` : ''}${Math.abs(flow) > 0.2 ? `, ${flow > 0 ? 'buyers' : 'sellers'} pressing (${Math.round(50 + 50 * Math.abs(flow))}%)` : ''}.`;
-  return { px, kOk, secs, pUp, base, mom, agree, churn, flow, F, lb, score, A, d, band, why, word, ticker: kOk ? K.ticker : null };
+  else why = `${kOk ? `Price is $${Math.abs(Math.round(px - strike))} ${px >= strike ? 'above' : 'below'} the price to beat with ${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} left` : 'No Kalshi window read'}${mom ? `, momentum ${word(mom)}` : ''}${Math.abs(flow) > 0.2 ? `, ${flow > 0 ? 'buyers' : 'sellers'} pressing (${Math.round(50 + 50 * Math.abs(flow))}%)` : ''}${sess.lean ? `, ${sess.leanTag} usually goes ${sess.lean > 0 ? 'UP' : 'DOWN'}` : ''}.`;
+  return { px, kOk, est, strike, close, secs, pUp, base, mom, agree, churn, flow, F, lb, score, A, d, band, why, word, sess, volx, ticker: kReal ? K.ticker : kOk ? 'W' + w0 : null };
 }
 function oracleGrade(O) { // one lean per window at 10:00 left, graded when the window closes (price at the close vs the price to beat)
   const L = (S.oracle ||= []), nowS = Date.now() / 1000;
-  if (O && O.kOk && O.secs <= 600 && O.secs > 540 && !L.some(x => x.ticker === O.ticker)) { L.push({ ticker: O.ticker, strike: K.strike, close: K.close, d: O.d, score: O.score, t: Math.round(nowS) }); S.oracle = L.slice(-200); save(); }
+  if (O && O.kOk && O.secs <= 600 && O.secs > 540 && !L.some(x => x.ticker === O.ticker)) { L.push({ ticker: O.ticker, strike: O.strike, close: O.close, est: O.est, d: O.d, score: O.score, t: Math.round(nowS) }); S.oracle = L.slice(-200); save(); }
   for (const x of L) if (x.r == null && Date.now() >= x.close + 20000) { const b = D.c1.find(y => y.t * 1000 <= x.close - 1000 && (y.t + 60) * 1000 > x.close - 1000); if (!b) { if (Date.now() - x.close > 600000) x.r = 'na'; continue; } const up = b.c >= x.strike; x.up = up; x.r = x.d === 0 ? 'mixed' : (x.d > 0) === up ? 1 : 0; }
   const G = L.filter(x => x.r === 1 || x.r === 0), M = L.filter(x => x.r === 'mixed').length; return { w: G.filter(x => x.r === 1).length, n: G.length, M };
 }
@@ -1846,7 +1855,7 @@ function renderOracle() {
   const R0 = oracleGrade(O);
   const col = O.d > 0 ? '#1fd18b' : O.d < 0 ? '#ff4d5e' : '#b48cff', mmss = O.kOk ? `${Math.floor(O.secs / 60)}:${String(Math.floor(O.secs % 60)).padStart(2, '0')}` : '—';
   const ring = O.kOk ? Math.max(0, Math.min(1, O.secs / 900)) : 0, inWin = O.kOk && O.secs <= 720 && O.secs >= 300;
-  const gap = O.kOk ? O.px - K.strike : null, upFav = O.kOk && K.yes != null ? K.yes : null;
+  const gap = O.kOk ? O.px - O.strike : null, upFav = O.kOk && !O.est && K.yes != null ? K.yes : null;
   const tot = O.F.b + O.F.s, bp = tot ? Math.round(100 * O.F.b / tot) : 50, press = !tot ? 'No trades yet' : bp >= 60 ? 'Buyers pressing' : bp <= 40 ? 'Sellers pressing' : 'Balanced';
   const k = v => v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : (v / 1e3).toFixed(1) + 'K';
   const lbBtn = v => `<button class="pill" data-olb="${v}" style="${O.lb === v ? 'background:#39c6f4;color:#04121a' : ''}">${v}s</button>`;
@@ -1861,12 +1870,18 @@ function renderOracle() {
   <div style="position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#ff4d5e,#3a4656 45%,#3a4656 55%,#1fd18b)"><div style="position:absolute;top:-4px;left:calc(${50 + O.score / 2}% - 2px);width:4px;height:16px;border-radius:2px;background:#fff"></div></div>
   <div class="sm" style="display:flex;justify-content:space-between;font-size:9px;margin-top:3px"><span>Extreme ▼</span><span>One-sided</span><span>Leaning</span><span>Balanced</span><span>Leaning</span><span>One-sided</span><span>Extreme ▲</span></div>
   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">
-    ${sub('BTC NOW', fmt2(O.px))}${sub('PRICE TO BEAT', O.kOk ? fmt2(K.strike) : '—')}${sub('VS. PRICE TO BEAT', gap == null ? '—' : (gap >= 0 ? '+' : '-') + '$' + Math.abs(gap).toFixed(2), gap == null ? null : gap >= 0 ? '#1fd18b' : '#ff4d5e')}
+    ${sub('BTC NOW', fmt2(O.px))}${sub('PRICE TO BEAT' + (O.est ? ' (EST.)' : ''), O.kOk ? fmt2(O.strike) : '—')}${sub('VS. PRICE TO BEAT', gap == null ? '—' : (gap >= 0 ? '+' : '-') + '$' + Math.abs(gap).toFixed(2), gap == null ? null : gap >= 0 ? '#1fd18b' : '#ff4d5e')}
     ${sub('SETTLEMENT BASELINE', O.kOk ? `${O.word(Math.abs(O.base) < 0.2 ? 0 : O.base)} · ${Math.round(O.pUp * 100)}% up` : '—')}${sub('FAST MOMENTUM', O.word(O.mom))}${sub('KALSHI ODDS', upFav == null ? '—' : upFav >= 50 ? `UP favored ${upFav}%` : `DOWN favored ${100 - upFav}%`)}</div>
+  ${(() => { const se = O.sess, xs = v => v >= 1.15 ? `<b style="color:#ffd23f">${v}x normal moves</b>` : v <= 0.85 ? `${v}x (quieter)` : `${v}x (normal)`;
+    return `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><div class="sm" style="font-size:10px;letter-spacing:.5px">SESSION</div>
+    <div style="font-size:13px;line-height:1.45"><b>${esc([se.main, ...se.tags.filter(t => t !== se.main && (/\(/.test(t) || /overlap/.test(t)))].join(' · '))}</b> — ${xs(se.moveX)} · ${se.lean ? `<b style="color:${se.lean > 0 ? '#1fd18b' : '#ff4d5e'}">${se.lean > 0 ? 'UP' : 'DOWN'} lean: closed UP only ${Math.round(se.upRate * 100)}% of the time</b>` : 'no UP/DOWN lean (about 50/50)'}
+    ${se.next ? `<br><span class="sm">Next: <b>${esc(se.next.name)}</b> in ${se.next.inMin} min · ${se.next.moveX}x moves${se.next.lean ? ` · ${se.next.lean > 0 ? 'UP' : 'DOWN'} lean (UP ${Math.round(se.next.upRate * 100)}%)` : ''}${O.volx !== 1 ? ' · <b>starts before this window closes</b>' : ''}</span>` : ''}</div>
+    <div class="sm" style="font-size:10px;margin-top:3px">From 120 days of BTC 15-min windows. Size = how big moves get; a lean is shown only where one direction held steady in the data.</div></div>`; })()}
   <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px">
     <div style="display:flex;justify-content:space-between;align-items:center"><b style="color:${bp >= 60 ? '#1fd18b' : bp <= 40 ? '#ff4d5e' : 'var(--ink)'}">${press}</b><span style="display:flex;gap:4px">${lbBtn(15)}${lbBtn(30)}${lbBtn(60)}</span></div>
     <div class="sm" style="display:flex;justify-content:space-between;margin-top:6px"><span>Buy $${k(O.F.b)}</span><b>${bp}% buy</b><span>Sell $${k(O.F.s)}</span></div>
     <div style="display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:3px"><div style="width:${bp}%;background:#1fd18b"></div><div style="flex:1;background:#ff4d5e"></div></div>
+    <div class="sm" style="margin-top:3px;font-size:10px"><b style="color:#1fd18b">green = buyers</b> (bought at market, pushes price UP) · <b style="color:#ff4d5e">red = sellers</b> (sold at market, pushes price DOWN)</div>
     <div class="sm" style="margin-top:4px">Delta ${O.F.b - O.F.s >= 0 ? '+' : '-'}$${k(Math.abs(O.F.b - O.F.s))} · ${O.F.n} trades · last ${O.lb}s · Coinbase</div></div>
   <div class="sm" style="margin-top:8px">${inWin ? '<b style="color:#1fd18b">Bet window open (12:00–5:00 left)</b> · ' : ''}Oracle record (lean at 10:00 left vs the close): ${R0.n ? `<b>${R0.w}/${R0.n} right</b>` : 'first grade after this window'}${R0.M ? ` · ${R0.M} mixed (no lean)` : ''} · display only, not a bet</div>`;
 }

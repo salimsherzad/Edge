@@ -442,7 +442,7 @@ const E = (() => {
   function betReach(z, o) {
     if (!z) return null; if (!o || !(o.strike > 0) || !(o.secs > 5) || !(o.price > 0)) return { ...z, p: null, flipped: false };
     if (o.secs < 300 || o.secs > 720) return null; // v11.33 (Salim Dec 8): BET UP/DOWN from 12:00 left down to 5:00 left at the latest ("12 to 8 is the good range, 4-5 min minimum")
-    const n = Math.max(1, o.secs / 10), s10 = Math.max(o.sig10 || 0, 0.5), sd = s10 * Math.sqrt(n);
+    const n = Math.max(1, o.secs / 10), s10 = Math.max(o.sig10 || 0, 0.5), sd = s10 * Math.sqrt(n) * (o.volx || 1); // volx: session change before the close (v11.35)
     const tilt = z.d * Math.min(s10 * Math.sqrt(12), 0.5 * sd), drift = clamp(0.5 * (o.mom || 0) * n, -sd, sd);
     const pUp = cdf((o.price + tilt + drift - o.strike) / sd), d = pUp >= 0.5 ? 1 : -1, p = d > 0 ? pUp : 1 - pUp;
     if (p < 0.58) return null;
@@ -454,11 +454,32 @@ const E = (() => {
     const why = flipped ? `${z.why}, BUT price is ${side} with ${left} (${how}): can't make it in time, so bet ${d > 0 ? 'UP' : 'DOWN'} · our chance ${Math.round(p * 100)}%`
       : `${z.why} · ${side}, ${left} (${how}) · our chance ${Math.round(p * 100)}%`;
     return { d, p: +p.toFixed(3), kind: (flipped ? 'time-flip ' : '') + z.kind, why: why + (o.secs < 480 ? ' · late call (under 8 min, best is 12-8)' : ''), flipped, late: o.secs < 480 }; }
+  // TRADING SESSIONS (v11.35, Salim Dec 8: "Bucko keeps in mind London open/closed and what impact it has"). sessTags(sec) = the
+  // sessions a 15-min window starting at sec falls in (same rules as research/sessions/fetch_and_stats.mjs, which measured them on
+  // 120 days of BTC: data/sessions.json). sessionInfo(sec, SJ) = { tags, moveX (biggest), lean (+1/-1 only where the data showed a
+  // clear, steady direction), next: the next session event within 3 hours }.
+  const _hm = (ms, tz) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: 'numeric', weekday: 'short', hour12: false }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return { m: (+p.hour % 24) * 60 + +p.minute, wd: p.weekday }; };
+  function sessTags(sec) {
+    const ms = sec * 1000, ny = _hm(ms, 'America/New_York'), ln = _hm(ms, 'Europe/London'), tk = _hm(ms, 'Asia/Tokyo'), T = [], inR = (x, a, b) => x >= a && x < b;
+    if (ny.wd === 'Sat' || ny.wd === 'Sun' || (ny.wd === 'Fri' && ny.m >= 17 * 60)) return ['Weekend'];
+    const tok = tk.wd !== 'Sat' && tk.wd !== 'Sun' && inR(tk.m, 540, 900), lon = ln.wd !== 'Sat' && ln.wd !== 'Sun' && inR(ln.m, 480, 990), nyc = inR(ny.m, 570, 960);
+    if (tok) T.push('Asia (Tokyo)'); if (lon) T.push('London'); if (nyc) T.push('New York'); if (lon && nyc) T.push('London + New York overlap');
+    if (!tok && !lon && !nyc) T.push('Between sessions');
+    if (tok && inR(tk.m, 540, 600)) T.push('Tokyo open (first hour)'); if (lon && inR(ln.m, 480, 540)) T.push('London open (first hour)');
+    if (lon && inR(ln.m, 960, 990)) T.push('London close (last 30 min)'); if (inR(ny.m, 510, 570)) T.push('US data hour (8:30-9:30 ET)');
+    if (inR(ny.m, 570, 630)) T.push('New York open (first hour)'); if (inR(ny.m, 900, 960)) T.push('New York close (last hour)');
+    return T; }
+  function sessionInfo(sec, SJ) {
+    const S0 = (SJ && SJ.sessions) || {}, st = t => S0[t] || { moveX: 1, lean: 0, upRate: 0.5 }, T = sessTags(sec);
+    const main = T.slice().sort((a, b) => st(b).moveX - st(a).moveX)[0], lean = T.map(t => st(t).lean).find(v => v) || 0, lt = T.find(t => st(t).lean);
+    let next = null; const w0 = Math.floor(sec / 900) * 900, key = T.join('|');
+    for (let k = 1; k <= 12; k++) { const T2 = sessTags(w0 + k * 900), nw = T2.filter(t => !T.includes(t)); if (T2.join('|') !== key && nw.length) { const nm = nw.sort((a, b) => st(b).moveX - st(a).moveX)[0]; next = { name: nm, inMin: Math.round((w0 + k * 900 - sec) / 60), moveX: st(nm).moveX, lean: st(nm).lean, upRate: st(nm).upRate }; break; } }
+    return { tags: T, main, moveX: st(main).moveX, lean, leanTag: lt || null, upRate: lt ? st(lt).upRate : null, next }; }
   function lastIdx(arr, tMax) { let lo = 0, hi = arr.length - 1, ans = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t <= tMax) { ans = m; lo = m + 1; } else hi = m - 1; } return ans; }
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { zoneBet, betReach, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
