@@ -28,13 +28,13 @@ export function form(closed) { const L = closed.slice(-20), w = L.filter(x => x.
 export function createMulti(file = 'data/multi.json') {
   const S = readJSON(file, null) || { started: Date.now(), note: 'Practice money only. Multiplier markets robot (scripts/multi.mjs).', markets: {} };
   const C = {}; let dirty = false;
-  async function tick() { const T = Math.floor(Date.now() / 1000);
+  async function tick() { const T = Math.floor(Date.now() / 1000), READ = {};
     for (const M of MARKETS) { try {
       const c = (C[M.id] ||= { c15: [], c60: [], t15: 0, t60: 0 }), A = (S.markets[M.id] ||= { bal: MCFG.START, run: 1, open: null, closed: [], runs: [] });
       const raw = await ohlc(M.k, 1); await sleep(400); if (raw.length < 80) continue;
       if (T - c.t15 >= 300) { c.c15 = (await ohlc(M.k, 15)).slice(0, -1); c.t15 = T; await sleep(400); }
       if (T - c.t60 >= 900) { c.c60 = (await ohlc(M.k, 60)).slice(0, -1); c.t60 = T; await sleep(400); }
-      const c1 = raw.slice(0, -1), px = raw.at(-1).c, R = E.multiRead(c1, c.c15, c.c60, px); if (!R) continue;
+      const c1 = raw.slice(0, -1), px = raw.at(-1).c, R = E.multiRead(c1, c.c15, c.c60, px); if (!R) continue; READ[M.id] = { M, R, px, raw };
       // manage the open trade: stop/target from the 1-min highs/lows since entry, liquidation cap, opposite call, 5-minute limit
       if (A.open) { const o = A.open, bars = raw.filter(b => b.t + 60 > o.t); let X = null;
         for (const b of bars) { const hitS = o.d > 0 ? b.l <= o.stop : b.h >= o.stop, hitT = o.d > 0 ? b.h >= o.tp : b.l <= o.tp; if (hitS) { X = { how: 'stop', px: o.stop }; break; } if (hitT) { X = { how: 'target zone', px: o.tp }; break; } }
@@ -56,6 +56,29 @@ export function createMulti(file = 'data/multi.json') {
         call: R.call ? { d: R.call.d, kind: R.call.kind, ok: R.call.ok, agree: R.call.agree, against: R.call.against } : null };
       A.summary = { trades: all.length, won: w, pnl: +all.reduce((a, x) => a + x.pnl, 0).toFixed(2), form: f, name: M.name, mult: M.mult };
     } catch (e) { (S.errors ||= {})[M.id] = String(e && e.message || e).slice(0, 120); } }
-    S.updated = new Date().toISOString(); writeJSON(file, S); }
+    rotate(T, READ); S.updated = new Date().toISOString(); writeJSON(file, S); }
+  // ROTATION ROBOT (v11.50, Salim Dec 8: "trade the multiplier markets long and short with $10/$15/$20, follow the trend with the most
+  // confirmation, lock in the take profit, re-enter if the same one is still good, else jump to another; don't wait"). PRACTICE money.
+  // Every minute: up to 3 open trades (one per market). A market qualifies when its next-5-min lean is 0.35+ and the 15-min trend agrees
+  // and the 1-hour trend is not against it; confirmations = 15-min trend, 1-hour trend, 5-min momentum, buy/sell pressure, a zone call
+  // that way. Best = most confirmations, then strongest lean. Stake $20 (4-5 confirmations), $15 (3) or $10 (2), x the multiplier.
+  // AUTO-CLOSE like Kalshi: take profit at 2x the normal 5-minute move, stop at 1.5x; also out when the lean turns against it (0.3+)
+  // or after 30 min. Cost: the market's spread charge. Own $300 balance, never resets; broke = logged run, fresh $300.
+  function rotate(T, READ) { const Q = (S.rot ||= { bal: 300, start: 300, run: 1, open: [], closed: [], runs: [] });
+    for (const o of [...Q.open]) { const X0 = READ[o.id]; if (!X0) continue; const { M, R, px, raw } = X0; let X = null;
+      for (const b of raw.filter(b => b.t + 60 > o.t)) { if (o.d > 0 ? b.l <= o.sl : b.h >= o.sl) { X = { how: 'stop (auto-close)', px: o.sl }; break; } if (o.d > 0 ? b.h >= o.tp : b.l <= o.tp) { X = { how: 'take profit (auto-close)', px: o.tp }; break; } }
+      if (!X && R.lean * o.d <= -0.3) X = { how: 'lean turned against it', px }; if (!X && T - o.t >= 1800) X = { how: '30 minutes up', px };
+      if (X) { const pos = o.stake * M.mult, pnl = Math.max(-o.stake, pos * o.d * (X.px / o.e - 1) - pos * M.bp / 1e4); Object.assign(o, { exitT: T, exitPx: X.px, how: X.how, pnl: +pnl.toFixed(2) });
+        Q.bal = +(Q.bal + o.stake + o.pnl).toFixed(2); Q.open = Q.open.filter(x => x !== o); Q.closed.push(o); Q.closed = Q.closed.slice(-500); dirty = true; } }
+    const cand = Object.values(READ).map(({ M, R, px }) => { const d = R.lean >= 0 ? 1 : -1; if (Math.abs(R.lean) < 0.35 || R.tr15 !== d || R.tr60 === -d) return null;
+      const conf = [R.tr15 === d && '15-min trend', R.tr60 === d && '1-hour trend', R.mom === d && '5-min momentum', R.press * d > 0.2 && (d > 0 ? 'buyers pressing' : 'sellers pressing'), R.call && R.call.ok && R.call.d === d && 'zone call ' + R.call.kind].filter(Boolean);
+      return conf.length >= 2 ? { M, R, px, d, conf } : null; }).filter(Boolean).filter(c => !Q.open.some(o => o.id === c.M.id)).sort((a, b) => b.conf.length - a.conf.length || Math.abs(b.R.lean) - Math.abs(a.R.lean));
+    for (const c of cand) { if (Q.open.length >= 3) break; const stake = c.conf.length >= 4 ? 20 : c.conf.length === 3 ? 15 : 10; if (Q.bal < stake) break;
+      const mv = c.R.s1 * Math.sqrt(5), tp = c.px + c.d * 2 * mv, sl = c.px - c.d * 1.5 * mv, pos = stake * c.M.mult;
+      Q.bal = +(Q.bal - stake).toFixed(2); Q.open.push({ id: c.M.id, name: c.M.name, mult: c.M.mult, t: T, d: c.d, e: c.px, tp: +tp.toFixed(c.M.dp + 1), sl: +sl.toFixed(c.M.dp + 1), stake,
+        tpUsd: +(pos * 2 * mv / c.px).toFixed(2), slUsd: +(pos * 1.5 * mv / c.px).toFixed(2), why: c.conf.join(' + ') + ` · lean ${Math.round(c.R.lean * 100)}` }); dirty = true; }
+    if (Q.bal + Q.open.reduce((a, o) => a + o.stake, 0) < 10 && !Q.open.length) { Q.runs.push({ run: Q.run, to: T, end: Q.bal }); Q.run++; Q.bal = 300; }
+    const C = Q.closed, w = C.filter(x => x.pnl > 0).length, byM = {}; for (const x of C) { const b = (byM[x.id] ||= { n: 0, won: 0, pnl: 0 }); b.n++; if (x.pnl > 0) b.won++; b.pnl = +(b.pnl + x.pnl).toFixed(2); }
+    Q.summary = { trades: C.length, won: w, pnl: +C.reduce((a, x) => a + x.pnl, 0).toFixed(2), equity: +(Q.bal + Q.open.reduce((a, o) => a + o.stake, 0)).toFixed(2), byMarket: byM }; }
   return { tick, get dirty() { return dirty; }, clean() { dirty = false; }, state: S };
 }

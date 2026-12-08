@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.49';
+const VERSION = '11.50';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2116,7 +2116,15 @@ function renderMulti() { const el = $('multiCard'); if (!el) return; const D0 = 
     return { M, L, A, f, R, setup, rank: (f.color === 'green' ? 0 : f.color === 'yellow' ? 1 : 2) * 2 - (setup ? 1 : 0) }; }).sort((a, b) => a.rank - b.rank);
   const dot = c => `<span style="display:inline-block;width:12px;height:12px;border-radius:6px;background:${c === 'green' ? '#1fd18b' : c === 'red' ? '#ff4d5e' : '#ffd23f'};margin-right:6px;flex:none"></span>`;
   const leanTxt = R => !R ? '…' : R.lean >= 0.3 ? `<b class="up">▲ UP ${Math.round(R.lean * 100)}</b>` : R.lean <= -0.3 ? `<b class="down">▼ DOWN ${Math.round(-R.lean * 100)}</b>` : '<span class="sm">flat</span>';
-  let h = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Multiplier markets</b><span class="sm">practice · tap one</span></div>
+  const Q = MU.data && MU.data.rot; let rot = '';
+  if (Q) { const qs = Q.summary || {}, eq = qs.equity ?? Q.bal, ch = eq - (Q.start || 300), last = (Q.closed || []).slice(-6).reverse();
+    rot = `<div style="border:2px solid #ffd23f;border-radius:10px;padding:8px;margin:6px 0 10px"><b>Rotation robot</b> <span class="sm">(practice · always trading the best-confirmed market, $10/$15/$20 x multiplier, auto-close at take profit / stop, re-enters or jumps to another)</span>
+      <div class="row"><span>Balance</span><b class="${ch >= 0 ? 'up' : 'down'}">$${eq.toFixed(2)} (${ch >= 0 ? '+' : ''}${ch.toFixed(2)} from $${Q.start || 300})</b></div>
+      <div class="row"><span>Trades</span><b>${qs.won || 0}/${qs.trades || 0} won${qs.trades ? ' · ' + (qs.pnl >= 0 ? '+' : '') + '$' + (+qs.pnl).toFixed(2) : ''}</b></div>
+      ${(Q.open || []).map(o => `<div class="note" style="margin:4px 0"><b class="${o.d > 0 ? 'up' : 'down'}">${o.d > 0 ? '▲ LONG' : '▼ SHORT'} ${esc(o.name)}</b> $${o.stake} x ${o.mult} at ${o.e} · TP +$${o.tpUsd} at ${o.tp} · SL -$${o.slUsd} at ${o.sl}<br><span class="sm">${esc(o.why)} · opened ${Math.max(0, Math.round((Date.now() / 1000 - o.t) / 60))} min ago</span></div>`).join('') || '<div class="sm">No open trade: waiting for a market with 2+ confirmations.</div>'}
+      ${last.length ? `<div class="sm" style="margin-top:4px">Last: ${last.map(x => `${esc(x.name)} ${x.d > 0 ? 'L' : 'S'} <b class="${x.pnl >= 0 ? 'up' : 'down'}">${x.pnl >= 0 ? '+' : ''}$${x.pnl.toFixed(2)}</b> (${esc(x.how)})`).join(' · ')}</div>` : ''}
+      <div class="sm" style="margin-top:4px;opacity:.8">Updates every 15-30 min on the phone (the robot trades every minute on the server). Practice only: Kalshi's multiplier has no robot connection.</div></div>`; }
+  let h = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Multiplier markets</b><span class="sm">practice · tap one</span></div>${rot}
     <div class="sm" style="margin:4px 0 6px">Same supply/demand zones, BET UP/DOWN calls and confluences as Bitcoin, on live Kraken prices. Dot = robot's form on it (last 20 practice trades): <b style="color:#1fd18b">green</b> winning · <b style="color:#ffd23f">yellow</b> mixed/new · <b style="color:#ff4d5e">red</b> losing. <b>SETUP NOW</b> = a call with confluence. Lean = next 5 min.</div>`;
   for (const x of rows) { const { M, L, A, f, R, setup } = x, s = A.summary || {};
     h += `<div class="row" data-mu="${M.id}" style="cursor:pointer;align-items:center;padding:8px 0;border-top:1px solid var(--line);${MU.sel === M.id ? 'background:rgba(57,198,244,.08)' : ''}">
