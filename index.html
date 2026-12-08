@@ -365,7 +365,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.28';
+const VERSION = '11.29';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -760,6 +760,7 @@ function initChart() {
   projS = chart.addLineSeries({ color: '#ffd23f', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: true, title: 'forecast' });
   new ResizeObserver(() => { chart.applyOptions({ width: el.clientWidth, height: el.clientHeight }); drawZones(); }).observe(el);
   const zl = document.createElement('div'); zl.id = 'zoneLayer'; zl.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden'; el.appendChild(zl);
+  const cl = document.createElement('div'); cl.id = 'callLayer'; cl.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden'; el.appendChild(cl); // Bucko-style call tags (v11.29)
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => drawZones());
 }
 // SUPPLY / DEMAND BOXES (v8.6): shaded boxes like a pro chart, from the app's tested zones (first touch rejected 71% for strong zones,
@@ -786,13 +787,33 @@ function drawZones() {
     if (tf <= 1 && g) { const ago = lc ? Math.round((Date.now() / 1000 - lc.t) / 60) : null;
       h += `<div style="position:absolute;left:8px;top:44px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;line-height:1.35">
         <span style="color:#1fd18b">▲ LONG ${g.long}/11</span> · <span style="color:#ff4d5e">▼ SHORT ${g.short}/11</span> <span style="color:#8a99ab;font-weight:600">(A=9+, B=7+)</span>
-        ${lc ? `<br><span style="color:${lc.d > 0 ? '#1fd18b' : '#ff4d5e'}">Last call: ${lc.d > 0 ? 'LONG' : 'SHORT'} ${lc.grade} ${lc.n}/11 at ${fmt(lc.price)}</span> <span style="color:#8a99ab;font-weight:600">${ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : Math.round(ago / 60) + ' h ago'}</span>` : '<br><span style="color:#8a99ab;font-weight:600">No A/B call yet</span>'}</div>`; } }
+        ${lc ? `<br><span style="color:${lc.d > 0 ? '#1fd18b' : '#ff4d5e'}">Last call: ${lc.d > 0 ? 'LONG' : 'SHORT'} ${lc.grade} ${lc.n}/11 at ${fmt(lc.price)}</span> <span style="color:#8a99ab;font-weight:600">${ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : Math.round(ago / 60) + ' h ago'}</span>` : '<br><span style="color:#8a99ab;font-weight:600">No A/B call yet</span>'}<br><span style="color:#c8d3e0">${qcallRec()}</span></div>`; } }
   { const tf = (S.settings && S.settings.tf) || 15, zb = ZB.show; // BET UP / BET DOWN banner (60 s) + the live record (10s and 1m charts)
     if (tf <= 1) { const L = (S.zbets || []).filter(x => Date.now() / 1000 - x.t < 86400), gk = L.filter(x => x.rK === 0 || x.rK === 1), g5 = L.filter(x => typeof x.r5 === 'number'), w = gk.filter(x => x.rK === 1).length, ak = gk.filter(x => x.ask).map(x => x.ask);
       const rec = gk.length || g5.length ? `Bet calls 24h: Kalshi 15m ${w}/${gk.length} won${ak.length ? ` (avg price ${Math.round(ak.reduce((a, b) => a + b, 0) / ak.length)}c)` : ''} · 5-min move ${g5.filter(x => x.r5 > 0).length}/${g5.length} right` : 'Bet calls: waiting for the first zone reject/break';
       const on = zb && Date.now() / 1000 - zb.t < 60;
       h += `<div style="position:absolute;left:8px;bottom:${tf === 0.1 && D.c10.length < 2 ? 34 : 8}px;z-index:3;background:rgba(10,15,22,.9);border:2px solid ${on ? (zb.d > 0 ? '#1fd18b' : '#ff4d5e') : '#243041'};border-radius:10px;padding:4px 7px;font-size:10px;font-weight:800;line-height:1.3;max-width:min(66%, 330px)">
         ${on ? `<span style="font-size:15px;color:${zb.d > 0 ? '#1fd18b' : '#ff4d5e'}">${zb.d > 0 ? '▲ BET UP' : '▼ BET DOWN'}</span> <span style="color:#c8d3e0">${esc(zb.why)}${zb.ask != null ? ` · Kalshi ${zb.d > 0 ? 'YES' : 'NO'} ${zb.ask}c` : ''}</span><br>` : ''}<span style="color:#8a99ab">${rec}</span></div>`; } }
+  layer.innerHTML = h;
+  drawCalls();
+}
+// BUCKO-STYLE CALL TAGS (v11.29, Salim Dec 8: "Bucko calls LONG and SHORT in real time all the time ... keep our supply/demand zones,
+// just add these calls"): filled tags "▲ LONG / B · 5/11" under the candle, "▼ SHORT / A · 7/11" above it, on every timeframe.
+// Bucko's scale: A = 7+ of the 11 checks, B = 5-6. Calls come from S.qcalls (made each closed 1-min candle, see liveRules).
+function qcallRec() { const L = (S.qcalls || []).filter(x => Date.now() / 1000 - x.t < 86400 && (x.r === 0 || x.r === 1));
+  return 'Quick calls 24h: ' + (L.length ? `${L.filter(x => x.r === 1).length}/${L.length} right after 15 min` : 'graded 15 min after each call'); }
+function drawCalls() {
+  const layer = $('callLayer'); if (!layer || !chart || !cs) return; const bars = chart.__bars || []; if (!bars.length) { layer.innerHTML = ''; return; }
+  const TF = (S.settings && S.settings.tf) || 15, G = TF === 0.1 ? 10 : TF * 60, ts = chart.timeScale(), W = layer.clientWidth - chart.priceScale('right').width();
+  const byT = new Map(bars.map(b => [b.t, b])), shown = new Map(); let h = '';
+  for (const x of S.qcalls || []) { const bt = Math.floor(x.t / G) * G; if (byT.has(bt)) shown.set(bt + ':' + x.d, { ...x, bt }); } // one tag per candle per side (the latest)
+  for (const x of shown.values()) { const b = byT.get(x.bt), X = ts.timeToCoordinate(x.bt); if (X == null || X < 0 || X > W) continue;
+    const up = x.d > 0, y = cs.priceToCoordinate(up ? b.l : b.h); if (y == null) continue;
+    const bg = up ? '#c8f23c' : '#ff4d6a', fg = up ? '#0b1400' : '#fff', res = x.r === 1 ? ' ✓' : x.r === 0 ? ' ✗' : '';
+    const tip = up ? `border-bottom:5px solid ${bg};top:-5px` : `border-top:5px solid ${bg};bottom:-5px`;
+    h += `<div style="position:absolute;left:${X}px;${up ? `top:${y + 8}px` : `top:${y - 8}px;transform:translate(-50%,-100%)`};${up ? 'transform:translateX(-50%);' : ''}background:${bg};color:${fg};border-radius:3px;padding:2px 5px;font-size:10px;font-weight:800;line-height:1.15;text-align:center;white-space:nowrap;opacity:${x.r === 0 ? .55 : 1}">
+      <span style="position:absolute;left:50%;margin-left:-5px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;${tip}"></span>${up ? '▲ LONG' : '▼ SHORT'}<br>${x.g} · ${x.n}/11${res}</div>`; }
+  if (TF > 1) h += `<div style="position:absolute;left:8px;top:44px;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:3px 7px;font-size:10px;font-weight:800;color:#c8d3e0">${qcallRec()}</div>`; // 1m/10s: shown in the 11-check box
   layer.innerHTML = h;
 }
 
@@ -908,6 +929,14 @@ function liveRules() { try {
   if (best.grade) { const L = (S.rulesLive ||= []), last = L.filter(x => x.d === best.d).at(-1), t = m1[j].t + 60;
     if (!last || t - last.t > 20 * 60) { L.push({ t, d: best.d, grade: best.grade, n: best.n, price: Math.round(live) }); S.rulesLive = L.slice(-60); save(); beep('trade');
       const tq = $('sigToast'); if (tq) { tq.innerHTML = `${best.d > 0 ? '▲ LONG' : '▼ SHORT'} ${best.grade} · ${best.n}/11 at ${fmt(live)} <span class="sm">(live call, not a trade)</span>`; tq.style.display = 'block'; setTimeout(() => { tq.style.display = 'none'; }, 15000); } } }
+  // BUCKO-STYLE CALLS (v11.29, Salim Dec 8): far more often than the strict A/B calls above. Each closed 1-min candle: the leading side
+  // with 5+ of the 11 checks, ahead of the other side by 2+, and 3-min momentum agreeing. A new call when the side flips, or the same
+  // side again after 15 min. Grade A = 7+, B = 5-6 (Bucko's scale). Every call is graded: did price move its way 15 min later?
+  { const Q = (S.qcalls ||= []), t = m1[j].t + 60, oth = ev[-best.d].n, last = Q.at(-1);
+    for (const x of Q) if (x.r == null && t >= x.t + 900) { const b = m1.find(y => y.t >= x.t + 840); if (b) x.r = x.d * (b.c - x.price) > 0 ? 1 : 0; }
+    if (best.n >= 5 && best.n - oth >= 2 && best.ck['Momentum (3 min)'] && (!last || (last.t !== t && (last.d !== best.d || t - last.t >= 900)))) {
+      Q.push({ t, d: best.d, n: best.n, g: best.n >= 7 ? 'A' : 'B', price: Math.round(m1[j].c) }); S.qcalls = Q.slice(-300); save();
+      const tq = $('sigToast'); if (tq && !best.grade) { tq.innerHTML = `${best.d > 0 ? '▲ LONG' : '▼ SHORT'} ${best.n >= 7 ? 'A' : 'B'} · ${best.n}/11 at ${fmt(m1[j].c)} <span class="sm">(quick call, not a trade)</span>`; tq.style.display = 'block'; setTimeout(() => { tq.style.display = 'none'; }, 8000); } } }
 } catch (e) { } }
 // ZONE BET CALLS (v11.18, Salim Dec 7): "as soon as the price properly rejects or crosses a supply/demand zone on the 10s chart, with
 // buying/selling pressure and order flow agreeing, say BET UP / BET DOWN". Same rule as the robot's Kalshi paper stream ZB (engine.js
