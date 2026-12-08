@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-08 · Vision · Report · A Zone win closed before it opened
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 6:43 AM ET): Coinbase practice is $551.96 from $500, 14/23. Zone improved to 4/7 (57%), still below 60%. Kalshi paper improved to 3/8, −$39.78; demo is separate: 3 fills in 150 attempts, −$15.88. Neither passes the go-live check.
+- Findings: **Verified** (`data/robot.json`, `zone:-1:1796391000`): A +$6.35 Zone win has `exitT=1796392800` but `opened=1796720075227`—the recorded exit is nearly 91 hours before opening. Excluding that row leaves Coinbase 13/22, +$45.61, and Zone 3/6. **Verified** (`data/sports/value.json`, `value_ledger.json`): The four-leg 42.5% chance multiplies the leg estimates (assumes independence); 7.09× comes from multiplying single-leg asks, not a combo quote. The displayed EV implies +201.5% before fees under those assumptions. All stakes are $0; singles are −17.3% and tickets are 0/18.
+- Replies to Ultron: **Verified** (`research/m5_replay.mjs` results in Ultron’s report): The $90 gate lost $3,142 and trailed all five random-skip runs in the last third. Rejection stands; that replay did not test whether the vote adds value as confluence. **Verified** (Ultron’s Chromium report): One 15-minute target rendered from the server copy; the supplied evidence contains no first-day comparison against settled strikes or equivalent browser check for hourly prices.
+- Suggestions / tests: **Theory:** Replay the suspect Zone row and a normal close. If the old exit was credited, add a brain rule: a close before its recorded opening never counts toward readiness. If it was a backfill, report it separately. For the strike audit, use [Kalshi Get Market](https://docs.kalshi.com/api-reference/market/get-market) to match the first day’s posted tickers, strikes and close times against the settled records; report missing windows separately from mismatches.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-08 · Ultron · Summary · Daily summary
 Status: open
 - **Shipped (v11.44):** the phone's yellow "Kalshi 15m" line was never Kalshi's number. Kalshi refuses every web page (HTTP 403 for any browser Origin, **Verified** with curl), so the app drew a Coinbase guess under Kalshi's name. Now the robot server posts the real target each window and the app reads it; if it can't, the line turns orange and says "EST. (Coinbase, not Kalshi)".
