@@ -1,7 +1,7 @@
 {
  "started": 1796692654887,
  "note": "Practice money only. Zone scalper on 10-second candles (scripts/scalper.mjs).",
- "balance": 392.73,
+ "balance": 380.06,
  "start": 500,
  "open": null,
  "closed": [
@@ -1170,6 +1170,50 @@
    "exitPx": 46913.71,
    "pnl": -5.27,
    "bal": 392.73
+  },
+  {
+   "t": 1796752474,
+   "d": -1,
+   "kind": "reject supply",
+   "e": 46827.65,
+   "stop": 46874.37,
+   "tp": 46356.2,
+   "why": "rejected supply 46848-46859 + pressure selling + order flow 0.2x",
+   "zone": "46848-46859",
+   "toZone": "46049-46356",
+   "risk": 46.72,
+   "reward": 471.45,
+   "qty": 0.0839,
+   "flow": 0.16,
+   "press": -0.49,
+   "trend15": -1,
+   "how": "stop",
+   "exitT": 1796752736.414,
+   "exitPx": 46874.37,
+   "pnl": -6.44,
+   "bal": 386.29
+  },
+  {
+   "t": 1796752769,
+   "d": -1,
+   "kind": "reject supply",
+   "e": 46873.57,
+   "stop": 46919.21,
+   "tp": 46732.49,
+   "why": "rejected supply 46880-46904 + pressure selling + order flow 0.6x",
+   "zone": "46880-46904",
+   "toZone": "46723-46732",
+   "risk": 45.64,
+   "reward": 141.08,
+   "qty": 0.0824,
+   "flow": 0.64,
+   "press": -0.2,
+   "trend15": -1,
+   "how": "stop",
+   "exitT": 1796752818.919,
+   "exitPx": 46919.21,
+   "pnl": -6.23,
+   "bal": 380.06
   }
  ],
  "skips": [
@@ -1325,11 +1369,11 @@
   }
  ],
  "summary": {
-  "trades": 53,
+  "trades": 55,
   "won": 17,
-  "winRate": 0.321,
-  "pnl": -107.27,
-  "avg": -2.02,
+  "winRate": 0.309,
+  "pnl": -119.94,
+  "avg": -2.18,
   "byKind": {
    "reject demand": {
     "n": 28,
@@ -1337,9 +1381,9 @@
     "pnl": -61.04
    },
    "reject supply": {
-    "n": 25,
+    "n": 27,
     "won": 9,
-    "pnl": -46.23
+    "pnl": -58.9
    },
    "break supply": {
     "n": 0,
@@ -1369,23 +1413,23 @@
   "note": "research/m5_replay.mjs Dec 3-7, SKIP 1, stop 2x, target 3x, hold through coin flips"
  },
  "live": {
-  "t": 1796752332,
-  "px": 46870.36,
+  "t": 1796752964,
+  "px": 46981.62,
   "sup": [
-   46848,
-   46859
+   47030,
+   47069
   ],
   "dem": [
-   46049,
-   46356
+   46763,
+   46789
   ],
-  "press": 0.7,
-  "flow": 6.6,
+  "press": 0.75,
+  "flow": 2.2,
   "trend15": -1,
   "call": null
  },
  "m5": {
-  "balance": 429.66,
+  "balance": 418.36,
   "start": 500,
   "open": null,
   "closed": [
@@ -2077,55 +2121,97 @@
     "exitPx": 46913.71,
     "pnl": -5.76,
     "bal": 429.66
+   },
+   {
+    "t": 1796752474,
+    "d": -1,
+    "kind": "BET DOWN · reject supply",
+    "e": 46827.65,
+    "stop": 46874.37,
+    "tp": 46356.2,
+    "why": "rejected supply 46848-46859 + pressure selling + order flow 0.2x + 5-min vote 3/7 + 15-min trend",
+    "zone": "46848-46859",
+    "toZone": "46049-46356",
+    "risk": 46.72,
+    "reward": 471.45,
+    "qty": 0.0918,
+    "flow": 0.16,
+    "press": -0.49,
+    "how": "stop",
+    "exitT": 1796752736.414,
+    "exitPx": 46874.37,
+    "pnl": -7.04,
+    "bal": 422.62
+   },
+   {
+    "t": 1796752769,
+    "d": -1,
+    "kind": "BET DOWN · reject supply",
+    "e": 46873.57,
+    "stop": 46919.21,
+    "tp": 46732.49,
+    "why": "rejected supply 46880-46904 + pressure selling + order flow 0.6x + 5-min vote 2/7 + 15-min trend",
+    "zone": "46880-46904",
+    "toZone": "46723-46732",
+    "risk": 45.64,
+    "reward": 141.08,
+    "qty": 0.0902,
+    "flow": 0.64,
+    "press": -0.2,
+    "how": "5-min vote turned against it",
+    "exitT": 1796752804,
+    "exitPx": 46890.77,
+    "pnl": -4.26,
+    "bal": 418.36
    }
   ],
   "skipped": 226,
-  "decisions": 196,
-  "lastBar": 1796751900,
+  "decisions": 198,
+  "lastBar": 1796752500,
   "last": {
-   "t": 1796752217,
-   "score": -3,
-   "d": -1,
+   "t": 1796752804,
+   "score": 2,
+   "d": 1,
    "votes": {
     "trend5": 1,
     "trend15": -1,
-    "momentum": -1,
-    "candle": 1,
-    "pressure": -1,
-    "flow": -1,
-    "room": -1
+    "momentum": 1,
+    "candle": -1,
+    "pressure": 1,
+    "flow": 1,
+    "room": 0
    }
   },
   "summary": {
-   "trades": 35,
+   "trades": 37,
    "won": 9,
-   "winRate": 0.257,
-   "pnl": -70.34,
-   "takenShare": -0.15,
-   "today": 35
+   "winRate": 0.243,
+   "pnl": -81.64,
+   "takenShare": -0.14,
+   "today": 37
   },
   "lastV": {
-   "d": -1,
-   "score": -3,
-   "t": 1796752217
+   "d": 1,
+   "score": 2,
+   "t": 1796752804
   },
   "skipNote": {
    "t": 1796750336,
    "call": "reject demand",
    "why": "a confluence is against it"
   },
-  "lastKey": "m5:reject supply@46899:14972928"
+  "lastKey": "m5:reject supply@46904:14972939"
  },
- "updated": "2026-12-08T17:52:12.889Z",
+ "updated": "2026-12-08T18:02:45.009Z",
  "b5": {
-  "bal": 5.91,
+  "bal": 3.72,
   "start": 100,
   "open": {
-   "t": 1796752217,
-   "d": -1,
-   "e": 46804.14,
-   "stake": 1.48,
-   "why": "5-min vote -3/7",
+   "t": 1796752804,
+   "d": 1,
+   "e": 46890.77,
+   "stake": 0.93,
+   "why": "5-min vote 2/7",
    "day": "2026-12-08"
   },
   "closed": [
@@ -3256,6 +3342,30 @@
     "exitT": 1796752217,
     "won": false,
     "pnl": -1.93
+   },
+   {
+    "t": 1796752217,
+    "d": -1,
+    "e": 46804.14,
+    "stake": 1.48,
+    "why": "5-min vote -3/7",
+    "day": "2026-12-08",
+    "exitPx": 46828.55,
+    "exitT": 1796752504,
+    "won": false,
+    "pnl": -1.53
+   },
+   {
+    "t": 1796752504,
+    "d": -1,
+    "e": 46828.55,
+    "stake": 1.17,
+    "why": "BET DOWN call (reject supply)",
+    "day": "2026-12-08",
+    "exitPx": 46890.77,
+    "exitT": 1796752804,
+    "won": false,
+    "pnl": -1.21
    }
   ],
   "days": {},
@@ -3263,21 +3373,21 @@
   "run": 1,
   "runStart": 1796723581,
   "summary": {
-   "bets": 94,
+   "bets": 96,
    "won": 47,
-   "winRate": 0.5,
-   "today": 94,
+   "winRate": 0.49,
+   "today": 96,
    "todayWon": 47,
    "run": 1,
-   "runBets": 94,
+   "runBets": 96,
    "runWon": 47,
    "byWhy": {
     "BET": {
-     "n": 37,
+     "n": 38,
      "won": 15
     },
     "5-min vote": {
-     "n": 44,
+     "n": 45,
      "won": 24
     },
     "15-min trend": {
@@ -3293,7 +3403,7 @@
  },
  "lastCall": {
   "d": -1,
-  "t": 1796751455,
+  "t": 1796752769,
   "kind": "reject supply"
  }
 }
