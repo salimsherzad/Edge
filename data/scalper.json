@@ -1,25 +1,9 @@
 {
  "started": 1796692654887,
  "note": "Practice money only. Zone scalper on 10-second candles (scripts/scalper.mjs).",
- "balance": 478.51,
+ "balance": 489.01,
  "start": 500,
- "open": {
-  "t": 1796708417,
-  "d": 1,
-  "kind": "reject demand",
-  "e": 47196.76,
-  "stop": 47183,
-  "tp": 47393.23,
-  "why": "rejected demand 47198-47204 + pressure buying + order flow 1.6x",
-  "zone": "47198-47204",
-  "toZone": "47393-47417",
-  "risk": 13.76,
-  "reward": 196.47,
-  "qty": 0.1014,
-  "flow": 1.57,
-  "press": 0.55,
-  "trend15": -1
- },
+ "open": null,
  "closed": [
   {
    "t": 1796693662,
@@ -350,6 +334,50 @@
    "exitPx": 47191.65,
    "pnl": 6.69,
    "bal": 478.51
+  },
+  {
+   "t": 1796708417,
+   "d": 1,
+   "kind": "reject demand",
+   "e": 47196.76,
+   "stop": 47183,
+   "tp": 47393.23,
+   "why": "rejected demand 47198-47204 + pressure buying + order flow 1.6x",
+   "zone": "47198-47204",
+   "toZone": "47393-47417",
+   "risk": 13.76,
+   "reward": 196.47,
+   "qty": 0.1014,
+   "flow": 1.57,
+   "press": 0.55,
+   "trend15": -1,
+   "how": "target zone",
+   "exitT": 1796708707.663,
+   "exitPx": 47393.23,
+   "pnl": 16.88,
+   "bal": 495.39
+  },
+  {
+   "t": 1796708768,
+   "d": -1,
+   "kind": "reject supply",
+   "e": 47327.51,
+   "stop": 47431.79,
+   "tp": 47174.95,
+   "why": "rejected supply 47392-47417 + pressure selling + order flow 0.6x",
+   "zone": "47392-47417",
+   "toZone": "47166-47175",
+   "risk": 104.28,
+   "reward": 152.56,
+   "qty": 0.0475,
+   "flow": 0.55,
+   "press": -0.21,
+   "trend15": -1,
+   "how": "stop",
+   "exitT": 1796708914.701,
+   "exitPx": 47431.79,
+   "pnl": -6.38,
+   "bal": 489.01
   }
  ],
  "skips": [
@@ -425,21 +453,21 @@
   }
  ],
  "summary": {
-  "trades": 15,
-  "won": 6,
-  "winRate": 0.4,
-  "pnl": -21.49,
-  "avg": -1.43,
+  "trades": 17,
+  "won": 7,
+  "winRate": 0.412,
+  "pnl": -10.99,
+  "avg": -0.65,
   "byKind": {
    "reject demand": {
-    "n": 7,
-    "won": 3,
-    "pnl": -8.84
+    "n": 8,
+    "won": 4,
+    "pnl": 8.04
    },
    "reject supply": {
-    "n": 8,
+    "n": 9,
     "won": 3,
-    "pnl": -12.65
+    "pnl": -19.03
    },
    "break supply": {
     "n": 0,
@@ -469,38 +497,25 @@
   "note": "research/m5_replay.mjs Dec 3-7, SKIP 1, stop 2x, target 3x, hold through coin flips"
  },
  "live": {
-  "t": 1796708697,
-  "px": 47369.38,
+  "t": 1796708943,
+  "px": 47537.72,
   "sup": [
-   47394,
-   47417
+   47566,
+   47819
   ],
   "dem": [
    47166,
    47175
   ],
-  "press": 0.01,
-  "flow": 1.72,
+  "press": 0.58,
+  "flow": 4.04,
   "trend15": -1,
   "call": null
  },
  "m5": {
-  "balance": 479.13,
+  "balance": 481.13,
   "start": 500,
-  "open": {
-   "t": 1796707809,
-   "d": 1,
-   "kind": "5-min long 3/7",
-   "e": 47263.51,
-   "stop": 47037.31,
-   "tp": 47388.06,
-   "risk": 226.2,
-   "reward": 124.55,
-   "why": "trend5 + momentum + pressure + flow + room",
-   "toZone": "47388-47417",
-   "qty": 0.0212,
-   "flow": 1.57
-  },
+  "open": null,
   "closed": [
    {
     "t": 1796693102,
@@ -710,33 +725,52 @@
     "exitPx": 47263.51,
     "pnl": -1.5,
     "bal": 479.13
+   },
+   {
+    "t": 1796707809,
+    "d": 1,
+    "kind": "5-min long 3/7",
+    "e": 47263.51,
+    "stop": 47037.31,
+    "tp": 47388.06,
+    "risk": 226.2,
+    "reward": 124.55,
+    "why": "trend5 + momentum + pressure + flow + room",
+    "toZone": "47388-47417",
+    "qty": 0.0212,
+    "flow": 1.57,
+    "how": "target zone",
+    "exitT": 1796708707.545,
+    "exitPx": 47388.06,
+    "pnl": 2,
+    "bal": 481.13
    }
   ],
   "skipped": 31,
-  "decisions": 53,
-  "lastBar": 1796708100,
+  "decisions": 54,
+  "lastBar": 1796708400,
   "last": {
-   "t": 1796708417,
-   "score": -1,
-   "d": 0,
+   "t": 1796708702,
+   "score": 2,
+   "d": 1,
    "votes": {
     "trend5": 1,
     "trend15": -1,
-    "momentum": -1,
-    "candle": -1,
-    "pressure": -1,
+    "momentum": 1,
+    "candle": 1,
+    "pressure": 0,
     "flow": 1,
-    "room": 1
+    "room": -1
    }
   },
   "summary": {
-   "trades": 11,
-   "won": 3,
-   "winRate": 0.273,
-   "pnl": -20.87,
-   "takenShare": 0.42,
-   "today": 11
+   "trades": 12,
+   "won": 4,
+   "winRate": 0.333,
+   "pnl": -18.87,
+   "takenShare": 0.43,
+   "today": 12
   }
  },
- "updated": "2026-12-08T05:44:58.178Z"
+ "updated": "2026-12-08T05:49:03.116Z"
 }
