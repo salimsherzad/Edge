@@ -3,7 +3,23 @@
  "note": "Practice money only. Zone scalper on 10-second candles (scripts/scalper.mjs).",
  "balance": 374.41,
  "start": 500,
- "open": null,
+ "open": {
+  "t": 1796769760,
+  "d": -1,
+  "kind": "reject supply",
+  "e": 47529,
+  "stop": 47566.53,
+  "tp": 47456.97,
+  "why": "rejected supply 47542-47552 + pressure selling + order flow 0.5x",
+  "zone": "47542-47552",
+  "toZone": "47344-47457",
+  "risk": 37.53,
+  "reward": 72.03,
+  "qty": 0.0788,
+  "flow": 0.55,
+  "press": -0.7,
+  "trend15": 1
+ },
  "closed": [
   {
    "t": 1796693662,
@@ -1526,16 +1542,6 @@
  ],
  "skips": [
   {
-   "t": 1796746532,
-   "kind": "reject demand",
-   "why": "reward $236 < risk $390"
-  },
-  {
-   "t": 1796746932,
-   "kind": "reject demand",
-   "why": "reward $267 < risk $358"
-  },
-  {
    "t": 1796747982,
    "kind": "reject demand",
    "why": "next zone too close ($6)"
@@ -1674,6 +1680,16 @@
    "t": 1796766170,
    "kind": "reject supply",
    "why": "next zone too close ($11)"
+  },
+  {
+   "t": 1796769520,
+   "kind": "reject supply",
+   "why": "next zone too close ($31)"
+  },
+  {
+   "t": 1796769605,
+   "kind": "reject demand",
+   "why": "next zone too close ($36)"
   }
  ],
  "summary": {
@@ -1721,18 +1737,18 @@
   "note": "research/m5_replay.mjs Dec 3-7, SKIP 1, stop 2x, target 3x, hold through coin flips"
  },
  "live": {
-  "t": 1796769422,
-  "px": 47550.73,
+  "t": 1796770055,
+  "px": 47526.89,
   "sup": [
-   47601,
-   47704
+   47542,
+   47552
   ],
   "dem": [
    47344,
    47457
   ],
-  "press": -0.49,
-  "flow": 0.27,
+  "press": 0.05,
+  "flow": 0.33,
   "trend15": 1,
   "call": null
  },
@@ -2725,7 +2741,7 @@
     "bal": 408.5
    }
   ],
-  "skipped": 332,
+  "skipped": 342,
   "decisions": 250,
   "lastBar": 1796768400,
   "last": {
@@ -2747,7 +2763,7 @@
    "won": 13,
    "winRate": 0.265,
    "pnl": -91.5,
-   "takenShare": -0.33,
+   "takenShare": -0.37,
    "today": 49
   },
   "lastV": {
@@ -2756,13 +2772,13 @@
    "t": 1796768712
   },
   "skipNote": {
-   "t": 1796769007,
-   "call": "reject demand",
-   "why": "next zone too close ($53)"
+   "t": 1796769760,
+   "call": "reject supply",
+   "why": "a confluence is against it"
   },
-  "lastKey": "m5:reject demand@47322:14973075"
+  "lastKey": "m5:reject demand@47344:14973080"
  },
- "updated": "2026-12-08T22:37:02.393Z",
+ "updated": "2026-12-08T22:47:35.681Z",
  "b5": {
   "bal": 5.33,
   "start": 100,
@@ -4595,8 +4611,8 @@
   ]
  },
  "lastCall": {
-  "d": 1,
-  "t": 1796769007,
-  "kind": "reject demand"
+  "d": -1,
+  "t": 1796769760,
+  "kind": "reject supply"
  }
 }
