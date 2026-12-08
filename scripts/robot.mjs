@@ -142,13 +142,23 @@ async function demoFund(b) { const F = (L.kalshi.demoFund ||= {}); if (F.t && Da
   try { const { r, j } = await demoReq('POST', '/trade-api/v2/portfolio/intra_exchange_instance_transfer', { source: 'event_contract', destination: 'event_contract', amount: 100 * 10000, client_transfer_id: crypto.randomUUID(), source_exchange_shard: 0, destination_exchange_shard: b.shard ?? 2 });
     F.status = r.ok ? 'moved $100 demo money to shard ' + (b.shard ?? 2) : 'transfer refused (' + r.status + '): ' + JSON.stringify(j).slice(0, 200); return r.ok;
   } catch (e) { F.status = 'transfer error: ' + e.message.slice(0, 80); return false; } }
+// DEMO BALANCE (v11.44, Salim Dec 8: "I don't see any change in the Kalshi demo account"): every refused order was "insufficient
+// balance" (the demo account is out of play money). Read the real demo balance (GET /portfolio/balance, cents) so the app can show
+// it, and when an order is too big for what's left, shrink it to what the account can pay instead of giving up.
+async function demoBalance(force) { const B = (L.kalshi.demoBal ||= {}); if (!force && B.t && Date.now() - B.t < 5 * 60e3) return B.cents ?? null;
+  try { const { r, j } = await demoReq('GET', '/trade-api/v2/portfolio/balance'); B.t = Date.now(); if (r.ok) { B.cents = +j.balance || 0; B.status = 'ok'; } else B.status = 'balance read refused (' + r.status + ')'; return B.cents ?? null; }
+  catch (e) { B.status = 'balance error: ' + e.message.slice(0, 60); return null; } }
 async function demoOrder(b, again) {
   if (!DKEY || !DPEM) return { status: 'no demo keys here' };
   try { const path = '/trade-api/v2/portfolio/events/orders';
     // new Kalshi order API trades the YES leg only: buying NO = selling YES at (1 - NO price).
     const yesPx = b.side === 'yes' ? b.price : 1 - b.price, body = { ticker: b.ticker, client_order_id: crypto.randomUUID(), side: b.side === 'yes' ? 'bid' : 'ask', count: b.n.toFixed(2), price: yesPx.toFixed(4), time_in_force: 'good_till_canceled', expiration_time: Math.floor(Date.parse(b.close) / 1000), self_trade_prevention_type: 'taker_at_cross' };
     const { r, j } = await demoReq('POST', path, body);
-    if (!r.ok && !again && /insufficient_(shard_)?balance/.test(JSON.stringify(j)) && await demoFund(b)) { await new Promise(res => setTimeout(res, 3000)); return demoOrder(b, true); }
+    if (!r.ok && !again && /insufficient_(shard_)?balance/.test(JSON.stringify(j))) {
+      if (await demoFund(b)) { await new Promise(res => setTimeout(res, 3000)); return demoOrder(b, true); }
+      const c = await demoBalance(true), n2 = c != null ? Math.floor((c / 100) * 0.95 / b.price) : 0; // shrink to what's left
+      if (n2 >= 1 && n2 < b.n) { const r2 = await demoOrder({ ...b, n: n2 }, true); return { ...r2, shrunk: `${b.n} -> ${n2} contracts (demo balance $${(c / 100).toFixed(2)})` }; }
+      return { status: 'demo order refused (400)', why: JSON.stringify(j).slice(0, 300), demoBalance: c != null ? +(c / 100).toFixed(2) : null }; }
     if (!r.ok) return { status: 'demo order refused (' + r.status + ')', why: JSON.stringify(j).slice(0, 400) };
     return { status: 'placed on Kalshi demo', id: j.order_id, filled: +j.fill_count || 0, waiting: +j.remaining_count || 0 };
   } catch (e) { return { status: 'demo order error: ' + e.message.slice(0, 80) }; } }
@@ -343,7 +353,8 @@ for (const P of L.closed) if (!P.tag) P.tag = { sig: P.sig, grade: P.grade || '-
 // ---- summary ----
 const st = xs => { const n = xs.length, w = xs.filter(x => x.pnl > 0).length; return { n, won: w, rate: n ? +(w / n).toFixed(2) : null, pnl: +xs.reduce((a, x) => a + x.pnl, 0).toFixed(2) }; };
 const demoAgg = arr => { const x = arr.filter(b => b.pnl != null && b.demoFill); return { bets: x.length, notExecuted: x.filter(b => /^not executed|^no demo/.test(b.demoFill.status)).length, noFill: x.filter(b => /^no fill/.test(b.demoFill.status)).length, filled: x.filter(b => b.demoFill.filled > 0).length, contracts: x.reduce((s, b) => s + b.demoFill.filled, 0), pnl: +x.reduce((s, b) => s + b.demoFill.pnl, 0).toFixed(2) }; };
-L.summary = { kalshiDemo: demoAgg([...K.closed, ...((K.lab || {}).closed || [])]), kalshiPaperNote: 'Kalshi balances and win counts are a PAPER simulation at the quoted ask; kalshiDemo counts only confirmed demo fills', zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: (() => { const LC = ((K.lab || {}).closed || []).filter(x => x.pnl != null), ids = ['MAX', 'K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+', 'KA', 'ZB']; for (const x of LC) { const id = x.rule || 'zone bounce (old)'; if (!ids.includes(id)) ids.push(id); } return Object.fromEntries(ids.map(id => [id, st(LC.filter(x => (x.rule || 'zone bounce (old)') === id))])); })(), kalshiLive: ['K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+'].filter(id => !(L.kalshiStopped || {})[id]), kalshiStopped: L.kalshiStopped || {}, kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)), kalshiMax: L.maxDays || {}, kalshiMaxNow: L.maxNow || null, kalshiMaxRuns: L.maxRuns || [] };
+try { if (DKEY && DPEM) await demoBalance(); } catch (e) { }
+L.summary = { kalshiDemoBalance: L.kalshi.demoBal || null, kalshiDemo: demoAgg([...K.closed, ...((K.lab || {}).closed || [])]), kalshiPaperNote: 'Kalshi balances and win counts are a PAPER simulation at the quoted ask; kalshiDemo counts only confirmed demo fills', zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: (() => { const LC = ((K.lab || {}).closed || []).filter(x => x.pnl != null), ids = ['MAX', 'K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+', 'KA', 'ZB']; for (const x of LC) { const id = x.rule || 'zone bounce (old)'; if (!ids.includes(id)) ids.push(id); } return Object.fromEntries(ids.map(id => [id, st(LC.filter(x => (x.rule || 'zone bounce (old)') === id))])); })(), kalshiLive: ['K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+'].filter(id => !(L.kalshiStopped || {})[id]), kalshiStopped: L.kalshiStopped || {}, kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)), kalshiMax: L.maxDays || {}, kalshiMaxNow: L.maxNow || null, kalshiMaxRuns: L.maxRuns || [] };
 L.price = live; L.updated = new Date().toISOString();
 const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, 1]));
 writeJSON(FILE, L);
