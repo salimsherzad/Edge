@@ -192,6 +192,21 @@
    "t": 1796695581,
    "kind": "reject supply",
    "why": "next zone too close ($32)"
+  },
+  {
+   "t": 1796698860,
+   "kind": "reject demand",
+   "why": "next zone too close ($25)"
+  },
+  {
+   "t": 1796699010,
+   "kind": "reject demand",
+   "why": "next zone too close ($52)"
+  },
+  {
+   "t": 1796699015,
+   "kind": "reject demand",
+   "why": "next zone too close ($48)"
   }
  ],
  "summary": {
@@ -239,25 +254,38 @@
   "note": "research/m5_replay.mjs Dec 3-7, SKIP 1, stop 2x, target 3x, hold through coin flips"
  },
  "live": {
-  "t": 1796698827,
-  "px": 46837.2,
+  "t": 1796699450,
+  "px": 46560.69,
   "sup": [
-   46971,
-   47009
+   46797,
+   46826
   ],
   "dem": [
-   46720,
-   46730
+   46049,
+   46445
   ],
-  "press": 0.73,
-  "flow": 4.41,
+  "press": 0,
+  "flow": 1.4,
   "trend15": -1,
   "call": null
  },
  "m5": {
   "balance": 496.41,
   "start": 500,
-  "open": null,
+  "open": {
+   "t": 1796699405,
+   "d": -1,
+   "kind": "5-min short 5/7",
+   "e": 46562.79,
+   "stop": 46986.7,
+   "tp": 45926.92,
+   "risk": 423.91,
+   "reward": 635.87,
+   "why": "trend5 + trend15 + momentum + candle + pressure + flow",
+   "toZone": "46049-46445",
+   "qty": 0.0117,
+   "flow": 0.36
+  },
   "closed": [
    {
     "t": 1796693102,
@@ -355,20 +383,20 @@
     "bal": 496.41
    }
   ],
-  "skipped": 10,
-  "decisions": 21,
-  "lastBar": 1796698500,
+  "skipped": 11,
+  "decisions": 23,
+  "lastBar": 1796699100,
   "last": {
-   "t": 1796698807,
-   "score": 0,
-   "d": 0,
+   "t": 1796699405,
+   "score": -5,
+   "d": -1,
    "votes": {
-    "trend5": 1,
+    "trend5": -1,
     "trend15": -1,
     "momentum": -1,
-    "candle": 1,
+    "candle": -1,
     "pressure": -1,
-    "flow": 0,
+    "flow": -1,
     "room": 1
    }
   },
@@ -381,5 +409,5 @@
    "today": 5
   }
  },
- "updated": "2026-12-08T03:00:27.674Z"
+ "updated": "2026-12-08T03:10:50.717Z"
 }
