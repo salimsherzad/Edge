@@ -50,7 +50,8 @@ const N_DAY = 30, SIZES = [10, 11, 12, 13, 14, 15];
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const shuffle = (L, R, w) => L.map(l => ({ l, r: w ? Math.pow(R(), 1 / Math.max(0.05, l.prob || 0.5)) : R() })).sort((a, b) => b.r - a.r).map(x => x.l);
 function genTickets(primary, fill, tag, seed, weighted = true) { const out = [], R = rng(seed), games = new Set(primary.concat(fill).map(l => l.gameId)).size || 1, seen = new Set();
-  for (let i = 0; i < N_DAY * 10 && out.length < N_DAY; i++) { const n = SIZES[out.length % SIZES.length], cap = Math.ceil(n / games) + 1;
+  const nP = new Set(primary.concat(fill).map(l => l.player)).size; if (nP < 5) return out; // small slate: tickets take every available player (v11.56)
+  for (let i = 0; i < N_DAY * 10 && out.length < N_DAY; i++) { const n = Math.min(nP, SIZES[out.length % SIZES.length]), cap = nP < SIZES[0] ? n : Math.ceil(n / games) + 1;
     const order = [...shuffle(primary, R, weighted), ...shuffle(fill, R, weighted)], prim = new Set(primary.map(l => l.key));
     const legs = [], P = new Set(), G = new Map(); for (const l of order) { if (legs.length >= n) break; if (P.has(l.player) || (G.get(l.gameId) || 0) >= cap) continue; legs.push(l); P.add(l.player); G.set(l.gameId, (G.get(l.gameId) || 0) + 1); }
     if (legs.length < n) continue; const keys = legs.map(l => l.key), sig = [...keys].sort().join(); if (seen.has(sig)) continue; seen.add(sig);

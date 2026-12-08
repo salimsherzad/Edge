@@ -21,7 +21,7 @@ const OUT = readJSON('data/sports/my_tickets.json', null) || { days: {} };
 //   3 ELEVATED tickets: 10-15 legs: Elevated picks + PRA Over picks (players we expect to beat their PRA line) + Safe picks to fill.
 // A group short of legs borrows the best unused legs from the other games. One leg per player per ticket.
 const real = {}; for (const k of ['solid', 'safe', 'elevated']) { const a = results.picks.filter(p => p.kind === k && (p.result === 'hit' || p.result === 'miss')); real[k] = a.length >= 10 ? a.filter(p => p.result === 'hit').length / a.length : null; }
-const SIZE = { Safest: [6, 10], Safe: [6, 10], Elevated: [10, 15] };
+const SIZE = { Safest: [10, 15], Safe: [10, 15], Elevated: [10, 15] }; // v11.56 (Salim Dec 8): every ticket 10-15 legs (was Safest/Safe 6-10)
 
 function build(b) {
   const now = Date.now(), games = (b.games || []).filter(g => g.state === 'pre' && Date.parse(g.start) > now).sort((x, y) => Date.parse(x.start) - Date.parse(y.start) || String(x.id).localeCompare(String(y.id)));
@@ -35,7 +35,9 @@ function build(b) {
   // with a DIFFERENT target. Elevated tickets share a small CORE (the 3 legs we're most confident about) and are different otherwise.
   const tickets = [], best = L => L.sort((x, y) => (y.prob || 0) - (x.prob || 0)), allPlayers = {};
   const byGame = L => L.sort((x, y) => Date.parse(x.start) - Date.parse(y.start) || x.game.localeCompare(y.game) || x.team.localeCompare(y.team) || (y.prob || 0) - (x.prob || 0));
-  for (const [type, kinds, fill] of [['Safest', ['solid'], []], ['Safe', ['safe'], []], ['Elevated', ['elevated', 'pra'], ['safe', 'solid']]]) { const [min, max] = SIZE[type];
+  for (const [type, kinds, fill] of [['Safest', ['solid'], ['safe']], ['Safe', ['safe'], ['solid']], ['Elevated', ['elevated', 'pra'], ['safe', 'solid']]]) { /* v11.56: a tier too small for 10 legs is topped up from the next tier */ const [min0, max] = SIZE[type];
+    // small slate (e.g. 2 games, 8 players): one leg per player can't reach 10, so the ticket takes every available player (never under 5)
+    const nP = new Set(tierLegs(games, [...kinds, ...fill]).map(l => l.player)).size, min = Math.max(5, Math.min(min0, nP));
     const takenP = new Set(), takenK = new Set(), soft = type === 'Safe' ? (allPlayers.Safest || new Set()) : new Set();
     const core = type === 'Elevated' ? best(tierLegs(games, kinds)).filter((l, i, A) => A.findIndex(x => x.player === l.player || x.gameId === l.gameId) === i).slice(0, 3).map(l => ({ ...l, core: true })) : [];
     groups.forEach((gs, gi) => { const used = new Set(), legs = [];

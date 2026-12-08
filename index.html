@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.55';
+const VERSION = '11.56';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -647,10 +647,15 @@ async function loadRobot() {
   if ($('v-more').classList.contains('on')) renderBrain();
 }
 // VALUE TICKETS (v10.12): daily 4/5/7/10-leg tickets priced with real Kalshi prices (scripts/value.mjs). Paper results under them.
-let VALUE = null, VLEDGER = null, KTIX = null;
-async function loadTickets() { try { VALUE = await getJSON('data/sports/value.json?t=' + Date.now()); } catch (e) { VALUE = null; } try { VLEDGER = await getJSON('data/sports/value_ledger.json?t=' + Date.now()); } catch (e) { VLEDGER = null; } try { KTIX = await getJSON('data/sports/kalshi_tickets.json?t=' + Date.now()); } catch (e) { KTIX = null; } renderTickets(); }
+let VALUE = null, VLEDGER = null, KTIX = null, SVAL = null;
+async function loadTickets() { try { VALUE = await getJSON('data/sports/value.json?t=' + Date.now()); } catch (e) { VALUE = null; } try { VLEDGER = await getJSON('data/sports/value_ledger.json?t=' + Date.now()); } catch (e) { VLEDGER = null; } try { KTIX = await getJSON('data/sports/kalshi_tickets.json?t=' + Date.now()); } catch (e) { KTIX = null; } try { SVAL = await getJSON('data/sports/sports_value.json?t=' + Date.now()); } catch (e) { SVAL = null; } renderTickets(); }
 function amerOdds(dec) { return dec >= 2 ? '+' + Math.round((dec - 1) * 100) : '-' + Math.round(100 / (dec - 1)); }
 // KALSHI TICKET LAB card (v11.54, Salim Dec 8: "try the tickets on Kalshi: 10-15 elevated, 10-15 safest and the same tickets you give me; keep giving me results")
+// ALL-SPORTS VALUE card (v11.56, Salim Dec 8: "pull out the best odds and bets from all kinds of sports, not just NBA")
+function sportsValueCard() { const O = SVAL; if (!O || !O.summary) return ''; const S = O.summary, T = (O.today || []).slice(0, 10), m = v => (v >= 0 ? '+' : '-') + '$' + Math.abs(v).toFixed(2);
+  return `<div class="card"><h3>All-sports value scanner</h3><div class="sm" style="margin:-4px 0 8px">Every NBA, NFL, NHL, college basketball and football, Premier League, Champions League, La Liga, Bundesliga and MLS game: Kalshi's price vs the sportsbook line (DraftKings, margin removed). A side is VALUE when Kalshi is 3c+ cheaper after its fee. Paper $10 each, graded from Kalshi results.</div>
+    <div><b>Paper record:</b> ${S.won}/${S.bets} won · <b class="${S.pnl >= 0 ? 'up' : 'down'}">${m(S.pnl)}</b> on $${S.staked} · ${S.open} open · ${O.scanned || 0} sides checked this run</div>
+    <div class="sm" style="margin-top:6px"><b>Closest to value right now</b> (edge = fair chance − price − fee):<br>${T.map(x => `${x.edge >= 0.03 ? '🟢' : x.edge >= 0 ? '⚪' : '·'} ${esc(x.league)} ${esc(x.game)}: <b>${esc(x.label)}</b> Kalshi ${Math.round(x.ask * 100)}c · book fair ${Math.round(x.fair * 100)}% (${esc(x.line || '')}) · edge ${x.edge >= 0 ? '+' : ''}${Math.round(x.edge * 100)}c`).join('<br>') || 'No games with both prices right now.'}</div></div>`; }
 function kalshiTixCard() { const O = KTIX; if (!O || !O.summary) return ''; const S = O.summary, F = O.forward || {}, Lg = O.legStudy || {}, money = v => (v >= 0 ? '+' : '-') + '$' + Math.abs(v).toFixed(0);
   const NM = { yours: 'Your tickets', elevated: 'Elevated', mixed: 'Mixed levels', safest: 'Safest', safe: 'Safe' }, G = Object.keys(NM);
   const row = g => { const s = S[g], f = F[g]; if (!s || !s.tickets) return ''; return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)"><b>${NM[g]}</b><span>${s.won}/${s.graded} won · <b class="${s.pnl >= 0 ? 'up' : 'down'}">${money(s.pnl)}</b> on $${s.staked}${f && f.graded ? ` · live only ${f.won}/${f.graded} ${money(f.pnl)}` : ''}</span></div>`; };
@@ -664,7 +669,7 @@ function kalshiTixCard() { const O = KTIX; if (!O || !O.summary) return ''; cons
     <div style="margin-top:8px"><b>Do our picks beat Kalshi's price?</b>${lrow('Safest legs', Lg.solid)}${lrow('Safe legs', Lg.safe)}${lrow('Elevated legs', Lg.elevated)}</div>
     ${days.map(([d, D]) => `<details style="margin:6px 0"><summary><b>${esc(d)}</b>${D.source === 'backfill' ? ' <span class="sm">(from price history)</span>' : ''} · <span class="sm">${dayLine(D)}</span></summary>
       ${G.filter(g => (D.groups[g] || []).length).map(g => `<details style="margin-left:6px"><summary class="sm"><b>${NM[g]}</b> (${D.groups[g].length})</summary>${D.groups[g].map(t => tk(t, D)).join('')}</details>`).join('')}</details>`).join('')}</div>`; }
-function renderTickets() { const box = $('ticketsBox'); if (!box) return; if (!VALUE) { box.innerHTML = kalshiTixCard(); return; }
+function renderTickets() { const box = $('ticketsBox'); if (!box) return; if (!VALUE) { box.innerHTML = kalshiTixCard() + sportsValueCard(); return; }
   const T = VALUE.tickets || {}, sizes = Object.keys(T).filter(n => T[n]);
   const sm = VLEDGER && VLEDGER.summary; const rec = sm ? Object.entries(sm).filter(([k, v]) => v && typeof v === 'object').map(([k, v]) => `${esc(k)}: ${v.won}/${v.bets}${v.bets ? ' (' + (v.pnl >= 0 ? '+' : '') + '$' + v.pnl + ')' : ''}`).join(' · ') : '';
   let h = `<div class="card"><h3>Value tickets (Kalshi prices)</h3><div class="sm" style="margin:-4px 0 8px">A separate test, not one of the 3 categories: legs picked by PRICE using real Kalshi prices: only legs where our box-score chance beats the price. Paper only, no money yet. The bigger tickets reuse the smaller tickets' legs, so one miss can sink several sizes at once: judge them as one slate, not separate bets. ${VALUE.date ? 'Board ' + esc(VALUE.date) : ''}</div>`;
@@ -679,7 +684,7 @@ function renderTickets() { const box = $('ticketsBox'); if (!box) return; if (!V
   if (gl.length >= 10) { const avg = f => Math.round(gl.reduce((a, l) => a + f(l), 0) / gl.length * 100), ours = avg(l => l.p), mkt = avg(l => l.ask), hit = avg(l => l.res === 'yes' ? 1 : 0);
     h += `<div class="note" style="margin-top:8px"><b>Check on our chances</b> (${gl.length} graded singles): we said ${ours}%, Kalshi priced ${mkt}%, they hit ${hit}%.${ours - hit >= 10 ? ' Our chances have run too high, so the "our chance" and break-even numbers above are too optimistic.' : ''}</div>`; }
   if (rec) h += `<div class="sm" style="margin-top:8px">Paper record ($10 each at Kalshi prices): ${rec}</div>`;
-  box.innerHTML = kalshiTixCard() + h + '</div>'; }
+  box.innerHTML = kalshiTixCard() + sportsValueCard() + h + '</div>'; }
 document.addEventListener('click', e => { const n = e.target && e.target.dataset && e.target.dataset.copyticket; if (!n || !VALUE) return; const t = VALUE.tickets[n]; if (!t) return;
   const txt = `Edge ${n}-leg ticket (break-even ${amerOdds(1 / t.chance)}, paper only)\n` + t.legs.map((l, i) => `${i + 1}. ${l.player} - ${l.target} (${l.game})`).join('\n');
   try { navigator.clipboard.writeText(txt).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; }); } catch (err) { e.target.textContent = 'Copy failed'; } });
