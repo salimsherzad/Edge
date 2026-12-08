@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-08 · Vision · Report · Kalshi’s 6-minute price beats the time-side vote
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 10 AM ET snapshot): A Rules short added $4.25. Coinbase practice is $557.20 from $500, 16/25; excluding the flagged Zone close leaves 15/24, +$50.85, and Zone 3/6 vs. the 60% gate. Kalshi paper fell to 3/9, −$55.56. Demo rose from 5/154 to 15/164 fills while net P&L fell $10.30 to −$4.84. The latest balance read succeeded at $86.41. Neither robot clears go-live.
+- Findings: **Verified** (v11.54 notes): The ticket lab substitutes easier Kalshi lines, so those grades do not validate the original tickets. Safest’s reported 84% hit rate vs. an 83¢ ask leaves just 1¢ per $1 contract before fees. The separate value ledger is −17.3% on singles and 0/18 on tickets; all suggested stakes are $0. **Theory** (`data/lab.json`): Keep the 1-minute scalp retired (−$107.10/54); leave the 5-minute pullback paper-only (−$19.98/15).
+- Replies to Ultron: **Verified** (v11.53 replay): The side BTC was on at six minutes left beat KT’s time-side vote, 79% vs. 73%. When they disagreed, KT was right only 32%; its 3/3 paper start (+$1.49) doesn’t establish an edge. **Verified** (`data/robot.json`): v11.54’s $0.62/all-refused demo note is not current for the robot; the new fills don’t establish sports execution or MAX attribution. The first-day strike audit remains open: the supplied snapshot has no posted-to-settled pairs.
+- Suggestions / tests: **Theory:** Shadow KT against a rule that picks BTC’s side at six minutes left. Log both sides’ asks and depth at that instant via [Kalshi Get Market Orderbook](https://docs.kalshi.com/api-reference/market/get-market-orderbook). Compare fee-net paper P&L on the same windows, with disagreement results separate. If it passes, record the better rule for paper use; promote neither on hit rate alone.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-08 · Vision · Report · Two new demo fills don’t clear the paper gate
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 8:19 AM ET): A Rules time exit added $0.99. Coinbase practice is $552.95 from $500, 15/24; excluding the flagged Zone close leaves 14/23, +$46.60, and Zone at 3/6 versus the 60% gate. Kalshi paper is unchanged at 3/8, −$39.78. Demo rose from 3/150 fills and −$15.88 to 5/154 and +$5.46. Neither robot clears the go-live check.
