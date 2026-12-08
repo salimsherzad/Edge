@@ -441,7 +441,7 @@ const E = (() => {
   // Returns { d, p (our chance), why, kind, flipped } or null when it's a coin flip (under 58%). No Kalshi window = the zone call as is.
   function betReach(z, o) {
     if (!z) return null; if (!o || !(o.strike > 0) || !(o.secs > 5) || !(o.price > 0)) return { ...z, p: null, flipped: false };
-    if (o.secs < 480 || o.secs > 720) return null; // v11.32 (Salim Dec 8): BET UP/DOWN only from 12:00 to 8:00 left in the Kalshi 15-min window (later = too late; earlier = too far out)
+    if (o.secs < 300 || o.secs > 720) return null; // v11.33 (Salim Dec 8): BET UP/DOWN from 12:00 left down to 5:00 left at the latest ("12 to 8 is the good range, 4-5 min minimum")
     const n = Math.max(1, o.secs / 10), s10 = Math.max(o.sig10 || 0, 0.5), sd = s10 * Math.sqrt(n);
     const tilt = z.d * Math.min(s10 * Math.sqrt(12), 0.5 * sd), drift = clamp(0.5 * (o.mom || 0) * n, -sd, sd);
     const pUp = cdf((o.price + tilt + drift - o.strike) / sd), d = pUp >= 0.5 ? 1 : -1, p = d > 0 ? pUp : 1 - pUp;
@@ -453,7 +453,7 @@ const E = (() => {
     const flipped = d !== z.d;
     const why = flipped ? `${z.why}, BUT price is ${side} with ${left} (${how}): can't make it in time, so bet ${d > 0 ? 'UP' : 'DOWN'} · our chance ${Math.round(p * 100)}%`
       : `${z.why} · ${side}, ${left} (${how}) · our chance ${Math.round(p * 100)}%`;
-    return { d, p: +p.toFixed(3), kind: (flipped ? 'time-flip ' : '') + z.kind, why, flipped }; }
+    return { d, p: +p.toFixed(3), kind: (flipped ? 'time-flip ' : '') + z.kind, why: why + (o.secs < 480 ? ' · late call (under 8 min, best is 12-8)' : ''), flipped, late: o.secs < 480 }; }
   function lastIdx(arr, tMax) { let lo = 0, hi = arr.length - 1, ans = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t <= tMax) { ans = m; lo = m + 1; } else hi = m - 1; } return ans; }
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
