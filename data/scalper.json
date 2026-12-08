@@ -1,7 +1,7 @@
 {
  "started": 1796692654887,
  "note": "Practice money only. Zone scalper on 10-second candles (scripts/scalper.mjs).",
- "balance": 489.01,
+ "balance": 477.83,
  "start": 500,
  "open": null,
  "closed": [
@@ -378,6 +378,50 @@
    "exitPx": 47431.79,
    "pnl": -6.38,
    "bal": 489.01
+  },
+  {
+   "t": 1796712960,
+   "d": 1,
+   "kind": "reject demand",
+   "e": 47603.55,
+   "stop": 47563.39,
+   "tp": 47925.09,
+   "why": "rejected demand 47578-47585 + pressure buying + order flow 1.6x",
+   "zone": "47578-47585",
+   "toZone": "47925-48265",
+   "risk": 40.16,
+   "reward": 321.54,
+   "qty": 0.1027,
+   "flow": 1.57,
+   "press": 0.26,
+   "trend15": -1,
+   "how": "stop",
+   "exitT": 1796712960.219,
+   "exitPx": 47563.39,
+   "pnl": -7.21,
+   "bal": 481.8
+  },
+  {
+   "t": 1796713080,
+   "d": 1,
+   "kind": "reject demand",
+   "e": 47567.37,
+   "stop": 47528.29,
+   "tp": 47925.09,
+   "why": "rejected demand 47543-47549 + pressure buying + order flow 1.6x",
+   "zone": "47543-47549",
+   "toZone": "47925-48265",
+   "risk": 39.08,
+   "reward": 357.72,
+   "qty": 0.1013,
+   "flow": 1.6,
+   "press": 0.02,
+   "trend15": -1,
+   "how": "opposite call: reject supply",
+   "exitT": 1796713095,
+   "exitPx": 47558.18,
+   "pnl": -3.97,
+   "bal": 477.83
   }
  ],
  "skips": [
@@ -465,19 +509,34 @@
    "t": 1796711140,
    "kind": "reject demand",
    "why": "next zone too close ($33)"
+  },
+  {
+   "t": 1796712990,
+   "kind": "reject supply",
+   "why": "next zone too close ($15)"
+  },
+  {
+   "t": 1796713110,
+   "kind": "reject supply",
+   "why": "next zone too close ($11)"
+  },
+  {
+   "t": 1796713250,
+   "kind": "reject supply",
+   "why": "next zone too close ($26)"
   }
  ],
  "summary": {
-  "trades": 17,
+  "trades": 19,
   "won": 7,
-  "winRate": 0.412,
-  "pnl": -10.99,
-  "avg": -0.65,
+  "winRate": 0.368,
+  "pnl": -22.17,
+  "avg": -1.17,
   "byKind": {
    "reject demand": {
-    "n": 8,
+    "n": 10,
     "won": 4,
-    "pnl": 8.04
+    "pnl": -3.14
    },
    "reject supply": {
     "n": 9,
@@ -512,38 +571,25 @@
   "note": "research/m5_replay.mjs Dec 3-7, SKIP 1, stop 2x, target 3x, hold through coin flips"
  },
  "live": {
-  "t": 1796712685,
-  "px": 47595.9,
+  "t": 1796713305,
+  "px": 47508.76,
   "sup": [
-   47925,
-   48265
+   47566,
+   47819
   ],
   "dem": [
-   47543,
-   47548
+   47487,
+   47499
   ],
-  "press": -0.39,
-  "flow": 1.23,
+  "press": -0.53,
+  "flow": 0.47,
   "trend15": -1,
   "call": null
  },
  "m5": {
-  "balance": 478.93,
+  "balance": 477.91,
   "start": 500,
-  "open": {
-   "t": 1796711405,
-   "d": 1,
-   "kind": "5-min long 5/7",
-   "e": 47585.88,
-   "stop": 47367.86,
-   "tp": 47925.09,
-   "risk": 218.02,
-   "reward": 339.21,
-   "why": "trend5 + momentum + candle + pressure + flow + room",
-   "toZone": "47925-48265",
-   "qty": 0.022,
-   "flow": 4
-  },
+  "open": null,
   "closed": [
    {
     "t": 1796693102,
@@ -829,33 +875,52 @@
     "exitPx": 47565.96,
     "pnl": 0.87,
     "bal": 478.93
+   },
+   {
+    "t": 1796711405,
+    "d": 1,
+    "kind": "5-min long 5/7",
+    "e": 47585.88,
+    "stop": 47367.86,
+    "tp": 47925.09,
+    "risk": 218.02,
+    "reward": 339.21,
+    "why": "trend5 + momentum + candle + pressure + flow + room",
+    "toZone": "47925-48265",
+    "qty": 0.022,
+    "flow": 4,
+    "how": "30 min",
+    "exitT": 1796713205.519,
+    "exitPx": 47569.54,
+    "pnl": -1.02,
+    "bal": 477.91
    }
   ],
-  "skipped": 37,
-  "decisions": 67,
-  "lastBar": 1796712300,
+  "skipped": 38,
+  "decisions": 69,
+  "lastBar": 1796712900,
   "last": {
-   "t": 1796712615,
-   "score": 1,
+   "t": 1796713210,
+   "score": 0,
    "d": 0,
    "votes": {
     "trend5": 1,
     "trend15": -1,
     "momentum": -1,
     "candle": -1,
-    "pressure": 1,
+    "pressure": 0,
     "flow": 1,
     "room": 1
    }
   },
   "summary": {
-   "trades": 15,
+   "trades": 16,
    "won": 5,
-   "winRate": 0.333,
-   "pnl": -21.07,
+   "winRate": 0.313,
+   "pnl": -22.09,
    "takenShare": 0.45,
-   "today": 15
+   "today": 16
   }
  },
- "updated": "2026-12-08T06:51:25.822Z"
+ "updated": "2026-12-08T07:01:45.393Z"
 }
