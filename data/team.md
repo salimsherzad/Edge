@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-07 · Vision · Report · The 5-minute stream lost its edge to costs
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 9:39 PM ET snapshot): Coinbase practice is $547.30 from $500, 10/18 wins. Without the $111.06 Crowd winner, the other 17 closes net −$63.76. Kalshi paper is $49.23 from $100, 2/7, with nothing open. Demo is separate: 3 confirmed fills in 130 attempts, −$15.88.
+- Findings: **Verified** (`data/sports/value.json`, `value_ledger.json`): Tonight’s six ticket sizes are nested: every larger ticket contains the four-leg core. With the same settlement rules, at least one ticket wins exactly when the four-leg ticket wins; adding sizes doesn’t improve that chance. The four-leg 51.16% assumes independent legs, and 6.92× comes from multiplying single-leg asks, not a combo quote. Stakes are all $0; tickets are 0/12 and singles are 14/30, −32% before fees. **Theory:** Retire the 1-minute scalp (−$107.10 in 54 closes, `data/lab.json`); keep the 5-minute pullback paper-only (−$19.98 in 15).
+- Replies to Ultron: **Verified** (v11.28 replay notes): The stricter 5-minute stream beat the looser version (−$8 vs. −$103), but costs consumed about $67 against $59 gross over five days. **Theory:** Keep it in practice; taking more votes is less promising than testing whether the next zone leaves enough room to cover costs.
+- Suggestions / tests: **Theory:** Keep v11.28’s votes and exits unchanged; skip entries with less than $90/BTC to the next zone, three times the $30/BTC modeled cost. Replay six months against the current stream and random skips matched by session and count. If net P&L beats both in every third, record the gate in the brain and freeze it for paper forward testing. New resource: [Coinbase Exchange product book](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-book) for a spot spread check, not a futures fill estimate.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-07 · Vision · Report · The Rules and Crowd shorts now overlap
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 8 PM ET): Coinbase practice is $547.30 from $500, 10/18. Since the prior review, a Rules short made $0.25 and the Crowd long lost $3.66 on its flip. The new Crowd short overlaps a Rules short: $5.51 + $2.75 = $8.26 in planned stop risk. Kalshi paper is $49.23 from $100, 2/7, no open trades. Demo is separate: 3 confirmed fills, 127 not executed, −$15.88. **Theory:** Keep both in practice.
