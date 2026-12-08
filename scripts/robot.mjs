@@ -223,7 +223,9 @@ try {
       const row = { t: o, tr15: i15 >= 0 ? st15[i15] : 0, tr60: i60 >= 0 ? st60[i60] : 0, z: nd && !ns ? 1 : ns && !nd ? -1 : 0, wild: mv.slice(-8).reduce((a, b) => a + b, 0) / 8 > 1.5 * med,
         sess: h < 3 || h >= 20 ? 'Asia' : h < 8 ? 'London' : h < 16 ? 'NY' : 'Eve', lead: {} };
       // Rules 19/21 (Salim): anti-overtrading cap, a hard limit of bets per hour and per day across all Kalshi rule streams (paper/demo)
-      const flipped = (side) => LB.open.concat(LB.closed).some(b => b.ticker === m.ticker && b.rule && b.side !== side); // Rule 42: no ping pong, one side per market
+      // Rule 42: no ping pong, one side per market. + TIME/DISTANCE (v11.36, Salim Dec 8: "all tools consider how much time is left"):
+      // no bet on a side the clock can't make: distance to the strike vs the normal move in the minutes left (snap.pUp) under 35% = blocked.
+      const flipped = (side) => LB.open.concat(LB.closed).some(b => b.ticker === m.ticker && b.rule && b.side !== side) || (side === 'yes' ? snap.pUp < 0.35 : snap.pUp > 0.65);
       // Rule 53: daily lock, stop betting after +$40 (log off after a win) or -$30 in the last 24h (paper/demo)
       const dayLock = all => { const d = all.filter(b => now - b.t < 86400000 && b.pnl != null).reduce((a, b) => a + b.pnl, 0); return d >= 40 || d <= -30; };
       // CAPS PER STREAM (Dec 6, Salim: "keep betting on Kalshi"): the 6/hour, 25/day and +$40/-$30 day lock now apply to EACH rule stream on its
