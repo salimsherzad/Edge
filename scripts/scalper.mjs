@@ -48,6 +48,25 @@ export function manage(T, ticks) { for (const x of ticks) { if (x.t < T.t) conti
 export function settle(T, X, bal) { const pnl = T.d * (X.exitPx - T.e) * T.qty - CFG.COST * T.qty; return Object.assign(T, X, { pnl: +pnl.toFixed(2), bal: +(bal + pnl).toFixed(2) }); }
 export const sizeFor = (bal, T) => +Math.min(bal * CFG.RISK / T.risk, bal * CFG.LEV / T.e).toFixed(4);
 
+// ---- 5-MINUTE STREAM (Dec 7, Salim: "the robot should be betting all the time on the 5-minute chart, only skip about 1 in 5,
+// the coin flips; today it should have done at least 40"). At every 5-minute candle close it scores 7 votes (+1 long / -1 short):
+// 5-min trend, 15-min trend, momentum (3 candles), last candle, buy/sell pressure (last 10 min), real order flow (60 s, live only),
+// and room (more room to the next supply than to the next demand = long). |score| <= SKIP = coin flip -> no trade (and get flat).
+// Otherwise trade that side: target = edge of the next zone that way (at least 0.6 x the 5-min average range, else 1.5x),
+// stop = 2 x the 5-min average range (target fallback 3x). At the next close: same side or coin flip = hold, other side = reverse.
+export const M5 = { SKIP: 1, STOP: 2, MIN_T: 0.6, ALT_T: 3, HOLD: 1 }; // Dec 7 replay (research/m5_replay.mjs, 5 days): this set = ~47 trades a day, -$8 after costs (+$59 before); skipping only ties = 73/day, -$103 // HOLD 1 = a coin-flip vote keeps an open trade (only a real flip, stop or target closes it)
+export function m5Vote(c5, c15, c1, Z, px, flow) {
+  const n = c5.length; if (n < 40) return null; const a5 = c5.slice(-14).reduce((q, b) => q + b.h - b.l, 0) / 14;
+  let pv = 0, vv = 0; for (const b of c1.slice(-10)) { pv += (b.v || 0) * Math.sign(b.c - b.o); vv += b.v || 0; } const pr = vv ? pv / vv : 0;
+  const ds = Z.sup.near ? Z.sup.near.bot - px : 1e9, dd = Z.dem.near ? px - Z.dem.near.top : 1e9;
+  const v = { trend5: E.supertrend(c5).dir.at(-1), trend15: c15.length > 30 ? E.supertrend(c15).dir.at(-1) : 0, momentum: Math.sign(c5[n - 1].c - c5[n - 4].c), candle: Math.sign(c5[n - 1].c - c5[n - 1].o),
+    pressure: Math.abs(pr) > 0.1 ? Math.sign(pr) : 0, flow: flow >= 1.1 ? 1 : flow > 0 && flow <= 1 / 1.1 ? -1 : 0, room: Math.abs(ds - dd) < 0.3 * a5 ? 0 : ds > dd ? 1 : -1 };
+  const score = Object.values(v).reduce((q, x) => q + x, 0); return { v, score, d: Math.abs(score) <= M5.SKIP ? 0 : Math.sign(score), a5 }; }
+export function m5Plan(V, Z, px, t) { const d = V.d, a = V.a5; const to = nextZone(Z, d, px); let tp = to ? (d > 0 ? to.bot : to.top) : null;
+  if (!tp || d * (tp - px) < M5.MIN_T * a) tp = px + d * M5.ALT_T * a;
+  return { t, d, kind: '5-min ' + (d > 0 ? 'long' : 'short') + ' ' + Math.abs(V.score) + '/7', e: px, stop: +(px - d * M5.STOP * a).toFixed(2), tp: +tp.toFixed(2), risk: +(M5.STOP * a).toFixed(2), reward: +(d * (tp - px)).toFixed(2),
+    why: Object.entries(V.v).filter(([, x]) => x === d).map(([k]) => k).join(' + '), toZone: to ? `${Math.round(to.bot)}-${Math.round(to.top)}` : 'none (1.5x range)' }; }
+
 // ---- live scalper (server) ----
 export function createScalper(file = 'data/scalper.json') {
   const S = readJSON(file, null) || { started: Date.now(), note: 'Practice money only. Zone scalper on 10-second candles (scripts/scalper.mjs).', balance: 500, start: 500, open: null, closed: [], skips: [] };
@@ -58,6 +77,7 @@ export function createScalper(file = 'data/scalper.json') {
       if (lastId && mn <= lastId) break; if (!lastId && Date.now() / 1000 - Math.min(...r.map(x => Date.parse(x.time) / 1000)) > 20 * 60) break; after = mn; }
     for (const k of raw.keys()) if (k > lastId) lastId = k; const cut = Date.now() / 1000 - 60 * 60; for (const [k, v] of raw) if (v.t < cut) raw.delete(k);
     return fresh.sort((a, b) => a.t - b.t); }
+  let c5c = [], c5At = 0; const c5Bars = async () => { const T = Date.now() / 1000; if (T - c5At >= 20) { try { c5c = (await candles(300)).filter(b => b.t + 300 <= T); c5At = T; } catch { } } return c5c; };
   const candles = async g => (await getJSON(`${API}/candles?granularity=${g}`)).map(x => ({ t: x[0], l: x[1], h: x[2], o: x[3], c: x[4], v: x[5] })).sort((a, b) => a.t - b.t);
   async function tick() {
     const now = Date.now() / 1000, fresh = await trades(); if (!raw.size) return;
@@ -82,6 +102,16 @@ export function createScalper(file = 'data/scalper.json') {
         const P = plan(call, Z, px, cl(c1), tr15, T);
         if (P.trade) { P.trade.qty = sizeFor(S.balance, P.trade); P.trade.flow = +flow.toFixed(2); P.trade.press = +press.toFixed(2); P.trade.trend15 = tr15; S.open = P.trade; dirty = true; console.log('scalper opened', P.trade.d > 0 ? 'LONG' : 'SHORT', P.trade.kind, P.trade.e, '->', P.trade.tp, 'stop', P.trade.stop); }
         else { S.skips.push({ t: T, kind: call.kind, why: P.skip }); S.skips = S.skips.slice(-30); } } }
+    // 3) 5-minute stream (its own fake $500): stops/targets on every new trade price, decisions at each 5-minute close
+    const F = S.m5 ||= { balance: 500, start: 500, open: null, closed: [], skipped: 0, decisions: 0, lastBar: 0 };
+    if (F.open) { const X = manage(F.open, fresh.length ? fresh : [{ t: T, p: px }]); if (X) { settle(F.open, X, F.balance); F.balance = F.open.bal; F.closed.push(F.open); F.closed = F.closed.slice(-400); console.log('5m closed', F.open.how, F.open.pnl); F.open = null; dirty = true; } }
+    const c5 = await c5Bars(); const bar = c5.length ? c5.at(-1).t : 0;
+    if (bar && bar > F.lastBar) { F.lastBar = bar; const V = m5Vote(c5, cl(c15), cl(c1), Z, px, flow);
+      if (V) { F.decisions++; F.last = { t: T, score: V.score, d: V.d, votes: V.v };
+        if (F.open && V.d !== F.open.d && (V.d || !M5.HOLD)) { settle(F.open, { how: V.d ? '5-min vote flipped' : '5-min vote = coin flip', exitT: T, exitPx: px }, F.balance); F.balance = F.open.bal; F.closed.push(F.open); F.open = null; dirty = true; }
+        if (!V.d) F.skipped++; else if (!F.open) { const P = m5Plan(V, Z, px, T); P.qty = sizeFor(F.balance, P); P.flow = +flow.toFixed(2); F.open = P; dirty = true; console.log('5m opened', P.kind, P.e, '->', P.tp); } } }
+    { const C5 = F.closed, w = C5.filter(x => x.pnl > 0).length, pp = C5.reduce((q, x) => q + x.pnl, 0), today = new Date().toISOString().slice(0, 10);
+      F.summary = { trades: C5.length, won: w, winRate: C5.length ? +(w / C5.length).toFixed(3) : null, pnl: +pp.toFixed(2), takenShare: F.decisions ? +(1 - F.skipped / F.decisions).toFixed(2) : null, today: C5.filter(x => new Date(x.t * 1000).toISOString().slice(0, 10) === today).length }; }
     const C = S.closed, won = C.filter(x => x.pnl > 0).length, pnl = C.reduce((s, x) => s + x.pnl, 0);
     S.summary = { trades: C.length, won, winRate: C.length ? +(won / C.length).toFixed(3) : null, pnl: +pnl.toFixed(2), avg: C.length ? +(pnl / C.length).toFixed(2) : null,
       byKind: Object.fromEntries(['reject demand', 'reject supply', 'break supply', 'break demand'].map(k => { const a = C.filter(x => x.kind === k); return [k, { n: a.length, won: a.filter(x => x.pnl > 0).length, pnl: +a.reduce((s, x) => s + x.pnl, 0).toFixed(2) }]; })) };
