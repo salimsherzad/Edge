@@ -32,11 +32,11 @@ export function createFlow(prev) {
     if (!M || now >= M.close || now - lastMk > 60) { lastMk = now;
       const j = await gj(`${API}/markets?series_ticker=KXBTC15M&status=open&limit=5`); const m = ((j && j.markets) || []).filter(x => Date.parse(x.close_time) / 1000 > now).sort((a, b) => Date.parse(a.close_time) - Date.parse(b.close_time))[0];
       if (!m) return;
-      if (!M || M.ticker !== m.ticker) { if (M && M.snap) { S.hist15.push({ ticker: M.ticker, open: M.open, strike: M.strike, snap: M.snap, res: null }); S.hist15 = S.hist15.slice(-400); }
+      if (!M || M.ticker !== m.ticker) { if (M && (M.snap || M.snap3)) { S.hist15.push({ ticker: M.ticker, open: M.open, strike: M.strike, snap: M.snap || null, snap3: M.snap3 || null, res: null }); S.hist15 = S.hist15.slice(-400); }
         seen15.clear(); M = S.m15 = { ticker: m.ticker, open: Date.parse(m.open_time) / 1000, close: Date.parse(m.close_time) / 1000, strike: +m.floor_strike || null, B: Array.from({ length: 15 }, () => [0, 0, 0, 0]), last: Date.parse(m.open_time) / 1000 - 1 }; }
       M.ask = askOf(m); }
     M.last = await pull(M.ticker, M.last - 2, now + 5, seen15, (t, s, q, yp) => addTo(M.B, Math.floor((t - M.open) / 60), s, q, yp));
-    M.tot = tot(M.B); M.B = M.B.map(b => b.map(r2)); const el = now - M.open; if (!M.snap && el >= 540 && el < 660) M.snap = snap(M.B, 9, M.ask || {}, el); M.updated = new Date(now * 1000).toISOString(); dirty = true; }
+    M.tot = tot(M.B); M.B = M.B.map(b => b.map(r2)); const el = now - M.open; if (!M.snap && el >= 540 && el < 660) M.snap = snap(M.B, 9, M.ask || {}, el); if (!M.snap3 && el >= 720 && el < 800) M.snap3 = snap(M.B, 9, M.ask || {}, el); /* v11.80: 3:00-left call */ M.updated = new Date(now * 1000).toISOString(); dirty = true; }
 
   async function tick1(now) {
     const h0 = Math.floor(now / 3600) * 3600; let H = S.h1;
