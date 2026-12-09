@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 9",
+  "title": "Robot scalps every chart call on practice money: the Call flipper (v11.67)",
+  "items": [
+   "The app's 10s-chart call code (turn calls, zone rejects/breaks, the 11 checks) now lives in engine.js, and both the app and the server scalper use that same copy, so the robot sees exactly the calls the chart shows.",
+   "New Call flipper in the Zone scalper card (practice $500, never real money): on every LONG call it closes any short and goes long, on every SHORT call it closes any long and goes short; a same-side call does nothing. Size = 1x the balance; cost $50 per BTC round trip (futures taker fees ~$20 + ~$15 slippage each side). Shows the open position, the last 10 flips with the calls that opened/closed them, and P&L today / 24h / all after costs.",
+   "Honest 12-hour test (10-s candles, Dec 8-9): ~63 calls and ~43 flips an hour, 43% won; before costs about break-even (+$0.8 a flip per BTC, +$394 per BTC in 11.4 h, +$1,100 then -$706 in the two halves); after costs -$49 a flip = about -$24,000 per BTC traded, roughly -$250 a day on the $500 practice size. Expect it to lose: costs eat every flip."
+  ]
+ },
+ {
+  "date": "Dec 9",
   "title": "FADE5: paper test of betting against the crowd at 5 min left (v11.66)",
   "items": [
    "New demo/paper stream FADE5: between 5:30 and 4:30 left, if one side of the 15-min Kalshi window costs 80-90c and the other 21c or less, the robot buys the cheap side ($10, one bet a window). In 1,200 settled markets (Nov 26-Dec 9) that cheap side won 23% while priced ~15% (+7c per $1, both halves positive; gone at 3 min left). It gets 30 bets before the stop-when-losing rule can end it. The chart's bet box shows \"Crowd: UP 85% · fade spot (paper test)\" in the last 6 minutes when the band applies."

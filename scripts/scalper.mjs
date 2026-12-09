@@ -70,12 +70,12 @@ export function m5Plan(V, Z, px, t) { const d = V.d, a = V.a5; const to = nextZo
 // ---- live scalper (server) ----
 export function createScalper(file = 'data/scalper.json') {
   const S = readJSON(file, null) || { started: Date.now(), note: 'Practice money only. Zone scalper on 10-second candles (scripts/scalper.mjs).', balance: 500, start: 500, open: null, closed: [], skips: [] };
-  const raw = new Map(); let lastId = 0, minT = 0, c1 = [], c15 = [], c60 = [], lastCandles = 0, Z = null, lastZ = 0, recent = []; let dirty = false;
+  const ZT = new Map(); const raw = new Map(); let lastId = 0, minT = 0, c1 = [], c15 = [], c60 = [], lastCandles = 0, Z = null, lastZ = 0, recent = []; let dirty = false;
   async function trades() { // newest pages until we reach what we already have (first run: ~20 minutes back)
-    let after = null, fresh = []; for (let p = 0; p < (lastId ? 8 : 40); p++) { const r = await getJSON(`${API}/trades?limit=1000${after ? '&after=' + after : ''}`); if (!Array.isArray(r) || !r.length) break;
+    let after = null, fresh = []; for (let p = 0; p < (lastId ? 8 : 80); p++) { const r = await getJSON(`${API}/trades?limit=1000${after ? '&after=' + after : ''}`); if (!Array.isArray(r) || !r.length) break;
       let mn = Infinity; for (const x of r) { mn = Math.min(mn, x.trade_id); if (x.trade_id > lastId) { const v = { t: Date.parse(x.time) / 1000, p: +x.price, s: +x.size, buy: x.side === 'sell' }; raw.set(x.trade_id, v); fresh.push(v); } }
-      if (lastId && mn <= lastId) break; if (!lastId && Date.now() / 1000 - Math.min(...r.map(x => Date.parse(x.time) / 1000)) > 20 * 60) break; after = mn; }
-    for (const k of raw.keys()) if (k > lastId) lastId = k; const cut = Date.now() / 1000 - 60 * 60; for (const [k, v] of raw) if (v.t < cut) raw.delete(k);
+      if (lastId && mn <= lastId) break; if (!lastId && Date.now() / 1000 - Math.min(...r.map(x => Date.parse(x.time) / 1000)) > 50 * 60) break; after = mn; } // v11.67: ~50 min on start (the chart calls need 45+ min of 10-s candles, like the app)
+    for (const k of raw.keys()) if (k > lastId) lastId = k; const cut = Date.now() / 1000 - 70 * 60; for (const [k, v] of raw) if (v.t < cut) raw.delete(k);
     return fresh.sort((a, b) => a.t - b.t); }
   let c5c = [], c5At = 0; const c5Bars = async () => { const T = Date.now() / 1000; if (T - c5At >= 20) { try { c5c = (await candles(300)).filter(b => b.t + 300 <= T); c5At = T; } catch { } } return c5c; };
   const candles = async g => (await getJSON(`${API}/candles?granularity=${g}`)).map(x => ({ t: x[0], l: x[1], h: x[2], o: x[3], c: x[4], v: x[5] })).sort((a, b) => a.t - b.t);
@@ -141,6 +141,36 @@ export function createScalper(file = 'data/scalper.json') {
         else { F.skipped++; F.skipNote = { t: T, call: call.kind, why: P.skip }; } } }
     { const C5 = F.closed, w = C5.filter(x => x.pnl > 0).length, pp = C5.reduce((q, x) => q + x.pnl, 0), today = new Date().toISOString().slice(0, 10);
       F.summary = { trades: C5.length, won: w, winRate: C5.length ? +(w / C5.length).toFixed(3) : null, pnl: +pp.toFixed(2), takenShare: F.decisions ? +(1 - F.skipped / F.decisions).toFixed(2) : null, today: C5.filter(x => new Date(x.t * 1000).toISOString().slice(0, 10) === today).length }; }
+    // 4) CALL FLIPPER (v11.67, Salim Dec 9: "scalp exactly like the 10s chart: on every LONG close any short and go long, on every SHORT
+    // close any long and go short, every call, right now"). PRACTICE MONEY ONLY: its own fake $500, nothing here places a real order.
+    // Calls = the app's 10-s chart calls from the SAME code (engine.js turnAt / trackZones / zoneEvents / checks11): turns, zone rejects and
+    // zone breaks, all grades. Zones = what the app's 10s chart tracks: 10-s chart zones, 1-min chart zones, and the 15m/1h near + strong zones
+    // (the server has no 6-hour/daily candles, so very old far zones can differ). Always in the market after the first call; a same-direction
+    // call does nothing. Size = 1x the fake balance in BTC at entry. COST = $50 per BTC per round trip: Coinbase BTC futures taker fees
+    // (~$20/BTC both sides) + ~$15 slippage each side. 12-hour 10-s replay (Dec 8-9): ~43 flips an hour, 43% won, +$0.8 a flip per BTC
+    // before costs (break-even), -$49 a flip after costs = about -$24,000 per BTC traded in 12 hours (-$250 on the $500 practice size).
+    { const F = S.flip ||= { balance: 500, start: 500, cost: 50, open: null, closed: [], tq: [], zq: [], lastT: 0, note: 'Practice money only. Stop-and-reverse on every 10s chart call (turn, zone reject, zone break). Cost $50 per BTC round trip.' };
+      const all10 = fillGaps([...m.values()].filter(b => b.t + 10 <= T));
+      if (all10.length > 60) { const pxNow = all10.at(-1).c, c1c = cl(c1), c15c = cl(c15), c60c = cl(c60), c5 = await c5Bars();
+        try { const KZ = E.keyZones(c15c.slice(-120), c60c.slice(-120), pxNow, null, null, { flip: true, c5: c5.slice(-150) }), K1 = E.keyZones(c15c.slice(-120), c60c.slice(-120), pxNow, null, null, { c5: c5.slice(-150), c1: c1c.slice(-240), chart: true }), K10 = E.keyZones(c15c.slice(-120), c60c.slice(-120), pxNow, null, null, { c1: all10.slice(-240), chart: true });
+          const nx = (K, side) => (K[side].list || []).find(z => z !== K[side].near && z !== KZ[side].strong && z.tf <= 5) || null;
+          E.trackZones(ZT, [K10.sup.near, K10.dem.near, nx(K10, 'sup'), nx(K10, 'dem'), K1.sup.near, K1.dem.near, nx(K1, 'sup'), nx(K1, 'dem'), KZ.sup.near, KZ.dem.near, KZ.sup.strong, KZ.dem.strong], all10.at(-1).t + 10); } catch (e) { }
+        if (!F.lastT || T - F.lastT > 120) F.lastT = all10.at(-2).t; // first start / after a restart: no trading on old candles
+        const i0 = all10.findIndex(b => b.t > F.lastT); if (i0 >= 0) for (let i = Math.max(42, i0); i < all10.length; i++) { const b = all10[i], nw = [];
+          for (const c of E.turnAt(all10, i, F.tq)) { c.kind = 'turn'; F.tq.push(c); nw.push(c); }
+          for (const c of E.zoneEvents(ZT, all10, i, F.zq)) { F.zq.push(c); nw.push(c); }
+          F.lastT = b.t;
+          for (const c of nw) { let n = null; try { const j = c1c.findLastIndex(x => x.t + 60 <= c.t); if (j >= 30) n = E.checks11(c1c, j, c15c, c60c, b.c, T - c.t < 60 ? flow : 0)[c.d].n; } catch (e) { }
+            const call = { t: c.t, d: c.d, kind: c.kind, n, g: n == null ? null : n >= 7 ? 'A' : n >= 5 ? 'B' : 'C', px: b.c }; F.last = call;
+            if (F.open && F.open.d === c.d) continue; // same direction: nothing
+            if (F.open) { const o = F.open, gross = o.d * (b.c - o.e) * o.qty, pnl = gross - F.cost * o.qty; Object.assign(o, { exitT: c.t, exitPx: b.c, closeCall: call, gross: +gross.toFixed(2), pnl: +pnl.toFixed(2) });
+              F.balance = +(F.balance + pnl).toFixed(2); o.bal = F.balance; F.closed.push(o); F.closed = F.closed.slice(-500); console.log('flipper closed', o.d > 0 ? 'LONG' : 'SHORT', o.pnl); }
+            if (F.balance < 10) { (F.runs ||= []).push({ to: c.t, end: F.balance }); F.balance = 500; } // broke: a new $500 practice run
+            F.open = { t: c.t, d: c.d, e: b.c, qty: +(F.balance / b.c).toFixed(5), openCall: call }; dirty = true; console.log('flipper opened', c.d > 0 ? 'LONG' : 'SHORT', c.kind, b.c); }
+          F.tq = F.tq.slice(-200); F.zq = F.zq.slice(-200); } }
+      const C = F.closed, nowT = T, day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(nowT * 1000)), dayOf = x => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(x.exitT * 1000));
+      const agg = a => ({ n: a.length, won: a.filter(x => x.pnl > 0).length, pnl: +a.reduce((q, x) => q + x.pnl, 0).toFixed(2), gross: +a.reduce((q, x) => q + (x.gross || 0), 0).toFixed(2) });
+      F.summary = { today: agg(C.filter(x => dayOf(x) === day)), h24: agg(C.filter(x => nowT - x.exitT < 86400)), all: agg(C), openPnl: F.open ? +(F.open.d * (px - F.open.e) * F.open.qty - F.cost * F.open.qty).toFixed(2) : null, px }; }
     const C = S.closed, won = C.filter(x => x.pnl > 0).length, pnl = C.reduce((s, x) => s + x.pnl, 0);
     S.summary = { trades: C.length, won, winRate: C.length ? +(won / C.length).toFixed(3) : null, pnl: +pnl.toFixed(2), avg: C.length ? +(pnl / C.length).toFixed(2) : null,
       byKind: Object.fromEntries(['reject demand', 'reject supply', 'break supply', 'break demand'].map(k => { const a = C.filter(x => x.kind === k); return [k, { n: a.length, won: a.filter(x => x.pnl > 0).length, pnl: +a.reduce((s, x) => s + x.pnl, 0).toFixed(2) }]; })) };

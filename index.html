@@ -345,7 +345,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button><button data-v="team">Team</button>
 </nav>
 
-<script src="engine.js?v=31"></script>
+<script src="engine.js?v=32"></script>
 
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 
@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.66';
+const VERSION = '11.67';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -964,19 +964,7 @@ function trendDir() { if (!R) return 0; const t = R.list.find(v => v.key === 't6
 const LIVE = { lastBar: 0, sig: null };
 // THE 11 CHECKS on closed 1-min candle j (v11.62: a function, so every call can show its confluence "B · 5/11" like Bucko's).
 function flowRatio() { let buy = 0, sell = 0; const wsOk = D.ws && Date.now() - D.lastTick < 30000; if (wsOk) for (const x of D.tape) if (Date.now() - x.t <= 60000) { if (x.buy) buy += x.usd; else sell += x.usd; } return buy > 0 && sell > 0 ? buy / sell : 0; }
-function checks11(m1, j, c15, c60, live, ratio) {
-  const h15 = c60.slice(-15), a15 = h15.reduce((s, b) => s + b.h - b.l, 0) / h15.length, stc = E.supertrend(c15).dir.at(-1), st6 = E.supertrend(c60).dir.at(-1);
-  let hi = -1e9, lo = 1e9; for (let q = j - 10; q < j; q++) { hi = Math.max(hi, m1[q].h); lo = Math.min(lo, m1[q].l); } let ar = 0, va = 0; for (let q = j - 14; q < j; q++) { ar += (m1[q].h - m1[q].l) / 14; va += (m1[q].v || 0) / 14; }
-  let pv = 0, vv = 0; for (const b of m1.slice(j - 4, j + 1)) { pv += (b.v || 0) * Math.sign(b.c - b.o); vv += b.v || 0; } const press = vv ? pv / vv : 0;
-  const mvs = c15.slice(-680).map(b => Math.abs(b.c - b.o)), med = [...mvs].sort((x, y) => x - y)[Math.floor(mvs.length / 2)], wild = mvs.slice(-8).reduce((x, y) => x + y, 0) / 8 > 1.5 * med;
-  let ZK = null; try { ZK = E.keyZones(c15.slice(-120), c60.slice(-120), c60.at(-1).c, null, null); } catch (e) { }
-  const c = m1[j].c, o1 = m1[j].o, ev = {};
-  for (const d of [1, -1]) { const zOpp = ZK && (d > 0 ? ZK.sup : ZK.dem), zz = zOpp && (zOpp.strong || zOpp.near), into = zz && live >= zz.bot - 0.25 * a15 && live <= zz.top + 0.25 * a15;
-    const ck = { 'Range break (10 min)': d > 0 ? c > hi + 0.3 * ar : c < lo - 0.3 * ar, 'Momentum (3 min)': d * (c - m1[j - 3].c) > 0, 'Continuation (2 candles)': d * (c - m1[j - 1].c) > 0 && d * (m1[j - 1].c - m1[j - 2].c) > 0,
-      'Buy/sell pressure agrees': d * press > 0, 'Real order flow 1.5x': d > 0 ? ratio >= 1.5 : ratio > 0 && ratio <= 1 / 1.5, 'Strong candle': Math.abs(c - o1) >= 0.6 * ar, 'Volume above average': (m1[j].v || 0) > va,
-      '15m trend agrees': d * stc > 0, '1h trend agrees': d * st6 > 0, 'Calm market': !wild, 'Not into a zone': !into };
-    const n = Object.values(ck).filter(Boolean).length, core = ck['Range break (10 min)'] && ck['Momentum (3 min)'] && ck['Continuation (2 candles)']; ev[d] = { d, n, ck, grade: core && n >= 9 ? 'A' : core && n >= 7 ? 'B' : null }; }
-  return ev; }
+function checks11(m1, j, c15, c60, live, ratio) { return E.checks11(m1, j, c15, c60, live, ratio); } // v11.67: shared engine.js copy
 // confluence for a call made at time t: the 11 checks on the last 1-min candle closed by then (order flow only when t is now)
 const CONF = new Map(); const gOf = n => n >= 7 ? 'A' : n >= 5 ? 'B' : 'C';
 function confAt(t) { try { const m1 = D.c1; let j = -1; for (let k = m1.length - 1; k >= 0; k--) if (m1[k].t + 60 <= t) { j = k; break; } if (j < 30) return null;
@@ -1026,33 +1014,8 @@ function liveRules() { try {
 // the side it came from, clearly past the edge (0.15x the normal 10-s range, at least $2). A zone a few seconds old counts even
 // while price is inside it (the chart drops a zone from its list while price is inside, so "shown" now means shown in the last 3 min).
 // Closing out the far side is the break (2 closes). The same zone can reject again after 3 min (a new touch = a new event).
-function zoneEvents(ZT, s, i, Q) { const b = s[i], p1 = s[i - 1], p2 = s[i - 2], t = b.t + 10, out = [];
-  let a10 = 0, na = 0; for (let q = Math.max(0, i - 30); q < i; q++) { a10 += s[q].h - s[q].l; na++; } const m = Math.max(2, 0.15 * a10 / Math.max(1, na));
-  for (const z of ZT.values()) { if (z.dead) continue; const ev = [], fresh = t - z.seen <= 600, shown = z.on || t - z.seen <= 180;
-    if (z.in && t - z.in.t > 180) z.in = null; // in the box too long: no reject from this visit
-    if (z.side === 'dem') {
-      if (shown && !z.in && b.l <= z.top && p1.c > z.top && b.c <= z.top) z.in = { t }; // came down into demand, closed inside
-      if (shown && b.l <= z.top && b.c > z.top && b.c > b.o && p1.c > z.top) ev.push({ d: 1, kind: 'demand reject' }); // one-candle wick reject
-      else if (z.in && b.c > z.top + m) { ev.push({ d: 1, kind: 'demand reject' }); z.in = null; } // sat in it, then closed back above
-      if (fresh && b.c < z.bot && p1.c < z.bot && p2.c >= z.bot) { ev.push({ d: -1, kind: 'demand break', brk: 1 }); z.in = null; }
-    } else {
-      if (shown && !z.in && b.h >= z.bot && p1.c < z.bot && b.c >= z.bot) z.in = { t };
-      if (shown && b.h >= z.bot && b.c < z.bot && b.c < b.o && p1.c < z.bot) ev.push({ d: -1, kind: 'supply reject' });
-      else if (z.in && b.c < z.bot - m) { ev.push({ d: -1, kind: 'supply reject' }); z.in = null; }
-      if (fresh && b.c > z.top && p1.c > z.top && p2.c <= z.top) { ev.push({ d: 1, kind: 'supply break', brk: 1 }); z.in = null; }
-    }
-    for (const e of ev) { const lt = z.last[e.kind]; if (lt && t - lt < (e.brk ? 600 : 180)) continue;
-      if (Q.some(x => x.d === e.d && t - x.t < 60) || out.some(x => x.d === e.d)) continue;
-      z.last[e.kind] = t; if (e.brk) for (const y of ZT.values()) if (y.side === z.side && y.bot <= z.top + 1 && y.top >= z.bot - 1) y.dead = 1; // broken: done (with its overlapping copies)
-      out.push({ t, d: e.d, kind: e.kind, price: Math.round(b.c), top: Math.round(z.top), bot: Math.round(z.bot), tf: z.tf }); } }
-  if (out.some(x => x.d > 0) && out.some(x => x.d < 0)) return []; // v11.62: one candle rejecting one zone and breaking another = mixed signal, no call
-  return out; }
-function trackZones(ZT, lists, t) { for (const z of ZT.values()) z.on = 0;
-  for (const z of lists) { if (!z) continue; const k = z.side + ':' + Math.round(z.top) + ':' + Math.round(z.bot);
-    // the same zone redrawn a few dollars off (zones are recomputed often) = the same tracked zone, not a new one
-    const o = ZT.get(k) || [...ZT.values()].find(x => x.side === z.side && !x.dead && z.bot <= x.top && z.top >= x.bot);
-    if (o) { o.seen = t; o.on = 1; o.top = z.top; o.bot = z.bot; } else ZT.set(k, { side: z.side, top: z.top, bot: z.bot, tf: z.tf, seen: t, on: 1, last: {} }); }
-  for (const [k, z] of ZT) if (t - z.seen > (z.dead ? 900 : 1800)) ZT.delete(k); }
+function zoneEvents(ZT, s, i, Q) { return E.zoneEvents(ZT, s, i, Q); } // v11.67: shared engine.js copy
+function trackZones(ZT, lists, t) { return E.trackZones(ZT, lists, t); } // v11.67: shared engine.js copy
 const ZT = new Map();
 function zoneCalls() { try {
   const nowS = Date.now() / 1000; if (D.c10.length < 30 || !KZ) return; const s = tfBars(0.1).filter(b => b.t + 10 <= nowS), i = s.length - 1; if (i < 3 || s[i].t === zoneCalls.last) return;
@@ -1084,20 +1047,7 @@ function turnCalls() { try {
   // every candle not checked yet, including older ones the 10-s backfill adds after the app opens (it loads ~45 min in steps)
   const done = (turnCalls.done ||= new Set()); for (let i = 42; i < n; i++) if (!done.has(s[i].t)) { done.add(s[i].t); turnAt(s, i); } if (done.size > 3000) turnCalls.done = new Set(s.map(b => b.t));
 } catch (e) { } }
-function turnAt(s, i) {
-  const Q = (S.qcalls ||= []), t = s[i].t + 10, b = s[i], rl = Math.min(...s.slice(i - 6, i + 1).map(x => x.l)), rh = Math.max(...s.slice(i - 6, i + 1).map(x => x.h));
-  const ext = (from, to) => { let lo = 1e9, hi = -1e9; for (let q = Math.max(0, from); q < to; q++) { lo = Math.min(lo, s[q].l); hi = Math.max(hi, s[q].h); } return { lo, hi }; }, w15 = ext(i - 90, i - 6);
-  // V-TURN (same version): a deep drop (spike) that makes a new 15-min low (high) in the last 3 minutes and then bounces 3x the
-  // normal 10-s range off it with 2 closes = a call too (catches V-bottoms that never get back to the old low within a minute).
-  let a10 = 0, na = 0; for (let q = Math.max(0, i - 60); q < i; q++) { a10 += s[q].h - s[q].l; na++; } a10 = Math.max(a10 / Math.max(1, na), 1); const pv = ext(i - 90, i - 18), rv = ext(i - 18, i + 1);
-  // 2 closes back across the level, fresh (one of the 2 closes before them was still on the other side), moving the call's way over 20 s.
-  // Same side again within 5 min only when the last call failed (price made a new low/high past its level).
-  const cross = (lvl, d) => d * (b.c - lvl) > 0 && d * (s[i - 1].c - lvl) > 0 && (d * (s[i - 2].c - lvl) <= 0 || d * (s[i - 3].c - lvl) <= 0);
-  for (const d of [1, -1]) { if (d * (b.c - s[i - 2].c) <= 0) continue; const lvl = d > 0 ? w15.lo : w15.hi, ex = d > 0 ? rv.lo : rv.hi, far = d > 0 ? Math.min(rl, rv.lo) : Math.max(rh, rv.hi);
-    const sweep = (d > 0 ? rl < lvl : rh > lvl) && cross(lvl, d), vturn = (d > 0 ? rv.lo < pv.lo : rv.hi > pv.hi) && cross(ex + d * 3 * a10, d); if (!sweep && !vturn) continue;
-    if (Q.some(x => x.d === d && ((x.t > t && x.t - t < 300) || Math.abs(x.t - t) < 60))) continue; // already called (e.g. checked again after a reload)
-    const lastD = Q.filter(x => x.d === d && x.t <= t).at(-1); if (lastD && t - lastD.t < 300 && !(lastD.ext != null && d * (far - lastD.ext) < 0)) continue;
-    addTurn({ t, d, price: Math.round(b.c), lvl: Math.round(sweep ? lvl : ex), ext: far, src: '10s' }); } }
+function turnAt(s, i) { for (const c of E.turnAt(s, i, (S.qcalls ||= []))) addTurn(c); } // v11.67: the logic lives in engine.js (shared with the server scalper)
 // ZONE BET CALLS (v11.18, Salim Dec 7): "as soon as the price properly rejects or crosses a supply/demand zone on the 10s chart, with
 // buying/selling pressure and order flow agreeing, say BET UP / BET DOWN". Same rule as the robot's Kalshi paper stream ZB (engine.js
 // zoneBet): zones = the 1-min near zones (as on the 1m chart), confirmation = 2 closed 10-s candles, pressure from the last
@@ -1868,6 +1818,12 @@ function renderScalper() { const el = $('scalpCard'); if (!el) return; const X =
   h += `<div class="row"><span>Trades</span><b>${sm.trades || 0} · ${sm.won || 0} won${sm.trades ? ' (' + Math.round(sm.winRate * 100) + '%)' : ''}</b></div>`;
   if (o) h += `<div class="note" style="margin:6px 0"><b class="${o.d > 0 ? 'up' : 'down'}">${o.d > 0 ? '▲ LONG' : '▼ SHORT'}</b> since ${tm(o.t)} at ${fmt(o.e)} (${esc(o.kind)} ${esc(o.zone)}) → target zone ${esc(o.toZone)} at ${fmt(o.tp)} · stop ${fmt(o.stop)}</div>`;
   else h += `<div class="sm" style="margin:6px 0">No open scalp. ${lv.sup ? 'Supply ' + lv.sup.join('-') : ''}${lv.dem ? ' · demand ' + lv.dem.join('-') : ''} · waiting for a confirmed rejection or held break.</div>`;
+  // CALL FLIPPER (v11.67, Salim Dec 9): stop-and-reverse on every 10s chart call, practice money (scripts/scalper.mjs, engine.js call code)
+  { const F = X.flip; if (F) { const fsm = F.summary || {}, ln = (k, a) => a ? `<div class="row"><span>${k}</span><b class="${a.pnl >= 0 ? 'up' : 'down'}">${a.pnl >= 0 ? '+' : ''}$${a.pnl.toFixed(2)} after costs · ${a.won}/${a.n} won <span class="sm">(before costs ${a.gross >= 0 ? '+' : ''}$${a.gross.toFixed(2)})</span></b></div>` : '', cl = c => c ? `${c.d > 0 ? 'LONG' : 'SHORT'}${c.g ? ' ' + c.g : ''}${c.n != null ? ' ' + c.n + '/11' : ''} · ${esc(c.kind)}` : '';
+    h += `<div style="margin:10px 0 4px;font-weight:800">Call flipper (every chart call)</div><div class="sm" style="margin-bottom:4px">Follows every LONG/SHORT tag on the 10s chart (same code as the app): a LONG closes any short and goes long, a SHORT closes any long and goes short; a same-side call does nothing. Fake $${F.start || 500}, size = 1x the balance, cost $${F.cost || 50} per BTC round trip (futures fees + slippage). The 12-hour test lost money after costs; it's practice only.</div>
+      <div class="row"><span>Balance</span><b class="${(F.balance - (F.start || 500)) >= 0 ? 'up' : 'down'}">$${(+F.balance).toFixed(2)}</b></div>${ln('Today', fsm.today)}${ln('Last 24h', fsm.h24)}${ln('All', fsm.all)}
+      ${F.open ? `<div class="note" style="margin:6px 0"><b class="${F.open.d > 0 ? 'up' : 'down'}">${F.open.d > 0 ? '▲ LONG' : '▼ SHORT'}</b> since ${tm(F.open.t)} at ${fmt(F.open.e)} (${cl(F.open.openCall)})${fsm.openPnl != null ? ` · now ${fsm.openPnl >= 0 ? '+' : ''}$${fsm.openPnl.toFixed(2)} after costs` : ''}</div>` : '<div class="sm">Waiting for the first call.</div>'}
+      ${(F.closed || []).length ? `<div class="sm" style="margin-top:4px">Last 10 flips:</div>` + F.closed.slice(-10).reverse().map(x => `<div class="sm">${tm(x.t)}→${tm(x.exitT)} <b class="${x.d > 0 ? 'up' : 'down'}">${x.d > 0 ? 'LONG' : 'SHORT'}</b> ${fmt(x.e)}→${fmt(x.exitPx)} <b class="${x.pnl >= 0 ? 'up' : 'down'}">${x.pnl >= 0 ? '+' : ''}$${x.pnl.toFixed(2)}</b> · in: ${cl(x.openCall)} · out: ${cl(x.closeCall)}</div>`).join('') : ''}`; } }
   { const B = X.b5; if (B) { const bs = B.summary || {}, ch = (B.bal + (B.open ? B.open.stake : 0)) - 100, past = Object.entries(B.days || {}).sort().slice(-5);
     h += `<div style="margin:10px 0 4px;font-weight:800">5-minute bets (every 5 min, all-out)</div><div class="sm" style="margin-bottom:4px">A paper UP/DOWN bet on BTC's next 5 minutes at every 5-min close: the latest BET UP/DOWN call unless the 5-min vote is against it, else the 5-min vote, else the 15-min trend. 20% of its balance, priced like a 50c binary (win +96c / lose $1.035 per $1). One continuous balance: never resets, never stops; if it goes broke the run is logged and a new $100 run starts.</div>
       <div class="row"><span>Run ${bs.run || 1} balance</span><b class="${ch >= 0 ? 'up' : 'down'}">$${(B.bal + (B.open ? B.open.stake : 0)).toFixed(2)} (${ch >= 0 ? '+' : ''}${ch.toFixed(2)} from $100) · ${bs.runWon || 0}/${bs.runBets || 0} won</b></div>

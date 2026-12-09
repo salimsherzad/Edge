@@ -506,7 +506,66 @@ const E = (() => {
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
-  return { multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  // ===== CHART CALLS (v11.67, Salim Dec 9: the server scalper must make exactly the app's 10s-chart calls) =====
+  // ONE copy, used by the app (index.html: turnCalls, zoneCalls, confluence) and the server (scripts/scalper.mjs), so they can't drift.
+  // turnAt(s, i, Q): turn calls on closed 10-s candle i (s = gap-filled 10-s candles, Q = earlier turn calls) -> new calls [].
+  // trackZones / zoneEvents: zone reject / break calls on the zones the charts show. checks11: the 11 checks on 1-min candle j.
+  function turnAt(s, i, Q) {
+  const found = [], t = s[i].t + 10, b = s[i], rl = Math.min(...s.slice(i - 6, i + 1).map(x => x.l)), rh = Math.max(...s.slice(i - 6, i + 1).map(x => x.h));
+  const ext = (from, to) => { let lo = 1e9, hi = -1e9; for (let q = Math.max(0, from); q < to; q++) { lo = Math.min(lo, s[q].l); hi = Math.max(hi, s[q].h); } return { lo, hi }; }, w15 = ext(i - 90, i - 6);
+  // V-TURN (same version): a deep drop (spike) that makes a new 15-min low (high) in the last 3 minutes and then bounces 3x the
+  // normal 10-s range off it with 2 closes = a call too (catches V-bottoms that never get back to the old low within a minute).
+  let a10 = 0, na = 0; for (let q = Math.max(0, i - 60); q < i; q++) { a10 += s[q].h - s[q].l; na++; } a10 = Math.max(a10 / Math.max(1, na), 1); const pv = ext(i - 90, i - 18), rv = ext(i - 18, i + 1);
+  // 2 closes back across the level, fresh (one of the 2 closes before them was still on the other side), moving the call's way over 20 s.
+  // Same side again within 5 min only when the last call failed (price made a new low/high past its level).
+  const cross = (lvl, d) => d * (b.c - lvl) > 0 && d * (s[i - 1].c - lvl) > 0 && (d * (s[i - 2].c - lvl) <= 0 || d * (s[i - 3].c - lvl) <= 0);
+  for (const d of [1, -1]) { if (d * (b.c - s[i - 2].c) <= 0) continue; const lvl = d > 0 ? w15.lo : w15.hi, ex = d > 0 ? rv.lo : rv.hi, far = d > 0 ? Math.min(rl, rv.lo) : Math.max(rh, rv.hi);
+    const sweep = (d > 0 ? rl < lvl : rh > lvl) && cross(lvl, d), vturn = (d > 0 ? rv.lo < pv.lo : rv.hi > pv.hi) && cross(ex + d * 3 * a10, d); if (!sweep && !vturn) continue;
+    if (Q.some(x => x.d === d && ((x.t > t && x.t - t < 300) || Math.abs(x.t - t) < 60))) continue; // already called (e.g. checked again after a reload)
+    const lastD = Q.filter(x => x.d === d && x.t <= t).at(-1); if (lastD && t - lastD.t < 300 && !(lastD.ext != null && d * (far - lastD.ext) < 0)) continue;
+    found.push({ t, d, price: Math.round(b.c), lvl: Math.round(sweep ? lvl : ex), ext: far, src: '10s' }); }
+  return found; }
+  function zoneEvents(ZT, s, i, Q) { const b = s[i], p1 = s[i - 1], p2 = s[i - 2], t = b.t + 10, out = [];
+  let a10 = 0, na = 0; for (let q = Math.max(0, i - 30); q < i; q++) { a10 += s[q].h - s[q].l; na++; } const m = Math.max(2, 0.15 * a10 / Math.max(1, na));
+  for (const z of ZT.values()) { if (z.dead) continue; const ev = [], fresh = t - z.seen <= 600, shown = z.on || t - z.seen <= 180;
+    if (z.in && t - z.in.t > 180) z.in = null; // in the box too long: no reject from this visit
+    if (z.side === 'dem') {
+      if (shown && !z.in && b.l <= z.top && p1.c > z.top && b.c <= z.top) z.in = { t }; // came down into demand, closed inside
+      if (shown && b.l <= z.top && b.c > z.top && b.c > b.o && p1.c > z.top) ev.push({ d: 1, kind: 'demand reject' }); // one-candle wick reject
+      else if (z.in && b.c > z.top + m) { ev.push({ d: 1, kind: 'demand reject' }); z.in = null; } // sat in it, then closed back above
+      if (fresh && b.c < z.bot && p1.c < z.bot && p2.c >= z.bot) { ev.push({ d: -1, kind: 'demand break', brk: 1 }); z.in = null; }
+    } else {
+      if (shown && !z.in && b.h >= z.bot && p1.c < z.bot && b.c >= z.bot) z.in = { t };
+      if (shown && b.h >= z.bot && b.c < z.bot && b.c < b.o && p1.c < z.bot) ev.push({ d: -1, kind: 'supply reject' });
+      else if (z.in && b.c < z.bot - m) { ev.push({ d: -1, kind: 'supply reject' }); z.in = null; }
+      if (fresh && b.c > z.top && p1.c > z.top && p2.c <= z.top) { ev.push({ d: 1, kind: 'supply break', brk: 1 }); z.in = null; }
+    }
+    for (const e of ev) { const lt = z.last[e.kind]; if (lt && t - lt < (e.brk ? 600 : 180)) continue;
+      if (Q.some(x => x.d === e.d && t - x.t < 60) || out.some(x => x.d === e.d)) continue;
+      z.last[e.kind] = t; if (e.brk) for (const y of ZT.values()) if (y.side === z.side && y.bot <= z.top + 1 && y.top >= z.bot - 1) y.dead = 1; // broken: done (with its overlapping copies)
+      out.push({ t, d: e.d, kind: e.kind, price: Math.round(b.c), top: Math.round(z.top), bot: Math.round(z.bot), tf: z.tf }); } }
+  if (out.some(x => x.d > 0) && out.some(x => x.d < 0)) return []; // v11.62: one candle rejecting one zone and breaking another = mixed signal, no call
+  return out; }
+  function trackZones(ZT, lists, t) { for (const z of ZT.values()) z.on = 0;
+  for (const z of lists) { if (!z) continue; const k = z.side + ':' + Math.round(z.top) + ':' + Math.round(z.bot);
+    // the same zone redrawn a few dollars off (zones are recomputed often) = the same tracked zone, not a new one
+    const o = ZT.get(k) || [...ZT.values()].find(x => x.side === z.side && !x.dead && z.bot <= x.top && z.top >= x.bot);
+    if (o) { o.seen = t; o.on = 1; o.top = z.top; o.bot = z.bot; } else ZT.set(k, { side: z.side, top: z.top, bot: z.bot, tf: z.tf, seen: t, on: 1, last: {} }); }
+  for (const [k, z] of ZT) if (t - z.seen > (z.dead ? 900 : 1800)) ZT.delete(k); }
+  function checks11(m1, j, c15, c60, live, ratio) {
+  const h15 = c60.slice(-15), a15 = h15.reduce((s, b) => s + b.h - b.l, 0) / h15.length, stc = supertrend(c15).dir.at(-1), st6 = supertrend(c60).dir.at(-1);
+  let hi = -1e9, lo = 1e9; for (let q = j - 10; q < j; q++) { hi = Math.max(hi, m1[q].h); lo = Math.min(lo, m1[q].l); } let ar = 0, va = 0; for (let q = j - 14; q < j; q++) { ar += (m1[q].h - m1[q].l) / 14; va += (m1[q].v || 0) / 14; }
+  let pv = 0, vv = 0; for (const b of m1.slice(j - 4, j + 1)) { pv += (b.v || 0) * Math.sign(b.c - b.o); vv += b.v || 0; } const press = vv ? pv / vv : 0;
+  const mvs = c15.slice(-680).map(b => Math.abs(b.c - b.o)), med = [...mvs].sort((x, y) => x - y)[Math.floor(mvs.length / 2)], wild = mvs.slice(-8).reduce((x, y) => x + y, 0) / 8 > 1.5 * med;
+  let ZK = null; try { ZK = keyZones(c15.slice(-120), c60.slice(-120), c60.at(-1).c, null, null); } catch (e) { }
+  const c = m1[j].c, o1 = m1[j].o, ev = {};
+  for (const d of [1, -1]) { const zOpp = ZK && (d > 0 ? ZK.sup : ZK.dem), zz = zOpp && (zOpp.strong || zOpp.near), into = zz && live >= zz.bot - 0.25 * a15 && live <= zz.top + 0.25 * a15;
+    const ck = { 'Range break (10 min)': d > 0 ? c > hi + 0.3 * ar : c < lo - 0.3 * ar, 'Momentum (3 min)': d * (c - m1[j - 3].c) > 0, 'Continuation (2 candles)': d * (c - m1[j - 1].c) > 0 && d * (m1[j - 1].c - m1[j - 2].c) > 0,
+      'Buy/sell pressure agrees': d * press > 0, 'Real order flow 1.5x': d > 0 ? ratio >= 1.5 : ratio > 0 && ratio <= 1 / 1.5, 'Strong candle': Math.abs(c - o1) >= 0.6 * ar, 'Volume above average': (m1[j].v || 0) > va,
+      '15m trend agrees': d * stc > 0, '1h trend agrees': d * st6 > 0, 'Calm market': !wild, 'Not into a zone': !into };
+    const n = Object.values(ck).filter(Boolean).length, core = ck['Range break (10 min)'] && ck['Momentum (3 min)'] && ck['Continuation (2 candles)']; ev[d] = { d, n, ck, grade: core && n >= 9 ? 'A' : core && n >= 7 ? 'B' : null }; }
+  return ev; }
+  return { turnAt, zoneEvents, trackZones, checks11, multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
