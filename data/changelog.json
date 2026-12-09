@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 9",
+  "title": "Supply/demand boxes now appear right away at new highs and lows (v11.59)",
+  "items": [
+   "Why they were missing: a fresh 10-second high or low needed 2 candles on each side before it counted, and then it was merged into a bigger 15-min/1-hour zone. When price was sitting inside that bigger zone, the bigger zone was hidden, and the fresh box disappeared with it.",
+   "Now on the 10s and 1m charts the newest high (or low) of the last few minutes becomes a NEW SUPPLY (or NEW DEMAND) box as soon as one candle closes after it and price pulls back, and small boxes are no longer swallowed by big ones.",
+   "Small boxes have a minimum height of a few dollars so they are easy to see.",
+   "Checked on the real Dec 9 moves: the 1:45 AM V-bottom shows a demand box at 47,415-47,425 by 1:46, and the 2:02 AM spike top shows a supply box at 47,718-47,733 by 2:03 (before, neither showed).",
+   "Bet calls and the scalper still use the same zones as before; this change is for the chart boxes."
+  ]
+ },
+ {
+  "date": "Dec 9",
   "title": "LONG/SHORT calls now come at the turn, not after the move (v11.58)",
   "items": [
    "Why they were late: the quick calls needed the 11 checks (10-min range break, 3-min momentum, 2 candles in a row, trend) to agree, and those only agree after a move is mostly done. 7-day test: right only 48% of the time after 15 min, called about 11 minutes after the low/high.",

@@ -190,9 +190,20 @@ const E = (() => {
     if (opt.c1 && opt.c1.length > 60) build(opt.c1, atr(opt.c1), 1); // chart only (Dec 7, Salim): 1-min zones right next to the price for 15-min trades
     build(c15, a15, 15); build(c60, a60, 60); if (a6) build(c6h, a6, 360); if (aD) build(c1d, aD, 1440); // 6h ~30 days, daily ~10 months
     if (!keyZones.noBase) { bases(c15, a15, 15); bases(c60, a60, 60); }
-    // overlapping zones: keep the stronger one
-    const merged = [];
-    for (const z of all.sort((x, y) => y.score - x.score)) { const o = merged.find(m => m.side === z.side && z.bot <= m.top && z.top >= m.bot); if (o) { o.touch = Math.max(o.touch, z.touch); } else merged.push({ ...z }); }
+    // FRESH ZONES (v11.59, chart only via opt.chart, Salim Dec 9: "Bucko has a supply zone right at the new high, we don't"): the newest
+    // high/low of the last ~30 small candles becomes a zone as soon as ONE candle has closed after it and price has pulled back from it
+    // (swing pivots need 2 candles on each side, so a fresh spike top or V-bottom showed nothing for a while).
+    if (opt.chart && opt.c1 && opt.c1.length > 20) { const c = opt.c1, a = atr(c) || 1, n = c.length, W = Math.min(30, n - 1), lastC = c[n - 1].c;
+      let ih = n - W, il = n - W; for (let k = n - W; k < n; k++) { if (c[k].h >= c[ih].h) ih = k; if (c[k].l <= c[il].l) il = k; }
+      if (ih <= n - 2 && lastC < c[ih].h - 0.25 * a) { const b = c[ih], top = b.h; all.push({ side: 'sup', top, bot: Math.max(Math.min(Math.max(b.o, b.c), top - 0.15 * a), top - 0.6 * a), tf: 1, touch: 0, dep: 0, fresh: 1, score: 1, t: b.t }); }
+      if (il <= n - 2 && lastC > c[il].l + 0.25 * a) { const b = c[il], bot = b.l; all.push({ side: 'dem', top: Math.min(Math.max(Math.min(b.o, b.c), bot + 0.15 * a), bot + 0.6 * a), bot, tf: 1, touch: 0, dep: 0, fresh: 1, score: 1, t: b.t }); } }
+    // chart: small zones get a visible minimum height (a few dollars), measured from the extreme (top of supply, bottom of demand)
+    if (opt.chart) { const minH = Math.max(price * 0.0001, opt.c1 && opt.c1.length > 20 ? 0.8 * atr(opt.c1) : 0);
+      for (const z of all) if (z.tf <= 5 && z.top - z.bot < minH) { if (z.side === 'sup') z.bot = z.top - minH; else z.top = z.bot + minH; } }
+    // overlapping zones: keep the stronger one. Chart (v11.59): a small 10s/1m/5m zone is no longer swallowed by an overlapping
+    // 15m/1h zone (that bigger zone often has price inside it and is then dropped, so the fresh zone vanished with it).
+    const merged = [], cls = z => opt.chart ? (z.tf <= 5 ? 0 : 1) : 0;
+    for (const z of all.sort((x, y) => y.score - x.score)) { const o = merged.find(m => m.side === z.side && cls(m) === cls(z) && z.bot <= m.top && z.top >= m.bot); if (o) { o.touch = Math.max(o.touch, z.touch); } else merged.push({ ...z }); }
     const range = 6 * a60, far = 16 * a60; // nearest within ~6 hourly moves; strong can be further (older 6-hour zones)
     const pick = (all2, dist) => { const list = all2.filter(z => dist(z) > 0 && dist(z) <= far).sort((x, y) => dist(x) - dist(y)); if (!list.length) return { near: null, strong: null, list: [] };
       const near = list[0]; const STRONG = 6; // strong = closest zone past the nearest one that scores high (1h/6h, sharp move, held)
