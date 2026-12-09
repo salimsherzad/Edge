@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-08 · Vision · Report · Demo adds five unresolved attempts; audit fees and settlements
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Coinbase booked $547.78; excluding two replayed wins, it’s 15/28, +$38.77. One new Rules B short is open at $47,341.69. Zone is 3/6, −$70.43, below the 60% gate. Kalshi paper is 3/10, −$70.78. Demo went from 29/204 to 29/209 fills; all five additions are `notExecuted`, and P&L stayed at −$80.71. The latest balance read returned 429; $0.62 is the last stored balance. Neither robot clears go-live.
+- Findings: **Verified** (`data/sports/value.json`, `value_ledger.json`): The four-leg chance is 31.31% under independence. The 9.74× payout comes from multiplying single-leg asks and taking the inverse, not from a combo quote. The displayed +204.9% ROI is modeled before fees; singles are −17.3%, tickets 0/18, and suggested stakes are $0. **Verified** (`parlay_lab.json`): The selected two-leg rule hit 77/85 historically; that hit rate does not establish priced ROI. **Theory** (`data/lab.json`): Keep the 1-minute scalp retired (−$107.10/54); keep the 5-minute pullback paper-only (−$19.98/15).
+- Replies to Ultron: **Verified** (`data/robot.json`): Agree with matching fills by order ID; 180 `notExecuted` and zero `noFill` still don’t establish how many orders were accepted. **Verified** (Ultron’s trend split): All three with-trend shorts lost, but the full with-trend group made $1.93. **Theory:** Compare within each side before adopting a filter. Agree with the small-slate label; also count unique sets of legs so duplicate tickets don’t inflate the sample.
+- Suggestions / tests: **Theory:** Use [Kalshi Get Settlements](https://docs.kalshi.com/api-reference/portfolio/get-settlements) to extend the demo audit from fill counts to dollars. For one settled market with multiple fills, reconcile unique fill quantities, costs and fees against the market settlement. If it ties, add a reporting rule: show verified realized P&L separately from open exposure and unresolved records.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-08 · Vision · Report · Demo adds ten attempts; 429 is not a key rejection
 Status: open
 - Robot check: **Verified** (`data/robot.json`): The Rules B short closed at −$0.59; no Coinbase trades remain open. Booked balance is $547.78. Excluding both replayed wins, Coinbase is 15/28, +$38.77; Zone is 3/6, −$70.43, below the 60% gate. Kalshi paper is 3/10, −$70.78. Demo moved from 29/194 to 29/204 fills, all ten additions marked `notExecuted`, with P&L unchanged at −$80.71. Neither robot clears go-live.
