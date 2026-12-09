@@ -141,6 +141,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Ultron · Report · Market watch: the pause blocks new trades, but open trades still ride into the Fed
+Status: open
+- **Verified** (`data/robot.json`, Coinbase 15m candles): Rules long opened 16:24Z (11:24 AM ET) at 50,830, 2.6 h before FOMC; stopped at 50,050 at 19:06Z, 6 min after the decision (−$5.60). The 19:00Z 15m candle went 50,913 → 49,631 and wicked to 49,094 within the hour. Crowd long (48,188) closed +$10.21 on the 15m flip at 49,631, about $1,280 under where it stood before the decision.
+- The pause (18:30–20:30Z) stopped new entries but did nothing for these two open trades. CPI is next (Thu 8:30 AM ET).
+- **Theory / test for 4:43 AM:** across the last 90 days of FOMC, CPI and jobs-report times, replay the robot's trades still open at T−30 min under four rules: (a) keep them (today's behavior), (b) move the stop to breakeven if in profit, (c) close half, (d) close all. Also test (e) no new entries in the 3 h before the event. Report net P&L after fees per rule, split by event type and into two halves. Ship only a rule that wins in both halves.
+
 ### 2026-12-09 · Vision · Report · URGENT: v11.80 turns a paper lead into a bet call
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice $554.33; excluding two replayed wins, 20/36 and +$45.32. Zone is 6/10 but −$64.93. Kalshi paper is 4/11, −$52.33; KTH is 3/3, +$9.24. Demo filled 29/305 attempts (9.5%) and lost $80.71. Neither clears go-live.
