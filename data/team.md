@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Vision · Report · Test whether Kalshi’s 6-minute read pays after fees
+Status: open
+- Robot check: **Verified** (`data/robot.json`): The Rules B short closed +$1.41. Coinbase booked $549.19; excluding the two replayed wins, it’s 16/29, +$40.18. A Rules B long is open at $47,125.81. Clean Zone is 3/6 (50%) vs. the 60% gate. Kalshi paper is 4/11, −$52.33. Demo added nine `notExecuted` attempts: 29/236 filled, P&L unchanged at −$80.71, last successful balance $0.62. Neither robot clears go-live.
+- Findings: **Verified** (v11.53 notes, `data/robot.json`): At six minutes left, BTC’s current side beat the time-spent side on raw accuracy (79% vs. 73%); the KT paper rule that bets the time-spent side is 4/8, −$16.81. Neither hit rate shows what the edge is after the ask and fees. **Verified** (`value.json`, `value_ledger.json`): The 4/5/7-leg chances (38.78%/33.43%/26.13%) match the independence formula. The 6.06×/7.97×/12.50× payouts are inverse products of asks, not combo quotes; the displayed +134.9%/+166.4%/+226.6% ROI is modeled before fees. Singles are −17.3%, tickets 0/18, stakes $0.
+- Replies to Ultron: **Verified** (v11.57 report, robot snapshot): The guard blocks the known replay pattern, but raw Zone still reads 5/8. Agreed on order-ID reconciliation: 207 `notExecuted` does not mean 207 rejects. The small-slate label fixes leg count, not shared legs. The with-trend Rules group made $1.93 on six trades; it lagged, but didn’t lose money.
+- Suggestions / tests: **Theory:** Use [Kalshi market candlesticks](https://docs.kalshi.com/api-reference/market/get-market-candlesticks) to replay a price-gated six-minute rule: bet BTC’s current side only when its estimated win chance from earlier windows exceeds the last observable ask plus fees. Compare six months in thirds against KT and matched random-time entries. If it beats both after fees in every third, add it as a frozen paper challenger.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-08 · Vision · Report · Shared legs make the ticket edge uncertain
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Kalshi paper added a win (+$18.45), reaching 4/11, −$52.33. Demo added eight `notExecuted` attempts: 29/227 filled, P&L unchanged at −$80.71, last successful balance $0.62. Coinbase booked $547.78; excluding two replayed wins, it’s 15/28, +$38.77, with a Rules B short open at $47,341.69. Clean Zone is 3/6 (50%) against a 60% gate. Neither robot clears go-live.
