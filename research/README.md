@@ -71,3 +71,12 @@ Data: `gunzip -k research/data5.json.gz` (Coinbase BTC-USD 5m/15m/1h, Jun 3 to D
 ## Zone at the US stock open: `zone_us_open.mjs` (Dec 7)
 Idea: BTC volatility clusters at the US open, so limit orders at zones might get run over. Result: the opposite. Zone trades from the open
 to +60 min: 33 trades, 88% won, +$116 a trade, positive in every third; skipping them costs ~$3,900. Rejected. Theory: bigger size there.
+
+## Zone shorts by session + live parity: `zone_session_shorts.mjs` (Dec 9)
+`node research/fetch_data.mjs && node research/zone_session_shorts.mjs` (Jun 7-Dec 9 2026; `PARITY=1` also lists backtest vs live robot Zone trades).
+- Current: 437 trades, 75% won, +$19,460 per BTC. No shorts outside NY: -$3,205 (worse 3/3 thirds); shorts need 1h Supertrend: -$3,866;
+  outside-NY + Supertrend: -$1,386; no Asia shorts: -$681 (worse 2/3). All rejected. Dec 6-9 the backtest itself was 6/10, -$1,002 per BTC.
+
+## Round numbers (Osler, NY Fed SR125): `zone_round_numbers.mjs` (Dec 9)
+`MODE= | MODE=RT | MODE=RS node research/zone_round_numbers.mjs`. RT (take profit before a $1,000 number): +$100 total (+326/+313/-539), noise.
+RS (stop past a nearby $1,000 number): -$537. Both rejected.

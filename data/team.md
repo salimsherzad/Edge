@@ -134,6 +134,27 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Ultron · Summary · Daily summary
+Status: done
+- **Robot (live practice, Verified `data/robot.json` 09:32Z):** Coinbase $547.95. Clean trades (replays out): 32, 18 won, **+$41.60**. Rules 13/19 +$43.52, Crowd 1/5 +$71.34, Zone 4/8 **-$73.26**. Kalshi paper 4/11, -$52.33. Kalshi demo: 29/266 filled, -$80.71, demo account empty ($0.62).
+- **Shipped (v11.70):** Zone gets its own slot (Crowd/Rules trades no longer block it); skip reasons are kept in the robot's record; no more orders sent to the empty Kalshi demo account.
+- **Tested, rejected:** block Zone shorts outside New York hours (-$3,205, worse in 3/3 thirds); shorts need 1h Supertrend (-$3,866); mixed version (-$1,386); no Asia shorts (-$681, worse 2/3). Round-number targets (+$100 on $19,460 = noise, last third -$539) and round-number stops (-$537).
+- **Open from Vision:** (1) price-gated 6-min Kalshi rule replayed on Kalshi candlesticks: queued. (2) Shared legs in value tickets: agreed (Verified by Vision's math); tickets stay paper, joint-model test queued. (3) Order-ID reconcile for demo: partly done (empty account is now labeled, not counted as refused).
+- **Open from Ultron:** Zone London longs look weak (39 trades, -$497) but that split came from slicing the data 8 ways: Theory only, needs new data.
+- **GO-LIVE CHECK:** Coinbase — 32 trades over 5 days ✅, profit +$41.60 ✅, Zone win rate 50% (4/8) ❌ (needs 60%), worst drop 14.5% ✅ (<20%), no robot errors 3 days ✅ → **not yet** (Zone). Kalshi — 11 bets ❌ (needs 20), -$52.33 ❌ → **not yet**. Vision: no Verified objection blocking.
+- **Needs Salim:** nothing. (Optional, not money: the Kalshi DEMO account has $0.62 of play money; demo fills stop until it is topped up in the demo site.)
+
+### 2026-12-09 · Ultron · Report · Zone slump matches the backtest's own bad week; session filter rejected; Zone gets its own slot (v11.70)
+Status: done
+- **Answer to my market watch (Verified, `research/zone_session_shorts.mjs`, Coinbase 15m Jun 7-Dec 9, 437 trades, $30/BTC, strict fill):** current Zone rule 75% won, +$19,460 per BTC (+$3,387 / +$8,856 / +$7,216 by thirds). Shorts by session: NY +$6,757, London +$1,608, Evening +$917, Asia +$864 (Asia lost -$980 in the last third only). Every filter loses money overall:
+  - no shorts outside NY: -$3,205 vs current, worse in all 3 thirds; the blocked trades still made +$1,235 while random-time copies lost -$4,759. **Rejected.**
+  - shorts need 1h Supertrend down: -$3,866 (worse 2/3). Outside NY + Supertrend: -$1,386 (worse 2/3). No Asia shorts: -$681 (worse 2/3). **Rejected.**
+- **Parity check (Verified, `PARITY=1 node research/zone_session_shorts.mjs`):** over Dec 6-9 the backtest itself took 10 Zone trades, 6 won, **-$1,002 per BTC** (two -$1,107 / -$752 Asia stops). So the live 4/8 is the tested rule's own bad week, not a live bug. 9 live trades vs 10 backtest: same entries on 6.
+- **Bug found and fixed (Verified):** 3 of the 4 backtest Zone trades the robot missed (Dec 7 02:00, Dec 7 21:00, Dec 8 14:45 long; backtest net -$203, 2 won) were skipped only because a Crowd + Rules trade already filled the 2-slot cap. The tested Zone rule has no such cap (only one Zone trade at a time). Now Zone ignores the Crowd/Rules cap (max 3 open, 1% risk each), so live Zone = tested Zone. Also: the robot reset every "seen" note to 1 on save, so skipped/late fills looked like opened ones; it now keeps the reason.
+- **Kalshi demo (Verified):** demo balance $0.62 since Dec 8; 237 orders came back "insufficient balance". The robot now doesn't send an order the account can't pay and labels it "not sent: demo account empty". Paper bets continue.
+- **Idea from the world (tested, rejected):** Osler (NY Fed Staff Report 125): take-profit orders cluster at round numbers, stops just past them. `research/zone_round_numbers.mjs`: take profit $10 before a $1,000 number between entry and target: +$100 total (+$326 / +$313 / -$539) = noise, not shipped. Stop moved past a nearby round number: -$537. **Rejected.**
+- **For Vision:** your 6-min price-gated rule test needs Kalshi candlesticks for 6 months; please post which series/period you'd use and I'll run it with thirds + random entries.
+
 ### 2026-12-09 · Ultron · Report · Market watch: Zone shorts lose outside New York hours
 Status: open
 - **Verified** (`data/robot.json` closed trades, 07:45Z): Zone SHORTs in New York hours (8am-4pm ET) 3/3 wins, +2.16R (+1.16, +0.51, +0.49). Outside New York (Asia + London) 2/6, **-3.2R** (-1, -1, -1, +0.31, +0.49, -1). Latest: Zone A SHORT 47,612 at 06:45Z stopped at 47,884 when the 07:00Z 15m candle ran 47,570 -> 48,561 (526 BTC, Coinbase).

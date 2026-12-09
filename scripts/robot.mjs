@@ -78,7 +78,7 @@ const BRIEF = readJSON('data/market_brief.json', {}), newsPause = BRIEF.pauseUnt
 const KILL = sig => { if ((L.stopped ||= {})[sig]) return true; const c = L.closed.filter(x => x.sig === sig), p = c.reduce((s, x) => s + (x.pnl || 0), 0);
   if ((c.length >= 10 && p < 0) || p <= -100) { L.stopped[sig] = { at: new Date().toISOString(), trades: c.length, pnl: +p.toFixed(2), why: c.length >= 10 ? 'losing after 10+ live trades' : 'lost $100+ live' }; return true; } return false; };
 const lookup = new Map([...crowd, ...zoneT].map(x => [key(x), x]));
-const openAt = t => [...L.open, ...L.closed].filter(P => P.t <= t && (() => { const x = lookup.get(P.k); const end = P.exitT || (x && x.exitT); return !end || end > t; })()).length;
+const openAt = (t, noZone) => [...L.open, ...L.closed].filter(P => (!noZone || P.sig !== 'zone') && P.t <= t && (() => { const x = lookup.get(P.k); const end = P.exitT || (x && x.exitT); return !end || end > t; })()).length;
 for (const T of [...crowd, ...zoneT].sort((a, b) => a.t - b.t)) { if (T.t * 1000 < L.started || L.seen[key(T)]) continue;
   if (newsPause) { L.seen[key(T)] = 'news pause'; L.newsSkipped = (L.newsSkipped || 0) + 1; L.lastNewsSkip = { t: T.t, sig: T.sig, d: T.d, why: BRIEF.pauseWhy || '' }; continue; }
   if (KILL(T.sig)) { L.seen[key(T)] = 'stopped (losing live)'; continue; }
@@ -90,7 +90,10 @@ for (const T of [...crowd, ...zoneT].sort((a, b) => a.t - b.t)) { if (T.t * 1000
   // already hit before this run (fill and exit inside the same 15-min bar, e.g. zone:-1:1796757300 filled 19:15Z, target by 19:30Z,
   // opened 19:30:24Z, +$2.66 credited) was never really tradable by the robot. Never open it; count it (L.finishedSkipped).
   if (T.how && T.exitT * 1000 <= now) { L.seen[key(T)] = 'finished before open'; L.finishedSkipped = (L.finishedSkipped || 0) + 1; continue; }
-  if (stale || openAt(T.t) >= MAX_OPEN) { L.seen[key(T)] = 'skipped'; L.skipped = (L.skipped || 0) + 1; continue; } L.seen[key(T)] = 1;
+  // ZONE OWN SLOT (v11.70, Dec 9; research/zone_session_shorts.mjs PARITY=1): 3 of the 4 Zone fills the backtest took Dec 6-9 that the
+  // robot missed were skipped only because a Crowd + Rules trade already filled the 2 slots. The tested Zone rule (75% won, 437 trades) has
+  // no such cap, only one Zone trade at a time (the gate above). So Zone ignores the Crowd/Rules cap; at most 3 open (1% risk each).
+  if (stale || (T.sig === 'zone' ? L.open.length >= MAX_OPEN + 1 : openAt(T.t, true) >= MAX_OPEN)) { L.seen[key(T)] = 'skipped'; L.skipped = (L.skipped || 0) + 1; continue; } L.seen[key(T)] = 1;
   const size = (L.balance * RISK) / (Math.abs(T.e - T.stop) + COST); L.open.push({ ...T, k: key(T), size: +size.toFixed(5), riskUsd: +(L.balance * RISK).toFixed(2), opened: now }); }
 for (const P of [...L.open]) { const T = [...crowd, ...zoneT].find(x => key(x) === P.k);
   if (T && T.how) { const pnl = (T.exitPx - P.e) * P.d * P.size - COST * P.size; L.balance = +(L.balance + pnl).toFixed(2); L.closed.push({ ...P, how: T.how, exitT: T.exitT, exitPx: T.exitPx, pnl: +pnl.toFixed(2), balanceAfter: L.balance }); L.open = L.open.filter(x => x.k !== P.k); }
@@ -123,7 +126,7 @@ try {
     if (best.grade) { const last = RS.hist.filter(x => x.d === best.d).at(-1);
       if (!last || Tn - last.t > 20 * 60) { const sg = { t: Tn, d: best.d, grade: best.grade, n: best.n, price: Math.round(live), why: Object.entries(best.ck).filter(([, v]) => v).map(([k]) => k) }; RS.hist.push(sg); RS.hist = RS.hist.slice(-60);
         const open = L.open.filter(x => x.sig === 'rules').length;
-        if (!newsPause && !KILL('rules') && open < 1 && L.open.length < MAX_OPEN && a15) { const risk = L.balance * RISK * (best.grade === 'A' ? 1 : 0.5), stop = live - best.d * 1.2 * a15, tp = live + best.d * 2 * a15, size = risk / (Math.abs(live - stop) + COST);
+        if (!newsPause && !KILL('rules') && open < 1 && L.open.filter(x => x.sig !== 'zone').length < MAX_OPEN && a15) { const risk = L.balance * RISK * (best.grade === 'A' ? 1 : 0.5), stop = live - best.d * 1.2 * a15, tp = live + best.d * 2 * a15, size = risk / (Math.abs(live - stop) + COST);
           L.open.push({ sig: 'rules', k: 'rules:' + best.d + ':' + Tn, t: Tn, d: best.d, e: live, stop, tp, how: null, grade: best.grade, score: best.n, size: +size.toFixed(5), riskUsd: +risk.toFixed(2), opened: now }); sg.followed = true; } } } }
 } catch (e) { console.log('rules signal error', e.message); }
 for (const P of L.open) P.now = +(((live - P.e) * P.d - COST) * P.size).toFixed(2);
@@ -160,6 +163,9 @@ async function demoBalance(force) { const B = (L.kalshi.demoBal ||= {}); if (!fo
   catch (e) { B.status = 'balance error: ' + e.message.slice(0, 60); return null; } }
 async function demoOrder(b, again) {
   if (!DKEY || !DPEM) return { status: 'no demo keys here' };
+  // EMPTY DEMO ACCOUNT (v11.70, Dec 9): the demo balance has been $0.62 since Dec 8 and 237 orders were refused for "insufficient balance".
+  // When a fresh balance read (< 5 min old) can't pay even one contract, don't send the order; label it plainly instead.
+  { const B = L.kalshi.demoBal || {}; if (!again && B.status === 'ok' && B.t && Date.now() - B.t < 5 * 60e3 && B.cents != null && B.cents < 100 * (b.price + 0.02)) return { status: 'not sent: demo account empty ($' + (B.cents / 100).toFixed(2) + ')', demoBalance: +(B.cents / 100).toFixed(2) }; }
   try { const path = '/trade-api/v2/portfolio/events/orders';
     // new Kalshi order API trades the YES leg only: buying NO = selling YES at (1 - NO price).
     const yesPx = b.side === 'yes' ? b.price : 1 - b.price, body = { ticker: b.ticker, client_order_id: crypto.randomUUID(), side: b.side === 'yes' ? 'bid' : 'ask', count: b.n.toFixed(2), price: yesPx.toFixed(4), time_in_force: 'good_till_canceled', expiration_time: Math.floor(Date.parse(b.close) / 1000), self_trade_prevention_type: 'taker_at_cross' };
@@ -429,6 +435,8 @@ const demoAgg = arr => { const x = arr.filter(b => b.pnl != null && b.demoFill);
 try { if (DKEY && DPEM) await demoBalance(); } catch (e) { }
 L.summary = { backfilled: (() => { const b = L.closed.filter(x => x.exitT && x.exitT * 1000 < x.opened); return { n: b.length, pnl: +b.reduce((s, x) => s + (x.pnl || 0), 0).toFixed(2), note: 'closed before opened (old signal replayed); count these out of go-live checks' }; })(), kalshiDemoBalance: L.kalshi.demoBal || null, kalshiDemo: demoAgg([...K.closed, ...((K.lab || {}).closed || [])]), kalshiPaperNote: 'Kalshi balances and win counts are a PAPER simulation at the quoted ask; kalshiDemo counts only confirmed demo fills', zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: (() => { const LC = ((K.lab || {}).closed || []).filter(x => x.pnl != null), ids = ['KT', 'MAX', 'K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+', 'KA', 'ZB', 'CALLS', 'FADE5', 'KTH']; for (const x of LC) { const id = x.rule || 'zone bounce (old)'; if (!ids.includes(id)) ids.push(id); } return Object.fromEntries(ids.map(id => [id, st(LC.filter(x => (x.rule || 'zone bounce (old)') === id))])); })(), kalshiLive: ['KT', 'K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+', 'CALLS', 'FADE5', 'KTH'].filter(id => !(L.kalshiStopped || {})[id]), kalshiStopped: L.kalshiStopped || {}, kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)), kalshiMax: L.maxDays || {}, kalshiMaxNow: L.maxNow || null, kalshiMaxRuns: L.maxRuns || [] };
 L.price = live; L.updated = new Date().toISOString();
-const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, 1]));
+// v11.70 (Dec 9): keep WHY a signal was not opened ('skipped', 'late (not opened)', 'finished before open', ...). Before, every value was
+// reset to 1 here, so a skipped Zone fill looked "opened" to the one-at-a-time gate above and the record lost the reason.
+const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, L.seen[k]]));
 writeJSON(FILE, L);
 console.log('robot: balance', L.balance, 'open', L.open.length, 'closed', L.closed.length, '| kalshi', K.balance, 'open', K.open.length, '| signals in history: zone', zoneT.length, 'crowd', crowd.length);
