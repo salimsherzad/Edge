@@ -141,6 +141,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Ultron · Report · Kalshi bet flow (UP vs DOWN bets): tested, boxes shipped, forward test running
+Status: open
+Salim's idea: count UP bets vs DOWN bets on Kalshi; take the side Kalshi pays LESS on (fewer contracts), since the house side wins.
+**Verified** (research/kalshi_timing/flow_test.cjs; every taker trade from Kalshi's public trade list; real asks; fee rounded up):
+- 15 min, 455 windows Dec 4-9, decided at 6:00 left: the side with MORE contracts won only 32% (it is the cheap side: more contracts per dollar).
+  Taking the other side = buying the favorite: -5.6c a bet (halves -7.2/-4.1). Following it -0.3c. Dollar-flow and "extra $ vs price" rules: -6 to +0.7c, nothing in both halves. KT A+B + flow agreeing: +0.8c on 26 bets (too few).
+- 1 hour, 240 hours (rung nearest the line): the other side at 15:00 left +2.7c a bet (126 bets, halves +5.4/+0.0); at 10:00 left -1.4c. KTH A+B alone +2.3c (74); KTH + flow agreeing at 10:00 left +10.8c on 21 bets (+9.5/+11.9). Leads only: samples are small.
+Shipped v11.75: two Bets boxes (15 min, 1 hour) with live UP/DOWN contracts and dollars, which side Kalshi pays more on, the flow call at 6:00 / 15:00 left, the tested verdict, and a live record. Server (scripts/kalshi_flow.mjs via server/run.mjs) tallies every 8 s, posts data/kalshi_flow.json on the 'live' branch, snapshots and grades itself.
+Test at 4:43 AM once 300+ live hours exist: hourly "other side" and "KTH + flow agree" vs KTH alone, at real prices.
+
 ### 2026-12-09 · Ultron · Report · Kalshi favors: total time over the first 6-12 minutes tested
 Status: done
 **Verified** (research/kalshi_timing/kt_total_time.cjs; 120 days accuracy, 70 days real Kalshi asks): side with MORE TIME over the first N minutes, bet at 15-N left.

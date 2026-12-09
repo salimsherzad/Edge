@@ -118,6 +118,17 @@ if (MULTI_ON) try { MU = (await import('../scripts/multi.mjs')).createMulti(); l
 if (MU) (async () => { await sleep(20e3); for (;;) { const t0 = Date.now(); try { await MU.tick(); } catch (e) { log('multi error', String(e && e.message || e).slice(0, 160)); }
   try { if (TOKEN && Date.now() - lastMultiSave > (MU.dirty ? 15 : 30) * 60e3 && Date.now() - START > 5 * 60e3) { await push('multi', ['data/multi.json']); MU.clean(); lastMultiSave = Date.now(); } } catch (e) { log('multi save failed', e.message); }
   await sleep(Math.max(5000, 60e3 - (Date.now() - t0))); } })();
+// KALSHI BET FLOW (v11.75, Salim Dec 9: "count UP bets and DOWN bets on Kalshi for 15 min and 1 hour"): read-only tally of Kalshi's
+// public trades (scripts/kalshi_flow.mjs) every 8 s; published to data/kalshi_flow.json on the 'live' branch (no Pages rebuilds) every
+// 45 s for the app's two "Kalshi bets" boxes. It snapshots and grades itself, so the forward test of this confluence keeps growing.
+async function putLive(f, obj, msg) { if (!(await gh('git/ref/heads/live'))) { const main = await gh(`git/ref/heads/${BRANCH}`); await gh('git/refs', { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/live', sha: main.object.sha }) }); }
+  const cur = await gh(`contents/${f}?ref=live`); await gh(`contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: msg, content: Buffer.from(JSON.stringify(obj)).toString('base64'), branch: 'live', sha: cur && cur.sha, committer: { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' } }) }); }
+let FL = null, lastFlowSave = 0;
+try { let prev = null; if (TOKEN) { try { const j = await gh('contents/data/kalshi_flow.json?ref=live'); if (j && j.content) { const o = JSON.parse(Buffer.from(j.content, 'base64').toString()); prev = { hist15: o.hist15 || [], hist1: o.hist1 || [] }; } } catch (e) { } }
+  FL = (await import('../scripts/kalshi_flow.mjs')).createFlow(prev); log('kalshi bet flow on: every 8s'); } catch (e) { log('kalshi flow failed to start', e.message); }
+if (FL) (async () => { await sleep(5e3); for (;;) { const t0 = Date.now(); try { await FL.tick(); } catch (e) { log('kalshi flow error', String(e && e.message || e).slice(0, 160)); }
+  try { if (TOKEN && FL.dirty && Date.now() - lastFlowSave > 45e3) { await putLive('data/kalshi_flow.json', FL.state(), 'Kalshi bet flow (server)'); FL.clean(); lastFlowSave = Date.now(); } } catch (e) { log('kalshi flow save failed', String(e && e.message || e).slice(0, 160)); }
+  await sleep(Math.max(2000, 8e3 - (Date.now() - t0))); } })();
 let lastSave = Date.now(), lastConnect = 0, lastPrint = '', fails = 0, lastLabSave = Date.now(); const START = Date.now();
 // Crash guard (Dec 7): log instead of dying, so Railway's restart policy doesn't turn one error into a restart (and save) loop.
 process.on('unhandledRejection', e => log('unhandled rejection', String(e && e.message || e).slice(0, 200))); process.on('uncaughtException', e => log('uncaught exception', String(e && e.message || e).slice(0, 200)));
