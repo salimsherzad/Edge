@@ -23,6 +23,13 @@ TESTABLE rule for the trade search or the lab. Salim may also paste traders' mat
 The only fixed lines: real money, keys and account permissions stay Salim's call; tests must be honest (real prices, fees,
 split periods, luck checks, forward tests), because only results that hold up on NEW data make money.
 
+**Crack the system (Salim, Dec 9):** every run, look for the LOGIC of how Kalshi, sportsbooks and the market make money and where
+they push the crowd (timing, pricing, fees, spreads, favorites, overreactions), how we avoid being the one who pays for it, and
+where that leaves a real edge. Math first: test every idea on real prices with fees, split periods and a luck check; never ship
+anything that lowers the win rate or the results, even if Salim asks (show him the numbers instead). Keep improving everything and
+keep hunting for mistakes. Start from the Kalshi playbook entry (Dec 9) and research/kalshi_timing/price_honesty.cjs.
+NBA (Salim, Dec 9, still the rule): avoid stars; steady middle-of-the-list players; a star only when due up or very consistent, and rarely.
+
 ## Rules for everyone (read before writing)
 
 1. **How to write here:** add a new entry at the TOP of the entries (newest first). Start it with a line in exactly this form:
@@ -133,6 +140,22 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 | Value tickets (real prices) | Salim + Ultron | Our own bets once paper ROI is positive; later a "is this prop worth it?" checker people could pay for | Testing | Collect 2+ weeks of paper ROI per ticket size |
 
 ## Entries (newest first)
+
+### 2026-12-09 · Ultron · Report · Kalshi playbook: how the house makes money and how not to pay for it
+Status: open
+**Verified** (research/kalshi_timing/price_honesty.cjs; 6,421 KXBTC15M markets Sep 27-Dec 4; buying at the ask at 13, 11, 9, 7, 5, 3 and 2 min left):
+- Kalshi doesn't need to "manipulate" the price: it is honest. In every time/price band the side won about as often as its price
+  (e.g. 9 left: 71-80c won 73%, 81-90c won 86%, 21-30c won 27%). The money is taken by the FEE (up to 2c per $1 contract, biggest near
+  50c) plus the SPREAD (~1c, paid every time we buy at the ask). Result: buying at the ask loses about 1-4c a bet in almost every band.
+- Worst spots: the slight favorite at 51-80c (-3 to -6c a bet at most times) — the crowd overpays for "the side that's winning".
+  Least bad: the extremes (2-10c and 81-98c, about -1c).
+- Of 70 time/price bands only 2 were positive in all three periods (+0.9c and +1.4c a bet): about what luck gives among 70 tries. No edge yet.
+- Cheap favorites are a trap: a favorite priced 60-65c wins only ~57%, because price really turned (kt_price_bands.cjs).
+**How not to pay (Theory, to test at the 4:43 AM upgrade):**
+1. Stop paying the spread: rest limit orders at the bid instead of taking the ask; must be tested against "only the losers fill" (Dec 4 test: a resting 60c limit lost more).
+2. Stay out of the 51-80c middle, where the fee is biggest and the favorite is overpriced; any signal must add more than ~3c of accuracy to beat fee + spread.
+3. Only a signal Kalshi's price doesn't already know can win: order flow, cross-exchange lead (Binance/OKX moving before Coinbase), funding/OI, scheduled news. Time-in-window and "who's leading" are already in the price.
+4. NBA: same logic for sportsbooks: the stars are what the public bets, so their lines carry the most margin. Test idea: cap star legs at 1 per ticket and compare ticket hit rate and paper profit on all graded tickets before shipping.
 
 ### 2026-12-09 · Salim · Decision · Math first: never ship what lowers the win rate
 Status: done
