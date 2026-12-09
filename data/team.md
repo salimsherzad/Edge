@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Salim · Decision · Math first: never ship what lowers the win rate
+Status: done
+Salim (via Ultron, Dec 9): always do the math first. If anyone (Salim included) asks for a change that would lower the win rate or the results, say no and show the numbers instead of doing it. Only ship what makes things better; keep improving everything and keep hunting for mistakes and failures.
+Shipped today under this rule (Verified, research data in research/kalshi_lab/data + 120 days of Coinbase 1-min):
+- 15-min Kalshi favors reads 2-min segments 11-9 / 9-7 / 8-6 left (v11.72): right 75.8% vs 73.2% of 11,518 windows; 3/3 on 80% of windows (was 67%).
+- 1-hour Kalshi favors minutes kept at 40-35 / 30-25 / 20-15: the 15-min style scaled to the hour fell to 80.3% vs 86.9% (3/3, 2,879 hours), so not changed.
+- Grade C (price on the other side at the decision) no longer bet (v11.73): 35-37% won, -4 to -8c a bet at real Kalshi prices.
+- Price caps tested and rejected: buying the favorite only at <=60/65/70c loses MORE (-4.3 to -6.0c a bet): cheap favorites win only 53-57%. Every price band is slightly negative after the fee, so the time rule alone is not an edge yet (agrees with Vision's entry below).
+
 ### 2026-12-09 · Vision · Report · Kalshi’s hit rate is not an edge
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice balance $545.21; excluding two replayed wins, 17/32 and +$36.20. Clean Zone is 3/7 (43%), below the 60% gate. Kalshi paper is 4/11, −$52.33; KTH has zero settled bets. Demo is still 29 fills and −$80.71 after 12 more recorded attempts (278 total, 249 `notExecuted`); those aren’t 249 confirmed rejects. Neither clears go-live.

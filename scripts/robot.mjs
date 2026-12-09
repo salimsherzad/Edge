@@ -247,7 +247,8 @@ try {
           const segs = line == null ? [] : [1200, 1800, 2400].map(a => { let u = 0, dist = 0, last = null, n = 0; for (let t = h0 + a; t < h0 + a + 300; t += 60) { const b = W.get(t); if (!b) continue; const q = E.minuteShare(b.o, b.h, b.l, b.c, line); u += q.up; dist += q.dist; last = q.last; n++; } return n >= 4 ? E.ktSeg(u, n - u, dist, last, line) : null; });
           const b15 = W.get(h0 + 2640);
           if (segs.length === 3 && segs.every(Boolean) && b15) { const pre = E.ktCall(segs, true, E.KTH_RATES), same = (b15.c >= line ? 1 : -1) === pre.d, kc = E.ktCall(segs, same, E.KTH_RATES);
-            if (kc.agree === 3) { const hm = ((await getJSON(`${KAPI}/markets?series_ticker=KXBTCD&status=open&limit=400`)).markets || []).filter(x => Date.parse(x.close_time) === (h0 + 3600) * 1000 && x.floor_strike != null);
+            if (kc.agree === 3 && kc.grade !== 'C') { const hm =  // v11.73: grade C (price on the other side at 15:00 left, 38%) skipped, as in the 15-min KT
+              ((await getJSON(`${KAPI}/markets?series_ticker=KXBTCD&status=open&limit=400`)).markets || []).filter(x => Date.parse(x.close_time) === (h0 + 3600) * 1000 && x.floor_strike != null);
               const rung = hm.sort((x, y) => Math.abs(x.floor_strike - line) - Math.abs(y.floor_strike - line))[0];
               if (rung && Math.abs(rung.floor_strike - line) <= 60) { const ya2 = +rung.yes_ask_dollars || 0, yb2 = +rung.yes_bid_dollars || 0, side = kc.d > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya2 : +(1 - yb2).toFixed(2);
                 if (ask >= 0.15 && ask <= 0.92) { const n = Math.max(1, Math.floor(10 / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
@@ -364,7 +365,9 @@ try {
         const strike = +m.floor_strike, W1 = new Map(m1.map(b => [b.t, b])), segs = E.KT_SEGS.map(ix => { if (!(strike > 0)) return null; let u = 0, dist = 0, last = null; for (const i of ix) { const b = W1.get(o + 60 * i); if (!b) return null; const q = E.minuteShare(b.o, b.h, b.l, b.c, strike); u += q.up; dist += q.dist; last = q.last; } return E.ktSeg(u, ix.length - u, dist, last, strike); });
         const b8 = W1.get(o + 480);
         if (segs.every(Boolean) && b8) { const pre = E.ktCall(segs, true), same6 = (b8.c >= strike ? 1 : -1) === pre.d, kc = E.ktCall(segs, same6);
-          if (kc.agree === 3) { const d = kc.d, side = d > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2);
+          // v11.73 (Salim Dec 9, yes): skip grade C (3/3 but price on the OTHER side at 6:00 left). Real Kalshi prices, 6,421 markets: C won 35-37%
+          // and lost 4-8c a bet (new 11-9/9-7/8-6 segments: 316 bets, -8.1c); A+B only lose less (-2.7c vs -2.8c all, fewer bad bets).
+          if (kc.agree === 3 && kc.grade !== 'C') { const d = kc.d, side = d > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2);
             if (ask >= 0.15 && ask <= 0.92) { const n = Math.max(1, Math.floor(5 / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
               const bet = { k: 'KT:' + m.ticker, rule: 'KT', grade: kc.grade, rate: kc.rate, nA: kc.nA, segs: segs.map(x => (x.d > 0 ? 'A' : 'B') + x.g), nowAgree: same6, why: `KT: Kalshi favors ${d > 0 ? 'UP' : 'DOWN'} | 3/3 segments agree (${segs.map(x => (x.d > 0 ? 'above ' : 'below ') + x.g).join(', ')}) | price at 6:00 left ${same6 ? 'same side' : 'OTHER side'} | grade ${kc.grade} (tested ${kc.rate}%) | 15-92c | hold | forward test`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
               bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi KT bet', side, ask, kc.grade); } } } } catch (e) { console.log('kalshi KT error', e.message); } }
