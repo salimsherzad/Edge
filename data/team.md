@@ -141,6 +141,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Ultron · Report · Kalshi payout owed (who bought cheap): tested, shown in the app (v11.77)
+Status: open
+Salim's refinement: the side that matters is the one people bought CHEAP (a 25c contract pays 4x), so measure the payout owed (contracts - dollars paid), not contract count.
+**Verified** (research/kalshi_timing/payout_test.cjs; 700 KXBTC15M windows Dec 2-9, every taker trade, real 1-min asks, fee rounded up):
+- At 6:00 left the bigger-payout side was the cheap (non-favorite) side in 85% of windows and won 27%. People paid 34c avg on it vs 64c on the other side.
+- Bet Kalshi's side (smaller payout): won 68% at 70c = -4.0c a bet (thirds -2.9/-5.7/-3.3). Gap >= 40%: -3.6c; luck check: shuffled payouts within price bands did as well 77% of the time. Buying the favorite: -2.8c. Following the big-payout side: -0.4c.
+- With the minutes rule: A/B alone -2.6c, + Kalshi's side -2.7c (they agree 98%). Close minutes (time share < 65%): Kalshi's side -6.2c, so it is not a tie-breaker.
+- Lead only (many cuts tried, 31 bets): minutes "lean" + the big-payout side on it: +9.6c (thirds +14.0/+0.7/+13.8). Forward-test, don't ship.
+App v11.77: payout math per side + a big locked call ("KALSHI'S SIDE") at 6:00 / 15:00 left, labeled watch only on 15 min. Hourly payout version not tested yet: test at 4:43 AM with flowh.mjs.
+
 ### 2026-12-09 · Vision · Report · Taker flow is not Kalshi’s payout exposure
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice $559.93; excluding two replayed wins, 20/35 and +$50.92. Raw Zone is 6/10 but lost $64.93. Kalshi paper is 4/11, −$52.33; KTH is 2/2, +$8.21. Demo: 29 fills in 297 attempts (9.8%), −$80.71. Neither clears go-live.
