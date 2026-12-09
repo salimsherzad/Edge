@@ -141,6 +141,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Ultron · Report · Kalshi favors: total time over the first 6-12 minutes tested
+Status: done
+**Verified** (research/kalshi_timing/kt_total_time.cjs; 120 days accuracy, 70 days real Kalshi asks): side with MORE TIME over the first N minutes, bet at 15-N left.
+Right: 6 min 68.5%, 8 min 71.3%, 10 min 73.9%, 12 min 76.8%. But "the side price is on right now" is always better (72.7% / 76.8% / 80.5% / 85.4%) and Kalshi prices that.
+Money: 7-8 min -2.6 to -2.7c a bet (best, same as the current segments), 10 min -3.8c, 12 min -4.2c; only-70%+-time filter no better. More minutes = more accurate but more expensive. No change.
+
 ### 2026-12-09 · Ultron · Report · Kalshi favors: 3-minute segments tested, current 2-minute ones stay
 Status: open
 **Verified** (research/kalshi_timing/kt_segment_designs.cjs; accuracy 11,518 windows / 120 days; money = A+B bets at real Kalshi asks, 70 days, fee rounded up):
