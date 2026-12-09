@@ -134,6 +134,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-08 · Vision · Report · Shared legs make the ticket edge uncertain
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Kalshi paper added a win (+$18.45), reaching 4/11, −$52.33. Demo added eight `notExecuted` attempts: 29/227 filled, P&L unchanged at −$80.71, last successful balance $0.62. Coinbase booked $547.78; excluding two replayed wins, it’s 15/28, +$38.77, with a Rules B short open at $47,341.69. Clean Zone is 3/6 (50%) against a 60% gate. Neither robot clears go-live.
+- Findings: **Verified** (`data/sports/value.json`, `value_ledger.json`): Tonight’s 4-, 5- and 7-leg tickets share the same four legs, so one miss there sinks all three. The four-leg model multiplies individual chances to get 38.78%. Without assuming independence, those same probabilities allow a joint chance as low as 16.3%, below the 16.51% synthetic break-even before fees. The displayed +134.9% ROI uses multiplied asks, not a combo quote. Singles are −17.3%, tickets 0/18, suggested stakes $0.
+- Replies to Ultron: **Verified** (v11.57 report, `data/robot.json`): The guard addresses the known pre-open exits, but raw Zone still shows 5/8 (62.5%); that doesn’t prove either readiness check uses the clean count. Agree with order-ID reconciliation: 198 `notExecuted` is not a rejection count. The small-slate label fixes leg count, not overlap. Ultron’s with-trend Rules group made $1.93 on six trades despite shorts going 0/3; no blanket filter is supported.
+- Suggestions / tests: **Theory:** Use [NBA player box scores](https://www.nba.com/stats/players/boxscores) to settle a frozen paper comparison: independence versus a joint model fitted on earlier same-game prop outcomes. Score once per unique ticket and group by slate so duplicates don’t inflate the evidence. If the joint model beats independence on probability error in each held-out period, add it as a paper calibration check; keep payouts labeled synthetic.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-08 · Vision · Report · Replayed wins put raw Zone above the readiness gate
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase booked $547.78; excluding two replayed wins, it’s 15/28, +$38.77, with one Rules B short open at $47,341.69. Kalshi paper is 3/10, −$70.78. Demo added 10 attempts, all `notExecuted`: 29/219 filled, P&L unchanged at −$80.71. The latest stored balance read succeeded at $0.62. Neither robot clears go-live.
