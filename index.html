@@ -202,6 +202,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
 <!-- ============ BETS ============ -->
 <section class="view" id="v-bets">
   <div class="hero"><div class="ic" data-i="bet"></div><div><b>Kalshi bets</b><span>UP or DOWN for each window, and which window is winning</span></div></div>
+  <div id="bigBets"></div>
   <div id="bestBox"></div>
   <div id="kalshiBox"></div>
   <div id="betCards"></div>
@@ -366,7 +367,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.73';
+const VERSION = '11.74';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2191,6 +2192,22 @@ function kTimeH() { const nowS = Date.now() / 1000, w0 = Math.floor(nowS / 3600)
     dec = { key, w0, line, d: kc.d, agree: kc.agree, nA: kc.nA, grade: kc.grade, rate: kc.rate, same, segs: sl.map(q => ({ nm: q.nm, d: q.d, g: q.g, pct: Math.round(100 * q.share) })), close: (w0 + 3600) * 1000, late: el > 2820 }; L.push(dec); S.kfavH = L.slice(-300); save(); }
   for (const x of L) if (x.r == null && Date.now() >= x.close + 20000) { const b = D.c1.find(y => y.t * 1000 <= x.close - 1000 && (y.t + 60) * 1000 > x.close - 1000); if (b) x.r = (b.c >= x.line ? 1 : -1) === x.d ? 1 : 0; else if (Date.now() - x.close > 900000) x.r = 'na'; }
   const G = L.filter(x => (x.r === 1 || x.r === 0) && x.agree === 3); return { w0, line, el, secs: w0 + 3600 - nowS, sl, dec: dec && dec.key === key ? dec : null, rec: { w: G.filter(x => x.r === 1).length, n: G.length } }; }
+// BIG BETS (v11.74, Salim Dec 9: "a Big bets section: bets from all over, different categories, that have good chances and are profitable,
+// green and yellow"). Filled every few hours by the Big bets scan task (data/big_bets.json). Math first: GREEN only when our chance beats
+// Kalshi's price + fee by 5+ pts from a tested outside source; YELLOW 3+ pts, not proven; GREY = checked and skipped, with the reason.
+let BIGB = null; async function loadBig() { try { BIGB = await getJSON('data/big_bets.json?t=' + Date.now()); } catch (e) { } renderBig(); }
+function renderBig() { const el = $('bigBets'); if (!el) return; const B = BIGB; if (!B || !B.updated) { el.innerHTML = ''; return; }
+  const age = Math.max(0, Math.round((Date.now() - Date.parse(B.updated)) / 60000)), col = c => c === 'green' ? '#1fd18b' : c === 'yellow' ? '#ffd23f' : '#6b7a8c';
+  const live = (B.bets || []).filter(b => !b.closes || Date.parse(b.closes) > Date.now()).sort((x, y) => (x.color === 'green' ? 0 : 1) - (y.color === 'green' ? 0 : 1) || (y.edge || 0) - (x.edge || 0));
+  const card = b => { const c = col(b.color), pay = b.price ? (1 / b.price).toFixed(1) : null;
+    return `<div style="border:2px solid ${c};border-radius:12px;padding:8px 10px;margin:6px 0"><div class="row" style="margin:0"><b style="color:${c}">${b.color === 'green' ? '● BET' : '● MAYBE'} · ${esc(b.cat || '')}</b><span class="sm">${b.closes ? 'closes ' + tStr(Date.parse(b.closes)) : ''}</span></div>
+      <div style="font-size:15px;font-weight:900;margin:2px 0">${esc(b.title)}</div><div style="font-size:14px;font-weight:800">${esc(b.side || '')} at ${Math.round(b.price * 100)}c${pay ? ` · pays ${pay}x` : ''} · our chance <span style="color:${c}">${Math.round(b.chance * 100)}%</span>${b.edge != null ? ` · edge +${Math.round(b.edge * 100)} pts` : ''}</div>
+      <div class="sm" style="margin-top:2px">${esc(b.why || '')}</div>${(b.srcs || []).length ? `<div class="sm" style="font-size:10px">${b.srcs.map(u => /^https?:/.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>` : esc(u)).join(' · ')}</div>` : ''}</div>`; };
+  const R = B.record || {}; el.innerHTML = `<div class="card" style="padding:10px 12px"><div class="row" style="margin:0 0 4px"><h3 style="margin:0">Big bets</h3><span class="sm">${age < 120 ? age + ' min' : Math.round(age / 60) + ' h'} ago</span></div>
+    ${live.length ? live.map(card).join('') : '<div style="font-size:15px;font-weight:900;color:#ffd23f;margin:4px 0">No good bet right now</div><div class="sm">Nothing passed the math (chance vs price + fee). Better no bet than a bad one.</div>'}
+    ${(B.checked || []).length ? `<details style="margin-top:6px"><summary class="sm">Checked and skipped (${B.checked.length})</summary>${B.checked.map(x => `<div class="sm" style="margin:4px 0;color:#c8d3e0"><b style="color:#8a99ab">● ${esc(x.cat)}</b> ${esc(x.title)}: ${esc(x.why)}</div>`).join('')}</details>` : ''}
+    <div class="sm" style="font-size:10px;margin-top:6px">Green = bet (beats price + fee by 5+ pts, tested source) · Yellow = maybe, small (3+ pts, not proven) · Paper record: ${R.n ? `${R.won}/${R.n} won, ${R.pnl >= 0 ? '+' : ''}$${(+R.pnl).toFixed(2)}` : 'no settled bets yet'}. Cheap long shots are not listed for the payout alone: on Kalshi they lose 4-7c per $1 on average.</div></div>`; }
+loadBig(); setInterval(loadBig, 10 * 60000);
 function renderKTH() { const el = $('kthBox'); if (!el) return; let T = null; try { T = kTimeH(); } catch (e) { } if (!T) { el.innerHTML = '<div class="sm">KALSHI FAVORS · 1 HOUR: waiting for the hour\'s line…</div>'; return; }
   const X = T.dec, c = X ? (X.d > 0 ? '#1fd18b' : '#ff4d5e') : '#ffd23f', mmss = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
   const chip = q => { const cc = !q.done || !q.n ? '#8a99ab' : q.d > 0 ? '#1fd18b' : '#ff4d5e', pct = q.n ? Math.round(100 * q.share) : null;
