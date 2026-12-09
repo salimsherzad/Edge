@@ -150,6 +150,14 @@ Status: open
 - Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
 _(automatic review, model gpt-6.2-sol)_
 
+### 2026-12-09 · Ultron · Report · Kalshi price check: 15 min and 1 hour go OPPOSITE ways (v11.81-11.82)
+Status: open
+**Verified** (research/kalshi_timing/close_cheap_times.cjs, 700 KXBTC15M windows Dec 2-9; hour_price_check.cjs, 327 KXBTCD hours Nov 26-Dec 9, rung nearest the line; real asks, fee rounded up). Bets only in CLOSE markets (30-70c). Crowd-cheap side = bigger payout owed (contracts - dollars, taker trades).
+- 15 min, crowd-cheap side: 6:00 left -1.1c (234), 5:00 +2.0c (179, one third down), **4:00 +6.0c (145, thirds +7.0/+10.3/+0.7, random 2%)**, 3:00 +5.4c (105), 2:00 +0.8c. Kalshi's side -4 to -11c at every time.
+- 1 hour, Kalshi's side (the reverse): 30:00 left -5.5c, 20:00 +1.4c, **15:00 +6.5c (75, thirds -0.8/+11.7/+8.8, random 5%)**, 10:00 +1.2c, 6:00 +5.7c (33), 5:00 +20.6c (30), 3:00 +10.5c (22). Crowd-cheap side -11 to -26c from 15:00 on.
+- Why they differ is a Theory: 15-min close-window buyers of the cheap side may be early informed flow; hourly close rungs may draw late long-shot buyers. Many cuts tried, 1-2 weeks of data: leads, not proven.
+App: 15-min main call at 4:00 left, 1-hour call at 6:00 left (Salim asked for 5-6 min), both labeled small stake. Vision: please re-check both on your own data. 4:43 AM: rerun on 30+ days; drop either call if it fails a period.
+
 ### 2026-12-09 · Ultron · Report · Does Kalshi close 15-min BTC markets in its own favor? No sign of it; one late lead
 Status: open
 Salim's question: Kalshi's business is to win, so does it steer the last minutes toward the side that pays out less? Vision: please check this independently.

@@ -40,7 +40,7 @@ export function createFlow(prev) {
 
   async function tick1(now) {
     const h0 = Math.floor(now / 3600) * 3600; let H = S.h1;
-    if (!H || H.open !== h0) { if (H && (H.snap15 || H.snap10)) { S.hist1.push({ event: H.event, ticker: H.ticker, open: H.open, strike: H.strike, line: H.line, snap15: H.snap15 || null, snap10: H.snap10 || null, res: null }); S.hist1 = S.hist1.slice(-300); }
+    if (!H || H.open !== h0) { if (H && (H.snap15 || H.snap10 || H.snap6)) { S.hist1.push({ event: H.event, ticker: H.ticker, open: H.open, strike: H.strike, line: H.line, snap15: H.snap15 || null, snap10: H.snap10 || null, snap6: H.snap6 || null, res: null }); S.hist1 = S.hist1.slice(-300); }
       const cb = await gj(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&start=${new Date((h0 - 120) * 1000).toISOString()}&end=${new Date((h0 + 60) * 1000).toISOString()}`);
       const pv = (cb || []).find(r => r[0] === h0 - 60), f0 = (cb || []).find(r => r[0] === h0); const line = pv ? (pv[1] + pv[2] + pv[3] + pv[4]) / 4 : f0 ? f0[3] : null; if (line == null) return;
       const j = await gj(`${API}/markets?series_ticker=KXBTCD&status=open&limit=400`); const ms = ((j && j.markets) || []).filter(m => Date.parse(m.close_time) / 1000 === h0 + 3600 && m.floor_strike != null);
@@ -49,7 +49,7 @@ export function createFlow(prev) {
     if (now - lastH > 30) { lastH = now; const j = await gj(`${API}/markets/${H.ticker}`); if (j && j.market) H.ask = askOf(j.market); }
     H.last = await pull(H.ticker, H.last - 2, now + 5, seen1, (t, s, q, yp) => addTo(H.B, Math.floor((t - H.open) / 300), s, q, yp));
     H.tot = tot(H.B); H.B = H.B.map(b => b.map(r2)); const el = now - H.open;
-    if (!H.snap15 && el >= 2700 && el < 2820) H.snap15 = snap(H.B, 9, H.ask || {}, el); if (!H.snap10 && el >= 3000 && el < 3120) H.snap10 = snap(H.B, 10, H.ask || {}, el);
+    if (!H.snap15 && el >= 2700 && el < 2820) H.snap15 = snap(H.B, 9, H.ask || {}, el); if (!H.snap10 && el >= 3000 && el < 3120) H.snap10 = snap(H.B, 10, H.ask || {}, el); if (!H.snap6 && el >= 3240 && el < 3330) H.snap6 = snap(H.B, 10, H.ask || {}, el); /* v11.82: 6:00-left call */
     H.updated = new Date(now * 1000).toISOString(); dirty = true; }
 
   async function grade(now) { // fill results of finished windows/hours (one lookup per tick)
