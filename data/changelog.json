@@ -1,6 +1,13 @@
 [
  {
   "date": "Dec 9",
+  "title": "Demand/supply rejects count when price sits in the box and then leaves (v11.64)",
+  "items": [
+   "A LONG (SHORT) now also fires when price enters a demand (supply) box, stays in it for any number of 10-s candles (up to 3 min), then closes back out the side it came from. Before, only a one-candle wick counted, so the 2:34 AM bounce from the 48,100-48,115 demand box gave nothing; the replay now calls LONG C 3/11 · demand reject at 48,134 (2:34:50 AM). 12-hour test: rejects about 32 an hour, right 53% after 15 min (demand 54%, supply 53%; supply rejects were weak in the second half, 43%). Breaks unchanged: 44%."
+  ]
+ },
+ {
+  "date": "Dec 9",
   "title": "Call tags look like Bucko's (v11.63)",
   "items": [
    "Every turn and zone call is now one filled tag, \"▲ LONG\" / \"B · 5/11\" (green) or \"▼ SHORT\" / \"B · 5/11\" (red), with the reason in a tiny third line; same-side calls under a minute apart merge and nearby tags stack instead of overlapping, on every timeframe."

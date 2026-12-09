@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.63';
+const VERSION = '11.64';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1019,16 +1019,27 @@ function liveRules() { try {
 // outside it (the candle before closed outside), wick into the box and close back outside in the call's color. Break: 2 closes past
 // a zone shown in the last 10 min (the 2nd before it still inside/behind). One call per zone event: the same zone rejects at most
 // once per 10 min and breaks once (then it is done); one zone tag per side per minute.
+// v11.64 (Salim Dec 9, 2:36 AM: price sat inside the 10s demand box for several candles, then bounced, and no LONG came):
+// a REJECT is also price entering the box (wick or closes, any number of candles, up to 3 min) and then a 10-s close back out on
+// the side it came from, clearly past the edge (0.15x the normal 10-s range, at least $2). A zone a few seconds old counts even
+// while price is inside it (the chart drops a zone from its list while price is inside, so "shown" now means shown in the last 3 min).
+// Closing out the far side is the break (2 closes). The same zone can reject again after 3 min (a new touch = a new event).
 function zoneEvents(ZT, s, i, Q) { const b = s[i], p1 = s[i - 1], p2 = s[i - 2], t = b.t + 10, out = [];
-  for (const z of ZT.values()) { if (z.dead) continue; const ev = [], fresh = t - z.seen <= 600;
+  let a10 = 0, na = 0; for (let q = Math.max(0, i - 30); q < i; q++) { a10 += s[q].h - s[q].l; na++; } const m = Math.max(2, 0.15 * a10 / Math.max(1, na));
+  for (const z of ZT.values()) { if (z.dead) continue; const ev = [], fresh = t - z.seen <= 600, shown = z.on || t - z.seen <= 180;
+    if (z.in && t - z.in.t > 180) z.in = null; // in the box too long: no reject from this visit
     if (z.side === 'dem') {
-      if (z.on && b.l <= z.top && b.c > z.top && b.c > b.o && p1.c > z.top) ev.push({ d: 1, kind: 'demand reject' });
-      if (fresh && b.c < z.bot && p1.c < z.bot && p2.c >= z.bot) ev.push({ d: -1, kind: 'demand break', brk: 1 });
+      if (shown && !z.in && b.l <= z.top && p1.c > z.top && b.c <= z.top) z.in = { t }; // came down into demand, closed inside
+      if (shown && b.l <= z.top && b.c > z.top && b.c > b.o && p1.c > z.top) ev.push({ d: 1, kind: 'demand reject' }); // one-candle wick reject
+      else if (z.in && b.c > z.top + m) { ev.push({ d: 1, kind: 'demand reject' }); z.in = null; } // sat in it, then closed back above
+      if (fresh && b.c < z.bot && p1.c < z.bot && p2.c >= z.bot) { ev.push({ d: -1, kind: 'demand break', brk: 1 }); z.in = null; }
     } else {
-      if (z.on && b.h >= z.bot && b.c < z.bot && b.c < b.o && p1.c < z.bot) ev.push({ d: -1, kind: 'supply reject' });
-      if (fresh && b.c > z.top && p1.c > z.top && p2.c <= z.top) ev.push({ d: 1, kind: 'supply break', brk: 1 });
+      if (shown && !z.in && b.h >= z.bot && p1.c < z.bot && b.c >= z.bot) z.in = { t };
+      if (shown && b.h >= z.bot && b.c < z.bot && b.c < b.o && p1.c < z.bot) ev.push({ d: -1, kind: 'supply reject' });
+      else if (z.in && b.c < z.bot - m) { ev.push({ d: -1, kind: 'supply reject' }); z.in = null; }
+      if (fresh && b.c > z.top && p1.c > z.top && p2.c <= z.top) { ev.push({ d: 1, kind: 'supply break', brk: 1 }); z.in = null; }
     }
-    for (const e of ev) { const lt = z.last[e.kind]; if (lt && t - lt < 600) continue;
+    for (const e of ev) { const lt = z.last[e.kind]; if (lt && t - lt < (e.brk ? 600 : 180)) continue;
       if (Q.some(x => x.d === e.d && t - x.t < 60) || out.some(x => x.d === e.d)) continue;
       z.last[e.kind] = t; if (e.brk) for (const y of ZT.values()) if (y.side === z.side && y.bot <= z.top + 1 && y.top >= z.bot - 1) y.dead = 1; // broken: done (with its overlapping copies)
       out.push({ t, d: e.d, kind: e.kind, price: Math.round(b.c), top: Math.round(z.top), bot: Math.round(z.bot), tf: z.tf }); } }
