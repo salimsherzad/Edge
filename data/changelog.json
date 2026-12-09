@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 9",
+  "title": "Calls now show up for the move you missed, with Bucko-style grades (v11.62)",
+  "items": [
+   "Why the chart showed no LONG/SHORT for 20 minutes at 2:12 AM: calls were only checked on the newest candle while the app was open, and the 10-second calls needed 21 minutes of 10-s history after every open. With the app in the background (e.g. watching a live), nothing was ever checked for that time.",
+   "Now the app loads ~45 min of 10-second candles on every tab and checks every candle it hasn't checked yet, so the calls for the move you missed appear on the chart when you come back (turn calls for the last 45 min, zone calls for the last 10, 1-min turn calls up to 3 hours back). Pop-ups only for brand-new calls.",
+   "Every call now shows a grade and confluence like Bucko: \"▲ LONG B · 5/11 · supply break\" (the 11 checks at that moment; A = 7+, B = 5-6, C = 4 or less). The box's \"Last call\" line shows the newest call of any kind.",
+   "Replay of the 2:00-2:12 AM rip (47,600 to 48,560): LONG C · supply break at 47,605 (2:00:30), LONG C · supply break at 47,743 (2:07:30), LONG A 7/11 · supply break at 48,312 (2:08:30), then SHORT B 6/11 · turn at 48,377 (2:09:30) right after the top and SHORT B · supply reject at 48,199 (2:12:30).",
+   "A candle that rejects one zone and breaks another at the same time gives no call (mixed signal), and the same side can't be called twice within a minute."
+  ]
+ },
+ {
+  "date": "Dec 9",
   "title": "A LONG/SHORT call at every supply/demand reject or break (v11.61)",
   "items": [
    "Every zone event on the zones the charts show (10s and 1m boxes, including the fresh NEW ones, plus the big near/strong zones) now puts a tag on every chart: demand holds = \"▲ LONG · demand reject\", supply rejects = \"▼ SHORT · supply reject\", 2 closes above supply = \"▲ LONG · supply break\", 2 closes below demand = \"▼ SHORT · demand break\". Checked on every closed 10-second candle.",
