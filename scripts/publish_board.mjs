@@ -4,7 +4,7 @@
 // picks.json: {"games":[{"id":"<espn game id>","summary":"","injuries":[""],"solid":[pick],"safe":[pick],"elevated":[pick]}]}
 // pick: {"player":"","target":"18+ points","hit_prob":0.82,"status":"confirmed|expected|questionable","why":"short"}
 import fs from 'node:fs';
-import { readJSON, writeJSON, nyDate, banFilter, dueOf } from './lib.mjs';
+import { readJSON, writeJSON, nyDate, banFilter, dueOf, playerRule } from './lib.mjs';
 import { verifyPicks } from './nba.mjs';
 const [, , picksFile, sport = 'NBA'] = process.argv;
 const input = JSON.parse(fs.readFileSync(picksFile, 'utf8'));
@@ -19,7 +19,7 @@ function due(f, p) { const fp = f && (f.players || []).find(x => x.player === p.
 function steady(f, p) { const fp = f && (f.players || []).find(x => x.player === p.player); const m = String(p.target).match(/^(\d+(?:\.\d+)?)\+\s*(.+)$/); if (!fp || !m) return null;
   const ln = (fp.lines || []).find(l => l.stat === m[2].trim()), v = ln && ln.vals10; if (!v || v.length < 6) return null; const mean = v.reduce((s, x) => s + x, 0) / v.length; if (!mean) return null;
   const sd = Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / v.length); return { r10: v.filter(x => x >= +m[1]).length / v.length, cv: sd / mean }; }
-const LV = { solid: 0.8, safe: 0.6, elevated: 0.5 }; let kept = 0, dropped = 0, banDrops = 0, patDrops = 0;
+const LV = { solid: 0.8, safe: 0.6, elevated: 0.5 }; let kept = 0, dropped = 0, banDrops = 0, patDrops = 0; const ruleDrops = [];
 const banned = readJSON('data/sports/banned.json', { players: [] });
 for (const gi of input.games || []) {
   const g = board.games.find(x => String(x.id) === String(gi.id)); if (!g) { console.log('unknown game', gi.id); continue; }
@@ -33,6 +33,12 @@ for (const gi of input.games || []) {
       // CONSISTENT ELEVATED (Salim, Dec 7: "elevated should be consistent players, best prediction, best pattern"): an Elevated pick
       // needs 6/10+ at its line over the last 10 and a steady player (game-to-game swing, sd/mean, at most 35%).
       if (k === 'elevated') { const b4 = list.length; list = list.filter(p => { const c = steady(f, p); return c && c.r10 >= 0.6 && c.cv <= 0.35; }); patDrops += b4 - list.length; } } // due for a better game: marked so tickets take them first
+    // PLAYER RULES (Salim, Dec 9): stars only when due up or very consistent on that stat; players whose minutes jump around never.
+    // ELEVATED = lower lines in the player's good range: at or under his 10-game AND season average (never above his normal).
+    if (f && f.players && f.players.length) { const b4 = list.length; list = list.filter(p => { const r = playerRule(f, p.player, p.target); if (!r.ok) { ruleDrops.push(`${p.player} ${p.target}: ${r.why}`); return false; } if (r.star) p.star = r.star; return true; });
+      if (k === 'elevated') list = list.filter(p => { const fp = f.players.find(x => x.player === p.player), m = String(p.target).match(/^(\d+(?:\.\d+)?)\+\s*(.+)$/), ln = fp && m && (fp.lines || []).find(l => l.stat === m[2].trim()); if (!ln) return false;
+        const cap = Math.min(ln.avg10 || Infinity, (ln.season && ln.season.avg) || Infinity); if (+m[1] > cap) { ruleDrops.push(`${p.player} ${p.target}: Elevated line above his normal (${cap})`); return false; } return true; });
+      patDrops += b4 - list.length; }
     // FANDUEL STATS ONLY (Salim, Dec 7): pts+reb, pts+ast and reb+ast are only offered as one over/under line on FanDuel, so they
     // can't go on his tickets. Board picks are points, rebounds, assists, threes or PRA only.
     { const b4 = list.length; list = list.filter(p => !/\+\s*(pts\+reb|pts\+ast|reb\+ast)\s*$/.test(String(p.target))); patDrops += b4 - list.length; }
@@ -51,4 +57,5 @@ for (const gi of input.games || []) {
   Object.assign(g, { summary: gi.summary || g.summary || '', injuries: gi.injuries || g.injuries || [], teams: gi.teams || g.teams || [], srcs: (gi.srcs || []).slice(0, 8), verified: !!(f && f.players && f.players.length), updated: new Date().toISOString(), lastStage: g.stage, checks: (g.checks || 0) + 1, model: 'claude-scheduled' });
 }
 board.updated = new Date().toISOString(); writeJSON(boardFile, board);
+if (ruleDrops.length) console.log('player rules dropped:\n  ' + ruleDrops.join('\n  '));
 console.log(`published: kept ${kept} picks, dropped ${dropped} that failed the box-score check or safety level (${banDrops} from the ban list, ${patDrops} due for a low game)`);

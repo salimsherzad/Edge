@@ -6,7 +6,7 @@
 // Legs are graded from data/sports/results.json (the same box-score grades as the board). A DNP leg is removed, like FanDuel.
 // Output: data/sports/parlays.json. Run: node scripts/parlays.mjs (safe to run any time; rebuilds every day it can).
 import fs from 'fs';
-import { readJSON, writeJSON } from './lib.mjs';
+import { readJSON, writeJSON, playerRule } from './lib.mjs';
 
 const results = readJSON('data/sports/results.json', { picks: [] });
 const grades = new Map(results.picks.map(p => [p.key, p]));
@@ -58,6 +58,7 @@ const UNREL = (() => { const cut = Date.now() - 7 * 864e5, m = {}; for (const p 
   return new Set(Object.entries(m).filter(([, s]) => s.n >= 3 && s.h / s.n < 0.6).map(([k]) => k)); })();
 const minsOf = l => { const F = FP_T.get(l.player); return F ? F.min5 || 0 : null; };
 function sure(b, l) { const c = steadyT(b, l); if (!c) return b.date !== FACTS_T.date; // past days: no facts to check, keep as built
+  if (b.date >= NEW_TIERS_FROM) { const G = (FACTS_T.games || []).find(g => (g.players || []).some(p => p.player === l.player)); if (G && !playerRule(G, l.player, l.target).ok) return false; }
   const mn = minsOf(l); if (mn != null && (mn < 30 || (l.kind !== 'solid' && mn < 32))) return false;
   const nm = String(l.player).toLowerCase(); if (SHAKY.has(nm) || UNREL.has(nm)) return c.r10 >= 1 && cushion(b, l) <= 0.66; return c.cv <= 0.35 || c.r10 >= 0.9; }
 // TRUSTED (Elevated tickets, Salim Dec 8: "Elevated should always have the good, consistent players you can trust"): steady on that stat
@@ -107,6 +108,33 @@ function tierTickets(b) { const out = []; const USED_ALL = new Map();
       const L = 'ABC'[i]; out.push({ style: 'tier-' + kind + L, name: `${TIERS[kind]} ${L}`, tier: TIERS[kind], legs: inGameOrder(b, t.slice(0, n)), core: core.map(l => l.key) }); }); }
   return out; }
 
+// SALIM'S TICKETS v2 (Dec 9, Salim): every day 3 Safest+Safe tickets of 15-20 legs and 3 Elevated tickets of 10-15 legs.
+// Each ticket covers only 2 games (3 at most), games that tip off close together, so a ticket is decided the same evening.
+// The board already follows his player rules (lib.mjs playerRule: stars only when due up or very consistent; no players whose
+// minutes jump around; Elevated = steady middle-of-the-list players on lower lines).
+const NEW_TIERS_FROM = '2026-12-09';
+function gameGroups(b) { const gs = [...(b.games || [])].sort((x, y) => (Date.parse(x.start) || 0) - (Date.parse(y.start) || 0)), n = gs.length;
+  if (n <= 3) return n ? [gs] : []; const sizes = []; let left = n; while (left > 0) { const k = left === 4 ? 2 : left === 2 ? 2 : 3; sizes.push(Math.min(k, left)); left -= k; }
+  const out = []; let i = 0; for (const k of sizes) { out.push(gs.slice(i, i + k)); i += k; } return out; }
+function tierTickets2(b) { const out = [], groups = gameGroups(b); if (!groups.length) return out;
+  const SPEC = [{ id: 'mix', kinds: ['solid', 'safe'], tier: 'Safe', label: 'Safest+Safe', sizes: [20, 17, 15], min: 6 },
+    { id: 'elevated', kinds: ['elevated'], fill: ['safe', 'solid'], tier: 'Elevated', label: 'Elevated', sizes: [15, 12, 10], min: 5 }];
+  for (const S of SPEC) {
+    const legsIn = (gs, kinds) => { const a = []; for (const g of gs) for (const k of kinds) for (const p of g[k] || []) a.push(legOf(b, g, k, p)); return a.filter(l => sure(b, l) && (k => k !== 'elevated' || trusted(b, l))(l.kind)); };
+    const rank = list => { for (const l of list) l.__r = cushion(b, l); list.sort((x, y) => (y.due === 'up') - (x.due === 'up') || Math.round((x.__r - y.__r) * 10) || (y.prob || 0) - (x.prob || 0)); for (const l of list) delete l.__r; return list; };
+    // one ticket per game group (biggest groups first); with fewer groups than 3, extra tickets reuse a group with a different mix
+    const order = groups.map((gs, i) => ({ gs, i, n: legsIn(gs, [...S.kinds, ...(S.fill || [])]).length })).sort((x, y) => y.n - x.n);
+    const plan = []; for (let t = 0; t < 3 && order.length; t++) plan.push(order[t % order.length]);
+    const used = new Map();
+    plan.forEach((G, t) => { const own = rank(legsIn(G.gs, S.kinds)), fill = S.fill ? rank(legsIn(G.gs, S.fill)) : [], size = S.sizes[t], tk = [], inT = new Map();
+      const take = (list, perPlayer, useCap) => { for (const l of list) { if (tk.length >= size) break; if (tk.includes(l) || (inT.get(l.player) || 0) >= perPlayer || (used.get(l.key) || 0) >= useCap) continue; tk.push(l); inT.set(l.player, (inT.get(l.player) || 0) + 1); } };
+      // one leg per player first, least-used legs first (so the 3 tickets differ), then a 2nd leg per player only if still short
+      for (const cap of [1, 2, 3]) { take(own, 1, cap); take(fill, 1, cap); } for (const cap of [1, 2, 3]) { take(own, 2, cap); take(fill, 2, cap); }
+      if (tk.length < S.min || tk.filter(l => S.kinds.includes(l.kind)).length < (S.fill ? 3 : S.min)) return; // an Elevated ticket needs 3+ real Elevated legs for (const l of tk) used.set(l.key, (used.get(l.key) || 0) + 1);
+      const L = 'ABC'[t]; out.push({ style: 'tier-' + S.id + L, name: `${S.label} ${L}`, tier: S.tier, games: G.gs.map(g => g.short), legs: inGameOrder(b, tk) }); }); }
+  return out; }
+function tierTicketsFor(b) { return b.date >= NEW_TIERS_FROM ? tierTickets2(b) : tierTickets(b); }
+
 function gradeTicket(T) { let hit = 0, miss = 0, voided = 0, open = 0; const missed = [];
   for (const l of T.legs) { const r = grades.get(l.key); l.result = r ? r.result : null; l.actual = r ? r.actual : null; l.min = r ? r.min : null;
     if (!r) open++; else if (r.result === 'hit') hit++; else if (r.result === 'miss') { miss++; missed.push(`${l.player} ${l.target} (got ${r.actual ?? '?'}${r.min != null ? ' in ' + r.min + ' min' : ''})`); } else voided++; }
@@ -115,7 +143,7 @@ function gradeTicket(T) { let hit = 0, miss = 0, voided = 0, open = 0; const mis
 
 const P = { updated: new Date().toISOString(), note: 'Paper parlays only (no money). Built from each day\'s published NBA board. "salim" = Salim\'s method; others are shorter experiments to find tickets that win.', days: {} };
 for (const b of boards) { if (!b || !b.date || !(b.games || []).length) continue;
-  const tickets = [...['solid', 'safe', 'elevated'].flatMap(k => salimTickets(b, k)), ...best(b, ['solid'], 4, 'Best 4 Safest'), ...best(b, ['solid'], 6, 'Best 6 Safest'), ...best(b, ['solid', 'safe'], 5, 'Best 5 Safest+Safe'), ...perGame(b), ...tierTickets(b)].map(gradeTicket);
+  const tickets = [...['solid', 'safe', 'elevated'].flatMap(k => salimTickets(b, k)), ...best(b, ['solid'], 4, 'Best 4 Safest'), ...best(b, ['solid'], 6, 'Best 6 Safest'), ...best(b, ['solid', 'safe'], 5, 'Best 5 Safest+Safe'), ...perGame(b), ...tierTicketsFor(b)].map(gradeTicket);
   P.days[b.date] = { games: b.games.length, tickets, won: tickets.filter(t => t.result === 'won').length, lost: tickets.filter(t => t.result === 'lost').length, pending: tickets.filter(t => t.result === 'pending').length }; }
 
 // Scoreboard per style: tickets, wins, days with at least one win, how many legs a losing ticket usually missed.
@@ -152,7 +180,7 @@ P.legRates = Object.fromEntries(['solid', 'safe', 'elevated'].map(k => { const r
     if (!D || !D.locked) { if (Date.now() < first || process.env.BT_FORCE === "1") { /* BT_FORCE=1: test only */ const legs = legsOf(cur), tickets = [];
         for (const [n, S] of Object.entries(LAB.bySize)) { const top = (S.best || [])[0]; if (!top || +n < 3) continue; let t = build(top.rule, legs, false), relaxed = false; if (!t) { t = build(top.rule, legs, 1); relaxed = true; } if (!t) t = build(top.rule, legs, 2); if (!t) continue;
           tickets.push({ n: +n, rule: top.id, relaxed, record: `${top.all.won}/${top.all.tickets} tickets won in testing, a win on ${top.all.dayWin}% of days`, legs: inGameOrder(cur, t).map(l => ({ key: l.key, player: l.player, target: l.target, game: l.game, kind: l.kind })) }); }
-        const tiers = tierTickets(cur).map(t => ({ id: t.style, name: t.name, tier: t.tier, legs: t.legs.map(l => ({ key: l.key, player: l.player, target: l.target, game: l.game, kind: l.kind })) }));
+        const tiers = tierTicketsFor(cur).map(t => ({ id: t.style, name: t.name, tier: t.tier, ...(t.games ? { games: t.games } : {}), legs: t.legs.map(l => ({ key: l.key, player: l.player, target: l.target, game: l.game, kind: l.kind })) }));
         BT.days[cur.date] = { built: new Date().toISOString(), tiers, tickets }; }
       else if (D) D.locked = true; } }
   for (const D of Object.values(BT.days)) for (const t of [...(D.tiers || []), ...(D.tickets || [])]) gradeTicket(t);

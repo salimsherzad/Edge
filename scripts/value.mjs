@@ -9,7 +9,7 @@
 // each single leg at the Kalshi ask, and graded from Kalshi's own result (player didn't play -> refund, like FanDuel voids).
 // Tickets priced as Kalshi legs multiplied together; FanDuel parlay prices will differ (Salim can type the real FanDuel odds).
 // Output: data/sports/value.json (today) and data/sports/value_ledger.json (paper results). Run: node scripts/value.mjs
-import { readJSON, writeJSON, getJSON, sleep, dueOf } from './lib.mjs';
+import { readJSON, writeJSON, getJSON, sleep, dueOf, playerRule } from './lib.mjs';
 
 const API = 'https://api.elections.kalshi.com/trade-api/v2';
 const SERIES = { KXNBAPTS: 'points', KXNBAREB: 'rebounds', KXNBAAST: 'assists', KXNBA3PT: 'threes', KXNBAPRA: 'PRA', KXNBAPR: 'pts+reb', KXNBAPA: 'pts+ast', KXNBARA: 'reb+ast' };
@@ -62,7 +62,7 @@ function ticket(n, pool) { const t = [], usedP = new Set(), perG = new Map(), ca
 function suggestBet(t, proven) { if (!t) return null; const b = t.pays - 1, kelly = (t.chance * b - (1 - t.chance)) / b; if (!(kelly > 0)) return { bet: 0, why: 'no value: skip' };
   const cap = proven ? MAX_BET : START_CAP; const bet = Math.max(MIN_BET, Math.min(cap, Math.round(BANKROLL * kelly / 4)));
   return { bet, why: proven ? `quarter-Kelly on a $${BANKROLL} bankroll` : `paper record not proven yet: max $${START_CAP}` }; }
-const pool = legs.filter(l => l.due !== 'down' && l.p >= 0.7 && l.edge >= 0.03 && Date.parse(l.start) > now).sort((a, b) => b.edge - a.edge || b.p - a.p);
+const pool = legs.filter(l => playerRule((facts.games || []).find(g => String(g.id) === String(l.gameId)), l.player, l.target).ok && l.due !== 'down' && l.p >= 0.7 && l.edge >= 0.03 && Date.parse(l.start) > now).sort((a, b) => b.edge - a.edge || b.p - a.p);
 // No stake suggestions (Dec 7, Vision: export still carried $2/$5 after the app stopped showing them). suggestBet() kept for later.
 const tickets = Object.fromEntries(SIZES.map(n => { const t = ticket(n, pool); if (t) t.suggest = { bet: 0, why: 'paper only until the paper record is in profit' }; return [n, t]; }));
 const singles = pool.slice(0, 15);

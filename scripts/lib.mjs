@@ -84,3 +84,34 @@ export function dueOf(lines, stat) { const L = new Map((lines || []).map(l => [l
   const v = ln.vals10 || [], a = ln.avg10; const tags = [stat, ...(DUE_PARTS[stat] || [])].map(s => L.get(s) && L.get(s).pattern && L.get(s).pattern.tag).filter(Boolean);
   if (tags.includes('HOT') || (v.length && a && v[0] >= a * 1.15) || (v.length >= 3 && a && v.slice(0, 3).every(x => x > a))) return 'down';
   if (tags.includes('BOUNCE-BACK') || (v.length && a && v[0] <= a * 0.85)) return 'up'; return null; }
+
+// PLAYER RULES (Salim, Dec 9, after the "who sinks our tickets" study: star points/PRA lines and role players whose minutes suddenly
+// drop caused most losses). For one game in the facts file:
+//  STARS = each team's top 2 scorers (season points average among tonight's listed players). Avoided by default; a star is used
+//    on a stat only when he is DUE UP on it (bad last game / BOUNCE-BACK) or VERY CONSISTENT on it (9/10+ at the line, swing <= 25%).
+//    Due-down stars are never used.
+//  MINUTES: players whose minutes jump around are avoided completely: last-5 average under 28, the last game a minutes drop
+//    (under 75% of his usual), or 2+ drops in his last 10 games. Steady middle-of-the-list players are the target.
+const ptsAvgOf = fp => { const L = new Map((fp.lines || []).map(l => [l.stat, l])), p = L.get('points');
+  if (p) return (p.season && p.season.avg) || p.avg10 || 0; const pra = L.get('PRA'), r = L.get('rebounds'), a = L.get('assists');
+  return pra ? Math.max(0, pra.avg10 - (r ? r.avg10 : 0) - (a ? a.avg10 : 0)) : 0; };
+export function teamRanks(game) { const by = new Map(), out = new Map();
+  for (const fp of (game && game.players) || []) { if (/out|doubtful/i.test(fp.status || '')) continue; const t = fp.teamAbbr || fp.team; (by.get(t) || by.set(t, []).get(t)).push(fp); }
+  for (const list of by.values()) list.map(fp => [fp, ptsAvgOf(fp)]).sort((x, y) => y[1] - x[1]).forEach(([fp, a], i) => out.set(fp.player, { rank: i + 1, star: i < 2 && a >= 15, pts: +a.toFixed(1) }));
+  return out; }
+export function minutesSteady(fp) { if (!fp) return { ok: false, why: 'not on the facts sheet' }; const m5 = fp.min5 || 0;
+  if (m5 < 28) return { ok: false, why: `only ${m5} min a night (last 5)` };
+  const ms = fp.mins10; if (ms && ms.length >= 5) { const s = [...ms].sort((a, b) => a - b), med = s[Math.floor(s.length / 2)], drops = ms.filter(x => x < 0.75 * med).length;
+    if (ms[0] < 0.75 * med) return { ok: false, why: `minutes dropped last game (${ms[0]} vs usual ${med})` };
+    if (drops >= 2) return { ok: false, why: `minutes dropped in ${drops} of his last ${ms.length} games` }; return { ok: true }; }
+  if ((fp.lines || []).some(l => l.pattern && l.pattern.tag === 'LOW MINUTES')) return { ok: false, why: 'low minutes last game' };
+  return { ok: true }; }
+export function playerRule(game, player, target) { const fp = ((game && game.players) || []).find(x => x.player === player); if (!fp) return { ok: true };
+  const mn = minutesSteady(fp); if (!mn.ok) return { ok: false, why: 'unsteady minutes: ' + mn.why };
+  const r = teamRanks(game).get(player); if (!r || !r.star) return { ok: true, rank: r && r.rank };
+  const m = String(target).match(/^(\d+(?:\.\d+)?)\+\s*(.+)$/); if (!m) return { ok: false, why: 'star' }; const stat = m[2].trim();
+  const d = dueOf(fp.lines, stat); if (d === 'down') return { ok: false, why: 'star due for a low game' }; if (d === 'up') return { ok: true, star: 'due up', rank: r.rank };
+  const ln = (fp.lines || []).find(l => l.stat === stat), v = ln && ln.vals10; if (v && v.length >= 6) { const mean = v.reduce((s, x) => s + x, 0) / v.length;
+    const cv = mean ? Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / v.length) / mean : 1, r10 = v.filter(x => x >= +m[1]).length / v.length;
+    if (r10 >= 0.9 && cv <= 0.25) return { ok: true, star: 'consistent', rank: r.rank }; }
+  return { ok: false, why: `star (No. ${r.rank} scorer): only taken when due up or very consistent` }; }

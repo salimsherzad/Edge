@@ -137,7 +137,7 @@ export async function factSheet(game, solidBar = 0.8) {
       let context = null; if (TC && (TC.returning.length || TC.out.length)) { const sp = TC.split(p.name); const ret = TC.returning.filter(R => R.name !== p.name);
         context = { teammatesReturning: ret.map(R => R.name), teammatesOut: TC.out.filter(O => O.name !== p.name).map(O => O.name), withWithout: sp,
           note: [ret.length ? `${ret.map(R => R.name).join(' and ')} back (missed recent games): ` + (Object.entries(sp).map(([n, v]) => `${v.points.without} pts without ${n.split(' ').pop()}, ${v.points.with} with`).join('; ') || 'his recent numbers may be inflated') : '', TC.out.filter(O => O.name !== p.name).length ? `${TC.out.filter(O => O.name !== p.name).map(O => O.name).join(' and ')} out: more shots for others` : ''].filter(Boolean).join(' | ') }; }
-      if (lines.length) out.players.push({ player: p.name, team: tm.name, teamAbbr: tm.abbr, position: p.pos, status: status || 'no injury listed', min5: +min5.toFixed(1), context, lines });
+      if (lines.length) out.players.push({ player: p.name, team: tm.name, teamAbbr: tm.abbr, position: p.pos, status: status || 'no injury listed', min5: +min5.toFixed(1), mins10: g.map(x => x.min), context, lines }); // mins10: minutes newest first (player rules, Dec 9)
     }
   }
   return out;
