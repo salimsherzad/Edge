@@ -358,10 +358,10 @@ try {
       // when the two disagree (16% of windows) the time side was right only 32%. Accuracy only: Kalshi prices of the past aren't stored, so the
       // money result is unknown. FORWARD TEST; capHit (stop what loses) applies.
       if ((mm === 9 || mm === 10) && !capHit('KT') && !LB.open.concat(LB.closed).some(b => b.k === 'KT:' + m.ticker)) { try {
-        // v11.68 (Salim Dec 9: grades, and "after the third confirmation bet the Kalshi-favored side"): the 3 segments (minutes 2, 5, 7 = 13-12,
-        // 10-9, 8-7 left) each say above/below with a grade (time share in the 1-min candle, engine.js minuteShare / ktSeg); bet ONLY when 3/3 agree,
+        // v11.68 (Salim Dec 9: grades, and "after the third confirmation bet the Kalshi-favored side"): the 3 segments (v11.72, Salim Dec 9: 2-minute segments 11-9, 9-7
+        // and 8-6 left = minutes 4-5, 6-7, 7-8; were 13-12, 10-9, 8-7) each say above/below with a grade (time share in the 1-min candle, engine.js minuteShare / ktSeg); bet ONLY when 3/3 agree,
         // the grade is engine.js ktCall (A 86%, B 76%, C 36% in the 120-day test). 2/3 = lean only, no bet. Grade and rate recorded per bet.
-        const strike = +m.floor_strike, W1 = new Map(m1.map(b => [b.t, b])), segs = [2, 5, 7].map(i => { const b = W1.get(o + 60 * i); if (!b || !(strike > 0)) return null; const q = E.minuteShare(b.o, b.h, b.l, b.c, strike); return E.ktSeg(q.up, 1 - q.up, q.dist, q.last, strike); });
+        const strike = +m.floor_strike, W1 = new Map(m1.map(b => [b.t, b])), segs = E.KT_SEGS.map(ix => { if (!(strike > 0)) return null; let u = 0, dist = 0, last = null; for (const i of ix) { const b = W1.get(o + 60 * i); if (!b) return null; const q = E.minuteShare(b.o, b.h, b.l, b.c, strike); u += q.up; dist += q.dist; last = q.last; } return E.ktSeg(u, ix.length - u, dist, last, strike); });
         const b8 = W1.get(o + 480);
         if (segs.every(Boolean) && b8) { const pre = E.ktCall(segs, true), same6 = (b8.c >= strike ? 1 : -1) === pre.d, kc = E.ktCall(segs, same6);
           if (kc.agree === 3) { const d = kc.d, side = d > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2);

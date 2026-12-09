@@ -507,12 +507,17 @@ const E = (() => {
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
   // ===== KALSHI FAVORS, GRADED (v11.68, Salim Dec 9) =====
-  // Segments 13-12, 10-9 and 8-7 minutes left; each says ABOVE or BELOW the line (more time on that side; a tie goes to the average distance,
+  // Segments (v11.68) 13-12, 10-9 and 8-7 minutes left (v11.72: now 11-9, 9-7, 8-6, see KT_SEGS); each says ABOVE or BELOW the line (more time on that side; a tie goes to the average distance,
   // then the last price) with a grade from its share of time: A >= 80%, B 65-79%, C 50-64%. Overall call (tested on 11,519 BTC windows,
   // Aug 11-Dec 9, research/kalshi_timing/time_rule_grades.mjs, both halves within 2 pts): 3/3 agree + all three A + price on that side at
   // 6:00 left = A (86%); 3/3 + same side at 6:00, not all A = B (76%); 3/3 but price on the OTHER side at 6:00 = C (36%: a warning);
   // only 2/3 agree = a lean, no confirmed bet (74% with price on that side at 6:00, 32% without).
-  const KT_RATES = { A: 86, B: 76, C: 36, lean: 74, leanOther: 32 };
+  // v11.72 (Salim Dec 9: "use the minutes with the better win rate, ~75%"): 2-minute segments 11-9, 9-7 and 8-6 minutes left (minutes 4-5, 6-7,
+  // 7-8 of the window), still decided at 6:00 left. 120-day test (11,518 windows, Aug 11-Dec 9): majority right 75.8% (was 73.2%), 3/3 agree
+  // 79.7% on 80% of windows (was 79.9% on 67%); A 85.0%, B 71.1%, C 37.8%, lean 72.1%, lean other side 36.2% (halves within ~3 pts).
+  // At real Kalshi prices (6,421 markets Sep 27-Dec 4) both versions lose about 2.7c a bet: Kalshi already prices the favorite at ~74c.
+  const KT_SEGS = [[4, 5], [6, 7], [7, 8]];
+  const KT_RATES = { A: 85, B: 71, C: 38, lean: 72, leanOther: 36 };
   function ktSeg(u, dn, dist, last, k) { const d = u > dn ? 1 : dn > u ? -1 : dist > 0 ? 1 : dist < 0 ? -1 : last >= k ? 1 : -1, n = u + dn, share = n ? (d > 0 ? u : dn) / n : 0.5; return { d, share, g: share >= 0.8 ? 'A' : share >= 0.65 ? 'B' : 'C' }; }
   // 1-HOUR version (v11.69): segments 40-35 / 30-25 / 20-15 minutes left, decided at 15:00 left (research/kalshi_timing/hour_rule_grades.mjs,
   // 2,879 hours Aug 11-Dec 9): 3/3 agree 87% of 72% of hours; A 90% (60% of hours), B 80%, C 38%; 2/3 lean 76% (other side 30%).
@@ -581,7 +586,7 @@ const E = (() => {
       '15m trend agrees': d * stc > 0, '1h trend agrees': d * st6 > 0, 'Calm market': !wild, 'Not into a zone': !into };
     const n = Object.values(ck).filter(Boolean).length, core = ck['Range break (10 min)'] && ck['Momentum (3 min)'] && ck['Continuation (2 candles)']; ev[d] = { d, n, ck, grade: core && n >= 9 ? 'A' : core && n >= 7 ? 'B' : null }; }
   return ev; }
-  return { KT_RATES, KTH_RATES, ktSeg, ktCall, minuteShare, turnAt, zoneEvents, trackZones, checks11, multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { KT_SEGS, KT_RATES, KTH_RATES, ktSeg, ktCall, minuteShare, turnAt, zoneEvents, trackZones, checks11, multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
