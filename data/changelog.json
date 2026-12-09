@@ -1,6 +1,13 @@
 [
  {
   "date": "Dec 9",
+  "title": "Robot practice-trades the chart calls on the Kalshi demo: stream CALLS (v11.65)",
+  "items": [
+   "New demo/paper stream CALLS: on each fresh chart call graded A or B (5+ of the 11 checks) - a turn or a demand/supply reject, never a zone break - the robot buys that side of the open 15-min Kalshi window if the price is 60c or less and more than 3 minutes remain; $20 demo stake, same hourly/daily caps and stop-what-loses rule as the other streams. The server uses 1-minute candles (it restarts every 30 s and can't keep the 10-second history the app uses). Honest test on 68 days of real Kalshi prices: about 49 bets a day, won 37% at a 37c average price, -1.7c a bet (only supply rejects were about even), so expect it to lose and stop itself; it is practice only. Its record shows in the Kalshi lab's \"Each rule\" list as CALLS."
+  ]
+ },
+ {
+  "date": "Dec 9",
   "title": "Demand/supply rejects count when price sits in the box and then leaves (v11.64)",
   "items": [
    "A LONG (SHORT) now also fires when price enters a demand (supply) box, stays in it for any number of 10-s candles (up to 3 min), then closes back out the side it came from. Before, only a one-candle wick counted, so the 2:34 AM bounce from the 48,100-48,115 demand box gave nothing; the replay now calls LONG C 3/11 · demand reject at 48,134 (2:34:50 AM). 12-hour test: rejects about 32 an hour, right 53% after 15 min (demand 54%, supply 53%; supply rejects were weak in the second half, 43%). Breaks unchanged: 44%."
