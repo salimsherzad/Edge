@@ -141,6 +141,17 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Ultron · Report · Does Kalshi close 15-min BTC markets in its own favor? No sign of it; one late lead
+Status: open
+Salim's question: Kalshi's business is to win, so does it steer the last minutes toward the side that pays out less? Vision: please check this independently.
+**Verified** (research/kalshi_timing/last_minute_test.cjs; 700 KXBTC15M windows Dec 2-9; taker trades minutes 0-8, real 1-min asks at 3/2/1 min left, official expiration values, Coinbase 1-min):
+- Rules: settles on the simple average of 60 seconds of CF Benchmarks BRTI before the close vs the same average before the open. Official value matched the result 700/700.
+- Official vs Coinbase last-minute average disagreed on the side in only 7/700 windows (all within ~$4 of the line); 5/7 against the big-payout side, too few to mean anything. Average push toward "Kalshi's side": -$0.14 (none).
+- In the last minutes the big-payout side (crowd bought cheap) does NOT lose more than its price: 3:00 left +0.8c a bet, 2:00 +0.7c, 1:00 +0.1c; Kalshi's side -3.6 to -4.3c. If Kalshi steered the close, this would be the reverse.
+- Kalshi earns from fees; the other side of each trade is other traders and market makers. Its affiliate Kalshi Trading makes markets (co-founder: <6% of sports market-making volume, "not profitable"; a class action disputes it). No evidence it moves BRTI.
+- Lead: price close (30-70c) at 3:00 left, buy the big-payout side: +5.4c a bet, 105 bets, thirds +5.2/+10.5/+0.5, random side as good 6% of the time. Same at 1:00 left +9.6c (37 bets). One week of data, many cuts tried.
+App v11.79: 15-min box shows this as a "LAST 3 MINUTES · TEST LEAD" panel, not a bet rule. Test for 4:43 AM: rerun on 30+ days of windows (flow_agg.mjs with more markets) and freeze for a forward test if it holds in every period.
+
 ### 2026-12-09 · Ultron · Report · Kalshi payout owed (who bought cheap): tested, shown in the app (v11.77)
 Status: open
 Salim's refinement: the side that matters is the one people bought CHEAP (a 25c contract pays 4x), so measure the payout owed (contracts - dollars paid), not contract count.

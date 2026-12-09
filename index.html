@@ -367,7 +367,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.78';
+const VERSION = '11.79';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2223,6 +2223,17 @@ function renderFlow() { const e15 = $('flowBox15'), e1 = $('flowBox1h'); if (!e1
   if (!KF || KF.err || !KF.m15) { e15.innerHTML = `<div class="card" style="padding:10px 12px"><b>Kalshi bets · UP vs DOWN</b><div class="sm">${KF && KF.err ? 'Waiting for the robot server to post the bet count (' + esc(KF.err) + ').' : 'Loading…'}</div></div>`; e1.innerHTML = ''; return; }
   const n = v => v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : Math.round(v) + '', usd = v => '$' + n(v), nowS = Date.now() / 1000;
   const rec = (H, key) => { const g = (H || []).filter(h => (h.res === 1 || h.res === -1) && h[key]); const w = g.filter(h => h[key].more === h.res).length; return g.length ? `${w}/${g.length} (${Math.round(100 * w / g.length)}%)` : '—'; };
+  // LAST 3 MINUTES (v11.79, Salim Dec 9 "find out which side Kalshi wins on"; research/kalshi_timing/last_minute_test.cjs, 700 windows Dec 2-9):
+  // no sign Kalshi closes it in its own favor (official value vs Coinbase disagreed 7/700, no push toward Kalshi's side). The one lead: when the price
+  // is CLOSE (30-70c) at 3:00 left, the side the crowd bought cheap early (bigger payout owed, minutes 0-8) made +5.4c a bet (105 bets, thirds
+  // +5.2/+10.5/+0.5, random side as good 6% of the time). Not proven: forward test only.
+  const lastMin = (M, left) => { if (!M.B || left > 180 || left <= 0) return left > 180 ? `<div class="sm" style="margin-top:4px;font-size:11px">Last-3-minutes check opens at 3:00 left.</div>` : '';
+    let Y = 0, N = 0, Yd = 0, Nd = 0; for (let i = 0; i < 9 && i < M.B.length; i++) { Y += M.B[i][0]; N += M.B[i][1]; Yd += M.B[i][2]; Nd += M.B[i][3]; }
+    const big = (Y - Yd) >= (N - Nd) ? 1 : -1, a = M.ask || {}, p = big > 0 ? a.yes : a.no; if (p == null) return '';
+    const close = p >= 0.3 && p <= 0.7, c = big > 0 ? '#1fd18b' : '#ff4d5e';
+    return `<div style="margin-top:6px;border:2px solid ${close ? '#ffd23f' : 'var(--line)'};border-radius:10px;padding:6px 8px"><div class="sm" style="font-size:10px;letter-spacing:.5px">LAST 3 MINUTES · TEST LEAD</div>
+      ${close ? `<div style="font-size:18px;font-weight:900;color:${c}">${big > 0 ? '▲ UP' : '▼ DOWN'} <span style="font-size:12px;color:#c8d3e0">at ${Math.round(p * 100)}¢ (the side the crowd bought cheap early)</span></div><div class="sm" style="color:#ffd23f">Close market: on 105 close windows this side made +5.4¢ a bet (all 3 periods up). Not proven yet: watch or tiny stake.</div>`
+      : `<div class="sm">Price not close (${Math.round(p * 100)}¢ on the crowd's cheap side): no lead. Kalshi's price is fair here.</div>`}</div>`; };
   const box = (M, title, total, decAt, snapKey, T, hist) => { if (!M || !M.tot) return `<div class="card" style="padding:10px 12px"><b>${title}</b><div class="sm">Waiting for this ${total === 900 ? 'window' : 'hour'}…</div></div>`;
     const [Y, N, Yd, Nd] = M.tot, sh = Y + N ? Y / (Y + N) : 0.5, shD = Yd + Nd ? Yd / (Yd + Nd) : 0.5, left = Math.max(0, M.close - nowS), mm = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     const pays = Y >= N ? 1 : -1, other = -pays, sn = M[snapKey], call = sn ? -sn.more : null;
@@ -2235,6 +2246,7 @@ function renderFlow() { const e15 = $('flowBox15'), e1 = $('flowBox1h'); if (!e1
       ${bar(sh, 'contracts (= what Kalshi pays out if that side wins)')}${bar(shD, 'dollars put in')}
       <div style="font-size:14px;font-weight:900;margin:4px 0">Kalshi pays more if <span style="color:${pays > 0 ? '#1fd18b' : '#ff4d5e'}">${pays > 0 ? 'UP' : 'DOWN'}</span> wins (${usd(Math.max(Y, N))} vs ${usd(Math.min(Y, N))}) → other side: <span style="color:${other > 0 ? '#1fd18b' : '#ff4d5e'}">${other > 0 ? 'UP' : 'DOWN'}</span></div>
       ${sn ? `<div style="font-size:13px;font-weight:800">At ${decAt}: Kalshi paid more on ${sn.more > 0 ? 'UP' : 'DOWN'} → flow call <span style="color:${call > 0 ? '#1fd18b' : '#ff4d5e'}">${call > 0 ? '▲ UP' : '▼ DOWN'}</span>${sn.yes != null ? ` · UP ${Math.round(sn.yes * 100)}c / DOWN ${Math.round((sn.no ?? 1 - sn.yes) * 100)}c then` : ''}</div>` : `<div class="sm">Flow call locks at ${decAt}.</div>`}
+      ${total === 900 ? lastMin(M, left) : ''}
       <div class="sm" style="margin-top:4px">${tested}</div>
       <div class="sm" style="font-size:10px;margin-top:4px">Live record here (side Kalshi paid MORE on, at ${decAt}): won ${rec(hist, snapKey)}. The other side wins the rest.</div></div>`; };
   e15.innerHTML = box(KF.m15, 'Kalshi bets · 15 MIN · UP vs DOWN', 900, '6:00 left', 'snap', FLOW_T.m15, KF.hist15);
