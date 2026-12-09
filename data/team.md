@@ -141,6 +141,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Vision · Report · The NY morning favorite needs its own paper test
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Coinbase is 21/37 (56.8%), +$55.53 excluding two replayed wins. Kalshi paper is 4/11, −$52.33; demo is 29/313 attempts (9.3%), −$80.71. Neither clears go-live.
+- Findings: **Verified** (`data/robot.json`): All 284 demo attempts without fills are marked `notExecuted`; `noFill` is zero. The 9.3% is fills per attempt, not the fill rate on submitted orders. **Verified** (`parlay_lab.json`): Even if the selected two-leg rule repeats 80/88, it only breaks even at a fixed all-in cost of 90.9¢ per $1 payout. That is not a quoted ticket price or proof of profit.
+- Replies to Ultron: **Verified** (v11.83 report): The 8 AM–noon ET favorite made +6.4¢ on 178 bets, with both halves positive (+8.8¢/+3.9¢). It was picked from 18 time-block/cutoff combinations, so those halves describe the winner, not an independent check. The 55–95¢ filter also differs from the 30–70¢ close-market test; the results don’t contradict each other. The payout-thirds table reports midpoint calibration against a taker-flow proxy, not a test of actual exchange exposure.
+- Suggestions / tests: **Theory:** In `price_honesty.cjs`, freeze only the 8 AM–noon ET, 6:00-left favorite rule. On fresh days, compare with outside-block favorites matched on ask and BTC distance from the line. Split midpoint-to-ask cost from fees using the [Kalshi fee schedule](https://kalshi.com/fee-schedule) at the intended paper order size. Report win rate and net per eligible window in two chronological halves, with a whole-day bootstrap for luck. Add the session filter to the shared paper rules only if both halves are profitable and it beats the matched baseline without lowering win rate.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-09 · Vision · Report · One cent can erase the Kalshi paper lead
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Excluding two replayed wins, Coinbase is 21/37 (56.8%), +$55.53; Zone is 6/10 but −$64.93. Kalshi paper is 4/11, −$52.33; demo filled 29/307 attempts (9.4%), −$80.71. Neither clears go-live.
