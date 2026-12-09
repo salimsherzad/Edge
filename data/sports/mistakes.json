@@ -5,9 +5,9 @@
   "CUSHION (code + you): verifyPicks lowers Solid lines above 80% of the 10-game avg and Safe above 90%; on top of that set Safest picks below the listed solid line (pts -2/-3, reb -1, ast -1, PRA -3/-4). Dec 2: Solid under 80% of avg hit 23/27, at 80%+ hit 4/11.",
   "FANDUEL STATS ONLY (Salim, Dec 7): picks are points, rebounds, assists, threes or PRA. pts+reb, pts+ast and reb+ast are over/under-only on FanDuel, so they can't go on tickets (publish_board drops them); use the player's PRA or a single stat instead. PRA in Safe/Elevated only well under his average (PRA near average went 9/17).",
   "STARS (Salim, Dec 9 - top priority): each team's top 2 scorers are AVOIDED by default (their points/PRA lines sank 66% of lost tickets; star points hit 65% vs 69% for the 3rd-4th options). Use a star only on a stat where he is DUE UP (bad last game / BOUNCE-BACK) or VERY CONSISTENT (9/10+ at the line, swing <= 25%); never a due-down star. publish_board, parlays and value.mjs enforce it (lib.mjs playerRule).",
-  "MINUTES (Salim, Dec 9): players whose minutes jump around are avoided COMPLETELY: under 28 min a night (last 5), a minutes drop last game, or 2+ drops in the last 10 (code enforces). Role-player misses were 58% minute collapses (Jalen Smith 18, Klay 19, Buzelis 21, Missi 13). Target steady middle-of-the-list players (3rd-7th option, 28+ min).",
+  "MINUTES (Salim, Dec 9): players whose minutes jump around are avoided COMPLETELY: under 28 min a night (last 5), a minutes drop last game, or 2+ drops in the last 10 (code enforces). Role-player misses were 58% minute collapses (Jalen Smith 18, Klay 19, Buzelis 21, Missi 13). Target steady middle-of-the-list players (3rd-7th option, 28+ min). Bench guards with a recent injury history (Dylan Harper Dec 8: hurt in 1st qtr, 8 min) sank 8 of 9 tickets: no bench players on tickets.",
   "PATTERN RULE (Salim, Dec 7 - top priority): follow each player's pattern. DUE DOWN = HOT tag on the stat or any part of a combo, last game 15%+ above his 10-game avg, or last 3 games all above it -> no pick on that stat (publish_board and value.mjs drop it). DUE UP = BOUNCE-BACK or last game 15%+ below avg on normal minutes -> look for these first (tickets rank them first).",
-  "ASSISTS: only true point guards (Trae Young, Davion Mitchell, Donovan Mitchell low line hit; Dec 3). Skip assists for scoring guards (Keyonte George 3 in 40 min) and lower assists lines for a PG whose team is the underdog (Giddey 5 in a 12-pt loss).",
+  "ASSISTS: only true point guards, on lines UNDER their normal level (Trae Young, Davion Mitchell, Donovan Mitchell low line hit; Dec 3). Skip assists for scoring guards/wings (Keyonte George 3 in 40 min; Tatum 3 and Castle 4 on Dec 8 when they went scoring mode or a teammate took over). Assists were 3 of 4 misses Dec 8 while rebounds/PRA went 11/12: prefer rebounds/PRA legs. Lower assists for a PG whose team is the underdog.",
   "MATCHUP + GAME SCRIPT (Salim, Dec 9): check every opponent: size and physicality (bigs vs small lineups for rebounds), who is out or back on both teams, pace and game total (low total = lower points lines), back-to-backs and late news before tip. Tracker study (Oct 20-Dec 8): players lose most when their team gets BLOWN OUT (stars' points 48%, role players 58% when losing by 15+). Stars hit more when their team is clearly better than the opponent (70%) than in even games (60%); middle players do best when their team wins big (74-76%). So: skip players on big underdogs, prefer middle players on favored teams vs weak opponents.",
   "TEAMMATES RETURNING (Salim, Dec 4: Maxey 24+ pts missed with 15 when Embiid and LeBron came back): when 1+ high-usage teammates return from injury/rest, a player's recent numbers were inflated by their absence. No Elevated/Safe points or PRA on him that night; Safest only with a lower line. Also lower lines for a player coming off 3+ big games (due for a low game).",
   "TRACKER: a player's past hit record does NOT predict his next game (90%+ record -> 61% next game; hot streaks cool off). Don't pick someone just for a good record; pick a low line vs season average. Check each game's unexplainedDrops: a player with 2+ in two weeks gets a news/Reddit/X look before any pick.",
@@ -591,6 +591,56 @@
    "actual": null,
    "min": null,
    "reason": "players averaging 32+ min hit 23/26 (88%); under 32 min hit 11/17 (65%); 6 of 9 misses were minutes collapses, none was late news",
+   "game": "all"
+  },
+  {
+   "date": "2026-12-08",
+   "player": "Dylan Harper",
+   "pick": "3+ rebounds / 3+ assists",
+   "tier": "solid+safe",
+   "actual": "1 reb, 0 ast",
+   "min": 8,
+   "reason": "left in the 1st quarter with a right ankle injury and did not return (in-game injury); bench player under 28 min who had a groin/hip slip Nov 17 and calf injury before - injury-prone bench guard; sank 8 of 9 tier tickets",
+   "game": "SA @ MEM (SA won 109-91, NBA Cup semifinal)"
+  },
+  {
+   "date": "2026-12-08",
+   "player": "Stephon Castle",
+   "pick": "5+ assists (4+ hit)",
+   "tier": "safe",
+   "actual": 4,
+   "min": 32,
+   "reason": "Spurs led wire-to-wire and Wembanyama scored 35 (20 in 1st qtr): offense ran through Wemby, Castle scored 20 instead of passing; Safe assists line at his normal level, not under it",
+   "game": "SA @ MEM"
+  },
+  {
+   "date": "2026-12-08",
+   "player": "Jayson Tatum",
+   "pick": "4+ / 5+ assists",
+   "tier": "solid+safe",
+   "actual": 3,
+   "min": 37,
+   "reason": "star on a normal-night assists line; he went scoring mode (33 pts, season-high 7 threes, 10 reb) so assists dropped; his PRA and rebounds hit easily",
+   "game": "BOS @ ATL (BOS won 111-97)"
+  },
+  {
+   "date": "2026-12-08",
+   "player": "Jalen Johnson",
+   "pick": "9+ rebounds",
+   "tier": "elevated",
+   "actual": 7,
+   "min": 37,
+   "reason": "Elevated line above his safe range on a star whose team lost by 14; 6+/7+ hit",
+   "game": "BOS @ ATL"
+  },
+  {
+   "date": "2026-12-08",
+   "player": "(hits)",
+   "pick": "Solid 10/12, Safe 6/9, Elevated 0/1",
+   "tier": "all",
+   "actual": null,
+   "min": null,
+   "reason": "rebounds and PRA went 11/12 (Daniels, Okongwu, NAW, Wemby, Tatum reb); all 4 misses were assists lines (3) or a stretch Elevated rebounds line; BOUNCE-BACK legs 7/9; only the 6-leg Safest C ticket and short Best 3 won",
    "game": "all"
   }
  ],
