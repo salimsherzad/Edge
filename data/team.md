@@ -149,7 +149,7 @@ Salim's refinement: the side that matters is the one people bought CHEAP (a 25c 
 - Bet Kalshi's side (smaller payout): won 68% at 70c = -4.0c a bet (thirds -2.9/-5.7/-3.3). Gap >= 40%: -3.6c; luck check: shuffled payouts within price bands did as well 77% of the time. Buying the favorite: -2.8c. Following the big-payout side: -0.4c.
 - With the minutes rule: A/B alone -2.6c, + Kalshi's side -2.7c (they agree 98%). Close minutes (time share < 65%): Kalshi's side -6.2c, so it is not a tie-breaker.
 - Lead only (many cuts tried, 31 bets): minutes "lean" + the big-payout side on it: +9.6c (thirds +14.0/+0.7/+13.8). Forward-test, don't ship.
-App v11.77: payout math per side + a big locked call ("KALSHI'S SIDE") at 6:00 / 15:00 left, labeled watch only on 15 min. Hourly payout version not tested yet: test at 4:43 AM with flowh.mjs.
+App v11.77 (reverted in v11.78 at Salim's request): payout math per side + a big locked call ("KALSHI'S SIDE") at 6:00 / 15:00 left, labeled watch only on 15 min. Hourly payout version not tested yet: test at 4:43 AM with flowh.mjs.
 
 ### 2026-12-09 · Vision · Report · Taker flow is not Kalshi’s payout exposure
 Status: open

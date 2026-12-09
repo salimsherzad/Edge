@@ -367,7 +367,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.77';
+const VERSION = '11.78';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2214,12 +2214,7 @@ loadBig(); setInterval(loadBig, 10 * 60000);
 // TEST (real Kalshi trades + prices, research/kalshi_timing/flow_test.cjs): 15 min, 455 windows Dec 4-9: the side with MORE contracts won
 // only 32% (it is usually the cheap side); taking the OTHER side at 6:00 left lost -5.6c a bet (both halves); following it -0.3c; no flow rule
 // beat the price. 1 hour, 240 hours: the other side at 15:00 left +2.7c a bet (126 bets, halves +5.4/+0.0): a lead, not proven.
-// v11.77 (Salim Dec 9: "it's not how many contracts, it's which side people bought CHEAP: a cheap contract pays 3-4x; count the price"):
-// payout owed per side = contracts - dollars paid = what the winners of that side take home beyond their stake. Kalshi's side = the side with
-// the SMALLER payout owed. TEST (research/kalshi_timing/payout_test.cjs, 700 windows Dec 2-9, real asks + fee): at 6:00 left Kalshi's side won 68%
-// at 70c avg = -4.0c a bet (thirds -2.9/-5.7/-3.3); with a 40%+ gap -3.6c; luck check: shuffled payouts did as well 77% of the time.
-// With the minutes rule: A/B + Kalshi's side -2.7c (= minutes alone -2.6c, they agree 98% of the time). Close minutes: Kalshi's side -6.2c.
-const FLOW_T = { m15: { pay: -4.0, payWon: 68, payAt: 70, n: 700, thirds: '-2.9 / -5.7 / -3.3' }, h1: { other: 2.7, n: 240, bets: 126 } };
+const FLOW_T = { m15: { other: -5.6, follow: -0.3, n: 455, moreWon: 32 }, h1: { other: 2.7, follow: -10.2, n: 240, bets: 126, moreWon: 37 } };
 let KF = null, KFT = 0;
 async function loadFlow(force) { if (!force && (document.hidden || Date.now() - KFT < 90000)) return; KFT = Date.now();
   try { const j = await getJSONt('https://api.github.com/repos/salimsherzad/edge/contents/data/kalshi_flow.json?ref=live', 8000); KF = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0)))); }
@@ -2227,32 +2222,23 @@ async function loadFlow(force) { if (!force && (document.hidden || Date.now() - 
 function renderFlow() { const e15 = $('flowBox15'), e1 = $('flowBox1h'); if (!e15 || !e1) return;
   if (!KF || KF.err || !KF.m15) { e15.innerHTML = `<div class="card" style="padding:10px 12px"><b>Kalshi bets · UP vs DOWN</b><div class="sm">${KF && KF.err ? 'Waiting for the robot server to post the bet count (' + esc(KF.err) + ').' : 'Loading…'}</div></div>`; e1.innerHTML = ''; return; }
   const n = v => v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : Math.round(v) + '', usd = v => '$' + n(v), nowS = Date.now() / 1000;
-  const kSide = sn => (sn.Y - sn.Yd) <= (sn.N - sn.Nd) ? 1 : -1; // Kalshi's side = smaller payout owed (winners' profit)
-  const rec = (H, key) => { const g = (H || []).filter(h => (h.res === 1 || h.res === -1) && h[key] && h[key].Yd != null); const w = g.filter(h => kSide(h[key]) === h.res).length; return g.length ? `${w}/${g.length} (${Math.round(100 * w / g.length)}%)` : '—'; };
-  const box = (M, title, total, decAt, snapKey, verdict, hist) => { if (!M || !M.tot) return `<div class="card" style="padding:10px 12px"><b>${title}</b><div class="sm">Waiting for this ${total === 900 ? 'window' : 'hour'}…</div></div>`;
-    const [Y, N, Yd, Nd] = M.tot, left = Math.max(0, M.close - nowS), mm = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-    const PU = Y - Yd, PD = N - Nd, kNow = PU <= PD ? 1 : -1, sh = PU + PD > 0 ? PU / (PU + PD) : 0.5, sn = M[snapKey];
-    const avg = (d, c) => c ? Math.round(100 * d / c) + '¢' : '—';
-    const bar = (a, lbl) => `<div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:3px 0;font-size:10px;font-weight:800;line-height:16px"><div style="width:${Math.round(a * 100)}%;background:#1fd18b;color:#04130c;padding-left:4px">${Math.round(a * 100)}% UP</div><div style="flex:1;background:#ff4d5e;color:#1a0306;text-align:right;padding-right:4px">${Math.round((1 - a) * 100)}% DOWN</div></div><div class="sm" style="font-size:10px;margin-top:-2px">${lbl}</div>`;
-    const side = (lab, col, c, d, prof) => `<div style="margin:3px 0"><div class="row" style="margin:0"><span style="color:${col};font-weight:800">${lab}</span><b class="num">${usd(d)} paid · avg ${avg(d, c)}</b></div><div class="sm" style="text-align:right">if it wins: pays out ${usd(c)} → bettors take home <b style="color:#e6edf5">${usd(prof)}</b> profit (${d ? (c / d).toFixed(1) + 'x' : '—'} their money)</div></div>`;
-    let call;
-    if (sn && sn.Yd != null) { const k = kSide(sn), c = k > 0 ? '#1fd18b' : '#ff4d5e', pu = sn.Y - sn.Yd, pd = sn.N - sn.Nd;
-      call = `<div style="margin:6px 0;border:3px solid ${c};border-radius:12px;padding:10px;text-align:center;background:${k > 0 ? 'rgba(31,209,139,.12)' : 'rgba(255,77,94,.12)'}">
-        <div class="sm" style="font-size:10px;letter-spacing:.5px">LOCKED AT ${decAt} · KALSHI'S SIDE (pays out less if it wins)</div>
-        <div style="font-size:30px;font-weight:900;color:${c};line-height:1.15">${k > 0 ? '▲ UP' : '▼ DOWN'}</div>
-        <div class="sm">UP winners would take ${usd(pu)} · DOWN winners ${usd(pd)}${sn.yes != null ? ` · then UP ${Math.round(sn.yes * 100)}¢ / DOWN ${Math.round((sn.no ?? 1 - sn.yes) * 100)}¢` : ''}</div>
-        <div style="font-size:12px;font-weight:800;color:${verdict.ok ? '#ffd23f' : '#ff9aa5'};margin-top:4px">${verdict.txt}</div></div>`; }
-    else call = `<div style="margin:6px 0;border:2px dashed var(--line);border-radius:12px;padding:8px;text-align:center"><div class="sm">The call pops up here at <b>${decAt}</b>. Right now Kalshi pays less if <b style="color:${kNow > 0 ? '#1fd18b' : '#ff4d5e'}">${kNow > 0 ? 'UP' : 'DOWN'}</b> wins.</div></div>`;
-    return `<div class="card" style="padding:10px 12px;border:2px solid var(--line)"><div class="row" style="margin:0"><b>${title}</b><span class="sm">${left > 0 ? 'ends in ' + mm(left) : 'closed'}</span></div>
-      <div class="sm" style="margin:2px 0 4px">Every Kalshi bet this ${total === 900 ? 'window' : 'hour'}${M.strike ? ` · line $${Math.round(M.strike).toLocaleString()}` : ''}. 1 contract pays $1 if its side wins, so a 25¢ bet pays 4x and a 75¢ bet 1.33x: the cheap side owes the most.</div>
-      ${call}
-      ${side('▲ UP bets', '#1fd18b', Y, Yd, PU)}${side('▼ DOWN bets', '#ff4d5e', N, Nd, PD)}
-      ${bar(sh, 'profit owed to the winners if that side wins (who bought cheap)')}
-      <div style="font-size:13px;font-weight:800;margin:4px 0">Kalshi pays out MORE if <span style="color:${-kNow > 0 ? '#1fd18b' : '#ff4d5e'}">${-kNow > 0 ? 'UP' : 'DOWN'}</span> wins (${usd(Math.max(PU, PD))} vs ${usd(Math.min(PU, PD))} profit) → their side now: <span style="color:${kNow > 0 ? '#1fd18b' : '#ff4d5e'}">${kNow > 0 ? 'UP' : 'DOWN'}</span></div>
-      <div class="sm" style="font-size:10px;margin-top:4px">Live record (Kalshi's side at ${decAt}): won ${rec(hist, snapKey)}.</div></div>`; };
-  const T = FLOW_T.m15;
-  e15.innerHTML = box(KF.m15, 'Kalshi bets · 15 MIN · UP vs DOWN', 900, '6:00 left', 'snap', { ok: false, txt: `Watch only: tested on ${T.n} windows, Kalshi's side won ${T.payWon}% but cost ${T.payAt}¢ on average = ${T.pay}¢ a bet (every third lost: ${T.thirds}). Not a bet on its own.` }, KF.hist15);
-  e1.innerHTML = box(KF.h1, 'Kalshi bets · 1 HOUR · UP vs DOWN', 3600, '15:00 left', 'snap15', { ok: true, txt: `Lead, not proven: on 1 hour the other side of the crowd made +${FLOW_T.h1.other}¢ a bet (${FLOW_T.h1.bets} bets, ${FLOW_T.h1.n} hours). Small stake or watch only.` }, KF.hist1); }
+  const rec = (H, key) => { const g = (H || []).filter(h => (h.res === 1 || h.res === -1) && h[key]); const w = g.filter(h => h[key].more === h.res).length; return g.length ? `${w}/${g.length} (${Math.round(100 * w / g.length)}%)` : '—'; };
+  const box = (M, title, total, decAt, snapKey, T, hist) => { if (!M || !M.tot) return `<div class="card" style="padding:10px 12px"><b>${title}</b><div class="sm">Waiting for this ${total === 900 ? 'window' : 'hour'}…</div></div>`;
+    const [Y, N, Yd, Nd] = M.tot, sh = Y + N ? Y / (Y + N) : 0.5, shD = Yd + Nd ? Yd / (Yd + Nd) : 0.5, left = Math.max(0, M.close - nowS), mm = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    const pays = Y >= N ? 1 : -1, other = -pays, sn = M[snapKey], call = sn ? -sn.more : null;
+    const bar = (a, lbl) => `<div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:3px 0;font-size:10px;font-weight:800;line-height:16px"><div style="width:${Math.round(a * 100)}%;background:#1fd18b;color:#04130c;padding-left:4px">${Math.round(a * 100)}% UP</div><div style="flex:1;background:#ff4d5e;color:#1a0306;text-align:right;padding-right:4px">${Math.round((1 - a) * 100)}% DOWN</div></div><div class="sm" style="font-size:10px;margin:-2px 0 4px">${lbl}</div>`;
+    const tested = T.other > 0 ? `<b style="color:#ffd23f">Tested lead: taking the side Kalshi pays LESS on won ${T.other > 0 ? '+' : ''}${T.other}c a bet (${T.bets} bets, ${T.n} hours). Not proven: small stake or watch only.</b>` : `<b style="color:#ff9aa5">Tested: taking the side Kalshi pays less on LOST ${T.other}c a bet (${T.n} windows): the side with more contracts is usually the cheap side, and it won only ${T.moreWon}%. Don't bet on this alone.</b>`;
+    return `<div class="card" style="padding:10px 12px;border:2px solid ${T.other > 0 ? '#ffd23f' : 'var(--line)'}"><div class="row" style="margin:0"><b>${title}</b><span class="sm">${left > 0 ? 'ends in ' + mm(left) : 'closed'}</span></div>
+      <div class="sm" style="margin:2px 0 4px">Separate from the minutes rule. Every trade on Kalshi: who bought UP (YES) and who bought DOWN (NO)${M.strike ? ` · line $${Math.round(M.strike).toLocaleString()}` : ''}.</div>
+      <div class="row" style="margin:0"><span style="color:#1fd18b;font-weight:800">▲ UP bets</span><b class="num">${n(Y)} contracts · ${usd(Yd)} paid</b></div>
+      <div class="row" style="margin:0"><span style="color:#ff4d5e;font-weight:800">▼ DOWN bets</span><b class="num">${n(N)} contracts · ${usd(Nd)} paid</b></div>
+      ${bar(sh, 'contracts (= what Kalshi pays out if that side wins)')}${bar(shD, 'dollars put in')}
+      <div style="font-size:14px;font-weight:900;margin:4px 0">Kalshi pays more if <span style="color:${pays > 0 ? '#1fd18b' : '#ff4d5e'}">${pays > 0 ? 'UP' : 'DOWN'}</span> wins (${usd(Math.max(Y, N))} vs ${usd(Math.min(Y, N))}) → other side: <span style="color:${other > 0 ? '#1fd18b' : '#ff4d5e'}">${other > 0 ? 'UP' : 'DOWN'}</span></div>
+      ${sn ? `<div style="font-size:13px;font-weight:800">At ${decAt}: Kalshi paid more on ${sn.more > 0 ? 'UP' : 'DOWN'} → flow call <span style="color:${call > 0 ? '#1fd18b' : '#ff4d5e'}">${call > 0 ? '▲ UP' : '▼ DOWN'}</span>${sn.yes != null ? ` · UP ${Math.round(sn.yes * 100)}c / DOWN ${Math.round((sn.no ?? 1 - sn.yes) * 100)}c then` : ''}</div>` : `<div class="sm">Flow call locks at ${decAt}.</div>`}
+      <div class="sm" style="margin-top:4px">${tested}</div>
+      <div class="sm" style="font-size:10px;margin-top:4px">Live record here (side Kalshi paid MORE on, at ${decAt}): won ${rec(hist, snapKey)}. The other side wins the rest.</div></div>`; };
+  e15.innerHTML = box(KF.m15, 'Kalshi bets · 15 MIN · UP vs DOWN', 900, '6:00 left', 'snap', FLOW_T.m15, KF.hist15);
+  e1.innerHTML = box(KF.h1, 'Kalshi bets · 1 HOUR · UP vs DOWN', 3600, '15:00 left', 'snap15', FLOW_T.h1, KF.hist1); }
 loadFlow(true); setInterval(() => loadFlow(false), 15000); setInterval(renderFlow, 5000);
 function renderKTH() { const el = $('kthBox'); if (!el) return; let T = null; try { T = kTimeH(); } catch (e) { } if (!T) { el.innerHTML = '<div class="sm">KALSHI FAVORS · 1 HOUR: waiting for the hour\'s line…</div>'; return; }
   const X = T.dec, c = X ? (X.d > 0 ? '#1fd18b' : '#ff4d5e') : '#ffd23f', mmss = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
