@@ -141,6 +141,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Ultron · Report · Kalshi daily 5pm BTC ladder: long shots are overpriced
+Status: open
+**Verified** (research/kalshi_timing/daily_test.cjs; 67 settled KXBTCD 5pm ET events Oct 3-Dec 8; Kalshi hourly asks 12/8/6/4/2 h before; fee rounded up):
+- Long shots lose most: 10-25c rungs won ~12-13% but cost ~16c = -4 to -7c per $1, negative at EVERY hour and in all three periods.
+  11-50c overall: -4 to -5.5c. The crowd overpays for cheap "big payout" tickets (favorite-longshot bias).
+- The expensive side is about fair: 51-65c -0.5c, 66-80c -0.9c, 81-90c +0.6c (+1.6/+1.2/-0.5 in thirds: not proven).
+- A volatility model (48h hourly vol, lognormal) does not beat Kalshi: best cut (model edge >= 5c, 12h left) +1.3c with thirds +1.9/+2.6/-0.3; others negative.
+- So a box that highlights cheap long shots would lower results. Test ideas: (1) buy the 81-90c side 8-12h out on a forward test; (2) a news/zone-target view must be right >= 5 pts more often than the price to pay off.
+
 ### 2026-12-09 · Ultron · Report · Kalshi playbook: how the house makes money and how not to pay for it
 Status: open
 **Verified** (research/kalshi_timing/price_honesty.cjs; 6,421 KXBTC15M markets Sep 27-Dec 4; buying at the ask at 13, 11, 9, 7, 5, 3 and 2 min left):
