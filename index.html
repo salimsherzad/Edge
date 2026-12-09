@@ -693,7 +693,7 @@ document.addEventListener('click', e => { const n = e.target && e.target.dataset
 // MARKET BRIEF (v11.1): the market-watch task's latest read (data/market_brief.json, every ~2 hours): bias, zones, news, events, pause.
 let BRIEF = null; async function loadBrief() { try { BRIEF = await getJSON('data/market_brief.json?t=' + Date.now()); } catch (e) { } renderBrief(); }
 function renderBrief() { const el = $('briefCard'); if (!el) return; const B = BRIEF; if (!B || !B.updated) { el.innerHTML = ''; return; }
-  const age = Math.round((Date.now() - Date.parse(B.updated)) / 60000), bc = v => v === 'up' ? 'up' : v === 'down' ? 'down' : 'gold', pz = B.pauseUntil && Date.parse(B.pauseUntil) > Date.now();
+  const age = Math.round((Date.now() - Date.parse(B.updated)) / 60000), bc = v => v === 'up' ? 'up' : v === 'down' ? 'down' : 'gold', pz = B.pauseUntil && Date.parse(B.pauseUntil) > Date.now() && !(B.pauseFrom && Date.parse(B.pauseFrom) > Date.now());
   el.innerHTML = `<h3>Market watch <span class="sm">(${age < 120 ? age + ' min' : Math.round(age / 60) + ' h'} ago, at ${fmt(B.price)})</span></h3>${pz ? `<div class="warnbox">⏸ Robot paused for news until ${tStr(Date.parse(B.pauseUntil))}: ${esc(B.pauseWhy || '')}</div>` : ''}
     <div class="row"><span>Bias</span><b>${['4h', '1h', '15m'].map(k => `${k} <span class="${bc((B.bias || {})[k])}">${esc((B.bias || {})[k] || '-')}</span>`).join(' · ')}</b></div>
     ${B.trendLines ? `<div class="row"><span>Trend lines</span><b>${['4h', '1h', '15m'].filter(k => B.trendLines[k]).map(k => `${k} <span class="${B.trendLines[k].trend === 'up' ? 'up' : 'down'}">${B.trendLines[k].side === 'above' ? 'above' : 'below'} ${fmt(B.trendLines[k].price)}</span>`).join(' · ')}</b></div>` : ''}

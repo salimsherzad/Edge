@@ -71,7 +71,8 @@ const MAX_OPEN = 2, stale = Tn - (c15.at(-1).t + 900) > 1800; if (stale) L.lastS
 // data/market_brief.json; it sets pauseUntil only around big scheduled events (CPI, Fed decision, jobs report) or a major shock,
 // for at most ~2 hours. While paused the robot opens no NEW trades (open trades keep their stops/targets). Skips are counted
 // (L.newsSkipped) so we can check later whether pausing helped.
-const BRIEF = readJSON('data/market_brief.json', {}), newsPause = BRIEF.pauseUntil && Date.parse(BRIEF.pauseUntil) > now && Date.parse(BRIEF.pauseUntil) - now < 6 * 3600e3;
+const BRIEF = readJSON('data/market_brief.json', {}), newsPause = BRIEF.pauseUntil && Date.parse(BRIEF.pauseUntil) > now && Date.parse(BRIEF.pauseUntil) - now < 6 * 3600e3
+  && !(BRIEF.pauseFrom && Date.parse(BRIEF.pauseFrom) > now); // optional pauseFrom (Dec 9): the pause starts there, not at once
 // STOP WHAT LOSES (Salim, Dec 6: "stop applying strategies that fail; only do what makes you win"). A signal opens no new practice trades once
 // its LIVE record is losing after 10+ finished trades, or has lost $100+ (20% of the $500) at any count. Its record is kept; it restarts
 // only when the daily upgrade re-tests it on fresh data and turns it back on (L.stopped[sig] deleted). Applies to Zone, Crowd and Rules.
