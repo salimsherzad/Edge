@@ -15,7 +15,7 @@
    "size": 0.00723,
    "riskUsd": 5.53,
    "opened": 1796800526037,
-   "now": 18.84
+   "now": 18.64
   },
   {
    "sig": "rules",
@@ -31,7 +31,7 @@
    "size": 0.00691,
    "riskUsd": 5.6,
    "opened": 1796833461009,
-   "now": -0.25
+   "now": -0.45
   }
  ],
  "closed": [
@@ -1357,25 +1357,26 @@
   "lab": {
    "open": [
     {
-     "k": "MAX:KXBTC15M-26DEC091215-15",
+     "k": "MAX:KXBTC15M-26DEC091230-30",
      "rule": "MAX",
      "day": "2026-12-09",
-     "balBefore": 6.24,
-     "why": "MAX: UP | distance model 67% up, pressure buying | Kalshi favors UP | 25% of $6.24",
-     "ticker": "KXBTC15M-26DEC091215-15",
+     "balBefore": 6.98,
+     "why": "MAX: UP | distance model 51% up, pressure buying | Kalshi favors DOWN | 25% of $6.98",
+     "ticker": "KXBTC15M-26DEC091230-30",
      "side": "yes",
-     "price": 0.61,
-     "n": 2,
-     "fee": 0.04,
-     "close": "2026-12-09T17:15:00Z",
-     "t": 1796835781709,
+     "price": 0.49,
+     "n": 3,
+     "fee": 0.06,
+     "close": "2026-12-09T17:30:00Z",
+     "t": 1796836692549,
      "minute": 3,
      "shard": 2,
      "demo": {
-      "status": "not sent: demo account empty ($0.62)",
-      "demoBalance": 0.62
+      "status": "demo order refused (400)",
+      "why": "{\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}",
+      "shrunk": "3 -> 1 contracts (demo balance $0.62)"
      },
-     "peak": 0.81
+     "peak": 0.47
     }
    ],
    "closed": [
@@ -10631,16 +10632,51 @@
       "filled": 0,
       "pnl": 0
      }
+    },
+    {
+     "k": "MAX:KXBTC15M-26DEC091215-15",
+     "rule": "MAX",
+     "day": "2026-12-09",
+     "balBefore": 6.24,
+     "why": "MAX: UP | distance model 67% up, pressure buying | Kalshi favors UP | 25% of $6.24",
+     "ticker": "KXBTC15M-26DEC091215-15",
+     "side": "yes",
+     "price": 0.61,
+     "n": 2,
+     "fee": 0.04,
+     "close": "2026-12-09T17:15:00Z",
+     "t": 1796835781709,
+     "minute": 3,
+     "shard": 2,
+     "demo": {
+      "status": "not sent: demo account empty ($0.62)",
+      "demoBalance": 0.62
+     },
+     "peak": 0.999,
+     "hit85": 1796836088071,
+     "hit90": 1796836239579,
+     "hit95": 1796836269946,
+     "result": "yes",
+     "won": true,
+     "pnl": 0.74,
+     "cash85": 0.42,
+     "cash90": 0.52,
+     "cash95": 0.63,
+     "demoFill": {
+      "status": "not executed: not sent: demo account empty ($0.62)",
+      "filled": 0,
+      "pnl": 0
+     }
     }
    ],
    "lastSweep": 1796835660
   },
   "demoFund": {
-   "t": 1796834186011,
+   "t": 1796836699000,
    "status": "transfer refused (400): {\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}"
   },
   "demoBal": {
-   "t": 1796835815475,
+   "t": 1796837006857,
    "cents": 62,
    "status": "ok"
   }
@@ -10652,13 +10688,13 @@
    "note": "closed before opened (old signal replayed); count these out of go-live checks"
   },
   "kalshiDemoBalance": {
-   "t": 1796835815475,
+   "t": 1796837006857,
    "cents": 62,
    "status": "ok"
   },
   "kalshiDemo": {
-   "bets": 299,
-   "notExecuted": 270,
+   "bets": 300,
+   "notExecuted": 271,
    "noFill": 0,
    "filled": 29,
    "contracts": 635.29,
@@ -10698,10 +10734,10 @@
     "pnl": -16.81
    },
    "MAX": {
-    "n": 106,
-    "won": 64,
-    "rate": 0.6,
-    "pnl": -86.8
+    "n": 107,
+    "won": 65,
+    "rate": 0.61,
+    "pnl": -86.06
    },
    "K1": {
     "n": 8,
@@ -10903,28 +10939,28 @@
    }
   },
   "kalshiLab": {
-   "n": 288,
-   "won": 161,
+   "n": 289,
+   "won": 162,
    "rate": 0.56,
-   "pnl": -241.4
+   "pnl": -240.66
   },
   "kalshiMax": {
    "2026-12-08": 36.27,
-   "2026-12-09": 6.24
+   "2026-12-09": 6.98
   },
   "kalshiMaxNow": {
    "run": 1,
-   "bal": 6.24,
-   "bets": 105,
+   "bal": 6.98,
+   "bets": 106,
    "since": 1796725990723
   },
   "kalshiMaxRuns": []
  },
- "price": 50823.94,
- "updated": "2026-12-09T17:07:05.510Z",
+ "price": 50795.58,
+ "updated": "2026-12-09T17:23:26.859Z",
  "start": 500,
  "learn": {
-  "updated": "2026-12-09T17:07:05.503Z",
+  "updated": "2026-12-09T17:23:26.612Z",
   "by": {
    "signalGrade": {
     "zone A": {
@@ -11239,49 +11275,31 @@
   ]
  },
  "runner": "server",
- "serverSeen": "2026-12-09T17:07:05.581Z",
+ "serverSeen": "2026-12-09T17:23:26.992Z",
  "rules": {
   "sig": {
-   "t": 1796836021,
-   "price": 50824,
-   "d": 1,
-   "n": 6,
+   "t": 1796837002,
+   "price": 50796,
+   "d": -1,
+   "n": 5,
    "grade": null,
    "checks": {
     "Range break (10 min)": false,
     "Momentum (3 min)": true,
-    "Continuation (2 candles)": false,
+    "Continuation (2 candles)": true,
     "Buy/sell pressure agrees": true,
     "Real order flow 1.5x": false,
     "Strong candle": false,
     "Volume above average": false,
-    "15m trend agrees": true,
-    "1h trend agrees": true,
+    "15m trend agrees": false,
+    "1h trend agrees": false,
     "Calm market": true,
     "Not into a zone": true
    },
-   "long": 6,
-   "short": 3
+   "long": 4,
+   "short": 5
   },
   "hist": [
-   {
-    "t": 1796747727,
-    "d": -1,
-    "grade": "A",
-    "n": 9,
-    "price": 46276,
-    "why": [
-     "Range break (10 min)",
-     "Momentum (3 min)",
-     "Continuation (2 candles)",
-     "Buy/sell pressure agrees",
-     "Real order flow 1.5x",
-     "Strong candle",
-     "15m trend agrees",
-     "Calm market",
-     "Not into a zone"
-    ]
-   },
    {
     "t": 1796748027,
     "d": 1,
@@ -12322,6 +12340,25 @@
      "Not into a zone"
     ],
     "followed": true
+   },
+   {
+    "t": 1796836328,
+    "d": 1,
+    "grade": "A",
+    "n": 10,
+    "price": 50961,
+    "why": [
+     "Range break (10 min)",
+     "Momentum (3 min)",
+     "Continuation (2 candles)",
+     "Buy/sell pressure agrees",
+     "Strong candle",
+     "Volume above average",
+     "15m trend agrees",
+     "1h trend agrees",
+     "Calm market",
+     "Not into a zone"
+    ]
    }
   ]
  },
@@ -12363,7 +12400,7 @@
  "skipped": 3,
  "maxDays": {
   "2026-12-08": 36.27,
-  "2026-12-09": 6.24
+  "2026-12-09": 6.98
  },
  "maxRun": {
   "run": 1,
@@ -12371,8 +12408,8 @@
  },
  "maxNow": {
   "run": 1,
-  "bal": 6.24,
-  "bets": 105,
+  "bal": 6.98,
+  "bets": 106,
   "since": 1796725990723
  },
  "finishedSkipped": 1
