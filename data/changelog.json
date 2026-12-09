@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 9",
+  "title": "A LONG/SHORT call at every supply/demand reject or break (v11.61)",
+  "items": [
+   "Every zone event on the zones the charts show (10s and 1m boxes, including the fresh NEW ones, plus the big near/strong zones) now puts a tag on every chart: demand holds = \"▲ LONG · demand reject\", supply rejects = \"▼ SHORT · supply reject\", 2 closes above supply = \"▲ LONG · supply break\", 2 closes below demand = \"▼ SHORT · demand break\". Checked on every closed 10-second candle.",
+   "No spam: the same zone rejects at most once every 10 minutes and breaks once (then it's done); at most one zone tag per side per minute. Each call is graded 5 and 15 minutes later; the chart box shows \"Zone calls 24h: x/y right (rejects, breaks)\".",
+   "Honest test (12 hours of 10-second candles, Dec 8-9): about 14 rejects an hour, right 54% of the time after 15 min (supply rejects 58%, demand rejects 50%). About 27 breaks an hour, right only 47% after 15 min: breaks often fake out and come back, so treat break tags as weak. The \"turn\" calls (64% in the same test) are still the stronger ones."
+  ]
+ },
+ {
+  "date": "Dec 9",
   "title": "NBA: new player rules and new daily tickets (v11.60)",
   "items": [
    "Stars (each team's top 2 scorers) are skipped unless they're due for a better game or very consistent on that stat. Their points/PRA lines caused 66% of our lost tickets.",

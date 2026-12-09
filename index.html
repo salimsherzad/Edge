@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.60';
+const VERSION = '11.61';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -821,7 +821,7 @@ function drawZones() {
     if (tf <= 1 && g) { const ago = lc ? Math.round((Date.now() / 1000 - lc.t) / 60) : null;
       h += `<div style="position:absolute;left:8px;top:44px;z-index:3;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;line-height:1.35">
         <span style="color:#1fd18b">▲ LONG ${g.long}/11</span> · <span style="color:#ff4d5e">▼ SHORT ${g.short}/11</span> <span style="color:#8a99ab;font-weight:600">(A=9+, B=7+)</span>
-        ${lc ? `<br><span style="color:${lc.d > 0 ? '#1fd18b' : '#ff4d5e'}">Last call: ${lc.d > 0 ? 'LONG' : 'SHORT'} ${lc.grade} ${lc.n}/11 at ${fmt(lc.price)}</span> <span style="color:#8a99ab;font-weight:600">${ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : Math.round(ago / 60) + ' h ago'}</span>` : '<br><span style="color:#8a99ab;font-weight:600">No A/B call yet</span>'}<br><span style="color:#c8d3e0">${qcallRec()}</span></div>`; } }
+        ${lc ? `<br><span style="color:${lc.d > 0 ? '#1fd18b' : '#ff4d5e'}">Last call: ${lc.d > 0 ? 'LONG' : 'SHORT'} ${lc.grade} ${lc.n}/11 at ${fmt(lc.price)}</span> <span style="color:#8a99ab;font-weight:600">${ago < 1 ? 'just now' : ago < 120 ? ago + ' min ago' : Math.round(ago / 60) + ' h ago'}</span>` : '<br><span style="color:#8a99ab;font-weight:600">No A/B call yet</span>'}<br><span style="color:#c8d3e0">${qcallRec()}</span><br><span style="color:#c8d3e0">${zcallRec()}</span></div>`; } }
   { const tf = (S.settings && S.settings.tf) || 15, zb = ZB.show; // BET UP / BET DOWN banner (60 s) + the live record (10s and 1m charts)
     if (tf <= 1) { const L = (S.zbets || []).filter(x => Date.now() / 1000 - x.t < 86400), gk = L.filter(x => x.rK === 0 || x.rK === 1), g5 = L.filter(x => typeof x.r5 === 'number'), w = gk.filter(x => x.rK === 1).length, ak = gk.filter(x => x.ask).map(x => x.ask);
       const rec = gk.length || g5.length ? `Bet calls 24h: Kalshi 15m ${w}/${gk.length} won${ak.length ? ` (avg price ${Math.round(ak.reduce((a, b) => a + b, 0) / ak.length)}c)` : ''} · 5-min move ${g5.filter(x => x.r5 > 0).length}/${g5.length} right${gk.some(x => x.kSide) ? ` · with Kalshi ${gk.filter(x => x.kSide === x.d && x.rK === 1).length}/${gk.filter(x => x.kSide === x.d).length} won · against Kalshi ${gk.filter(x => x.kSide && x.kSide !== x.d && x.rK === 1).length}/${gk.filter(x => x.kSide && x.kSide !== x.d).length}` : ''}${gk.some(x => x.flipped) ? ` · flipped by time ${gk.filter(x => x.flipped && x.rK === 1).length}/${gk.filter(x => x.flipped).length} won` : ''}` : 'Bet calls: waiting for the first zone reject/break';
@@ -837,6 +837,8 @@ function drawZones() {
 // candles; tag "A · turn"); older calls in the list keep their x/11 tag.
 function qcallRec() { const L = (S.qcalls || []).filter(x => Date.now() / 1000 - x.t < 86400 && (x.r === 0 || x.r === 1));
   return 'Quick calls 24h: ' + (L.length ? `${L.filter(x => x.r === 1).length}/${L.length} right after 15 min` : 'graded 15 min after each call'); }
+function zcallRec() { const L = (S.zcalls || []).filter(x => Date.now() / 1000 - x.t < 86400 && (x.r === 0 || x.r === 1)), r = L.filter(x => /reject/.test(x.kind)), b = L.filter(x => /break/.test(x.kind)), w = a => a.filter(x => x.r === 1).length;
+  return 'Zone calls 24h: ' + (L.length ? `${w(L)}/${L.length} right (rejects ${w(r)}/${r.length}, breaks ${w(b)}/${b.length})` : 'graded 15 min after each call'); }
 function drawCalls() {
   const layer = $('callLayer'); if (!layer || !chart || !cs) return; const bars = chart.__bars || []; if (!bars.length) { layer.innerHTML = ''; return; }
   const TF = (S.settings && S.settings.tf) || 15, G = TF === 0.1 ? 10 : TF * 60, ts = chart.timeScale(), W = layer.clientWidth - chart.priceScale('right').width();
@@ -848,7 +850,14 @@ function drawCalls() {
     const tip = up ? `border-bottom:5px solid ${bg};top:-5px` : `border-top:5px solid ${bg};bottom:-5px`;
     h += `<div style="position:absolute;left:${X}px;${up ? `top:${y + 8}px` : `top:${y - 8}px;transform:translate(-50%,-100%)`};${up ? 'transform:translateX(-50%);' : ''}background:${bg};color:${fg};border-radius:3px;padding:2px 5px;font-size:10px;font-weight:800;line-height:1.15;text-align:center;white-space:nowrap;opacity:${x.r === 0 ? .55 : 1}">
       <span style="position:absolute;left:50%;margin-left:-5px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;${tip}"></span>${up ? '▲ LONG' : '▼ SHORT'}<br>${x.g} · ${x.n ? x.n + '/11' : 'turn'}${res}</div>`; }
-  if (TF > 1) h += `<div style="position:absolute;left:8px;top:44px;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:3px 7px;font-size:10px;font-weight:800;color:#c8d3e0">${qcallRec()}</div>`; // 1m/10s: shown in the 11-check box
+  // ZONE CALL TAGS (v11.61): outlined tags "▲ LONG · demand reject", one per candle per side, placed a little further from the candle
+  // than the turn-call tags so both can show.
+  const zs = new Map(); for (const x of S.zcalls || []) { const bt = Math.floor(x.t / G) * G; if (byT.has(bt)) zs.set(bt + ':' + x.d, { ...x, bt }); }
+  for (const x of zs.values()) { const b = byT.get(x.bt), X = ts.timeToCoordinate(x.bt); if (X == null || X < 0 || X > W) continue;
+    const up = x.d > 0, y = cs.priceToCoordinate(up ? b.l : b.h); if (y == null) continue; const off = shown.has(x.bt + ':' + x.d) ? 34 : 8;
+    const col = up ? '#c8f23c' : '#ff4d6a', res = x.r === 1 ? ' ✓' : x.r === 0 ? ' ✗' : '';
+    h += `<div style="position:absolute;left:${X}px;top:${up ? y + off : y - off}px;transform:translate(-50%,${up ? '0' : '-100%'});background:rgba(10,15,22,.88);color:${col};border:1.5px solid ${col};border-radius:3px;padding:1px 4px;font-size:9px;font-weight:800;line-height:1.15;text-align:center;white-space:nowrap;opacity:${x.r === 0 ? .55 : 1}">${up ? '▲ LONG' : '▼ SHORT'}<br>${x.kind}${res}</div>`; }
+  if (TF > 1) h += `<div style="position:absolute;left:8px;top:44px;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:3px 7px;font-size:10px;font-weight:800;color:#c8d3e0">${qcallRec()}<br>${zcallRec()}</div>`; // 1m/10s: shown in the 11-check box
   layer.innerHTML = h;
 }
 
@@ -983,6 +992,47 @@ function liveRules() { try {
       const b = m1[j], d = Math.min(m1[j - 1].l, b.l) < l15 && b.c > l15 && b.c > b.o ? 1 : Math.max(m1[j - 1].h, b.h) > h15 && b.c < h15 && b.c < b.o ? -1 : 0, lastD = Q.filter(x => x.d === d).at(-1);
       if (d && (!lastD || t - lastD.t >= 300)) addTurn({ t, d, g: 'B', price: Math.round(b.c), lvl: Math.round(d > 0 ? l15 : h15), src: '1m' }); } }
 } catch (e) { } }
+// ZONE CALLS (v11.61, Salim Dec 9: "every supply/demand zone reject or break = a SHORT or LONG call"): on every closed 10-second
+// candle, checked against the zones the charts show (10s and 1m boxes incl. the fresh NEW ones, plus the big near/strong zones):
+// demand reject = ▲ LONG, supply reject = ▼ SHORT, supply break (2 closes above) = ▲ LONG, demand break (2 closes below) = ▼ SHORT.
+// Tags on every timeframe ("▲ LONG · demand reject"), graded like the quick calls (price 5 and 15 min later).
+// 12-hour 10-s test (Dec 8-9): rejects ~14 an hour, right 54% after 15 min (supply rejects 58%, demand rejects 50%); breaks ~27 an
+// hour, right only 47% after 15 min (many breaks fake out and come back). Shown because Salim wants every event; breaks are weak.
+// ZONE EVENT CORE (same code as the backtest). ZT = tracked zones (key -> state; z.on = shown on a chart right now),
+// s = closed 10s candles, i = newest closed candle, Q = earlier calls. Reject: only on a zone shown right now, price coming from
+// outside it (the candle before closed outside), wick into the box and close back outside in the call's color. Break: 2 closes past
+// a zone shown in the last 10 min (the 2nd before it still inside/behind). One call per zone event: the same zone rejects at most
+// once per 10 min and breaks once (then it is done); one zone tag per side per minute.
+function zoneEvents(ZT, s, i, Q) { const b = s[i], p1 = s[i - 1], p2 = s[i - 2], t = b.t + 10, out = [];
+  for (const z of ZT.values()) { if (z.dead) continue; const ev = [], fresh = t - z.seen <= 600;
+    if (z.side === 'dem') {
+      if (z.on && b.l <= z.top && b.c > z.top && b.c > b.o && p1.c > z.top) ev.push({ d: 1, kind: 'demand reject' });
+      if (fresh && b.c < z.bot && p1.c < z.bot && p2.c >= z.bot) ev.push({ d: -1, kind: 'demand break', brk: 1 });
+    } else {
+      if (z.on && b.h >= z.bot && b.c < z.bot && b.c < b.o && p1.c < z.bot) ev.push({ d: -1, kind: 'supply reject' });
+      if (fresh && b.c > z.top && p1.c > z.top && p2.c <= z.top) ev.push({ d: 1, kind: 'supply break', brk: 1 });
+    }
+    for (const e of ev) { const lt = z.last[e.kind]; if (lt && t - lt < 600) continue;
+      if (Q.some(x => x.d === e.d && t - x.t < 60) || out.some(x => x.d === e.d)) continue;
+      z.last[e.kind] = t; if (e.brk) for (const y of ZT.values()) if (y.side === z.side && y.bot <= z.top + 1 && y.top >= z.bot - 1) y.dead = 1; // broken: done (with its overlapping copies)
+      out.push({ t, d: e.d, kind: e.kind, price: Math.round(b.c), top: Math.round(z.top), bot: Math.round(z.bot), tf: z.tf }); } }
+  return out; }
+function trackZones(ZT, lists, t) { for (const z of ZT.values()) z.on = 0;
+  for (const z of lists) { if (!z) continue; const k = z.side + ':' + Math.round(z.top) + ':' + Math.round(z.bot);
+    // the same zone redrawn a few dollars off (zones are recomputed often) = the same tracked zone, not a new one
+    const o = ZT.get(k) || [...ZT.values()].find(x => x.side === z.side && !x.dead && z.bot <= x.top && z.top >= x.bot);
+    if (o) { o.seen = t; o.on = 1; o.top = z.top; o.bot = z.bot; } else ZT.set(k, { side: z.side, top: z.top, bot: z.bot, tf: z.tf, seen: t, on: 1, last: {} }); }
+  for (const [k, z] of ZT) if (t - z.seen > (z.dead ? 900 : 1800)) ZT.delete(k); }
+const ZT = new Map();
+function zoneCalls() { try {
+  const nowS = Date.now() / 1000; if (D.c10.length < 30 || !KZ) return; const s = tfBars(0.1).filter(b => b.t + 10 <= nowS), i = s.length - 1; if (i < 3 || s[i].t === zoneCalls.last) return; zoneCalls.last = s[i].t;
+  const nx = (K, side) => K ? ((K[side].list || []).find(z => z !== K[side].near && z !== KZ[side].strong && z.tf <= 5) || null) : null, K1 = KZ1C || KZ1, n = (K, side) => K ? K[side].near : null;
+  trackZones(ZT, [n(KZ10, 'sup'), n(KZ10, 'dem'), nx(KZ10, 'sup'), nx(KZ10, 'dem'), n(K1, 'sup'), n(K1, 'dem'), nx(K1, 'sup'), nx(K1, 'dem'), KZ.sup.near, KZ.dem.near, KZ.sup.strong, KZ.dem.strong], s[i].t + 10);
+  const Q = (S.zcalls ||= []), live = D.price || s[i].c, pxAt = T => { const b = D.c10.find(y => y.t <= T && y.t + 10 > T) || D.c1.find(y => y.t <= T && y.t + 60 > T); return b ? b.c : nowS - T < 60 ? live : null; };
+  for (const x of Q) { if (x.r5 == null && nowS >= x.t + 300) { const p = pxAt(x.t + 300); x.r5 = p == null ? 'na' : x.d * (p - x.price) > 0 ? 1 : 0; } if (x.r == null && nowS >= x.t + 900) { const p = pxAt(x.t + 900); x.r = p == null ? 'na' : x.d * (p - x.price) > 0 ? 1 : 0; } }
+  const nw = zoneEvents(ZT, s, i, Q); if (!nw.length) return; Q.push(...nw); S.zcalls = Q.slice(-400); save(); const c = nw.at(-1);
+  const tq = $('sigToast'); if (tq) { tq.innerHTML = `${c.d > 0 ? '▲ LONG' : '▼ SHORT'} · ${c.kind} ${fmt(c.kind.startsWith('demand') ? c.top : c.bot)} at ${fmt(c.price)} <span class="sm">(zone call, not a trade)</span>`; tq.style.display = 'block'; setTimeout(() => { tq.style.display = 'none'; }, 6000); }
+} catch (e) { } }
 // TURN CALLS (v11.58, Salim Dec 9: "our app gave LONG too late ... Bucko calls on the bounce"): checked on every closed 10-second
 // candle. LONG = in the last minute price took the low of the 15 minutes before it, then 2 closed 10-s candles in a row are back
 // above that low; or a V-turn (new 15-min low in the last 3 min, then 2 closes 3x the normal 10-s range off it). SHORT = the
@@ -1043,7 +1093,7 @@ function zoneBetLive() { try {
 function tick() {
   if (D.c1.length < 300 || D.c5.length < 60 || D.c60.length < 60) return;
   if (D.price) { const lb = D.c1[D.c1.length - 1]; if (lb) lb.c = D.price; }
-  liveRules(); turnCalls(); zoneBetLive(); const now = Date.now(); const flow = flowStats(); const c1 = D.c1.slice(-300);
+  liveRules(); turnCalls(); zoneCalls(); zoneBetLive(); const now = Date.now(); const flow = flowStats(); const c1 = D.c1.slice(-300);
   R = E.reads({ c1, c5: D.c5.slice(-150), c15: D.c15.slice(-120), c60: D.c60.slice(-120), eth5: D.eth5.slice(-60), flow, ai: aiCtx(), now });
   const s = E.score(R.list);
   const typed = +$('kStrike').value || null; const autoStrike = K && K.strike && K.close && Math.abs(K.close / 60000 - (Math.floor(now / 900000) + 1) * 15) < 1 ? K.strike : null;
