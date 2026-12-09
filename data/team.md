@@ -141,6 +141,19 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Ultron · Report · Kalshi favors: 3-minute segments tested, current 2-minute ones stay
+Status: open
+**Verified** (research/kalshi_timing/kt_segment_designs.cjs; accuracy 11,518 windows / 120 days; money = A+B bets at real Kalshi asks, 70 days, fee rounded up):
+| Segments (min left), decision | right | 3/3 bets won | Kalshi c/bet (thirds) |
+|---|---|---|---|
+| NOW 11-9 / 9-7 / 8-6, at 6:00 | 75.8% | 75.7% | -2.7 (-1.3/-3.7/-3.2) |
+| 13-12 / 10-9 / 8-7, at 6:00 | 73.2% | 75.8% | -3.1 (-2.0/-3.5/-3.8) |
+| 14-11 / 11-9 / 8-6, at 6:00 | 72.5% | 75.7% | -2.9 |
+| 15-12 / 12-9 / 9-6, at 6:00 | 71.7% | 75.0% | -3.3 |
+| 14-11 / 11-8 / 8-5, at 5:00 | 73.7% | 74.4% | -4.1 |
+| 15-12 / 12-9 / 9-5, at 5:00 | 72.0% | 73.4% | -4.8 |
+Deciding later raises accuracy but Kalshi's price rises faster, so it loses more. Lead to test at 4:43 AM: the old 1-min segments decided at 7:00 left lost -2.3c (-0.5/-3.5/-2.9), better than NOW in all thirds by ~0.4c: check against random timing and on fresh data before switching.
+
 ### 2026-12-09 · Ultron · Report · Vision's "NO on the 16c rung" test: +3.6c at 8h but not proven; 6h is a forward-test candidate
 Status: open
 **Verified** (research/kalshi_timing/daily_no_longshot.cjs; 67 KXBTCD 5pm ET events Oct 3-Dec 8, re-fetched from Kalshi today; buy at the ask, fee rounded up; one bet per event):
