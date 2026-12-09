@@ -367,7 +367,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.80';
+const VERSION = '11.81';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2215,7 +2215,7 @@ loadBig(); setInterval(loadBig, 10 * 60000);
 // only 32% (it is usually the cheap side); taking the OTHER side at 6:00 left lost -5.6c a bet (both halves); following it -0.3c; no flow rule
 // beat the price. 1 hour, 240 hours: the other side at 15:00 left +2.7c a bet (126 bets, halves +5.4/+0.0): a lead, not proven.
 const FLOW_T = { m15: { other: -5.6, follow: -0.3, n: 455, moreWon: 32 }, h1: { other: 2.7, follow: -10.2, n: 240, bets: 126, moreWon: 37 } };
-let KF = null, KFT = 0;
+let KF = null, KFT = 0; const PCK = {}; // 15-min calls locked per window (6:00 / 4:00 / 3:00 left)
 async function loadFlow(force) { if (!force && (document.hidden || Date.now() - KFT < 90000)) return; KFT = Date.now();
   try { const j = await getJSONt('https://api.github.com/repos/salimsherzad/edge/contents/data/kalshi_flow.json?ref=live', 8000); KF = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0)))); }
   catch (e) { if (!KF) KF = { err: e.message || 'not posted yet' }; } renderFlow(); }
@@ -2223,36 +2223,42 @@ function renderFlow() { const e15 = $('flowBox15'), e1 = $('flowBox1h'); if (!e1
   if (!KF || KF.err || !KF.m15) { e15.innerHTML = `<div class="card" style="padding:10px 12px"><b>Kalshi bets · UP vs DOWN</b><div class="sm">${KF && KF.err ? 'Waiting for the robot server to post the bet count (' + esc(KF.err) + ').' : 'Loading…'}</div></div>`; e1.innerHTML = ''; return; }
   const n = v => v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : Math.round(v) + '', usd = v => '$' + n(v), nowS = Date.now() / 1000;
   const rec = (H, key) => { const g = (H || []).filter(h => (h.res === 1 || h.res === -1) && h[key]); const w = g.filter(h => h[key].more === h.res).length; return g.length ? `${w}/${g.length} (${Math.round(100 * w / g.length)}%)` : '—'; };
-  // KALSHI PRICE CHECK · 15 MIN (v11.80, Salim Dec 9: "make a brand new one with your new calculation, the old one has a low win rate").
-  // Replaces the old 15-min UP vs DOWN call (taking the side Kalshi pays less on lost -5.6c a bet). Built on research/kalshi_timing/
-  // price_honesty.cjs (6,421 windows: Kalshi's price is honest, a 73c side wins ~73%; fee + spread make most bets lose 1-4c) and
-  // last_minute_test.cjs (700 windows Dec 2-9: no sign Kalshi steers the close; official value vs Coinbase disagreed 7/700, no push).
-  // The call: at 3:00 left, if the market is CLOSE (crowd's cheap side 30-70c), bet the side the crowd bought cheap early (bigger payout owed,
-  // minutes 0-8): +5.4c a bet on 105 windows, thirds +5.2/+10.5/+0.5, random side as good 6% of the time. Otherwise NO BET (price is fair).
-  const PCK = {}; // ticker -> call locked at 3:00 left (first read in the last 3 minutes)
+  // KALSHI PRICE CHECK · 15 MIN (v11.81, Salim Dec 9: "show what side Kalshi prefers, real time, all the time, with the prices; calls at 6 and 3
+  // minutes"). Everything live: price, who Kalshi pays out more to if UP / DOWN wins, Kalshi's side (pays out less), the crowd's cheap side.
+  // Calls (research/kalshi_timing/close_cheap_times.cjs, 700 windows Dec 2-9; crowd-cheap side = bigger payout owed in minutes 0-8, bet only
+  // when the market is close 30-70c): 6:00 left -1.1c a bet (thirds +1.3/+3.2/-7.8: early read, no bet); 5:00 +2.0c (one third down);
+  // 4:00 left +6.0c a bet, 145 bets, thirds +7.0/+10.3/+0.7, random side as good 2% of the time = the MAIN call; 3:00 left +5.4c (105, all
+  // thirds up) = confirm. Kalshi's side lost at every time (-4 to -11c): its price is honest and the fee is the house edge.
   const box15 = (M, hist) => { if (!M || !M.tot || !M.B) return `<div class="card" style="padding:10px 12px"><b>Kalshi price check · 15 MIN</b><div class="sm">Waiting for this window…</div></div>`;
-    const left = Math.max(0, M.close - nowS), mm = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`, a = M.ask || {};
+    const left = Math.max(0, M.close - nowS), mm = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`, a = M.ask || {}, cts = v => Math.round(v * 100) + '¢';
+    const [Ty, Tn, Tyd, Tnd] = M.tot, LU = Ty - Tyd, LD = Tn - Tnd, kS = LU <= LD ? 1 : -1; // live, whole window so far
     let Y = 0, N = 0, Yd = 0, Nd = 0; for (let i = 0; i < 9 && i < M.B.length; i++) { Y += M.B[i][0]; N += M.B[i][1]; Yd += M.B[i][2]; Nd += M.B[i][3]; }
-    const PU = Y - Yd, PD = N - Nd, big = PU >= PD ? 1 : -1, bc = big > 0 ? '#1fd18b' : '#ff4d5e', bn = big > 0 ? 'UP' : 'DOWN', sh = PU + PD > 0 ? PU / (PU + PD) : 0.5;
-    const avg = (d, c) => c ? Math.round(100 * d / c) + '¢' : '—';
-    if (left <= 180 && left > 0 && !PCK[M.ticker]) { const p = big > 0 ? a.yes : a.no; if (p != null) PCK[M.ticker] = { d: big, p, close: p >= 0.3 && p <= 0.7, left }; }
-    const L = PCK[M.ticker]; let call;
-    if (L) { const c = L.d > 0 ? '#1fd18b' : '#ff4d5e';
-      call = L.close ? `<div style="margin:6px 0;border:3px solid ${c};border-radius:12px;padding:10px;text-align:center;background:${L.d > 0 ? 'rgba(31,209,139,.12)' : 'rgba(255,77,94,.12)'}"><div class="sm" style="font-size:10px;letter-spacing:.5px">CALL · LOCKED AT ${mm(L.left)} LEFT</div>
-          <div style="font-size:32px;font-weight:900;color:${c};line-height:1.1">${L.d > 0 ? '▲ BET UP' : '▼ BET DOWN'}</div><div class="sm">at ${Math.round(L.p * 100)}¢ · close market, the side the crowd bought cheap early</div>
-          <div style="font-size:12px;font-weight:800;color:#ffd23f;margin-top:4px">Test lead: +5.4¢ a bet on 105 close windows (all 3 periods up). Not proven yet: small stake only.</div></div>`
-        : `<div style="margin:6px 0;border:3px solid #8a99ab;border-radius:12px;padding:10px;text-align:center"><div class="sm" style="font-size:10px;letter-spacing:.5px">CALL · LOCKED AT ${mm(L.left)} LEFT</div><div style="font-size:28px;font-weight:900;color:#c8d3e0">NO BET</div><div class="sm">Not close (the crowd's side is now ${Math.round(L.p * 100)}¢): Kalshi's price is fair here, the fee would eat any win.</div></div>`; }
-    else call = left > 180 ? `<div style="margin:6px 0;border:2px dashed var(--line);border-radius:12px;padding:8px;text-align:center"><div class="sm">The call pops up here at <b>3:00 left</b>: BET UP, BET DOWN or NO BET.</div></div>` : '';
-    const g = (hist || []).filter(h => (h.res === 1 || h.res === -1) && h.snap3 && h.snap3.Yd != null).map(h => { const s3 = h.snap3, d = (s3.Y - s3.Yd) >= (s3.N - s3.Nd) ? 1 : -1, p = d > 0 ? s3.yes : s3.no; return { d, p, res: h.res }; }).filter(x => x.p != null && x.p >= 0.3 && x.p <= 0.7);
+    const big = (Y - Yd) >= (N - Nd) ? 1 : -1, P = PCK[M.ticker] = PCK[M.ticker] || {};
+    const read = sn => { if (sn && sn.Yd != null) { const d = (sn.Y - sn.Yd) >= (sn.N - sn.Nd) ? 1 : -1, p = d > 0 ? sn.yes : sn.no; return p == null ? null : { d, p }; } const p = big > 0 ? a.yes : a.no; return p == null ? null : { d: big, p }; };
+    if (!P.t6 && (M.snap || (left <= 360 && left > 300))) P.t6 = read(M.snap);
+    if (!P.t4 && (M.snap4 || (left <= 240 && left > 200))) P.t4 = read(M.snap4);
+    if (!P.t3 && (M.snap3 || (left <= 180 && left > 140))) P.t3 = read(M.snap3);
+    const U = '#1fd18b', D = '#ff4d5e', col = d => d > 0 ? U : D, nm = d => d > 0 ? '▲ UP' : '▼ DOWN', isClose = x => x && x.p >= 0.3 && x.p <= 0.7;
+    const line = (lab, x, txt) => `<div class="row" style="margin:2px 0"><span class="sm"><b>${lab}</b></span><span style="font-weight:800">${x ? `<span style="color:${col(x.d)}">${nm(x.d)}</span> <span class="sm">${cts(x.p)}</span> · ${txt(x)}` : '<span class="sm">—</span>'}</span></div>`;
+    const main = P.t4 || null;
+    const big4 = main ? (isClose(main) ? `<div style="margin:6px 0;border:3px solid ${col(main.d)};border-radius:12px;padding:10px;text-align:center;background:${main.d > 0 ? 'rgba(31,209,139,.12)' : 'rgba(255,77,94,.12)'}"><div class="sm" style="font-size:10px;letter-spacing:.5px">MAIN CALL · LOCKED AT 4:00 LEFT</div>
+        <div style="font-size:32px;font-weight:900;color:${col(main.d)};line-height:1.1">${main.d > 0 ? '▲ BET UP' : '▼ BET DOWN'}</div><div class="sm">at ${cts(main.p)} · close market: the side the crowd bought cheap early</div>
+        <div style="font-size:12px;font-weight:800;color:#ffd23f;margin-top:4px">Tested: +6.0¢ a bet on 145 close windows (all 3 periods up). Not proven yet: small stake only.</div></div>`
+      : `<div style="margin:6px 0;border:3px solid #8a99ab;border-radius:12px;padding:10px;text-align:center"><div class="sm" style="font-size:10px;letter-spacing:.5px">MAIN CALL · LOCKED AT 4:00 LEFT</div><div style="font-size:28px;font-weight:900;color:#c8d3e0">NO BET</div><div class="sm">Not close (the crowd's side is ${cts(main.p)}): Kalshi's price is fair here, the fee would eat any win.</div></div>`)
+      : `<div style="margin:6px 0;border:2px dashed var(--line);border-radius:12px;padding:8px;text-align:center"><div class="sm">${left > 240 ? 'Main call pops up at <b>4:00 left</b>: BET UP, BET DOWN or NO BET.' : 'Main call was at 4:00 left (open the app before then to see it).'}</div></div>`;
+    const g = (hist || []).filter(h => (h.res === 1 || h.res === -1) && h.snap4 && h.snap4.Yd != null).map(h => ({ ...read(h.snap4), res: h.res })).filter(x => x.p != null && isClose(x));
     const fee = p => Math.ceil(7 * p * (1 - p)) / 100, w = g.filter(x => x.d === x.res).length, pnl = g.length ? g.reduce((s2, x) => s2 + (x.d === x.res ? 1 : 0) - x.p - fee(x.p), 0) / g.length * 100 : 0;
-    const bar = `<div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:3px 0;font-size:10px;font-weight:800;line-height:16px"><div style="width:${Math.round(sh * 100)}%;background:#1fd18b;color:#04130c;padding-left:4px">${Math.round(sh * 100)}% UP</div><div style="flex:1;background:#ff4d5e;color:#1a0306;text-align:right;padding-right:4px">${Math.round((1 - sh) * 100)}% DOWN</div></div>`;
+    const sh = LU + LD > 0 ? LU / (LU + LD) : 0.5, k$ = v => '$' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : (v / 1e3).toFixed(1) + 'k');
+    const bar = `<div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:3px 0;font-size:10px;font-weight:800;line-height:16px"><div style="width:${Math.round(sh * 100)}%;background:${U};color:#04130c;padding-left:4px">${Math.round(sh * 100)}% UP</div><div style="flex:1;background:${D};color:#1a0306;text-align:right;padding-right:4px">${Math.round((1 - sh) * 100)}% DOWN</div></div>`;
     return `<div class="card" style="padding:10px 12px;border:2px solid #ffd23f"><div class="row" style="margin:0"><b>Kalshi price check · 15 MIN</b><span class="sm">${left > 0 ? 'ends in ' + mm(left) : 'closed'}</span></div>
-      <div class="sm" style="margin:2px 0 4px">${M.strike ? `Line $${Math.round(M.strike).toLocaleString()} · ` : ''}Price now: <b style="color:#1fd18b">UP ${a.yes != null ? Math.round(a.yes * 100) + '¢' : '—'}</b> / <b style="color:#ff4d5e">DOWN ${a.no != null ? Math.round(a.no * 100) + '¢' : '—'}</b>. Kalshi's price is honest: a side at 73¢ wins about 73% of the time.</div>
-      ${call}
-      <div style="font-size:13px;font-weight:800;margin:4px 0">Crowd bought cheap: <span style="color:${bc}">${big > 0 ? '▲' : '▼'} ${bn}</span> <span class="sm">(first 9 min)</span></div>
-      <div class="sm">UP: $${(Yd / 1e3).toFixed(1)}k paid at avg ${avg(Yd, Y)} → wins $${(PU / 1e3).toFixed(1)}k profit · DOWN: $${(Nd / 1e3).toFixed(1)}k at avg ${avg(Nd, N)} → wins $${(PD / 1e3).toFixed(1)}k profit</div>
-      ${bar}<div class="sm" style="font-size:10px;margin-top:-2px">profit Kalshi's other traders pay out if that side wins</div>
-      <div class="sm" style="font-size:10px;margin-top:6px">Tested (700 windows): no sign Kalshi steers the close in its favor. Live record (close windows, from 3:00 left): ${g.length ? `${w}/${g.length} won, ${pnl >= 0 ? '+' : ''}${pnl.toFixed(1)}¢ a bet` : 'building (server snapshot needed)'}.</div></div>`; };
+      <div class="row" style="margin:4px 0"><span class="sm">${M.strike ? `Line $${Math.round(M.strike).toLocaleString()}` : ''}</span><span style="font-size:15px;font-weight:900"><span style="color:${U}">UP ${a.yes != null ? cts(a.yes) : '—'}</span> · <span style="color:${D}">DOWN ${a.no != null ? cts(a.no) : '—'}</span></span></div>
+      <div style="font-size:14px;font-weight:900;margin:4px 0">Kalshi's side now: <span style="color:${col(kS)}">${nm(kS)}</span> <span class="sm">(pays out less if it wins)</span></div>
+      <div class="sm">If <b style="color:${U}">UP</b> closes: Kalshi's other traders pay ${k$(Ty)} (${k$(LU)} profit to UP bettors, paid avg ${Ty ? cts(Tyd / Ty) : '—'}) · If <b style="color:${D}">DOWN</b> closes: ${k$(Tn)} (${k$(LD)} profit, paid avg ${Tn ? cts(Tnd / Tn) : '—'})</div>
+      ${bar}<div class="sm" style="font-size:10px;margin-top:-2px">profit owed if that side wins, live · the bigger side = what the crowd bought cheap</div>
+      ${big4}
+      ${line('6:00 left (early read)', P.t6, x => isClose(x) ? 'close, but no edge yet (-1.1¢ tested): wait for 4:00' : 'not close: no bet')}
+      ${line('3:00 left (confirm)', P.t3, x => isClose(x) ? (main && main.d === x.d ? 'confirms the 4:00 call (+5.4¢ tested)' : 'close (+5.4¢ tested on this side)') : 'not close now')}
+      <div class="sm" style="font-size:10px;margin-top:6px">Kalshi's side lost money at every time tested (-4 to -11¢ a bet): its price is honest and the fee is its edge. No sign it steers the close (700 windows). Live record (4:00 call, close windows): ${g.length ? `${w}/${g.length} won, ${pnl >= 0 ? '+' : ''}${pnl.toFixed(1)}¢ a bet` : 'building'}.</div></div>`; };
   const box = (M, title, total, decAt, snapKey, T, hist) => { if (!M || !M.tot) return `<div class="card" style="padding:10px 12px"><b>${title}</b><div class="sm">Waiting for this ${total === 900 ? 'window' : 'hour'}…</div></div>`;
     const [Y, N, Yd, Nd] = M.tot, sh = Y + N ? Y / (Y + N) : 0.5, shD = Yd + Nd ? Yd / (Yd + Nd) : 0.5, left = Math.max(0, M.close - nowS), mm = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     const pays = Y >= N ? 1 : -1, other = -pays, sn = M[snapKey], call = sn ? -sn.more : null;
