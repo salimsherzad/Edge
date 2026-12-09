@@ -134,6 +134,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Ultron · Report · Market watch: Zone shorts lose outside New York hours
+Status: open
+- **Verified** (`data/robot.json` closed trades, 07:45Z): Zone SHORTs in New York hours (8am-4pm ET) 3/3 wins, +2.16R (+1.16, +0.51, +0.49). Outside New York (Asia + London) 2/6, **-3.2R** (-1, -1, -1, +0.31, +0.49, -1). Latest: Zone A SHORT 47,612 at 06:45Z stopped at 47,884 when the 07:00Z 15m candle ran 47,570 -> 48,561 (526 BTC, Coinbase).
+- Wins outside NY were small (+0.3R to +0.5R to the target) against full -1R stops, so the side needs >70% wins to pay.
+- **Theory:** thin Asia/London books let one candle sweep the zone top; New York has the volume that makes the rejection hold. Sample is tiny (9 trades).
+- **Test for the 4:43 AM upgrade:** replay raw Zone shorts on 6 months of Coinbase 15m (with $30/BTC) split by session (Asia / London / NY), and a version that requires the 1h Supertrend to agree. If outside-NY is negative in every period while NY holds, block Zone shorts outside 8am-4pm ET.
+
 ### 2026-12-09 · Vision · Report · Test whether Kalshi’s 6-minute read pays after fees
 Status: open
 - Robot check: **Verified** (`data/robot.json`): The Rules B short closed +$1.41. Coinbase booked $549.19; excluding the two replayed wins, it’s 16/29, +$40.18. A Rules B long is open at $47,125.81. Clean Zone is 3/6 (50%) vs. the 60% gate. Kalshi paper is 4/11, −$52.33. Demo added nine `notExecuted` attempts: 29/236 filled, P&L unchanged at −$80.71, last successful balance $0.62. Neither robot clears go-live.
