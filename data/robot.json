@@ -15,7 +15,7 @@
    "size": 0.00723,
    "riskUsd": 5.53,
    "opened": 1796800526037,
-   "now": 19.79
+   "now": 16.83
   },
   {
    "sig": "rules",
@@ -31,7 +31,7 @@
    "size": 0.00691,
    "riskUsd": 5.6,
    "opened": 1796833461009,
-   "now": 0.66
+   "now": -2.18
   }
  ],
  "closed": [
@@ -1041,7 +1041,8 @@
   "zone:-1:1796780700": 1,
   "zone:-1:1796798700": 1,
   "crowd:1:1796800500": 1,
-  "zone:-1:1796819400": 1
+  "zone:-1:1796819400": 1,
+  "zone:-1:1796841900": "news pause"
  },
  "kalshi": {
   "balance": 47.67,
@@ -1352,6 +1353,14 @@
     "price": 0.02,
     "skipped": "price 2c is over 60c",
     "t": 1796819898437
+   },
+   {
+    "k": "zone:-1:1796841900",
+    "ticker": "KXBTC15M-26DEC091415-15",
+    "side": "no",
+    "price": 0.88,
+    "skipped": "price 88c is over 60c",
+    "t": 1796842850515
    }
   ],
   "lab": {
@@ -10824,7 +10833,7 @@
    "status": "transfer refused (400): {\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}"
   },
   "demoBal": {
-   "t": 1796842533049,
+   "t": 1796842854922,
    "cents": 62,
    "status": "ok"
   }
@@ -10836,7 +10845,7 @@
    "note": "closed before opened (old signal replayed); count these out of go-live checks"
   },
   "kalshiDemoBalance": {
-   "t": 1796842533049,
+   "t": 1796842854922,
    "cents": 62,
    "status": "ok"
   },
@@ -10873,7 +10882,7 @@
    "rate": 0.36,
    "pnl": -52.33
   },
-  "kalshiSkipped": 2,
+  "kalshiSkipped": 3,
   "kalshiRules": {
    "KT": {
     "n": 8,
@@ -11104,11 +11113,11 @@
   },
   "kalshiMaxRuns": []
  },
- "price": 50955.12,
- "updated": "2026-12-09T18:56:03.278Z",
+ "price": 50545.42,
+ "updated": "2026-12-09T19:00:54.929Z",
  "start": 500,
  "learn": {
-  "updated": "2026-12-09T18:56:03.274Z",
+  "updated": "2026-12-09T19:00:54.647Z",
   "by": {
    "signalGrade": {
     "zone A": {
@@ -11423,13 +11432,13 @@
   ]
  },
  "runner": "server",
- "serverSeen": "2026-12-09T18:56:03.326Z",
+ "serverSeen": "2026-12-09T19:00:54.978Z",
  "rules": {
   "sig": {
-   "t": 1796842560,
-   "price": 50955,
+   "t": 1796842850,
+   "price": 50545,
    "d": 1,
-   "n": 9,
+   "n": 8,
    "grade": null,
    "checks": {
     "Range break (10 min)": false,
@@ -11437,15 +11446,15 @@
     "Continuation (2 candles)": true,
     "Buy/sell pressure agrees": true,
     "Real order flow 1.5x": true,
-    "Strong candle": true,
-    "Volume above average": true,
+    "Strong candle": false,
+    "Volume above average": false,
     "15m trend agrees": true,
     "1h trend agrees": true,
     "Calm market": true,
-    "Not into a zone": false
+    "Not into a zone": true
    },
-   "long": 9,
-   "short": 4
+   "long": 8,
+   "short": 2
   },
   "hist": [
    {
@@ -12558,5 +12567,12 @@
   "bets": 110,
   "since": 1796725990723
  },
- "finishedSkipped": 1
+ "finishedSkipped": 1,
+ "newsSkipped": 1,
+ "lastNewsSkip": {
+  "t": 1796841900,
+  "sig": "zone",
+  "d": -1,
+  "why": "FOMC decision 2:00 PM ET (19:00Z) + Warsh presser 2:30 PM ET: no new trades or Kalshi lab bets 1:30-3:30 PM ET (18:30-20:30Z). CPI Thu 8:30 AM ET is next (pause 8:00-9:45 AM ET, set by the next watch)."
+ }
 }
