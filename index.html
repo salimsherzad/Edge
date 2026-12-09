@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.62';
+const VERSION = '11.63';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -843,21 +843,21 @@ function zcallRec() { const L = (S.zcalls || []).filter(x => Date.now() / 1000 -
 function drawCalls() {
   const layer = $('callLayer'); if (!layer || !chart || !cs) return; const bars = chart.__bars || []; if (!bars.length) { layer.innerHTML = ''; return; }
   const TF = (S.settings && S.settings.tf) || 15, G = TF === 0.1 ? 10 : TF * 60, ts = chart.timeScale(), W = layer.clientWidth - chart.priceScale('right').width();
-  const byT = new Map(bars.map(b => [b.t, b])), shown = new Map(); let h = '';
-  for (const x of S.qcalls || []) { const bt = Math.floor(x.t / G) * G; if (byT.has(bt)) shown.set(bt + ':' + x.d, { ...x, bt }); } // one tag per candle per side (the latest)
-  for (const x of shown.values()) { const b = byT.get(x.bt), X = ts.timeToCoordinate(x.bt); if (X == null || X < 0 || X > W) continue;
+  // v11.63 (Salim Dec 9: "just LONG or SHORT every time, with grade and confluences", like Bucko): one tag style for turn and zone
+  // calls, filled, "▲ LONG" / "B · 5/11" (+ tiny reason line). Same-side calls under a minute apart are merged (the newest shows), and
+  // tags that would sit within 60 px of each other on the same side are stacked instead of overlapping. Every timeframe.
+  const byT = new Map(bars.map(b => [b.t, b])); let h = '';
+  const all = [...(S.qcalls || []).map(x => ({ ...x, why: x.kind || (x.src ? 'turn' : '') })), ...(S.zcalls || []).map(x => ({ ...x, why: x.kind }))].sort((a, b) => a.t - b.t), keep = [];
+  for (const x of all) { const bt = Math.floor(x.t / G) * G; if (!byT.has(bt)) continue; const p = keep.findLast(y => y.d === x.d); if (p && (p.bt === bt || x.t - p.t < 60)) keep[keep.indexOf(p)] = { ...x, bt }; else keep.push({ ...x, bt }); }
+  const lanes = { 1: [], '-1': [] };
+  // 10s/1m: nearby tags stack (up to 3 high); 15m/1h (candles a few px apart): only the newest tag in each 60 px shows
+  for (const x of (TF > 1 ? [...keep].reverse() : keep)) { const b = byT.get(x.bt), X = ts.timeToCoordinate(x.bt); if (X == null || X < 0 || X > W) continue;
     const up = x.d > 0, y = cs.priceToCoordinate(up ? b.l : b.h); if (y == null) continue;
-    const bg = up ? '#c8f23c' : '#ff4d6a', fg = up ? '#0b1400' : '#fff', res = x.r === 1 ? ' ✓' : x.r === 0 ? ' ✗' : '';
+    const L = lanes[x.d], near = L.filter(q => Math.abs(q.X - X) < 60); if (near.length && (TF > 1 || near.length >= 3)) continue; const lvl = near.length ? Math.max(...near.map(q => q.lvl)) + 1 : 0; L.push({ X, lvl });
+    const bg = up ? '#c8f23c' : '#ff4d6a', fg = up ? '#0b1400' : '#fff', res = x.r === 1 ? ' ✓' : x.r === 0 ? ' ✗' : '', off = 8 + lvl * 40;
     const tip = up ? `border-bottom:5px solid ${bg};top:-5px` : `border-top:5px solid ${bg};bottom:-5px`;
-    h += `<div style="position:absolute;left:${X}px;${up ? `top:${y + 8}px` : `top:${y - 8}px;transform:translate(-50%,-100%)`};${up ? 'transform:translateX(-50%);' : ''}background:${bg};color:${fg};border-radius:3px;padding:2px 5px;font-size:10px;font-weight:800;line-height:1.15;text-align:center;white-space:nowrap;opacity:${x.r === 0 ? .55 : 1}">
-      <span style="position:absolute;left:50%;margin-left:-5px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;${tip}"></span>${up ? '▲ LONG' : '▼ SHORT'} ${x.g}${x.n != null ? ' · ' + x.n + '/11' : ''}${x.kind || x.src ? '<br>' + (x.kind || 'turn') : ''}${res}</div>`; }
-  // ZONE CALL TAGS (v11.61): outlined tags "▲ LONG · demand reject", one per candle per side, placed a little further from the candle
-  // than the turn-call tags so both can show.
-  const zs = new Map(); for (const x of S.zcalls || []) { const bt = Math.floor(x.t / G) * G; if (byT.has(bt)) zs.set(bt + ':' + x.d, { ...x, bt }); }
-  for (const x of zs.values()) { const b = byT.get(x.bt), X = ts.timeToCoordinate(x.bt); if (X == null || X < 0 || X > W) continue;
-    const up = x.d > 0, y = cs.priceToCoordinate(up ? b.l : b.h); if (y == null) continue; const off = shown.has(x.bt + ':' + x.d) ? 34 : 8;
-    const col = up ? '#c8f23c' : '#ff4d6a', res = x.r === 1 ? ' ✓' : x.r === 0 ? ' ✗' : '';
-    h += `<div style="position:absolute;left:${X}px;top:${up ? y + off : y - off}px;transform:translate(-50%,${up ? '0' : '-100%'});background:rgba(10,15,22,.88);color:${col};border:1.5px solid ${col};border-radius:3px;padding:1px 4px;font-size:9px;font-weight:800;line-height:1.15;text-align:center;white-space:nowrap;opacity:${x.r === 0 ? .55 : 1}">${up ? '▲ LONG' : '▼ SHORT'}${x.g ? ' ' + x.g : ''}${x.n != null ? ' · ' + x.n + '/11' : ''}<br>${x.kind}${res}</div>`; }
+    h += `<div style="position:absolute;left:${X}px;top:${up ? y + off : y - off}px;transform:translate(-50%,${up ? '0' : '-100%'});background:${bg};color:${fg};border-radius:3px;padding:2px 5px;font-size:10px;font-weight:800;line-height:1.15;text-align:center;white-space:nowrap;opacity:${x.r === 0 ? .55 : 1}">
+      ${lvl ? '' : `<span style="position:absolute;left:50%;margin-left:-5px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;${tip}"></span>`}${up ? '▲ LONG' : '▼ SHORT'}<br>${x.g || 'B'}${x.n != null ? ' · ' + x.n + '/11' : ''}${res}${x.why ? `<br><span style="font-size:7px;font-weight:700;opacity:.8">${x.why}</span>` : ''}</div>`; }
   if (TF > 1) h += `<div style="position:absolute;left:8px;top:44px;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:3px 7px;font-size:10px;font-weight:800;color:#c8d3e0">${qcallRec()}<br>${zcallRec()}</div>`; // 1m/10s: shown in the 11-check box
   layer.innerHTML = h;
 }
