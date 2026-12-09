@@ -1,25 +1,8 @@
 {
  "started": 1796378569821,
  "note": "Practice money only",
- "balance": 547.78,
- "open": [
-  {
-   "sig": "rules",
-   "k": "rules:-1:1796772257",
-   "t": 1796772257,
-   "d": -1,
-   "e": 47341.69,
-   "stop": 47984.075600000004,
-   "tp": 46271.047333333336,
-   "how": null,
-   "grade": "B",
-   "score": 8,
-   "size": 0.00407,
-   "riskUsd": 2.74,
-   "opened": 1796772257565,
-   "now": 0.97
-  }
- ],
+ "balance": 549.19,
+ "open": [],
  "closed": [
   {
    "sig": "zone",
@@ -816,6 +799,33 @@
     "session": "New York (8am-4pm ET)",
     "how": "time"
    }
+  },
+  {
+   "sig": "rules",
+   "k": "rules:-1:1796772257",
+   "t": 1796772257,
+   "d": -1,
+   "e": 47341.69,
+   "stop": 47984.075600000004,
+   "tp": 46271.047333333336,
+   "how": "time",
+   "grade": "B",
+   "score": 8,
+   "size": 0.00407,
+   "riskUsd": 2.74,
+   "opened": 1796772257565,
+   "now": 1.49,
+   "exitT": 1796786685,
+   "exitPx": 46964.74,
+   "pnl": 1.41,
+   "balanceAfter": 549.19,
+   "tag": {
+    "sig": "rules",
+    "grade": "B",
+    "side": "SHORT",
+    "session": "Evening (4-8pm ET)",
+    "how": "time"
+   }
   }
  ],
  "seen": {
@@ -1133,7 +1143,30 @@
    }
   ],
   "lab": {
-   "open": [],
+   "open": [
+    {
+     "k": "MAX:KXBTC15M-26DEC082230-30",
+     "rule": "MAX",
+     "day": "2026-12-08",
+     "balBefore": 40.09,
+     "why": "MAX: UP | distance model 52% up, pressure buying | Kalshi favors UP | 25% of $40.09",
+     "ticker": "KXBTC15M-26DEC082230-30",
+     "side": "yes",
+     "price": 0.52,
+     "n": 19,
+     "fee": 0.34,
+     "close": "2026-12-09T03:30:00Z",
+     "t": 1796786296808,
+     "minute": 3,
+     "shard": 2,
+     "demo": {
+      "status": "demo order refused (400)",
+      "why": "{\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}",
+      "shrunk": "19 -> 1 contracts (demo balance $0.62)"
+     },
+     "peak": 0.53
+    }
+   ],
    "closed": [
     {
      "k": "lab:KXBTC15M-26DEC041145-45",
@@ -7867,14 +7900,14 @@
      }
     }
    ],
-   "lastSweep": 1796784840
+   "lastSweep": 1796785860
   },
   "demoFund": {
-   "t": 1796785395812,
-   "status": "transfer refused (504): {\"error\":{\"code\":\"stargate_EnsureUser:_rpc_error:_code_=_DeadlineExceeded_desc_=_logical_service_10.0.75.84:9999:_route_default.endpoint:_backend_default.unknown:_service_in_fail-fast\",\"message\":\"star"
+   "t": 1796786300608,
+   "status": "transfer refused (400): {\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}"
   },
   "demoBal": {
-   "t": 1796786055524,
+   "t": 1796786629773,
    "cents": 62,
    "status": "ok"
   }
@@ -7886,7 +7919,7 @@
    "note": "closed before opened (old signal replayed); count these out of go-live checks"
   },
   "kalshiDemoBalance": {
-   "t": 1796786055524,
+   "t": 1796786629773,
    "cents": 62,
    "status": "ok"
   },
@@ -7912,10 +7945,10 @@
    "pnl": 71.34
   },
   "all": {
-   "n": 30,
-   "won": 17,
-   "rate": 0.57,
-   "pnl": 47.78
+   "n": 31,
+   "won": 18,
+   "rate": 0.58,
+   "pnl": 49.19
   },
   "kalshi": {
    "n": 11,
@@ -8122,21 +8155,21 @@
    "pnl": -338
   },
   "kalshiMax": {
-   "2026-12-08": 53.37
+   "2026-12-08": 40.09
   },
   "kalshiMaxNow": {
    "run": 1,
-   "bal": 53.37,
-   "bets": 53,
+   "bal": 40.09,
+   "bets": 54,
    "since": 1796725990723
   },
   "kalshiMaxRuns": []
  },
- "price": 47073.31,
- "updated": "2026-12-09T03:17:46.182Z",
+ "price": 46964.74,
+ "updated": "2026-12-09T03:24:48.865Z",
  "start": 500,
  "learn": {
-  "updated": "2026-12-09T03:17:46.174Z",
+  "updated": "2026-12-09T03:24:48.861Z",
   "by": {
    "signalGrade": {
     "zone A": {
@@ -8152,10 +8185,10 @@
      "rate": 0.2
     },
     "rules B": {
-     "n": 10,
-     "won": 7,
-     "pnl": 44.46,
-     "rate": 0.7
+     "n": 11,
+     "won": 8,
+     "pnl": 45.87,
+     "rate": 0.73
     },
     "rules A": {
      "n": 7,
@@ -8190,10 +8223,10 @@
      "rate": 0.86
     },
     "rules SHORT": {
-     "n": 10,
-     "won": 5,
-     "pnl": 0.5,
-     "rate": 0.5
+     "n": 11,
+     "won": 6,
+     "pnl": 1.91,
+     "rate": 0.55
     },
     "crowd LONG": {
      "n": 1,
@@ -8240,9 +8273,9 @@
      "rate": 0.25
     },
     "rules · Evening (4-8pm ET)": {
-     "n": 2,
-     "won": 2,
-     "pnl": 3.98,
+     "n": 3,
+     "won": 3,
+     "pnl": 5.39,
      "rate": 1
     },
     "crowd · Evening (4-8pm ET)": {
@@ -8284,10 +8317,10 @@
      "rate": 1
     },
     "rules · time": {
-     "n": 11,
-     "won": 8,
-     "pnl": 17.29,
-     "rate": 0.73
+     "n": 12,
+     "won": 9,
+     "pnl": 18.7,
+     "rate": 0.75
     },
     "crowd · stop": {
      "n": 2,
@@ -8433,49 +8466,31 @@
   ]
  },
  "runner": "server",
- "serverSeen": "2026-12-09T03:17:46.228Z",
+ "serverSeen": "2026-12-09T03:24:48.900Z",
  "rules": {
   "sig": {
-   "t": 1796786262,
-   "price": 47073,
-   "d": 1,
-   "n": 7,
-   "grade": null,
+   "t": 1796786685,
+   "price": 46965,
+   "d": -1,
+   "n": 8,
+   "grade": "B",
    "checks": {
-    "Range break (10 min)": false,
+    "Range break (10 min)": true,
     "Momentum (3 min)": true,
-    "Continuation (2 candles)": false,
+    "Continuation (2 candles)": true,
     "Buy/sell pressure agrees": true,
-    "Real order flow 1.5x": true,
-    "Strong candle": false,
-    "Volume above average": true,
-    "15m trend agrees": true,
-    "1h trend agrees": false,
+    "Real order flow 1.5x": false,
+    "Strong candle": true,
+    "Volume above average": false,
+    "15m trend agrees": false,
+    "1h trend agrees": true,
     "Calm market": true,
     "Not into a zone": true
    },
-   "long": 7,
-   "short": 4
+   "long": 4,
+   "short": 8
   },
   "hist": [
-   {
-    "t": 1796693062,
-    "d": -1,
-    "grade": "A",
-    "n": 9,
-    "price": 46820,
-    "why": [
-     "Range break (10 min)",
-     "Momentum (3 min)",
-     "Continuation (2 candles)",
-     "Buy/sell pressure agrees",
-     "Strong candle",
-     "Volume above average",
-     "15m trend agrees",
-     "Calm market",
-     "Not into a zone"
-    ]
-   },
    {
     "t": 1796694244,
     "d": 1,
@@ -9526,6 +9541,23 @@
      "Calm market",
      "Not into a zone"
     ]
+   },
+   {
+    "t": 1796786655,
+    "d": -1,
+    "grade": "B",
+    "n": 8,
+    "price": 46947,
+    "why": [
+     "Range break (10 min)",
+     "Momentum (3 min)",
+     "Continuation (2 candles)",
+     "Buy/sell pressure agrees",
+     "Strong candle",
+     "1h trend agrees",
+     "Calm market",
+     "Not into a zone"
+    ]
    }
   ]
  },
@@ -9566,7 +9598,7 @@
  "stopped": {},
  "skipped": 3,
  "maxDays": {
-  "2026-12-08": 53.37
+  "2026-12-08": 40.09
  },
  "maxRun": {
   "run": 1,
@@ -9574,8 +9606,8 @@
  },
  "maxNow": {
   "run": 1,
-  "bal": 53.37,
-  "bets": 53,
+  "bal": 40.09,
+  "bets": 54,
   "since": 1796725990723
  },
  "finishedSkipped": 1
