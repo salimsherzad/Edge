@@ -186,7 +186,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div id="crowdCard"></div>
   <div id="zsigCard"></div>
   <div class="chips" id="hzChips"></div>
-  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="pausedWarn" style="display:none;background:#ff4d5e;color:#fff;font-weight:800;text-align:center;padding:8px;border-radius:10px;margin:6px 0"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="0.1">10s</button><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b class="up">LONG</b> / <b class="down">SHORT</b> arrows = Crowd signal trades (dots show how each ended) · red <b>STOP</b> line = the open trade's stop · <b class="down">red boxes</b> = supply (sellers waited there), <b class="up">green boxes</b> = demand (buyers) · <b>FLIPPED</b> = a zone price broke through that now works the other way · % = how often that kind of zone pushed price back in a 30-day test</div><div class="card" id="oracle" style="padding:12px"><span class="sm">Oracle loading…</span></div><div class="card" id="hourly" style="padding:12px"><span class="sm">Hourly loading…</span></div>
+  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="pausedWarn" style="display:none;background:#ff4d5e;color:#fff;font-weight:800;text-align:center;padding:8px;border-radius:10px;margin:6px 0"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="0.1">10s</button><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b class="up">LONG</b> / <b class="down">SHORT</b> arrows = Crowd signal trades (dots show how each ended) · red <b>STOP</b> line = the open trade's stop · <b class="down">red boxes</b> = supply (sellers waited there), <b class="up">green boxes</b> = demand (buyers) · <b>FLIPPED</b> = a zone price broke through that now works the other way · % = how often that kind of zone pushed price back in a 30-day test</div><div class="card" id="oracle" style="padding:12px"><span class="sm">Oracle loading…</span></div><div class="card" id="hourly" style="padding:12px"><span class="sm">Hourly loading…</span></div><div class="card" id="kthBox" style="padding:12px"><span class="sm">1-hour Kalshi favors loading…</span></div>
   <div id="hourBox"></div>
   <div id="newsBox"></div>
   <details class="card fold" id="foldChart" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">More tools ▸ <span class="sm">older signals, the 16 reads, live buyers vs sellers</span></summary>
@@ -345,7 +345,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <button data-v="chart" class="on">Chart</button><button data-v="bets">Bets</button><button data-v="trade">Trade</button><button data-v="ai">AI</button><button data-v="sports">Sports</button><button data-v="more">Score</button><button data-v="team">Team</button>
 </nav>
 
-<script src="engine.js?v=33"></script>
+<script src="engine.js?v=34"></script>
 
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 
@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.68';
+const VERSION = '11.69';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2164,6 +2164,35 @@ function hourlyCheck(H, f, hr) {
   return out; }
 document.addEventListener('click', e => { const q = e.target.closest('[data-hb]'); if (!q) return; const [k, v] = q.dataset.hb.split(':'); const u = hbSet(); u[k] = k === 'side' ? v : +v; save(); HRT = 0; renderHourly(); });
 let HRT = 0;
+// KALSHI FAVORS · 1 HOUR (v11.69, Salim Dec 9: "a Kalshi favors box for the 1-hour bet, below the 1-hour section"). Same idea as the 15-min box:
+// line = the app's 1-hour line (engine.js windowFc: average of the last 1-min candle before the hour, else the hour's open); segments 40-35,
+// 30-25 and 20-15 minutes left say ABOVE/BELOW with a grade (10-s candles when they cover the segment, else the 1-min estimate); decided at
+// 15:00 left with engine.js ktCall + KTH_RATES. Chosen on 2,879 hours (research/kalshi_timing/hour_rule_grades.mjs): best 3/3 rate and coverage.
+const KTH_SL = [[1200, 1500, '40-35'], [1800, 2100, '30-25'], [2400, 2700, '20-15']];
+function kTimeH() { const nowS = Date.now() / 1000, w0 = Math.floor(nowS / 3600) * 3600, el = nowS - w0, pv = D.c1.find(b => b.t === w0 - 60), f0 = D.c1.find(b => b.t === w0);
+  const line = pv ? (pv.o + pv.h + pv.l + pv.c) / 4 : f0 ? f0.o : null; if (line == null) return null; const L = (S.kfavH ||= []), key = 'H' + w0;
+  const seg = ([a, z, nm]) => { const done = el >= z, upto = Math.min(el, z); if (upto <= a) return { nm, done, n: 0 };
+    const t10 = D.c10.filter(b => b.t >= w0 + a && b.t < w0 + upto); let u = 0, dn = 0, dist = 0, last = null;
+    if (t10.length >= Math.floor((upto - a) / 10) * 0.8) { for (const b of t10) { if (b.c >= line) u++; else dn++; dist += b.c - line; last = b.c; } }
+    else for (let t = w0 + a; t < w0 + upto; t += 60) { const b = D.c1.find(x => x.t === t); if (!b) continue; const q = E.minuteShare(b.o, b.h, b.l, b.c, line); u += q.up; dn += 1 - q.up; dist += q.dist; last = q.last; }
+    const n = u + dn; return { nm, done, n, u, d0: dn, ...(n ? E.ktSeg(u, dn, dist, last, line) : {}) }; };
+  const sl = KTH_SL.map(seg); let dec = L.find(x => x.key === key);
+  if (!dec && el >= 2700 && sl.every(q => q.n)) { const b = D.c1.find(x => x.t === w0 + 2640), p = el <= 2760 && D.price ? D.price : b ? b.c : D.price, pre = E.ktCall(sl, true, E.KTH_RATES), same = p != null ? (p >= line ? 1 : -1) === pre.d : true, kc = E.ktCall(sl, same, E.KTH_RATES);
+    dec = { key, w0, line, d: kc.d, agree: kc.agree, nA: kc.nA, grade: kc.grade, rate: kc.rate, same, segs: sl.map(q => ({ nm: q.nm, d: q.d, g: q.g, pct: Math.round(100 * q.share) })), close: (w0 + 3600) * 1000, late: el > 2820 }; L.push(dec); S.kfavH = L.slice(-300); save(); }
+  for (const x of L) if (x.r == null && Date.now() >= x.close + 20000) { const b = D.c1.find(y => y.t * 1000 <= x.close - 1000 && (y.t + 60) * 1000 > x.close - 1000); if (b) x.r = (b.c >= x.line ? 1 : -1) === x.d ? 1 : 0; else if (Date.now() - x.close > 900000) x.r = 'na'; }
+  const G = L.filter(x => (x.r === 1 || x.r === 0) && x.agree === 3); return { w0, line, el, secs: w0 + 3600 - nowS, sl, dec: dec && dec.key === key ? dec : null, rec: { w: G.filter(x => x.r === 1).length, n: G.length } }; }
+function renderKTH() { const el = $('kthBox'); if (!el) return; let T = null; try { T = kTimeH(); } catch (e) { } if (!T) { el.innerHTML = '<div class="sm">KALSHI FAVORS · 1 HOUR: waiting for the hour\'s line…</div>'; return; }
+  const X = T.dec, c = X ? (X.d > 0 ? '#1fd18b' : '#ff4d5e') : '#ffd23f', mmss = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
+  const chip = q => { const cc = !q.done || !q.n ? '#8a99ab' : q.d > 0 ? '#1fd18b' : '#ff4d5e', pct = q.n ? Math.round(100 * q.share) : null;
+    return `<div style="flex:1;border:2px solid ${q.done ? cc : 'var(--line)'};border-radius:10px;padding:6px 4px;text-align:center"><div class="sm" style="font-size:10px;font-weight:800">${q.nm} LEFT</div>
+      <div style="font-size:14px;font-weight:900;color:${cc}">${!q.n ? '—' : q.done ? (q.d > 0 ? 'above line' : 'below line') + ' · ' + q.g : 'reading…'}</div><div class="sm" style="font-size:10px">${q.n ? `${q.d > 0 ? 'above' : 'below'} ${pct}% of the time${q.done ? '' : ' so far'}` : 'not yet'}</div></div>`; };
+  el.innerHTML = `<div style="border:2px solid ${c};border-radius:12px;padding:8px"><div class="sm" style="font-size:10px;letter-spacing:.5px">KALSHI FAVORS · 1 HOUR · WHERE THE MARKET SPENT ITS TIME</div>
+    ${X ? (X.agree === 3 ? `<div style="font-size:26px;font-weight:900;color:${c};line-height:1.15">${X.d > 0 ? '▲ BET UP' : '▼ BET DOWN'} · ${X.grade}</div><div style="font-size:14px;font-weight:800;color:${c}">Kalshi favors ${X.d > 0 ? 'UP' : 'DOWN'}: 3/3 segments agree · tested ${X.rate}%</div>`
+      : `<div style="font-size:22px;font-weight:900;color:${c};line-height:1.15">${X.d > 0 ? '▲ Lean UP' : '▼ Lean DOWN'}</div><div style="font-size:14px;font-weight:800;color:${c}">2/3 segments agree · lean only (tested ${X.rate}%) · no confirmed bet</div>`)
+      + `<div class="sm">Decided at 15:00 left${X.late ? ' (app opened late, worked out from saved prices)' : ''}. ${X.same ? 'Price was on the same side at 15:00 left ✓.' : '<b style="color:#ffd23f">Price was on the OTHER side at 15:00 left ✗.</b>'} ${T.secs > 0 ? 'Hour ends in ' + mmss(T.secs) + '.' : ''}</div>`
+    : `<div style="font-size:22px;font-weight:900;color:#ffd23f;line-height:1.2">⏳ READING THE HOUR</div><div style="font-size:14px;font-weight:800">Decision at 15:00 left${T.secs > 900 ? ' · in ' + mmss(T.secs - 900) : ''}</div><div class="sm">Line $${Math.round(T.line).toLocaleString()} (the 1-hour line). No UP/DOWN until then.</div>`}
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px">${T.sl.map(chip).join('')}</div>
+    <div class="sm" style="font-size:10px;margin-top:4px">Rule: segments 40-35, 30-25 and 20-15 min left each say above/below the line with a grade (A = 80%+ of the time on that side, B 65-79%, C 50-64%); decided at 15:00 left. Test on 2,879 hours (Aug 11-Dec 9; halves within ~2 pts): 3/3 agree 87% (72% of hours), 2/3 59%; <b>A</b> (3/3 all A + price on that side at 15:00 left) <b>90%</b>, 60% of hours; <b>B</b> 80%; <b>C</b> (price on the other side) 38%; 2/3 + same side 76% (lean). Kalshi's price will already lean that way by then. Here: ${T.rec.n ? T.rec.w + '/' + T.rec.n : '—'}. Robot paper stream KTH bets 3/3.</div></div>`; }
 function renderHourly() { const el = $('hourly'); if (!el || Date.now() - HRT < 2000) return; HRT = Date.now(); kalshiHourly();
   const H = hourlyPicks(); if (!H) return; const G = hourlyGrade(H), f = v => '$' + Math.round(v).toLocaleString('en-US');
   const mm = `${Math.floor(H.secs / 60)}:${String(Math.floor(H.secs % 60)).padStart(2, '0')}`, hr = new Date(H.close).toLocaleTimeString([], { hour: 'numeric' });
@@ -2188,7 +2217,7 @@ function renderHourly() { const el = $('hourly'); if (!el || Date.now() - HRT < 
     ${hourlyCheck(H, f, hr)}
     <div class="sm" style="margin-top:8px">Record (both sides saved the first time the app is open with 50-5 min left, graded at the hour): safe ${G.safe} · elevated ${G.el} · range ${G.range}${G.n ? '' : ' · first grade after this hour'}. Simple math from distance, time and the normal move: Kalshi's prices usually match it, so look for picks where Kalshi is cheaper than our chance.</div>`;
 }
-setInterval(() => { try { renderHourly(); } catch (e) { } }, 2000);
+setInterval(() => { try { renderHourly(); } catch (e) { } try { renderKTH(); } catch (e) { } }, 2000);
 
 // ================= MULTIPLIER MARKETS (v11.47, Salim Dec 8: "a section for the 30-45x multiplier markets with the same supply/demand
 // zones, predictions, news and confluences as Bitcoin, a robot for 5-minute trades, and green for what's in good form, then yellow") ===

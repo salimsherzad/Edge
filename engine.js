@@ -514,8 +514,11 @@ const E = (() => {
   // only 2/3 agree = a lean, no confirmed bet (74% with price on that side at 6:00, 32% without).
   const KT_RATES = { A: 86, B: 76, C: 36, lean: 74, leanOther: 32 };
   function ktSeg(u, dn, dist, last, k) { const d = u > dn ? 1 : dn > u ? -1 : dist > 0 ? 1 : dist < 0 ? -1 : last >= k ? 1 : -1, n = u + dn, share = n ? (d > 0 ? u : dn) / n : 0.5; return { d, share, g: share >= 0.8 ? 'A' : share >= 0.65 ? 'B' : 'C' }; }
-  function ktCall(segs, same6) { const sum = segs.reduce((s, x) => s + x.d, 0), d = Math.sign(sum), agree = Math.abs(sum) === 3 ? 3 : 2, nA = segs.filter(x => x.d === d && x.g === 'A').length;
-    const grade = agree === 3 ? (same6 ? (nA === 3 ? 'A' : 'B') : 'C') : null, rate = grade ? KT_RATES[grade] : same6 ? KT_RATES.lean : KT_RATES.leanOther; return { d, agree, nA, grade, rate }; }
+  // 1-HOUR version (v11.69): segments 40-35 / 30-25 / 20-15 minutes left, decided at 15:00 left (research/kalshi_timing/hour_rule_grades.mjs,
+  // 2,879 hours Aug 11-Dec 9): 3/3 agree 87% of 72% of hours; A 90% (60% of hours), B 80%, C 38%; 2/3 lean 76% (other side 30%).
+  const KTH_RATES = { A: 90, B: 80, C: 38, lean: 76, leanOther: 30 };
+  function ktCall(segs, same6, R = KT_RATES) { const sum = segs.reduce((s, x) => s + x.d, 0), d = Math.sign(sum), agree = Math.abs(sum) === 3 ? 3 : 2, nA = segs.filter(x => x.d === d && x.g === 'A').length;
+    const grade = agree === 3 ? (same6 ? (nA === 3 ? 'A' : 'B') : 'C') : null, rate = grade ? R[grade] : same6 ? R.lean : R.leanOther; return { d, agree, nA, grade, rate }; }
   // time share above line k inside one 1-min candle (path open -> nearer extreme -> other extreme -> close, equal time per leg): the robot's and the test's estimate
   function minuteShare(o, h, l, c, k) { const leg = (a, b) => { if (a === b) return { up: a >= k ? 1 : 0, dist: a - k }; const f = (k - a) / (b - a); return { up: f <= 0 || f >= 1 ? ((a + b) / 2 >= k ? 1 : 0) : b > a ? 1 - f : f, dist: (a + b) / 2 - k }; };
     const x1 = Math.abs(o - l) < Math.abs(o - h) ? l : h, x2 = x1 === l ? h : l, L = [leg(o, x1), leg(x1, x2), leg(x2, c)]; return { up: (L[0].up + L[1].up + L[2].up) / 3, dist: (L[0].dist + L[1].dist + L[2].dist) / 3, last: c }; }
@@ -578,7 +581,7 @@ const E = (() => {
       '15m trend agrees': d * stc > 0, '1h trend agrees': d * st6 > 0, 'Calm market': !wild, 'Not into a zone': !into };
     const n = Object.values(ck).filter(Boolean).length, core = ck['Range break (10 min)'] && ck['Momentum (3 min)'] && ck['Continuation (2 candles)']; ev[d] = { d, n, ck, grade: core && n >= 9 ? 'A' : core && n >= 7 ? 'B' : null }; }
   return ev; }
-  return { KT_RATES, ktSeg, ktCall, minuteShare, turnAt, zoneEvents, trackZones, checks11, multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { KT_RATES, KTH_RATES, ktSeg, ktCall, minuteShare, turnAt, zoneEvents, trackZones, checks11, multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
