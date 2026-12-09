@@ -506,6 +506,19 @@ const E = (() => {
   function closedSlice(arr, T, g, n) { const k = lastIdx(arr, T - g); return k < 0 ? [] : arr.slice(Math.max(0, k - n + 1), k + 1); }
   const bucket = m => m <= 4 ? 0 : m <= 8 ? 1 : m <= 15 ? 2 : 3;
   const BUCKETS = ['2–4 min', '5–8 min', '9–15 min', '16+ min'];
+  // ===== KALSHI FAVORS, GRADED (v11.68, Salim Dec 9) =====
+  // Segments 13-12, 10-9 and 8-7 minutes left; each says ABOVE or BELOW the line (more time on that side; a tie goes to the average distance,
+  // then the last price) with a grade from its share of time: A >= 80%, B 65-79%, C 50-64%. Overall call (tested on 11,519 BTC windows,
+  // Aug 11-Dec 9, research/kalshi_timing/time_rule_grades.mjs, both halves within 2 pts): 3/3 agree + all three A + price on that side at
+  // 6:00 left = A (86%); 3/3 + same side at 6:00, not all A = B (76%); 3/3 but price on the OTHER side at 6:00 = C (36%: a warning);
+  // only 2/3 agree = a lean, no confirmed bet (74% with price on that side at 6:00, 32% without).
+  const KT_RATES = { A: 86, B: 76, C: 36, lean: 74, leanOther: 32 };
+  function ktSeg(u, dn, dist, last, k) { const d = u > dn ? 1 : dn > u ? -1 : dist > 0 ? 1 : dist < 0 ? -1 : last >= k ? 1 : -1, n = u + dn, share = n ? (d > 0 ? u : dn) / n : 0.5; return { d, share, g: share >= 0.8 ? 'A' : share >= 0.65 ? 'B' : 'C' }; }
+  function ktCall(segs, same6) { const sum = segs.reduce((s, x) => s + x.d, 0), d = Math.sign(sum), agree = Math.abs(sum) === 3 ? 3 : 2, nA = segs.filter(x => x.d === d && x.g === 'A').length;
+    const grade = agree === 3 ? (same6 ? (nA === 3 ? 'A' : 'B') : 'C') : null, rate = grade ? KT_RATES[grade] : same6 ? KT_RATES.lean : KT_RATES.leanOther; return { d, agree, nA, grade, rate }; }
+  // time share above line k inside one 1-min candle (path open -> nearer extreme -> other extreme -> close, equal time per leg): the robot's and the test's estimate
+  function minuteShare(o, h, l, c, k) { const leg = (a, b) => { if (a === b) return { up: a >= k ? 1 : 0, dist: a - k }; const f = (k - a) / (b - a); return { up: f <= 0 || f >= 1 ? ((a + b) / 2 >= k ? 1 : 0) : b > a ? 1 - f : f, dist: (a + b) / 2 - k }; };
+    const x1 = Math.abs(o - l) < Math.abs(o - h) ? l : h, x2 = x1 === l ? h : l, L = [leg(o, x1), leg(x1, x2), leg(x2, c)]; return { up: (L[0].up + L[1].up + L[2].up) / 3, dist: (L[0].dist + L[1].dist + L[2].dist) / 3, last: c }; }
   // ===== CHART CALLS (v11.67, Salim Dec 9: the server scalper must make exactly the app's 10s-chart calls) =====
   // ONE copy, used by the app (index.html: turnCalls, zoneCalls, confluence) and the server (scripts/scalper.mjs), so they can't drift.
   // turnAt(s, i, Q): turn calls on closed 10-s candle i (s = gap-filled 10-s candles, Q = earlier turn calls) -> new calls [].
@@ -565,7 +578,7 @@ const E = (() => {
       '15m trend agrees': d * stc > 0, '1h trend agrees': d * st6 > 0, 'Calm market': !wild, 'Not into a zone': !into };
     const n = Object.values(ck).filter(Boolean).length, core = ck['Range break (10 min)'] && ck['Momentum (3 min)'] && ck['Continuation (2 candles)']; ev[d] = { d, n, ck, grade: core && n >= 9 ? 'A' : core && n >= 7 ? 'B' : null }; }
   return ev; }
-  return { turnAt, zoneEvents, trackZones, checks11, multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  return { KT_RATES, ktSeg, ktCall, minuteShare, turnAt, zoneEvents, trackZones, checks11, multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;

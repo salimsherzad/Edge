@@ -333,13 +333,16 @@ try {
       // when the two disagree (16% of windows) the time side was right only 32%. Accuracy only: Kalshi prices of the past aren't stored, so the
       // money result is unknown. FORWARD TEST; capHit (stop what loses) applies.
       if ((mm === 9 || mm === 10) && !capHit('KT') && !LB.open.concat(LB.closed).some(b => b.k === 'KT:' + m.ticker)) { try {
-        const strike = +m.floor_strike, W1 = new Map(m1.map(b => [b.t, b])); let n8 = 0, ok = strike > 0;
-        for (let i = 0; i < 8 && ok; i++) { const b = W1.get(o + 60 * i); if (!b) ok = false; else n8 += b.c >= strike ? 1 : -1; }
+        // v11.68 (Salim Dec 9: grades, and "after the third confirmation bet the Kalshi-favored side"): the 3 segments (minutes 2, 5, 7 = 13-12,
+        // 10-9, 8-7 left) each say above/below with a grade (time share in the 1-min candle, engine.js minuteShare / ktSeg); bet ONLY when 3/3 agree,
+        // the grade is engine.js ktCall (A 86%, B 76%, C 36% in the 120-day test). 2/3 = lean only, no bet. Grade and rate recorded per bet.
+        const strike = +m.floor_strike, W1 = new Map(m1.map(b => [b.t, b])), segs = [2, 5, 7].map(i => { const b = W1.get(o + 60 * i); if (!b || !(strike > 0)) return null; const q = E.minuteShare(b.o, b.h, b.l, b.c, strike); return E.ktSeg(q.up, 1 - q.up, q.dist, q.last, strike); });
         const b8 = W1.get(o + 480);
-        if (ok && b8) { const d = n8 ? Math.sign(n8) : (b8.c >= strike ? 1 : -1), side = d > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2), upMin = (n8 + 8) / 2;
-          if (ask >= 0.15 && ask <= 0.92) { const n = Math.max(1, Math.floor(5 / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2), nowSide = b8.c >= strike ? 1 : -1;
-            const bet = { k: 'KT:' + m.ticker, rule: 'KT', upMin, nowAgree: nowSide === d, why: `KT: Kalshi favors ${d > 0 ? 'UP' : 'DOWN'} | BTC above the line ${upMin} of the first 8 min | price at 6:00 left ${nowSide === d ? 'same side' : 'OTHER side'} | decide 6:00 left | 15-92c | hold | forward test`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
-            bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi KT bet', side, ask, upMin); } } } catch (e) { console.log('kalshi KT error', e.message); } }
+        if (segs.every(Boolean) && b8) { const pre = E.ktCall(segs, true), same6 = (b8.c >= strike ? 1 : -1) === pre.d, kc = E.ktCall(segs, same6);
+          if (kc.agree === 3) { const d = kc.d, side = d > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2);
+            if (ask >= 0.15 && ask <= 0.92) { const n = Math.max(1, Math.floor(5 / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
+              const bet = { k: 'KT:' + m.ticker, rule: 'KT', grade: kc.grade, rate: kc.rate, nA: kc.nA, segs: segs.map(x => (x.d > 0 ? 'A' : 'B') + x.g), nowAgree: same6, why: `KT: Kalshi favors ${d > 0 ? 'UP' : 'DOWN'} | 3/3 segments agree (${segs.map(x => (x.d > 0 ? 'above ' : 'below ') + x.g).join(', ')}) | price at 6:00 left ${same6 ? 'same side' : 'OTHER side'} | grade ${kc.grade} (tested ${kc.rate}%) | 15-92c | hold | forward test`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
+              bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi KT bet', side, ask, kc.grade); } } } } catch (e) { console.log('kalshi KT error', e.message); } }
       // MAX (v11.39, Salim Dec 8: "why is the balance stuck? I want it to go to 0 or 100 within a day, just keep betting"): an all-out
       // PAPER/DEMO stream with NO stop rule and NO caps. Every 15-min window, between 12:00 and 8:00 left, it bets ONE side: where price
       // sits vs the strike with the time left (distance model snap.pUp), tilted by buy/sell pressure; ask 15-92c (v11.46). Stake = 25% of its own

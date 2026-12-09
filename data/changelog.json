@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 9",
+  "title": "Kalshi favors: no more 'even', A/B/C grades, and BET after the third confirmation (v11.68)",
+  "items": [
+   "\"even\" came in v11.53 (Dec 8, bd51c570b), when the time rule was added: a segment showed it when BTC spent exactly the same number of 10-second (or 1-min) readings above and below the line. Removed: each segment is always ABOVE or BELOW (a tie goes to the average distance from the line, then the last price) and gets a grade from its share of time: A 80%+, B 65-79%, C 50-64% (e.g. \"below line · A · 92% of the time\").",
+   "Tested on 11,519 BTC 15-min windows (Aug 11-Dec 9; both halves within 2 points): all 3 segments agree 80% right (2/3: 59%); 3/3 all A + price on that side at 6:00 left = grade A, 86% (about half of all windows); 3/3 + same side, not all A = B, 76%; 3/3 but price on the other side at 6:00 = C, 36% (a warning); 2/3 + same side 74% (lean only). Segment time shares in the test are estimated from 1-min candles; the app uses real 10-s candles.",
+   "Once all 3 agree (confirmed at 6:00 left) the chart's bet box shows BET UP/DOWN that way with the grade, even if the zone call disagrees (shown under it); 2/3 shows a lean with its tested rate and no confirmed bet. The robot's KT paper stream now bets only 3/3 windows and records the grade on each bet."
+  ]
+ },
+ {
+  "date": "Dec 9",
   "title": "Robot scalps every chart call on practice money: the Call flipper (v11.67)",
   "items": [
    "The app's 10s-chart call code (turn calls, zone rejects/breaks, the 11 checks) now lives in engine.js, and both the app and the server scalper use that same copy, so the robot sees exactly the calls the chart shows.",
