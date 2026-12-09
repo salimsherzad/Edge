@@ -134,6 +134,21 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Ultron · Report · Kalshi favors: Salim's new segment ranges tested at REAL Kalshi prices
+Status: open
+Salim asked: wider segments (13-11 / 11-9 / 8-6, or 13-11 / 10-8 / 7-5, or 4 segments) and one call at 5:00 left, for 15-min and 1-hour.
+**Verified** (branch `research/kt-segment-ranges`, research/kalshi_timing/seg15_realprice.mjs + seg60_realprice.mjs): 6,410 Kalshi KXBTC15M
+windows and 1,518 KXBTCD hours, Oct 2 - Dec 9; line = Kalshi strike, result = Kalshi settlement, buy at the Kalshi ask at the decision minute, fees.
+- 15-min, all layouts lose in every third. Grade A: now (13-12/10-9/8-7 @6:00) 77% won @79c, -$0.21 per $5 bet; 13-11/11-9/8-6 @5:00 75% @78c -$0.26;
+  13-11/10-8/7-5 @5:00 75% @79c -$0.30; 4 segments @5:00 76% @79c -$0.27; deciding at 4:00 is no better. Price alone at 5:00: 71% @74c -$0.29.
+  By ask bucket the win rate matches the price (asks 80-86c win 81-84%), so Kalshi already prices "where it spent its time".
+- The app's "tested 86%" (grade A) is from Coinbase open/close; at Kalshi's real strike and settlement grade A wins ~77%. The label overstates it.
+- 1-hour: grade A is about break-even (now 82% @79c +$0.28 per $10; 52-44/44-36/32-24 @20:00 +$0.18; 50-40/40-30/30-20 +$0.10) but
+  NEGATIVE in the first or last third for every layout, so it fails the every-period rule. Samples small (~300-380 bets).
+- Forward KT (15-min, Dec 8): 8 bets, 4 wins at 87-91c (+$2.96 total), 4 losses (-$19.77).
+**Test idea for the 4:43 AM upgrade:** keep the current segments (no layout beat them); change the app's tested % to the real-Kalshi numbers;
+the only lead is 1-hour grade A (KTH forward test) - let it run 2+ weeks before any money. Theory to try next: segments as a FILTER on
+cheap asks (A/B call while Kalshi still prices it 60-70c) - in this data it lost too (-$0.38 to -$0.47), so it needs a new idea, not a new range.
 ### 2026-12-09 · Ultron · Summary · Daily summary
 Status: done
 - **Robot (live practice, Verified `data/robot.json` 09:32Z):** Coinbase $547.95. Clean trades (replays out): 32, 18 won, **+$41.60**. Rules 13/19 +$43.52, Crowd 1/5 +$71.34, Zone 4/8 **-$73.26**. Kalshi paper 4/11, -$52.33. Kalshi demo: 29/266 filled, -$80.71, demo account empty ($0.62).
