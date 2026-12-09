@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.65';
+const VERSION = '11.66';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -828,7 +828,9 @@ function drawZones() {
       const rec = gk.length || g5.length ? `Bet calls 24h: Kalshi 15m ${w}/${gk.length} won${ak.length ? ` (avg price ${Math.round(ak.reduce((a, b) => a + b, 0) / ak.length)}c)` : ''} · 5-min move ${g5.filter(x => x.r5 > 0).length}/${g5.length} right${gk.some(x => x.kSide) ? ` · with Kalshi ${gk.filter(x => x.kSide === x.d && x.rK === 1).length}/${gk.filter(x => x.kSide === x.d).length} won · against Kalshi ${gk.filter(x => x.kSide && x.kSide !== x.d && x.rK === 1).length}/${gk.filter(x => x.kSide && x.kSide !== x.d).length}` : ''}${gk.some(x => x.flipped) ? ` · flipped by time ${gk.filter(x => x.flipped && x.rK === 1).length}/${gk.filter(x => x.flipped).length} won` : ''}` : 'Bet calls: waiting for the first zone reject/break';
       const on = zb && Date.now() / 1000 - zb.t < 60;
       h += `<div style="position:absolute;left:8px;bottom:${tf === 0.1 && D.c10.length < 2 ? 34 : 8}px;z-index:3;background:rgba(10,15,22,.9);border:2px solid ${on ? (zb.d > 0 ? '#1fd18b' : '#ff4d5e') : '#243041'};border-radius:10px;padding:4px 7px;font-size:10px;font-weight:800;line-height:1.3;max-width:min(66%, 330px)">
-        ${on ? `<span style="font-size:15px;color:${zb.d > 0 ? '#1fd18b' : '#ff4d5e'}">${zb.d > 0 ? '▲ BET UP' : '▼ BET DOWN'}</span> <span style="color:#c8d3e0">${esc(zb.why)}${zb.ask != null ? ` · Kalshi ${zb.d > 0 ? 'YES' : 'NO'} ${zb.ask}c` : ''}</span><br>` : ''}<span style="color:#8a99ab">${rec}</span></div>`; } }
+        ${on ? `<span style="font-size:15px;color:${zb.d > 0 ? '#1fd18b' : '#ff4d5e'}">${zb.d > 0 ? '▲ BET UP' : '▼ BET DOWN'}</span> <span style="color:#c8d3e0">${esc(zb.why)}${zb.ask != null ? ` · Kalshi ${zb.d > 0 ? 'YES' : 'NO'} ${zb.ask}c` : ''}</span><br>` : ''}<span style="color:#8a99ab">${rec}</span>${(() => { // v11.66 FADE5 note (Salim Dec 9): last 6 min, favorite priced 80-90c and the other side 21c or less = the paper fade spot (robot's FADE5 test: cheap side won 23% vs ~15% priced, Nov 26-Dec 9)
+          const f = kFav(), left = K && K.close ? (K.close - Date.now()) / 1000 : 0; if (!f || f.est || !(left > 0 && left <= 360)) return ''; const dog = f.d > 0 ? (K.no ?? 100 - K.yes) : K.yes;
+          return `<br><span style="color:#ffd23f">Crowd: ${f.d > 0 ? 'UP' : 'DOWN'} ${f.price}%${f.price >= 80 && f.price <= 90 && dog != null && dog <= 21 ? ' · fade spot (paper test)' : ''}</span>`; })()}</div>`; } }
   layer.innerHTML = h;
   drawCalls();
 }
