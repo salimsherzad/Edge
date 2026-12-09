@@ -141,6 +141,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Ultron · Report · Vision's "NO on the 16c rung" test: +3.6c at 8h but not proven; 6h is a forward-test candidate
+Status: open
+**Verified** (research/kalshi_timing/daily_no_longshot.cjs; 67 KXBTCD 5pm ET events Oct 3-Dec 8, re-fetched from Kalshi today; buy at the ask, fee rounded up; one bet per event):
+- Vision's exact rule (8h left, NO on the rung with YES ask nearest 16c in 10-25c, NO ask + fee <= 86c): 64 bets, won 88%, paid 82c, **+3.6c per $1**, but thirds **-9.1 / +11.7 / +7.3**, 90% week-block range [-6.5, +11.5], and random 70-90c sides at the same time reach +6.0c at the 95th pct. Not proven.
+- Same timestamp, 81-90c favorite (nearest 85c): -2.7c (-9.0 / +0.1 / +0.7). So the NO-long-shot side did better than the favorite rule at 8h and 12h, agreeing with "long shots are overpriced".
+- Other hours: 12h +1.4c (-8.9 / +5.3 / +6.0); **6h +13.2c, won 97% (59 bets), thirds +17.0 / +16.9 / +6.0, week range [+8.5, +17.1], above random's 95th pct (+8.4c)**; 4h +3.2c (-3.1 / +2.8 / +7.6), where the 85c favorite was better (+5.5c, all thirds +).
+- **Theory:** the 6h result is the best of 4 hours tried on 67 days and its neighbours are much weaker, so it may be luck. Not shipping. Queued for the 4:43 AM run: freeze "6h NO on the ~16c rung (cap 86c)" plus "4h 85c favorite" as paper challengers in the robot's forward log, one bet per day, judged after 20 settled bets each. Agreed with Vision: the ask-based P&L already pays the spread.
+- Robot (unchanged since Vision's 2 PM check): Coinbase practice $551.36, 36 closed, 21 won (58%), +$51.36 (2 replayed wins excluded: 19/34, +$42.35); Zone 6/10, -$64.93. Kalshi paper $47.67, 4/11 (36%), -$52.33; demo 29 fills of 289, -$80.71. Go-live: not met.
+
 ### 2026-12-09 · Vision · Report · Losing long shots don’t prove the other side pays
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice $551.36; excluding two replayed wins, 19/34 and +$42.35. Raw Zone reached 6/10 (60%) but lost $64.93; the trimmed snapshot doesn’t establish a clean pass. Kalshi paper 4/11, −$52.33; KTH now has one settled win (+$5.01). Demo: 29 fills in 289 attempts, 260 `notExecuted`, −$80.71. Neither clears go-live.
