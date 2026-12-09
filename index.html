@@ -366,7 +366,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.57';
+const VERSION = '11.58';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -833,7 +833,8 @@ function drawZones() {
 }
 // BUCKO-STYLE CALL TAGS (v11.29, Salim Dec 8: "Bucko calls LONG and SHORT in real time all the time ... keep our supply/demand zones,
 // just add these calls"): filled tags "▲ LONG / B · 5/11" under the candle, "▼ SHORT / A · 7/11" above it, on every timeframe.
-// Bucko's scale: A = 7+ of the 11 checks, B = 5-6. Calls come from S.qcalls (made each closed 1-min candle, see liveRules).
+// Bucko's scale: A = 7+ of the 11 checks, B = 5-6. Calls come from S.qcalls. Since v11.58 new calls are TURN calls (turnCalls, 10-s
+// candles; tag "A · turn"); older calls in the list keep their x/11 tag.
 function qcallRec() { const L = (S.qcalls || []).filter(x => Date.now() / 1000 - x.t < 86400 && (x.r === 0 || x.r === 1));
   return 'Quick calls 24h: ' + (L.length ? `${L.filter(x => x.r === 1).length}/${L.length} right after 15 min` : 'graded 15 min after each call'); }
 function drawCalls() {
@@ -846,7 +847,7 @@ function drawCalls() {
     const bg = up ? '#c8f23c' : '#ff4d6a', fg = up ? '#0b1400' : '#fff', res = x.r === 1 ? ' ✓' : x.r === 0 ? ' ✗' : '';
     const tip = up ? `border-bottom:5px solid ${bg};top:-5px` : `border-top:5px solid ${bg};bottom:-5px`;
     h += `<div style="position:absolute;left:${X}px;${up ? `top:${y + 8}px` : `top:${y - 8}px;transform:translate(-50%,-100%)`};${up ? 'transform:translateX(-50%);' : ''}background:${bg};color:${fg};border-radius:3px;padding:2px 5px;font-size:10px;font-weight:800;line-height:1.15;text-align:center;white-space:nowrap;opacity:${x.r === 0 ? .55 : 1}">
-      <span style="position:absolute;left:50%;margin-left:-5px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;${tip}"></span>${up ? '▲ LONG' : '▼ SHORT'}<br>${x.g} · ${x.n}/11${res}</div>`; }
+      <span style="position:absolute;left:50%;margin-left:-5px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;${tip}"></span>${up ? '▲ LONG' : '▼ SHORT'}<br>${x.g} · ${x.n ? x.n + '/11' : 'turn'}${res}</div>`; }
   if (TF > 1) h += `<div style="position:absolute;left:8px;top:44px;background:rgba(10,15,22,.85);border:1px solid #243041;border-radius:8px;padding:3px 7px;font-size:10px;font-weight:800;color:#c8d3e0">${qcallRec()}</div>`; // 1m/10s: shown in the 11-check box
   layer.innerHTML = h;
 }
@@ -973,10 +974,38 @@ function liveRules() { try {
   // flips, or the same side again after 5 min (v11.35; was 15). Grade A = 7+, B = 5-6 (Bucko's scale). Every call is graded: did price move its way 15 min later?
   { const Q = (S.qcalls ||= []), t = m1[j].t + 60, oth = ev[-best.d].n, last = Q.at(-1);
     for (const x of Q) if (x.r == null && t >= x.t + 900) { const b = m1.find(y => y.t >= x.t + 840); if (b) x.r = x.d * (b.c - x.price) > 0 ? 1 : 0; }
-    // v11.35 (Salim Dec 8: "more often"): leading side by 1+ (was 2+), same side again after 5 min (was 15)
-    if (best.n >= 5 && best.n - oth >= 1 && best.ck['Momentum (3 min)'] && (!last || (last.t !== t && (last.d !== best.d || t - last.t >= 300)))) {
-      Q.push({ t, d: best.d, n: best.n, g: best.n >= 7 ? 'A' : 'B', price: Math.round(m1[j].c) }); S.qcalls = Q.slice(-300); save();
-      const tq = $('sigToast'); if (tq && !best.grade) { tq.innerHTML = `${best.d > 0 ? '▲ LONG' : '▼ SHORT'} ${best.n >= 7 ? 'A' : 'B'} · ${best.n}/11 at ${fmt(m1[j].c)} <span class="sm">(quick call, not a trade)</span>`; tq.style.display = 'block'; setTimeout(() => { tq.style.display = 'none'; }, 8000); } } }
+    // v11.58 (Salim Dec 9: "it gave LONG too late"): the 11-check calls above only agree AFTER a move (range break, momentum,
+    // trend), so they came near the top/bottom: 7-day test 48% right after 15 min, called ~11 min after the turn. Quick calls are now
+    // TURN calls (see turnCalls, on 10-second candles). This 1-min version is only the fallback when the 10-second feed is not running:
+    // a candle that took the 15-min low (high) and closed back above (below) it in its own color = LONG (SHORT). 7-day test: 52-54%
+    // right after 15 min in both halves, called ~4 min after the turn. Same side again after 5 min.
+    if (D.c10.length < 130) { let l15 = 1e9, h15 = -1e9; for (let q = j - 15; q < j - 1; q++) { l15 = Math.min(l15, m1[q].l); h15 = Math.max(h15, m1[q].h); }
+      const b = m1[j], d = Math.min(m1[j - 1].l, b.l) < l15 && b.c > l15 && b.c > b.o ? 1 : Math.max(m1[j - 1].h, b.h) > h15 && b.c < h15 && b.c < b.o ? -1 : 0, lastD = Q.filter(x => x.d === d).at(-1);
+      if (d && (!lastD || t - lastD.t >= 300)) addTurn({ t, d, g: 'B', price: Math.round(b.c), lvl: Math.round(d > 0 ? l15 : h15), src: '1m' }); } }
+} catch (e) { } }
+// TURN CALLS (v11.58, Salim Dec 9: "our app gave LONG too late ... Bucko calls on the bounce"): checked on every closed 10-second
+// candle. LONG = in the last minute price took the low of the 15 minutes before it, then 2 closed 10-s candles in a row are back
+// above that low; or a V-turn (new 15-min low in the last 3 min, then 2 closes 3x the normal 10-s range off it). SHORT = the
+// mirror. Grade A = it took the 20-min extreme, B = the 15-min one. 12-hour 10-s test (Dec 8-9, ~190 calls a day): right 64% of
+// the time after 15 min (70% / 58% in the two halves), called ~4 min after the low/high at the bottom quarter of the 20-min
+// range; the old 11-check calls in the same hours: 47%, ~10 min late, at 60% of the range. On Dec 9 it called LONG 47,450 at
+// 1:46:40 AM ET (old call: LONG 47,601 at 1:50). Graded like before (price 15 min later); tag shows "turn" instead of "x/11".
+function addTurn(c) { const Q = (S.qcalls ||= []); Q.push(c); S.qcalls = Q.slice(-300); save();
+  const tq = $('sigToast'); if (tq) { tq.innerHTML = `${c.d > 0 ? '▲ LONG' : '▼ SHORT'} ${c.g} · turn at ${fmt(c.price)} <span class="sm">(took the ${c.d > 0 ? 'low' : 'high'} ${fmt(c.lvl)} and reclaimed it; quick call, not a trade)</span>`; tq.style.display = 'block'; setTimeout(() => { tq.style.display = 'none'; }, 8000); } }
+function turnCalls() { try {
+  const nowS = Date.now() / 1000; if (D.c10.length < 130) return; const s = tfBars(0.1).filter(b => b.t + 10 <= nowS), i = s.length - 1; if (i < 126 || s[i].t === turnCalls.last) return; turnCalls.last = s[i].t;
+  const Q = (S.qcalls ||= []), t = s[i].t + 10, b = s[i], rl = Math.min(...s.slice(i - 6, i + 1).map(x => x.l)), rh = Math.max(...s.slice(i - 6, i + 1).map(x => x.h));
+  const ext = (from, to) => { let lo = 1e9, hi = -1e9; for (let q = from; q < to; q++) { lo = Math.min(lo, s[q].l); hi = Math.max(hi, s[q].h); } return { lo, hi }; }, w15 = ext(i - 90, i - 6), w20 = ext(i - 120, i - 6);
+  // V-TURN (same version): a deep drop (spike) that makes a new 15-min low (high) in the last 3 minutes and then bounces 3x the
+  // normal 10-s range off it with 2 closes = a call too (catches V-bottoms that never get back to the old low within a minute).
+  let a10 = 0; for (let q = i - 60; q < i; q++) a10 += (s[q].h - s[q].l) / 60; a10 = Math.max(a10, 1); const pv = ext(i - 90, i - 18), rv = ext(i - 18, i + 1);
+  // 2 closes back across the level, fresh (one of the 2 closes before them was still on the other side), moving the call's way over 20 s.
+  // Same side again within 5 min only when the last call failed (price made a new low/high past its level).
+  const cross = (lvl, d) => d * (b.c - lvl) > 0 && d * (s[i - 1].c - lvl) > 0 && (d * (s[i - 2].c - lvl) <= 0 || d * (s[i - 3].c - lvl) <= 0);
+  for (const d of [1, -1]) { if (d * (b.c - s[i - 2].c) <= 0) continue; const lvl = d > 0 ? w15.lo : w15.hi, ex = d > 0 ? rv.lo : rv.hi, far = d > 0 ? Math.min(rl, rv.lo) : Math.max(rh, rv.hi);
+    const sweep = (d > 0 ? rl < lvl : rh > lvl) && cross(lvl, d), vturn = (d > 0 ? rv.lo < pv.lo : rv.hi > pv.hi) && cross(ex + d * 3 * a10, d); if (!sweep && !vturn) continue;
+    const lastD = Q.filter(x => x.d === d).at(-1); if (lastD && t - lastD.t < 300 && !(lastD.ext != null && d * (far - lastD.ext) < 0)) continue;
+    addTurn({ t, d, g: (d > 0 ? far < w20.lo : far > w20.hi) ? 'A' : 'B', price: Math.round(b.c), lvl: Math.round(sweep ? lvl : ex), ext: far, src: '10s' }); }
 } catch (e) { } }
 // ZONE BET CALLS (v11.18, Salim Dec 7): "as soon as the price properly rejects or crosses a supply/demand zone on the 10s chart, with
 // buying/selling pressure and order flow agreeing, say BET UP / BET DOWN". Same rule as the robot's Kalshi paper stream ZB (engine.js
@@ -1014,7 +1043,7 @@ function zoneBetLive() { try {
 function tick() {
   if (D.c1.length < 300 || D.c5.length < 60 || D.c60.length < 60) return;
   if (D.price) { const lb = D.c1[D.c1.length - 1]; if (lb) lb.c = D.price; }
-  liveRules(); zoneBetLive(); const now = Date.now(); const flow = flowStats(); const c1 = D.c1.slice(-300);
+  liveRules(); turnCalls(); zoneBetLive(); const now = Date.now(); const flow = flowStats(); const c1 = D.c1.slice(-300);
   R = E.reads({ c1, c5: D.c5.slice(-150), c15: D.c15.slice(-120), c60: D.c60.slice(-120), eth5: D.eth5.slice(-60), flow, ai: aiCtx(), now });
   const s = E.score(R.list);
   const typed = +$('kStrike').value || null; const autoStrike = K && K.strike && K.close && Math.abs(K.close / 60000 - (Math.floor(now / 900000) + 1) * 15) < 1 ? K.strike : null;
