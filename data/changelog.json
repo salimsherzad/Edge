@@ -1,6 +1,14 @@
 [
  {
   "date": "Dec 10",
+  "title": "Kalshi demo: hold back orders under $1 on the empty account; split refused vs held back (v11.91)",
+  "items": [
+   "After v11.90, 12 more demo orders costing $0.42-$0.84 were still sent with $0.62 in the demo account and all were refused for 'insufficient balance'. The robot now treats a demo balance under $1 as empty and doesn't resend a shrunk order below $1.",
+   "The Kalshi demo box now shows 'refused by Kalshi' and 'held back (empty demo account)' separately, so the counter shows whether the guard is working."
+  ]
+ },
+ {
+  "date": "Dec 10",
   "title": "Kalshi demo: stop sending orders the empty account can't pay; clearer 429 label (v11.90)",
   "items": [
    "The Kalshi demo account has had $0.62 since Dec 8, so every demo order today was refused for 'insufficient balance'. When Kalshi briefly refuses the balance check (too many requests, 429), the robot now still uses the last good balance and doesn't send orders it can't pay.",
