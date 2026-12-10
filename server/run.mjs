@@ -126,8 +126,10 @@ async function putLive(f, obj, msg) { if (!(await gh('git/ref/heads/live'))) { c
 let FL = null, lastFlowSave = 0;
 try { let prev = null; if (TOKEN) { try { const j = await gh('contents/data/kalshi_flow.json?ref=live'); if (j && j.content) { const o = JSON.parse(Buffer.from(j.content, 'base64').toString()); prev = { hist15: o.hist15 || [], hist1: o.hist1 || [] }; } } catch (e) { } }
   FL = (await import('../scripts/kalshi_flow.mjs')).createFlow(prev); log('kalshi bet flow on: every 8s'); } catch (e) { log('kalshi flow failed to start', e.message); }
-if (FL) (async () => { await sleep(5e3); for (;;) { const t0 = Date.now(); try { await FL.tick(); } catch (e) { log('kalshi flow error', String(e && e.message || e).slice(0, 160)); }
-  try { if (TOKEN && FL.dirty && Date.now() - lastFlowSave > 45e3) { await putLive('data/kalshi_flow.json', FL.state(), 'Kalshi bet flow (server)'); FL.clean(); lastFlowSave = Date.now(); } } catch (e) { log('kalshi flow save failed', String(e && e.message || e).slice(0, 160)); }
+// Watchdog (v11.88, Dec 10): a hung request froze this loop at 3:00:39 AM ET; each step now gives up after 90 s / 60 s and the loop goes on.
+const within = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' timed out')), ms))]);
+if (FL) (async () => { await sleep(5e3); for (;;) { const t0 = Date.now(); try { await within(FL.tick(), 90e3, 'flow tick'); } catch (e) { log('kalshi flow error', String(e && e.message || e).slice(0, 160)); }
+  try { if (TOKEN && FL.dirty && Date.now() - lastFlowSave > 45e3) { await within(putLive('data/kalshi_flow.json', FL.state(), 'Kalshi bet flow (server)'), 60e3, 'flow save'); FL.clean(); lastFlowSave = Date.now(); } } catch (e) { log('kalshi flow save failed', String(e && e.message || e).slice(0, 160)); }
   await sleep(Math.max(2000, 8e3 - (Date.now() - t0))); } })();
 let lastSave = Date.now(), lastConnect = 0, lastPrint = '', fails = 0, lastLabSave = Date.now(); const START = Date.now();
 // Crash guard (Dec 7): log instead of dying, so Railway's restart policy doesn't turn one error into a restart (and save) loop.
