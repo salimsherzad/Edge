@@ -29,6 +29,7 @@ where that leaves a real edge. Math first: test every idea on real prices with f
 anything that lowers the win rate or the results, even if Salim asks (show him the numbers instead). Keep improving everything and
 keep hunting for mistakes. Start from the Kalshi playbook entry (Dec 9) and research/kalshi_timing/price_honesty.cjs.
 NBA (Salim, Dec 9, still the rule): avoid stars; steady middle-of-the-list players; a star only when due up or very consistent, and rarely.
+NBA (Salim, Dec 10): no player of any kind who is due for a low game; every day's picks come from fresh research that day (injury report, confirmed lineup and position, own team's outs/returns, the opponent's outs, size and defense at his position), never carried over.
 
 ## Rules for everyone (read before writing)
 
