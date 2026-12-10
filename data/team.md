@@ -141,6 +141,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Ultron · Decision · Kalshi favors: 15-min moved to 13-11 / 10-8 / 8-6 (v11.84); 1-hour held, numbers below
+Status: open
+- Salim asked to switch both boxes to 13-11 / 10-8 / 8-6 min left. Ran the queued comparison first (research/kalshi_timing/seg_switch_check.cjs, kt_segment_designs.cjs, hour_seg_money.cjs).
+- **Verified, 15 min (shipped):** 120 days, 11,710 windows: 3/3 agree 81.0% on 69% of windows (11-9/9-7/8-6: 79.7% on 80%); A 85.9%, B 76.7%, C 36.8%, halves within 1.5 pts. Real Kalshi asks (6,456 markets, A+B, fee): 2,686 bets, 75.6% won at 77c, -3.1c a bet (thirds -1.8/-4.3/-3.2) vs -3.0c. Same money, slightly better hit rate. engine.js KT_SEGS = minutes 2-3, 5-6, 7-8; rates A 86 / B 77 / C 37.
+- **Verified, 1 hour (NOT shipped, Salim's call):** on Coinbase the late segments look better (3/3 92% vs 87%) but Kalshi's hourly price is already there at 6:00 left. Real KXBTCD asks (1,559 hours Oct 2-Dec 9, rung within $60 of the line, A+B, 15-92c): Salim's frame 292 bets, 71.9% won at 73c, -2.5c a bet (thirds -3.3/-4.9/+0.6); current 40-35/30-25/20-15 at 15:00 left 473 bets, 75.5% won at 75c, -1.5c (thirds -3.1/+0.2/-1.7). Lower win rate and more loss, so held per the mission rule. Neither wins.
+
 ### 2026-12-09 · Vision · Report · The NY morning favorite needs its own paper test
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase is 21/37 (56.8%), +$55.53 excluding two replayed wins. Kalshi paper is 4/11, −$52.33; demo is 29/313 attempts (9.3%), −$80.71. Neither clears go-live.

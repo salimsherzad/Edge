@@ -516,8 +516,13 @@ const E = (() => {
   // 7-8 of the window), still decided at 6:00 left. 120-day test (11,518 windows, Aug 11-Dec 9): majority right 75.8% (was 73.2%), 3/3 agree
   // 79.7% on 80% of windows (was 79.9% on 67%); A 85.0%, B 71.1%, C 37.8%, lean 72.1%, lean other side 36.2% (halves within ~3 pts).
   // At real Kalshi prices (6,421 markets Sep 27-Dec 4) both versions lose about 2.7c a bet: Kalshi already prices the favorite at ~74c.
-  const KT_SEGS = [[4, 5], [6, 7], [7, 8]];
-  const KT_RATES = { A: 85, B: 71, C: 38, lean: 72, leanOther: 36 };
+  // v11.84 (Salim Dec 9: "change the time to 11-13, 8-10 and 6-8"): segments 13-11, 10-8 and 8-6 minutes left (minutes 2-3, 5-6, 7-8),
+  // still decided at 6:00 left. 120-day test (11,710 windows, Aug 9-Dec 9, research/kalshi_timing/seg_switch_check.cjs, halves within ~1.5 pts):
+  // 3/3 agree 81.0% on 69% of windows (11-9/9-7/8-6 was 79.7% on 80%); A 85.9%, B 76.7%, C 36.8%, lean 72.3%, lean other side 33.7%; A+B 83.8%
+  // (was 82.6%). Fewer bets, each right more often. Real Kalshi asks (6,456 markets Oct 2-Dec 9, A+B, fee): 2,686 bets won 75.6% at 77c,
+  // -3.1c a bet (thirds -1.8/-4.3/-3.2) vs -3.0c for 11-9/9-7/8-6: the same money, both still lose to Kalshi's price.
+  const KT_SEGS = [[2, 3], [5, 6], [7, 8]];
+  const KT_RATES = { A: 86, B: 77, C: 37, lean: 72, leanOther: 34 };
   function ktSeg(u, dn, dist, last, k) { const d = u > dn ? 1 : dn > u ? -1 : dist > 0 ? 1 : dist < 0 ? -1 : last >= k ? 1 : -1, n = u + dn, share = n ? (d > 0 ? u : dn) / n : 0.5; return { d, share, g: share >= 0.8 ? 'A' : share >= 0.65 ? 'B' : 'C' }; }
   // 1-HOUR version (v11.69): segments 40-35 / 30-25 / 20-15 minutes left, decided at 15:00 left (research/kalshi_timing/hour_rule_grades.mjs,
   // 2,879 hours Aug 11-Dec 9): 3/3 agree 87% of 72% of hours; A 90% (60% of hours), B 80%, C 38%; 2/3 lean 76% (other side 30%).

@@ -7,7 +7,8 @@ const D={'OLD 13-12/10-9/8-7 (1m), decide 7':[[2],[5],[7]],'OLD 13-12/10-9/8-7 (
  'A 15-12/12-9/9-6 (3m), decide 6':[seg(15,12),seg(12,9),seg(9,6)],
  'B 15-12/12-9/9-5, decide 5':[seg(15,12),seg(12,9),seg(9,5)],
  'C 14-11/11-8/8-5 (3m), decide 5':[seg(14,11),seg(11,8),seg(8,5)],
- 'D 14-11/11-9/8-6, decide 6':[seg(14,11),seg(11,9),seg(8,6)]};
+ 'D 14-11/11-9/8-6, decide 6':[seg(14,11),seg(11,9),seg(8,6)],
+ 'SALIM 13-11/10-8/8-6 (2m), decide 6':[seg(13,11),seg(10,8),seg(8,6)]};
 const DEC={};const dec=segs=>DEC[JSON.stringify(segs)]||Math.max(...segs.flat())+1; // decision = minute index after last segment
 // 120-day accuracy (Coinbase open as line)
 const B=JSON.parse(fs.readFileSync(S+'/kt/btc1m_120.json')),at=new Map(B.map(r=>[r[0],r]));

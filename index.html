@@ -367,7 +367,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.83';
+const VERSION = '11.84';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1976,7 +1976,7 @@ function kFavSnaps() { const L = (S.kfavS ||= []), f = kFav();
 // 8 MINUTES of the window (10-second candles; 1-min closes if the app opened late), locked at 6:00 left, graded at the close. 120-day Coinbase replay
 // (11,520 windows, 1-min closes): right 73.2% (73.6/73.6/72.6% in thirds); "where price is at 6:00 left" was right 78.8%; when the two disagree (16%)
 // the time side was right 32%; when they agree (84%) 80.9%. Accuracy only (no stored Kalshi prices), so the money result is a forward test (robot stream KT).
-const KT_SL = [[240, 360, '11-9'], [360, 480, '9-7'], [420, 540, '8-6']]; // v11.72 (Salim Dec 9): 2-minute segments, best win rate (75.8% vs 73.2%); engine.js KT_SEGS
+const KT_SL = [[120, 240, '13-11'], [300, 420, '10-8'], [420, 540, '8-6']]; // v11.84 (Salim Dec 9): 13-11 / 10-8 / 8-6 min left (3/3 81.0% vs 79.7%); engine.js KT_SEGS
 function kTime() {
   const nowS = Date.now() / 1000, live = !!(K && K.close > Date.now() && K.close - Date.now() <= 15 * 60000), w0 = live ? Math.round(K.close / 1000) - 900 : Math.floor(nowS / 900) * 900;
   const ob = D.c1.find(b => b.t === w0), strike = live && K.strike ? K.strike : ob ? ob.o : null; if (strike == null) return null;
@@ -2080,7 +2080,7 @@ function renderOracle() {
       <div style="font-size:14px;font-weight:800">Decision at 6:00 left${T.secs > 360 ? ` · in ${mmss(T.secs - 360)}` : ''}</div>
       <div class="sm">No UP/DOWN until then. Counting how long BTC sits above vs below the line ($${Math.round(T.strike).toLocaleString()}) in the first 8 minutes${allPct != null ? `: above ${allPct}% so far` : ''}.</div>`}
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px">${T.sl.map(chip).join('')}</div>
-    <div class="sm" style="font-size:10px;margin-top:4px">Rule (Salim): 2-minute segments 11-9, 9-7 and 8-6 min left each say above/below the line with a grade (A = 80%+ of the time on that side, B 65-79%, C 50-64%); decided at 6:00 left. 120-day test (11,518 windows, halves within ~3 pts): majority right 75.8%; 3/3 agree 80% (80% of windows); 3/3 all A + price on that side at 6:00 = <b>A, 85%</b>; 3/3 + same side, not all A = <b>B, 71%</b>; 3/3 but price on the other side at 6:00 = <b>C, 38%</b>; 2/3 + same side 72% (lean, no bet). At real Kalshi prices (6,421 markets) it still loses ~2.7c a bet: Kalshi charges ~74c for the favorite. Here: ${T.rec.n ? `${T.rec.w}/${T.rec.n}` : '—'}${T.rec.na ? ` (same side: ${T.rec.wa}/${T.rec.na})` : ''}. Robot paper stream KT bets it.</div></div>`; })()}
+    <div class="sm" style="font-size:10px;margin-top:4px">Rule (Salim, Dec 9): 2-minute segments 13-11, 10-8 and 8-6 min left each say above/below the line with a grade (A = 80%+ of the time on that side, B 65-79%, C 50-64%); decided at 6:00 left. 120-day test (11,710 windows, halves within ~1.5 pts): 3/3 agree 81% (69% of windows); 3/3 all A + price on that side at 6:00 = <b>A, 86%</b>; 3/3 + same side, not all A = <b>B, 77%</b>; 3/3 but price on the other side at 6:00 = <b>C, 37%</b>; 2/3 + same side 72% (lean, no bet). At real Kalshi prices (6,456 markets, A+B) it still loses ~3c a bet: Kalshi charges ~77c for the favorite. Here: ${T.rec.n ? `${T.rec.w}/${T.rec.n}` : '—'}${T.rec.na ? ` (same side: ${T.rec.wa}/${T.rec.na})` : ''}. Robot paper stream KT bets it.</div></div>`; })()}
   ${(() => { const se = O.sess, xs = v => v >= 1.15 ? `<b style="color:#ffd23f">${v}x normal moves</b>` : v <= 0.85 ? `${v}x (quieter)` : `${v}x (normal)`;
     return `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><div class="sm" style="font-size:10px;letter-spacing:.5px">SESSION</div>
     <div style="font-size:13px;line-height:1.45"><b>${esc([se.main, ...se.tags.filter(t => t !== se.main && (/\(/.test(t) || /overlap/.test(t)))].join(' · '))}</b> — ${xs(se.moveX)} · ${se.lean ? `<b style="color:${se.lean > 0 ? '#1fd18b' : '#ff4d5e'}">${se.lean > 0 ? 'UP' : 'DOWN'} lean: closed UP only ${Math.round(se.upRate * 100)}% of the time</b>` : 'no UP/DOWN lean (about 50/50)'}
