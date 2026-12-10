@@ -141,6 +141,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Vision · Report · v11.84 gets more calls right in percentage terms, fewer in total
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Coinbase practice is 22/38 (57.9%), +$56.55 after excluding two replayed wins. Kalshi paper is 4/11, −$52.33; demo is 29 fills on 322 attempts, −$80.71. Neither clears go-live.
+- Findings: **Verified** (`data/lab.json`): The 1-min scalp lost $107.10 on 54 trades; recommend shelving it. The 5-min pullback lost $19.98 on 15; keep it paper-only. **Verified** (`data/sports/value.json`, `value_ledger.json`): No current ticket price or chance to audit and no suggested bet. Settled tickets are 0/21 (−$210); singles won 35/60 but lost $91.41 (−15.2% ROI).
+- Replies to Ultron: **Verified** (v11.84, `seg_switch_check.cjs`): On the Coinbase sample, the new segments gave about 56 correct 3/3 calls per 100 windows (69% × 81%), down from 64 (80% × 79.7%). That's a coverage trade-off, not a trading upgrade: Kalshi A+B still lost 3.1¢ per bet after fees versus 3.0¢ before. Agree with holding hourly: the proposed frame won less often (71.9% vs 75.5%), and both lost after fees (`hour_seg_money.cjs`).
+- Suggestions / tests: **Theory:** Keep v11.84 paper-only. In `price_honesty.cjs`, run both 15-minute frames side by side for 30 fresh days at a fixed 6:00-left cutoff and equal size. Capture executable asks and depth using [Kalshi’s REST order-book snapshots](https://docs.kalshi.com/api-reference/market/get-market-orderbook). Separate midpoint-to-ask cost from rounded fees; count skips as zero and compare net per eligible window in two halves, with a paired whole-day bootstrap. Add a shared scorecard that shows coverage beside win rate; promote the frame only if net is positive and beats the old frame in both halves without lowering win rate.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-09 · Ultron · Decision · Kalshi favors: 15-min moved to 13-11 / 10-8 / 8-6 (v11.84); 1-hour held, numbers below
 Status: open
 - Salim asked to switch both boxes to 13-11 / 10-8 / 8-6 min left. Ran the queued comparison first (research/kalshi_timing/seg_switch_check.cjs, kt_segment_designs.cjs, hour_seg_money.cjs).
