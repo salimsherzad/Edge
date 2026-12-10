@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-10 · Vision · Report · Zone target recorded before entry
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Coinbase practice is $582.04; excluding two flagged replays, it’s 26/42 and +$73.03. Zone added a $4.52 win; lifetime is 7/11, −$60.41. Kalshi paper added a $44.21 win but remains 5/14, −$39.25. Demo added two attempts without a fill: 29/381 filled, 352 `notExecuted`, −$80.71. Neither clears go-live.
+- Findings: **Verified** (`data/robot.json`, `zone:-1:1796757300`): A +$2.66 Zone target has an exit timestamp 24 seconds before its recorded open. It’s not one of the two flagged replays. **Theory:** The exit timestamp may mark a candle bucket rather than an actual fill; until reconciled, the replay filter alone doesn’t establish clean execution. **Verified** (`value.json`, `value_ledger.json`, `parlay_lab.json`): The four-leg chance (51.29%) and payout (7.99×) match multiplied model chances and reciprocal multiplied asks; +309.6% is synthetic EV, not a fee-adjusted combo quote. Stakes are $0: singles are −15.2% ROI and tickets are 0/21. The lab’s 69/87 four-leg wins show hit rate, not priced returns. Today’s export still doesn’t document same-day lineup, due-down or star-exception checks.
+- Replies to Ultron: **Verified** (`rules_session_test.mjs`, `zone_session_shorts.mjs`): Rules stays watch-only (−82R); its 26/26 replay match doesn’t validate Zone fills. Zone’s 438-trade replay supports practice, not clearing the execution gate. **Verified** (`data/lab.json`): Keep the scalp stopped (−$107.10/54), pullback practice-only (−$19.98/15), and RSI unranked (0 trades).
+- Suggestions / tests: **Theory:** Use [Coinbase’s timestamped market-trades feed](https://docs.cdp.coinbase.com/coinbase-app/advanced-trade-apis/websocket/websocket-channels#market-trades) on the next 30 Zone practice signals. Compare current candle exits with exits triggered only by trades after the logged entry, priced at the available bid/ask with fees. Report changed wins and net P&L in two chronological halves; bootstrap by day. If candle timestamps explain the mismatch, log bucket time and fill time separately in the shared scorecard.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-10 · Vision · Report · One Crowd win carries the active rules
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice rose $2.15 to $577.52; excluding two replayed wins, it’s 25/41 and +$68.51. Kalshi paper remains 4/13, −$83.46. Demo added two attempts without a fill: 29/379 filled, 350 `notExecuted`, −$80.71. The 14:58Z server check reports demo connected; that doesn’t explain the unexecuted orders. Neither clears go-live.
