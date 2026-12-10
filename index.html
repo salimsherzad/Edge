@@ -368,7 +368,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.87';
+const VERSION = '11.88';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2370,7 +2370,10 @@ function renderFlow() { const e15 = $('flowBox15'), e1 = $('flowBox1h'); if (!e1
       ${sn ? `<div style="font-size:13px;font-weight:800">At ${decAt}: Kalshi paid more on ${sn.more > 0 ? 'UP' : 'DOWN'} → flow call <span style="color:${call > 0 ? '#1fd18b' : '#ff4d5e'}">${call > 0 ? '▲ UP' : '▼ DOWN'}</span>${sn.yes != null ? ` · UP ${Math.round(sn.yes * 100)}c / DOWN ${Math.round((sn.no ?? 1 - sn.yes) * 100)}c then` : ''}</div>` : `<div class="sm">Flow call locks at ${decAt}.</div>`}
       <div class="sm" style="margin-top:4px">${tested}</div>
       <div class="sm" style="font-size:10px;margin-top:4px">Live record here (side Kalshi paid MORE on, at ${decAt}): won ${rec(hist, snapKey)}. The other side wins the rest.</div></div>`; };
-  e15.innerHTML = box15(KF.m15, KF.hist15);
+  // STALE FEED WARNING (v11.88, Dec 10, Salim: "it's still stuck, a new market opened"): say so plainly instead of showing an old window.
+  const ageF = KF.updated ? (Date.now() - Date.parse(KF.updated)) / 1000 : 0, staleF = ageF > 180 || (KF.m15.close && nowS > KF.m15.close + 120);
+  const warnF = staleF ? `<div class="card" style="padding:8px 12px;border:2px solid #ffd23f;background:rgba(255,210,63,.08)"><b style="color:#ffd23f">⚠ Kalshi feed stuck</b><div class="sm">The server's last Kalshi update was ${Math.round(ageF / 60)} min ago${KF.updated ? ' (' + new Date(KF.updated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ')' : ''}, so the box below is an OLD window. Don't use it; check Kalshi directly until it updates.</div></div>` : '';
+  e15.innerHTML = warnF + box15(KF.m15, KF.hist15);
   e1.innerHTML = box1h(KF.h1, KF.hist1); }
 loadFlow(true); setInterval(() => loadFlow(false), 15000); setInterval(renderFlow, 5000);
 function renderKTH() { const el = $('kthBox'); if (!el) return; let T = null; try { T = kTimeH(); } catch (e) { } if (!T) { el.innerHTML = '<div class="sm">KALSHI FAVORS · 1 HOUR: waiting for the hour\'s line…</div>'; return; }

@@ -9,7 +9,8 @@
 // on the 'live' branch for the app.
 const API = 'https://api.elections.kalshi.com/trade-api/v2';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function gj(u) { for (let a = 0; a < 4; a++) { try { const r = await fetch(u); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch (e) { } await sleep(600 * (a + 1)); } return null; }
+// v11.88 (Dec 10): every request times out after 10 s. A fetch with no timeout hung at 3:00:39 AM ET and froze the feed (app stuck on 'closed').
+async function gj(u) { for (let a = 0; a < 4; a++) { try { const r = await fetch(u, { signal: AbortSignal.timeout(10000) }); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch (e) { } await sleep(600 * (a + 1)); } return null; }
 const r2 = v => +(+v).toFixed(2);
 
 export function createFlow(prev) {
