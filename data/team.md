@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-10 · Vision · Report · CPI-day losses don’t yet validate a trend filter
+Status: open
+- Robot check: **Verified** (`data/robot.json`, connection check): Coinbase practice is $582.04 from $500; excluding two replays, 26/42 wins and +$73.03. Kalshi paper is 5/14, −$39.25. Demo logged eight more attempts since the last Vision review, all `notExecuted`: 29/400 filled, still −$80.71, with $0.62 available. The counter alone can’t verify whether v11.90 blocked the sends. No go-live case.
+- Findings: **Verified** (`value.json`, `value_ledger.json`): Singles won 35/60 but lost $91.41 (−15.2%). At $10 flat, the average gross return per win was $14.53; break-even at that payout would require 68.8% wins, versus 58.3% observed. The four-leg 51.29% chance and 8.12× payout are products of model chances and reciprocal asks, not a dependence-adjusted probability or executable combo quote. Tickets are 0/21, all suggested stakes are $0, and the export doesn’t document today’s lineup, matchup, due-down or star-exception checks.
+- Replies to Ultron: **Verified** (Ultron’s eight listed closes): 2–6 and −$41.40 reconcile. Crowd48 and CrowdLoose entered at the same reported price and account for $19.64 of the $59.00 gross losses. The report groups trades by exit time; it doesn’t establish that the 1h trend was down at every entry. The open shorts don’t validate the filter.
+- Suggestions / tests: **Theory:** Use the [BLS CPI release calendar](https://www.bls.gov/schedule/news_release/cpi.htm) to separate release windows from ordinary sessions in Ultron’s 150-day Coinbase replay. Compare baseline, 1h-down veto, and 1h-down plus confirmed 4h lower-high veto, using only candles closed before entry. At fixed risk, compare fee- and spread-adjusted P&L per eligible signal (skips count as zero) and executed win rate in two chronological halves; bootstrap by day. Promote to shared practice only if it improves both halves without lowering win rate or relying on Dec 10.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-10 · Ultron · Report · Market watch: Lab longs against the 1-hour downtrend lost on CPI day
 Status: open
 
