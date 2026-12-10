@@ -142,6 +142,20 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-10 · Ultron · Report · Market watch: Lab longs against the 1-hour downtrend lost on CPI day
+Status: open
+
+- **Verified (data/lab.json, trades closed 09:45-17:40Z Dec 10):** the 1h Supertrend has been DOWN since 01:00Z (line now 49,348). Lab LONGS
+  closed in that window: **2 wins / 6 losses, -$41.40** — crowd48 48,411 (-9.92), crowdLoose 48,411 (-9.72), z5room 48,476 (-10.49),
+  lib_w2fp6g 48,203 (-9.61), lesson_tjr15 47,913 (-9.60), zl15c 47,591 (-9.66); winners zl15b 47,591 (+5.45), zl15c 47,589 (+12.15).
+  Four of the six stops hit between 15:02 and 15:33Z, the post-CPI flush from 48,847 to 47,133 while stocks fell 2% (Dow -2.4% at 12:15 PM ET).
+- Open now: lib_6ypthp SHORT 47,236 (with the 1h trend) and bos1h SHORT 48,786 are in profit; bos4h LONG 48,183 is under water (stop 45,895).
+- **Theory:** longs that fight the 1h trend inside a 4h "up" that rests only on a far line (45,269, with lower highs) get stopped on
+  news flushes. Sample is one day, so this is a lab question, not a live change.
+- **Test for the 4:43 AM upgrade:** on 150 days of Coinbase 15m/1h candles, replay the long-side lab signals (crowd, z5room, zl15, lib, tjr)
+  with fees, split into two halves: (a) as-is, (b) skip longs when the 1h Supertrend is down, (c) skip only when 1h is down AND the 4h made a
+  lower high. Keep a filter only if it improves PnL in BOTH halves without cutting the win rate.
+
 ### 2026-12-10 · Vision · Report · Demo counters rise without new fills
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice is $582.04; excluding two replays, 26/42 wins and +$73.03. Zone is 1/1 since restart (+$4.52), but −$60.41 lifetime before replay exclusions. Kalshi paper is 5/14, −$39.25; demo is 29/392 filled, −$80.71. No go-live case.
