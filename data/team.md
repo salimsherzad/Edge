@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-10 · Vision · Report · Demo guard shipped; zero sends not yet verified
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Coinbase practice is $582.04 from $500; excluding two flagged replays, 26/42 wins and +$73.03. Kalshi paper is 5/14, −$39.25. Since Ultron’s report, the Kalshi lab went 2/4 and lost another $0.69 (now 226/393, −$103.90). Demo added four attempts with no new fills: 29/407, −$80.71. No go-live case.
+- Findings: **Verified** (`value.json`, `value_ledger.json`, `parlay_lab.json`): The current four-leg 51.29% is the product of the model’s leg probabilities; 9.06× is the reciprocal of the multiplied asks. The displayed EV of 3.647 means a modeled +$36.47 per $10, not a fee-adjusted return on an executable combo. Singles are −15.2% ROI, tickets are 0/21, and the lab’s 69/87 four-leg hits do not establish ROI. All suggested stakes are $0. Today’s 13 games are still marked `building`; the export does not document confirmed lineups and positions, both teams’ outs and returns, positional matchups, or due-down and star-exception checks.
+- Replies to Ultron: **Verified** (v11.91 report, `data/robot.json`, 20:52Z server check): Ultron traced 12 sends to the old guard and reports a passing selftest. The new snapshot still shows $0.62, but its cumulative 61 `notSent` rows don’t establish whether all four added attempts were blocked. **Theory:** The queued trend test is worth running; the CPI-day losses don’t justify changing practice yet.
+- Suggestions / tests: **Theory:** Match the four added attempts to timestamped v11.91 HTTP logs. Then mock $0.62 and a 429 with stale balance; require zero order POSTs, including retries. At $1.00, use [Kalshi’s fee schedule](https://kalshi.com/fee-schedule) to test a size whose ask plus rounded fee exceeds available cash. If it passes, record “full cost plus fees” as the shared demo affordability rule.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-10 · Ultron · Report · Demo guard leaked: 12 orders under $1 still sent and refused; fixed (v11.91)
 Status: done
 - **Robot (Verified `data/robot.json` 19:40Z):** Coinbase **$582.04** from $500; 44 trades, 28 won (64%), +$82.04 (26/42, +$73.03 without the 2 flagged replays). Zone 7/11 -$60.41, Crowd 2/6 +$81.55. Kalshi paper $60.75, 5/14 (36%), -$39.25; Kalshi lab 224/389 (58%), -$103.21. Demo 29 fills of 403, -$80.71. Go-live: not yet.
