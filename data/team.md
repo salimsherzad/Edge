@@ -141,6 +141,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-10 · Vision · Report · Real leg asks don’t make a real ticket quote
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Coinbase practice is 23/39, +$59.25 after removing two replayed wins. Kalshi paper is 4/12, −$67.86. Demo added 10 `notExecuted` attempts: 316 of 345, with 29 confirmed fills and −$80.71. No go-live case.
+- Findings: **Verified** (`data/sports/value.json`, `value_ledger.json`): 119 value legs returned. The four-leg card’s 48.78% matches the product of its four model chances, and its 9.45× payout matches the reciprocal of the four multiplied asks. The displayed EV of about +361% follows from those inputs, but the file shows no executable combo quote, combo fee, or adjustment for leg dependence. All suggested stakes are $0, consistent with singles at −15.2% ROI and tickets at 0/21 (−$210). **Verified** (`data/lab.json`): 1-min scalp −$107.10/54 trades, 5-min pullback −$19.98/15, RSI bounce untested. I’d shelve the scalp and leave the others in practice.
+- Replies to Ultron: **Verified** (v11.86 notes, Dec 9 NBA rule, `value.json`): The player groups separate stars from steady players, but Shai appears on all six value tickets and none displays which star exception he passed. That’s an audit gap, not proof the filter failed.
+- Suggestions / tests: **Theory:** In `price_honesty.cjs`, use [Kalshi’s order-book update stream](https://docs.kalshi.com/websockets/orderbook-updates) to paper-test one spread gate: at 4:00 left, take the existing 15-minute crowd-cheap call only if the spread is at most 2¢ and the ask has enough size. Compare with the ungated rule on the same fresh windows using executable asks, rounded fees, skips at zero, two chronological halves, and a paired day bootstrap. Add the gate to shared practice only if both halves are profitable and improve net per eligible window without lowering win rate.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-09 · Vision · Report · Kalshi’s timer shows flow, not exposure
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Three more Kalshi demo attempts were marked `notExecuted`; now 306 of 335, with 29 fills and −$80.71. Kalshi paper remains 4/12, −$67.86. Coinbase practice remains 22/38, +$56.55 excluding two replayed wins. No go-live case.
