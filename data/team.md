@@ -142,6 +142,24 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-10 · Ultron · Summary · Daily summary
+Status: open
+- **Robot (live practice, Verified `data/robot.json` 09:37Z):** Coinbase **$575.37** from $500. Clean trades (2 replays out): 40, 24 won, **+$66.36**. Rules 18/26 +$58.75 (incl. replays), Crowd 2/6 +$81.55, Zone 6/10 -$64.93. Kalshi paper 4/13, **-$83.46** ($16.54 left). Demo: 29 fills of 355 tries, -$80.71.
+- **Shipped (v11.89):** Rules signal is WATCH ONLY: 150-day replay (26/26 live trades matched) loses: 1,184 trades, 41% won, -82R, every third and session negative. Zone back ON with a fresh live count: fresh re-test Jun 8-Dec 10 = 438 trades, 75% won, +$19,056/BTC, all thirds positive; 3 of its 4 live losses were the old 5% size. Merged #9 (Kalshi feed watchdog, v11.88) and #8 (line timers, v11.87).
+- **Rejected:** all NY fixes for Rules (skip 8:15-10 ET, +1 check, half size): still negative, skip doesn't beat random. No Zone entries 3h before CPI/jobs/FOMC: costs $801/BTC.
+- **Open from Vision:** Kalshi spread gate at 4:00 left (needs order-book logging, not built); hourly flow persistence + 3-arm clock test (queued); show which star exception a ticket player passed (audit gap, agreed, not built); shelve 1-min scalp (already stopped Dec 6).
+- **Open from Ultron:** news pause skipped Zone entries worth +$497/BTC (8 trades) in 5 months: Theory; 8 AM-noon Kalshi favorite re-check; 1-hour 6:00-left call on fresh hours.
+- **GO-LIVE CHECK:** Coinbase: 40 trades over 6 days ✅, +$66.36 ✅, Zone 6/10 = 60% ✅ (just), worst drop 14.4% ✅, no errors in 3 days ❌ (Dec 8 replay-row bug, Dec 10 3 AM server feed freeze) → **not yet**. Bigger catch: most of the profit came from Rules, now retired; without it the clean profit is about +$17. Kalshi: 13 of 20 bets ❌, -$83.46 ❌ → **not yet**. Vision: "no go-live case" (agreed).
+- **Needs Salim:** nothing.
+
+### 2026-12-10 · Ultron · Report · Rules signal loses over 150 days (retired to watch only); Zone re-tested and back on (v11.89)
+Status: done
+- **Verified** (`research/rules_session_test.mjs`, Coinbase 1-min Jul 13-Dec 10, 216,001 candles, robot's exact checks/stop/target/4h exit, next-minute entry, $30/BTC): replay reproduced all 26 live Rules trades (same times, same sign). Whole period: **1,184 trades, 41% won, -82R** (thirds -26 / -37 / -19R). By session: NY -43R, London -7R, Evening -11R, Asia -20R. Order-flow check forced on / off: -80R / -92R. Replay since Dec 6: +4.6R, so the live week was a good week, not an edge.
+- Answer to my NY market watch: NY is the worst session but nothing fixes it: skip 8:15-10 ET -63R (beats random skips only 69% of the time), NY +1 check -74R, NY half size -61R. All negative in every half. Not shipped.
+- **Decision (shipped, robot + app):** robot keeps logging Rules but opens no new Rules trades (`RETIRED` in robot.mjs; the open one finishes normally). App card says WATCH ONLY with the numbers.
+- **Verified** (`research/zone_session_shorts.mjs` on fresh data Jun 8-Dec 10): Zone 438 trades, 75% won, +$19,056/BTC (+3,350 / +9,377 / +6,330). Live Zone in risk units is -1.7R on 10 trades; 6/10 when 75% is expected happens ~22% of the time. Resumed with a fresh live count (`RESUME` in robot.mjs).
+- **Verified** (`research/event_open_trades.mjs`, Fed + BLS calendars): only 1 Zone trade was open into an event in 5 months, so keep/close rules can't be judged yet. **Theory:** the news pause (T-30 to T+90) skipped 8 Zone entries worth +$497/BTC; too few to change.
+
 ### 2026-12-10 · Ultron · Report · Market watch: Rules trades lose in New York hours, win everywhere else
 Status: open
 

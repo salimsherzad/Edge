@@ -368,7 +368,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.88';
+const VERSION = '11.89';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1886,10 +1886,10 @@ function renderRules() {
   const live = g.grade, col = !live ? 'var(--mut,#8a99ab)' : g.grade === 'A' ? '#ffd23f' : '#39c6f4', dirTxt = g.d > 0 ? 'LONG ▲' : 'SHORT ▼';
   el.innerHTML = `<div class="card" style="border:2px solid ${col}"><h3>Rules signal <span class="pill" style="background:${col};color:#06121a">${live ? g.grade + ' GRADE' : 'WAITING'}</span></h3>
     <div style="font-weight:800;font-size:18px">${live ? dirTxt + ' now · ' + g.n + '/11 checks' : 'No A or B signal yet'}</div>
-    <div class="sm" style="margin:4px 0 8px">${live ? 'All your rules met. The robot follows it (practice): A = full size, B = half size.' : 'Closest: ' + (g.d > 0 ? 'LONG' : 'SHORT') + ' with ' + g.n + '/11. B needs 7 plus a range break, momentum and continuation. Long ' + g.long + ' · Short ' + g.short + '.'}</div>
+    <div class="sm" style="margin:4px 0 8px">${g.retired ? `<div style="border:1px solid #ffd23f;border-radius:8px;padding:6px 8px;margin-bottom:6px;color:#ffd23f"><b>WATCH ONLY (Dec 10).</b> Tested on 150 days of real 1-min prices: 1,184 trades, 41% won, lost money in every period and every session. The good live week was luck. The robot no longer trades it; don't trade it either.</div>` : ''}${live ? (g.retired ? 'All your rules met (watch only, not a trade).' : 'All your rules met. The robot follows it (practice): A = full size, B = half size.') : 'Closest: ' + (g.d > 0 ? 'LONG' : 'SHORT') + ' with ' + g.n + '/11. B needs 7 plus a range break, momentum and continuation. Long ' + g.long + ' · Short ' + g.short + '.'}</div>
     <div class="votes">${Object.entries(g.checks || {}).map(([k, v]) => `<div class="sm">${v ? '✅' : '⬜'} ${k}</div>`).join('')}</div>
     ${h.length ? `<div class="sm" style="margin-top:8px"><b>Recent signals</b><br>${h.map(x => `${x.grade} ${x.d > 0 ? '▲ LONG' : '▼ SHORT'} at ${fmt(x.price)} · ${x.n}/11 · ${ago(x.t)}${x.followed ? ' · robot took it' : ''}`).join('<br>')}</div>` : ''}</div>`;
-  const last = h[0]; if (last && S.rulesSeen !== last.t) { S.rulesSeen = last.t; save(); if (Date.now() / 1000 - last.t < 1800) { beep('trade'); const tq = $('sigToast'); if (tq) { tq.innerHTML = `RULES ${last.grade}: ${last.d > 0 ? '▲ LONG' : '▼ SHORT'} at ${fmt(last.price)} · ${last.n}/11`; tq.style.display = 'block'; } } }
+  const last = h[0]; if (last && S.rulesSeen !== last.t) { S.rulesSeen = last.t; save(); if (Date.now() / 1000 - last.t < 1800) { beep('trade'); const tq = $('sigToast'); if (tq) { tq.innerHTML = `RULES ${last.grade}: ${last.d > 0 ? '▲ LONG' : '▼ SHORT'} at ${fmt(last.price)} · ${last.n}/11${g.retired ? ' · watch only' : ''}`; tq.style.display = 'block'; } } }
 }
 function renderRobot() {
   try { renderRules(); } catch (e) { }

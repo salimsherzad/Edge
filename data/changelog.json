@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 10",
+  "title": "Rules signal is now WATCH ONLY; Zone back on (v11.89)",
+  "items": [
+   "Tested the Rules signal on 150 days of real 1-minute prices (the replay matched all 26 live trades): 1,184 trades, 41% won, lost money in every period and every session. Its good live week was luck, so the robot stops trading it. The card still shows it, marked WATCH ONLY.",
+   "Zone was auto-stopped after 10 live trades (-$64.93), but 3 of its 4 losses were the old 5% size from Dec 6. Re-tested on fresh data to Dec 10: 438 trades, 75% won, profit in all 3 periods. The robot trades Zone again with a fresh count.",
+   "Merged: Kalshi feed no longer freezes (v11.88) and the Kalshi boxes show time above / below the line (v11.87)."
+  ]
+ },
+ {
+  "date": "Dec 10",
   "title": "Kalshi feed: no more freezing, clear warning when stuck (v11.88)",
   "items": [
    "The server's Kalshi feed froze at 3:00:39 AM (a request hung with no time limit), so the app kept showing the closed 2:45-3:00 window. Every request now gives up after 10 s and the loop has a watchdog, so it carries on by itself.",
@@ -157,174 +166,6 @@
    "The robot now remembers why it did not open a signal (skipped, late, already finished) instead of marking all of them as opened.",
    "Kalshi demo account is empty ($0.62): the robot stops sending orders it cannot pay and labels them \"not sent: demo account empty\". Paper bets continue.",
    "Tested and rejected: blocking Zone shorts outside New York hours (-$3,205 over 6 months, worse in every third) and round-number targets/stops (no real gain)."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Kalshi favors for the 1-hour bet (v11.69)",
-  "items": [
-   "New box under the Hourly section: same idea as the 15-min box on the hour's line (the app's 1-hour line: average of the last minute before the hour). Segments 40-35, 30-25 and 20-15 minutes left each say ABOVE/BELOW with a grade (A 80%+ of the time, B 65-79%, C 50-64%); decided at 15:00 left: 3/3 = BET UP/DOWN with a grade, 2/3 = lean only.",
-   "Chosen from 7 designs on 2,879 hours (Aug 11-Dec 9, research/kalshi_timing/hour_rule_grades.mjs): 3/3 agree 87% right (72% of hours; halves 86/88), 2/3 59%; A (3/3 all A + price on that side at 15:00 left) 90% (60% of hours; 89/91); B 80% (9%); C 38% (3%); 2/3 + same side 76%, 2/3 other side 30%. Deciding later is easier, and Kalshi's hourly price already leans that way by 15:00 left, so the money result is unknown.",
-   "Robot paper stream KTH bets the 3/3 hours on Kalshi's hourly ladder (YES/NO on the rung nearest the line, within $60), $10 demo, normal caps, grade recorded per bet."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Kalshi favors: no more 'even', A/B/C grades, and BET after the third confirmation (v11.68)",
-  "items": [
-   "\"even\" came in v11.53 (Dec 8, bd51c570b), when the time rule was added: a segment showed it when BTC spent exactly the same number of 10-second (or 1-min) readings above and below the line. Removed: each segment is always ABOVE or BELOW (a tie goes to the average distance from the line, then the last price) and gets a grade from its share of time: A 80%+, B 65-79%, C 50-64% (e.g. \"below line · A · 92% of the time\").",
-   "Tested on 11,519 BTC 15-min windows (Aug 11-Dec 9; both halves within 2 points): all 3 segments agree 80% right (2/3: 59%); 3/3 all A + price on that side at 6:00 left = grade A, 86% (about half of all windows); 3/3 + same side, not all A = B, 76%; 3/3 but price on the other side at 6:00 = C, 36% (a warning); 2/3 + same side 74% (lean only). Segment time shares in the test are estimated from 1-min candles; the app uses real 10-s candles.",
-   "Once all 3 agree (confirmed at 6:00 left) the chart's bet box shows BET UP/DOWN that way with the grade, even if the zone call disagrees (shown under it); 2/3 shows a lean with its tested rate and no confirmed bet. The robot's KT paper stream now bets only 3/3 windows and records the grade on each bet."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Robot scalps every chart call on practice money: the Call flipper (v11.67)",
-  "items": [
-   "The app's 10s-chart call code (turn calls, zone rejects/breaks, the 11 checks) now lives in engine.js, and both the app and the server scalper use that same copy, so the robot sees exactly the calls the chart shows.",
-   "New Call flipper in the Zone scalper card (practice $500, never real money): on every LONG call it closes any short and goes long, on every SHORT call it closes any long and goes short; a same-side call does nothing. Size = 1x the balance; cost $50 per BTC round trip (futures taker fees ~$20 + ~$15 slippage each side). Shows the open position, the last 10 flips with the calls that opened/closed them, and P&L today / 24h / all after costs.",
-   "Honest 12-hour test (10-s candles, Dec 8-9): ~63 calls and ~43 flips an hour, 43% won; before costs about break-even (+$0.8 a flip per BTC, +$394 per BTC in 11.4 h, +$1,100 then -$706 in the two halves); after costs -$49 a flip = about -$24,000 per BTC traded, roughly -$250 a day on the $500 practice size. Expect it to lose: costs eat every flip."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "FADE5: paper test of betting against the crowd at 5 min left (v11.66)",
-  "items": [
-   "New demo/paper stream FADE5: between 5:30 and 4:30 left, if one side of the 15-min Kalshi window costs 80-90c and the other 21c or less, the robot buys the cheap side ($10, one bet a window). In 1,200 settled markets (Nov 26-Dec 9) that cheap side won 23% while priced ~15% (+7c per $1, both halves positive; gone at 3 min left). It gets 30 bets before the stop-when-losing rule can end it. The chart's bet box shows \"Crowd: UP 85% · fade spot (paper test)\" in the last 6 minutes when the band applies."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Robot practice-trades the chart calls on the Kalshi demo: stream CALLS (v11.65)",
-  "items": [
-   "New demo/paper stream CALLS: on each fresh chart call graded A or B (5+ of the 11 checks) - a turn or a demand/supply reject, never a zone break - the robot buys that side of the open 15-min Kalshi window if the price is 60c or less and more than 3 minutes remain; $20 demo stake, same hourly/daily caps and stop-what-loses rule as the other streams. The server uses 1-minute candles (it restarts every 30 s and can't keep the 10-second history the app uses). Honest test on 68 days of real Kalshi prices: about 49 bets a day, won 37% at a 37c average price, -1.7c a bet (only supply rejects were about even), so expect it to lose and stop itself; it is practice only. Its record shows in the Kalshi lab's \"Each rule\" list as CALLS."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Demand/supply rejects count when price sits in the box and then leaves (v11.64)",
-  "items": [
-   "A LONG (SHORT) now also fires when price enters a demand (supply) box, stays in it for any number of 10-s candles (up to 3 min), then closes back out the side it came from. Before, only a one-candle wick counted, so the 2:34 AM bounce from the 48,100-48,115 demand box gave nothing; the replay now calls LONG C 3/11 · demand reject at 48,134 (2:34:50 AM). 12-hour test: rejects about 32 an hour, right 53% after 15 min (demand 54%, supply 53%; supply rejects were weak in the second half, 43%). Breaks unchanged: 44%."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Call tags look like Bucko's (v11.63)",
-  "items": [
-   "Every turn and zone call is now one filled tag, \"▲ LONG\" / \"B · 5/11\" (green) or \"▼ SHORT\" / \"B · 5/11\" (red), with the reason in a tiny third line; same-side calls under a minute apart merge and nearby tags stack instead of overlapping, on every timeframe."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Calls now show up for the move you missed, with Bucko-style grades (v11.62)",
-  "items": [
-   "Why the chart showed no LONG/SHORT for 20 minutes at 2:12 AM: calls were only checked on the newest candle while the app was open, and the 10-second calls needed 21 minutes of 10-s history after every open. With the app in the background (e.g. watching a live), nothing was ever checked for that time.",
-   "Now the app loads ~45 min of 10-second candles on every tab and checks every candle it hasn't checked yet, so the calls for the move you missed appear on the chart when you come back (turn calls for the last 45 min, zone calls for the last 10, 1-min turn calls up to 3 hours back). Pop-ups only for brand-new calls.",
-   "Every call now shows a grade and confluence like Bucko: \"▲ LONG B · 5/11 · supply break\" (the 11 checks at that moment; A = 7+, B = 5-6, C = 4 or less). The box's \"Last call\" line shows the newest call of any kind.",
-   "Replay of the 2:00-2:12 AM rip (47,600 to 48,560): LONG C · supply break at 47,605 (2:00:30), LONG C · supply break at 47,743 (2:07:30), LONG A 7/11 · supply break at 48,312 (2:08:30), then SHORT B 6/11 · turn at 48,377 (2:09:30) right after the top and SHORT B · supply reject at 48,199 (2:12:30).",
-   "A candle that rejects one zone and breaks another at the same time gives no call (mixed signal), and the same side can't be called twice within a minute."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "A LONG/SHORT call at every supply/demand reject or break (v11.61)",
-  "items": [
-   "Every zone event on the zones the charts show (10s and 1m boxes, including the fresh NEW ones, plus the big near/strong zones) now puts a tag on every chart: demand holds = \"▲ LONG · demand reject\", supply rejects = \"▼ SHORT · supply reject\", 2 closes above supply = \"▲ LONG · supply break\", 2 closes below demand = \"▼ SHORT · demand break\". Checked on every closed 10-second candle.",
-   "No spam: the same zone rejects at most once every 10 minutes and breaks once (then it's done); at most one zone tag per side per minute. Each call is graded 5 and 15 minutes later; the chart box shows \"Zone calls 24h: x/y right (rejects, breaks)\".",
-   "Honest test (12 hours of 10-second candles, Dec 8-9): about 14 rejects an hour, right 54% of the time after 15 min (supply rejects 58%, demand rejects 50%). About 27 breaks an hour, right only 47% after 15 min: breaks often fake out and come back, so treat break tags as weak. The \"turn\" calls (64% in the same test) are still the stronger ones."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "NBA: new player rules and new daily tickets (v11.60)",
-  "items": [
-   "Stars (each team's top 2 scorers) are skipped unless they're due for a better game or very consistent on that stat. Their points/PRA lines caused 66% of our lost tickets.",
-   "Players whose minutes jump around are skipped completely (under 28 min a night, a minutes drop last game, or 2+ drops in the last 10).",
-   "Elevated picks are now lower lines in the player's good range (at or under his normal average), from steady middle-of-the-list players.",
-   "Every day: 3 Safest+Safe tickets of 15-20 legs and 3 Elevated tickets of 10-15 legs. Each ticket covers only 2-3 games that tip off close together."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Supply/demand boxes now appear right away at new highs and lows (v11.59)",
-  "items": [
-   "Why they were missing: a fresh 10-second high or low needed 2 candles on each side before it counted, and then it was merged into a bigger 15-min/1-hour zone. When price was sitting inside that bigger zone, the bigger zone was hidden, and the fresh box disappeared with it.",
-   "Now on the 10s and 1m charts the newest high (or low) of the last few minutes becomes a NEW SUPPLY (or NEW DEMAND) box as soon as one candle closes after it and price pulls back, and small boxes are no longer swallowed by big ones.",
-   "Small boxes have a minimum height of a few dollars so they are easy to see.",
-   "Checked on the real Dec 9 moves: the 1:45 AM V-bottom shows a demand box at 47,415-47,425 by 1:46, and the 2:02 AM spike top shows a supply box at 47,718-47,733 by 2:03 (before, neither showed).",
-   "Bet calls and the scalper still use the same zones as before; this change is for the chart boxes."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "LONG/SHORT calls now come at the turn, not after the move (v11.58)",
-  "items": [
-   "Why they were late: the quick calls needed the 11 checks (10-min range break, 3-min momentum, 2 candles in a row, trend) to agree, and those only agree after a move is mostly done. 7-day test: right only 48% of the time after 15 min, called about 11 minutes after the low/high.",
-   "New TURN calls on the 10-second chart: LONG when price takes the 15-min low and closes back above it twice, or after a V-drop to a new 15-min low bounces 2 closes clearly off it (SHORT = the mirror at the high). Grade A = it took the 20-min low/high. Tags read \"LONG A · turn\".",
-   "Test on 12 hours of 10-s candles (Dec 8-9): about 190 calls a day, right 64% of the time after 15 min (70% and 58% in the two halves), about 4 min after the turn. Old calls in the same hours: 47%, about 10 min late. Tonight's 1:44 AM drop: the new rule calls LONG at 47,450 at 1:46:40 AM; the old one called LONG at 47,601 at 1:50. Only 12 hours of test data: the Quick calls 24h line keeps grading every call.",
-   "If the 10-second feed is not running, a 1-min version runs instead (7-day test: 52-54% right, about 4 min after the turn)."
-  ]
- },
- {
-  "date": "Dec 8",
-  "title": "Robot: no credit for trades already finished before opening (v11.57)",
-  "items": [
-   "Fixed: a Zone short (filled 2:15 PM ET bar, target hit in that same bar) was opened at 2:30 PM and credited +$2.66 at once. Vision flagged this pattern. The robot now never opens a signal whose stop or target was already hit before it could open it; these are counted as \"finished before open\".",
-   "Practice record without the 2 replayed rows: 15 of 27 won, +$39.36; Zone 3 of 6."
-  ]
- },
- {
-  "date": "Dec 8",
-  "title": "All-sports value scanner + 10-15 leg tickets (v11.56)",
-  "items": [
-   "New scanner: every game in NBA, NFL, NHL, college basketball and football, Premier League, Champions League, La Liga, Bundesliga and MLS: Kalshi's winner price vs the DraftKings line (margin removed). Kalshi 3c+ cheaper after its fee = paper bet $10, graded from Kalshi. First scan: 137 sides, none with a 3c gap (Kalshi tracks the books closely).",
-   "Your tickets (Safest, Safe, Elevated) are now all 10-15 legs; a tier too small is topped up from the next one. On a small slate (tonight: 2 games, 8 players) a ticket takes every available player.",
-   "The Kalshi ticket lab does the same on small slates."
-  ]
- },
- {
-  "date": "Dec 8",
-  "title": "Kalshi ticket lab: 120 tickets a day (v11.55)",
-  "items": [
-   "Salim: every day 30 Elevated, 30 Mixed-level (all tiers, different players), 30 Safest and 30 Safe tickets of 10-15 legs, plus your own tickets, priced at real Kalshi asks and graded from Kalshi's results. Paper only.",
-   "A tier too small for 10-15 different players is topped up from the next tier (Elevated from Safe, Safest from Safe, Safe from Safest). Small slates make fewer than 30.",
-   "Backfilled Dec 2-7 from Kalshi price history; days priced live before tip-off are counted separately as the forward test."
-  ]
- },
- {
-  "date": "Dec 8",
-  "title": "Robot: no more replayed old trades (v11.55)",
-  "items": [
-   "Fixed: the practice robot opened a Dec 4 Zone short on Dec 8 and closed it at once with its 4-day-old exit (+$6.35, exit 91 hours before opening). Vision found it. Signals older than 2 hours are now never opened.",
-   "The Robot summary now lists any such replayed rows (1 so far, +$6.35) so go-live checks can leave them out."
-  ]
- },
- {
-  "date": "Dec 8",
-  "title": "Kalshi ticket lab (v11.54)",
-  "items": [
-   "Every day your tickets, 12 Safest tickets (6-8 legs) and 12 Elevated tickets (10-15 legs) are priced at Kalshi's real NBA player-prop asks and graded from Kalshi's own results ($10 paper a ticket). Card at the top of the tickets section in Sports.",
-   "Kalshi only lists some lines (points 10/15/20..., rebounds/assists in steps of 2): a leg uses Kalshi's nearest easier line (marked ~); a leg with no Kalshi market leaves the ticket unpriced.",
-   "Backfilled Dec 2-7 from Kalshi's price history. Leg check so far: Safest legs hit 84% vs Kalshi price 83c (no edge), Safe legs 83% vs 75c, Elevated legs 65% vs 55c (small samples).",
-   "No demo orders: the Kalshi demo account holds $0.62 and every demo order is refused; combos also can't be sent as one order through the API."
-  ]
- },
- {
-  "date": "Dec 8",
-  "title": "Kalshi favors = where the market spent its time (v11.53)",
-  "items": [
-   "KALSHI FAVORS box rebuilt to Salim's rule: it reads the window at 13-12, 10-9 and 8-7 min left and shows no UP/DOWN until 6:00 left, then names the side BTC spent more time on (above or below the price to beat) in the first 8 minutes. No other signals.",
-   "120-day Coinbase test (11,520 windows): that side was right 73% of the time (steady in all three periods). Where price sits at 6:00 left was right 79%; when both agree (84% of windows) 81%; when they disagree the time side was right only 32%. The box says which case it is.",
-   "New Kalshi paper/demo robot stream KT bets this rule every window at 6:00 left ($5, 15-92c, hold) as a forward test; stop-what-loses applies. Zone BET calls only mention 'Kalshi favors' once the rule has decided."
-  ]
- },
- {
-  "date": "Dec 8",
-  "title": "Multiplier markets paused (v11.52)",
-  "items": [
-   "Multiplier markets folded away and paused (Salim: too slow, not profitable): one line in the Trade tab, tap to open the charts if ever needed; nothing loads until opened.",
-   "The server's multiplier and rotation robots are switched off (MULTI_ON = false in server/run.mjs to bring them back).",
-   "Fixed: the Kalshi MAX stream placed no bets for ~2 hours (a comment swallowed its stake line); demo top-up now moves the money the account really has, every 10 min. First real demo order placed 7:48 AM."
   ]
  }
 ]

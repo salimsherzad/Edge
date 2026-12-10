@@ -80,3 +80,14 @@ to +60 min: 33 trades, 88% won, +$116 a trade, positive in every third; skipping
 ## Round numbers (Osler, NY Fed SR125): `zone_round_numbers.mjs` (Dec 9)
 `MODE= | MODE=RT | MODE=RS node research/zone_round_numbers.mjs`. RT (take profit before a $1,000 number): +$100 total (+326/+313/-539), noise.
 RS (stop past a nearby $1,000 number): -$537. Both rejected.
+
+## Rules signal on 150 days + by session: `rules_session_test.mjs` (Dec 10)
+`node research/fetch_1m.mjs 150 btc1m_150d.json.gz && node research/rules_session_test.mjs btc1m_150d.json.gz` (Jul 13-Dec 10 2026, Coinbase 1-min).
+Replays robot.mjs RULES exactly (26/26 live trades matched, same entry times). Order flow proxied (FLOW=1/0 bound it). Result: 1,184 trades,
+41% won, -82R (thirds -26/-37/-19R; NY -43R, London -7R, Evening -11R, Asia -20R; FLOW on/off -80/-92R). No NY variant (skip 8:15-10 ET,
++1 check, half size) turns it positive; the skip does not beat random skips (69%). Decision: Rules retired to WATCH ONLY in robot + app (v11.89).
+
+## News events vs Zone trades: `event_open_trades.mjs` (Dec 10)
+FOMC/CPI/jobs times Jul-Dec 2026 (Fed + BLS calendars). Only 1 Zone trade was open 30 min before an event in 5 months (too few to test
+keep/break-even/close). No Zone entries in the 3h before events would cost $801/BTC (9 trades, 7 won): rejected. Zone entries inside the
+robot's news pause window (T-30 to T+90): 8 trades, 6 won, +$497/BTC: Theory that the pause costs Zone a little; too few to change.

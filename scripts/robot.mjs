@@ -76,7 +76,17 @@ const BRIEF = readJSON('data/market_brief.json', {}), newsPause = BRIEF.pauseUnt
 // STOP WHAT LOSES (Salim, Dec 6: "stop applying strategies that fail; only do what makes you win"). A signal opens no new practice trades once
 // its LIVE record is losing after 10+ finished trades, or has lost $100+ (20% of the $500) at any count. Its record is kept; it restarts
 // only when the daily upgrade re-tests it on fresh data and turns it back on (L.stopped[sig] deleted). Applies to Zone, Crowd and Rules.
-const KILL = sig => { if ((L.stopped ||= {})[sig]) return true; const c = L.closed.filter(x => x.sig === sig), p = c.reduce((s, x) => s + (x.pnl || 0), 0);
+// RETIRED (Dec 10, research/rules_session_test.mjs): the Rules signal replayed on 150 days of Coinbase 1-min candles (Jul 13-Dec 10, same checks,
+// stop/target/4h exit, $30/BTC) reproduced 26 of 26 live trades but LOST overall: 1,184 trades, 41% won, -82R, negative in every third and every
+// session (order-flow check on / off / proxied: -80 to -92R). Its live +$59 was a good week (replay since Dec 6: +4.6R). So the robot keeps
+// computing and logging it (watch only) but opens no new Rules trades. The app shows it as WATCH ONLY.
+const RETIRED = { rules: 'Dec 10: 150-day replay loses (1,184 trades, 41% won, -82R, every third negative)' };
+// RESUMED (Dec 10): Zone was auto-stopped at -$64.93 after 10 trades, but 3 of its 4 losses were the old 5%-risk size (Dec 6, -$30 each).
+// Re-test on fresh data (research/zone_session_shorts.mjs, Jun 8-Dec 10): 438 trades, 75% won, +$19,056 per BTC, thirds +3,350 / +9,377 / +6,330.
+// It restarts with a fresh live count: only trades opened after the resume count toward the next stop.
+const RESUME = { zone: '2026-12-10T10:00:00Z' };
+for (const [sg, at] of Object.entries(RESUME)) { const S0 = (L.stopped ||= {})[sg]; if (S0 && Date.parse(S0.at) < Date.parse(at)) { delete L.stopped[sg]; ((L.resumed ||= {})[sg]) = { at: new Date().toISOString(), why: 'fresh re-test passed', before: S0 }; } }
+const KILL = sig => { if (RETIRED[sig]) return true; if ((L.stopped ||= {})[sig]) return true; const since = L.resumed && L.resumed[sig] ? Date.parse(L.resumed[sig].at) : 0, c = L.closed.filter(x => x.sig === sig && (x.opened || x.t * 1000) >= since), p = c.reduce((s, x) => s + (x.pnl || 0), 0);
   if ((c.length >= 10 && p < 0) || p <= -100) { L.stopped[sig] = { at: new Date().toISOString(), trades: c.length, pnl: +p.toFixed(2), why: c.length >= 10 ? 'losing after 10+ live trades' : 'lost $100+ live' }; return true; } return false; };
 const lookup = new Map([...crowd, ...zoneT].map(x => [key(x), x]));
 const openAt = (t, noZone) => [...L.open, ...L.closed].filter(P => (!noZone || P.sig !== 'zone') && P.t <= t && (() => { const x = lookup.get(P.k); const end = P.exitT || (x && x.exitT); return !end || end > t; })()).length;
@@ -123,7 +133,7 @@ try {
         '15m trend agrees': d * stc > 0, '1h trend agrees': d * st6 > 0, 'Calm market': !wild, 'Not into a zone': !into };
       const n = Object.values(ck).filter(Boolean).length, core = ck['Range break (10 min)'] && ck['Momentum (3 min)'] && ck['Continuation (2 candles)'];
       ev[d] = { d, n, ck, grade: core && n >= 9 ? 'A' : core && n >= 7 ? 'B' : null }; }
-    const best = ev[1].n >= ev[-1].n ? ev[1] : ev[-1]; RS.sig = { t: Tn, price: Math.round(live), d: best.d, n: best.n, grade: best.grade, checks: best.ck, long: ev[1].n, short: ev[-1].n };
+    const best = ev[1].n >= ev[-1].n ? ev[1] : ev[-1]; RS.sig = { t: Tn, price: Math.round(live), d: best.d, n: best.n, grade: best.grade, checks: best.ck, long: ev[1].n, short: ev[-1].n, retired: RETIRED.rules || null };
     if (best.grade) { const last = RS.hist.filter(x => x.d === best.d).at(-1);
       if (!last || Tn - last.t > 20 * 60) { const sg = { t: Tn, d: best.d, grade: best.grade, n: best.n, price: Math.round(live), why: Object.entries(best.ck).filter(([, v]) => v).map(([k]) => k) }; RS.hist.push(sg); RS.hist = RS.hist.slice(-60);
         const open = L.open.filter(x => x.sig === 'rules').length;
