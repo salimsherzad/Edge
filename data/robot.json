@@ -17,7 +17,7 @@
    "size": 0.00277,
    "riskUsd": 2.83,
    "opened": 1796863527057,
-   "now": 0.87
+   "now": 1.2
   }
  ],
  "closed": [
@@ -1107,11 +1107,31 @@
   "zone:-1:1796798700": 1,
   "crowd:1:1796800500": 1,
   "zone:-1:1796819400": 1,
-  "zone:-1:1796841900": "news pause"
+  "zone:-1:1796841900": "news pause",
+  "zone:1:1796866200": "stopped (losing live)"
  },
  "kalshi": {
-  "balance": 47.67,
-  "open": [],
+  "balance": 32.14,
+  "open": [
+   {
+    "k": "zone:1:1796866200",
+    "ticker": "KXBTC15M-26DEC092045-45",
+    "side": "yes",
+    "price": 0.5,
+    "n": 30,
+    "fee": 0.53,
+    "strike": 49510.21,
+    "close": "2026-12-10T01:45:00Z",
+    "grade": "A",
+    "t": 1796866225353,
+    "shard": 2,
+    "demo": {
+     "status": "demo order refused (400)",
+     "why": "{\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}",
+     "shrunk": "30 -> 1 contracts (demo balance $0.62)"
+    }
+   }
+  ],
   "closed": [
    {
     "k": "zone:-1:1796522400",
@@ -11513,18 +11533,54 @@
       "filled": 0,
       "pnl": 0
      }
+    },
+    {
+     "k": "MAX:KXBTC15M-26DEC092030-30",
+     "rule": "MAX",
+     "day": "2026-12-09",
+     "balBefore": 14.27,
+     "why": "MAX: DOWN | distance model 39% up, pressure selling | Kalshi favors DOWN | 25% of $14.27",
+     "ticker": "KXBTC15M-26DEC092030-30",
+     "side": "no",
+     "price": 0.57,
+     "n": 6,
+     "fee": 0.11,
+     "close": "2026-12-10T01:30:00Z",
+     "t": 1796865503156,
+     "minute": 3,
+     "shard": 2,
+     "demo": {
+      "status": "demo order refused (400)",
+      "why": "{\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}",
+      "shrunk": "6 -> 1 contracts (demo balance $0.62)"
+     },
+     "peak": 1,
+     "hit85": 1796866133140,
+     "hit90": 1796866133140,
+     "hit95": 1796866133140,
+     "result": "no",
+     "won": true,
+     "pnl": 2.47,
+     "cash85": 1.51,
+     "cash90": 1.83,
+     "cash95": 2.15,
+     "demoFill": {
+      "status": "not executed: demo order refused (400)",
+      "filled": 0,
+      "pnl": 0
+     }
     }
    ],
-   "lastSweep": 1796865120
+   "lastSweep": 1796865720
   },
   "demoFund": {
-   "t": 1796864597749,
+   "t": 1796866228159,
    "status": "transfer refused (400): {\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}"
   },
   "demoBal": {
-   "t": 1796865257496,
+   "t": 1796866228564,
    "cents": 62,
-   "status": "ok"
+   "status": "balance read refused (429)"
   }
  },
  "summary": {
@@ -11534,13 +11590,13 @@
    "note": "closed before opened (old signal replayed); count these out of go-live checks"
   },
   "kalshiDemoBalance": {
-   "t": 1796865257496,
+   "t": 1796866228564,
    "cents": 62,
-   "status": "ok"
+   "status": "balance read refused (429)"
   },
   "kalshiDemo": {
-   "bets": 323,
-   "notExecuted": 294,
+   "bets": 324,
+   "notExecuted": 295,
    "noFill": 0,
    "filled": 29,
    "contracts": 635.29,
@@ -11580,10 +11636,10 @@
     "pnl": -16.81
    },
    "MAX": {
-    "n": 129,
-    "won": 80,
+    "n": 130,
+    "won": 81,
     "rate": 0.62,
-    "pnl": -78.77
+    "pnl": -76.3
    },
    "K1": {
     "n": 8,
@@ -11785,28 +11841,28 @@
    }
   },
   "kalshiLab": {
-   "n": 312,
-   "won": 178,
+   "n": 313,
+   "won": 179,
    "rate": 0.57,
-   "pnl": -228.18
+   "pnl": -225.71
   },
   "kalshiMax": {
    "2026-12-08": 36.27,
-   "2026-12-09": 12.36
+   "2026-12-09": 14.27
   },
   "kalshiMaxNow": {
    "run": 1,
-   "bal": 12.36,
-   "bets": 127,
+   "bal": 14.27,
+   "bets": 128,
    "since": 1796725990723
   },
   "kalshiMaxRuns": []
  },
- "price": 49593.66,
- "updated": "2026-12-10T01:16:47.387Z",
+ "price": 49474.49,
+ "updated": "2026-12-10T01:30:28.691Z",
  "start": 500,
  "learn": {
-  "updated": "2026-12-10T01:16:47.385Z",
+  "updated": "2026-12-10T01:30:28.688Z",
   "by": {
    "signalGrade": {
     "zone A": {
@@ -12136,20 +12192,20 @@
   ]
  },
  "runner": "server",
- "serverSeen": "2026-12-10T01:16:47.407Z",
+ "serverSeen": "2026-12-10T01:30:28.713Z",
  "rules": {
   "sig": {
-   "t": 1796865404,
-   "price": 49594,
+   "t": 1796866225,
+   "price": 49474,
    "d": -1,
-   "n": 7,
+   "n": 8,
    "grade": null,
    "checks": {
     "Range break (10 min)": false,
     "Momentum (3 min)": true,
     "Continuation (2 candles)": true,
     "Buy/sell pressure agrees": true,
-    "Real order flow 1.5x": false,
+    "Real order flow 1.5x": true,
     "Strong candle": false,
     "Volume above average": true,
     "15m trend agrees": true,
@@ -12157,27 +12213,10 @@
     "Calm market": true,
     "Not into a zone": true
    },
-   "long": 5,
-   "short": 7
+   "long": 4,
+   "short": 8
   },
   "hist": [
-   {
-    "t": 1796775131,
-    "d": 1,
-    "grade": "B",
-    "n": 8,
-    "price": 47439,
-    "why": [
-     "Range break (10 min)",
-     "Momentum (3 min)",
-     "Continuation (2 candles)",
-     "Buy/sell pressure agrees",
-     "Strong candle",
-     "15m trend agrees",
-     "Calm market",
-     "Not into a zone"
-    ]
-   },
    {
     "t": 1796776520,
     "d": -1,
@@ -13215,6 +13254,24 @@
      "Calm market",
      "Not into a zone"
     ]
+   },
+   {
+    "t": 1796865863,
+    "d": 1,
+    "grade": "A",
+    "n": 9,
+    "price": 49722,
+    "why": [
+     "Range break (10 min)",
+     "Momentum (3 min)",
+     "Continuation (2 candles)",
+     "Buy/sell pressure agrees",
+     "Real order flow 1.5x",
+     "Strong candle",
+     "1h trend agrees",
+     "Calm market",
+     "Not into a zone"
+    ]
    }
   ]
  },
@@ -13252,11 +13309,18 @@
    "pnl": -27.99
   }
  },
- "stopped": {},
+ "stopped": {
+  "zone": {
+   "at": "2026-12-10T01:30:27.665Z",
+   "trades": 10,
+   "pnl": -64.93,
+   "why": "losing after 10+ live trades"
+  }
+ },
  "skipped": 3,
  "maxDays": {
   "2026-12-08": 36.27,
-  "2026-12-09": 12.36
+  "2026-12-09": 14.27
  },
  "maxRun": {
   "run": 1,
@@ -13264,8 +13328,8 @@
  },
  "maxNow": {
   "run": 1,
-  "bal": 12.36,
-  "bets": 127,
+  "bal": 14.27,
+  "bets": 128,
   "since": 1796725990723
  },
  "finishedSkipped": 1,
