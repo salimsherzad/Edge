@@ -367,7 +367,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.84';
+const VERSION = '11.85';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2208,6 +2208,21 @@ function renderBig() { const el = $('bigBets'); if (!el) return; const B = BIGB;
     ${(B.checked || []).length ? `<details style="margin-top:6px"><summary class="sm">Checked and skipped (${B.checked.length})</summary>${B.checked.map(x => `<div class="sm" style="margin:4px 0;color:#c8d3e0"><b style="color:#8a99ab">● ${esc(x.cat)}</b> ${esc(x.title)}: ${esc(x.why)}</div>`).join('')}</details>` : ''}
     <div class="sm" style="font-size:10px;margin-top:6px">Green = bet (beats price + fee by 5+ pts, tested source) · Yellow = maybe, small (3+ pts, not proven) · Paper record: ${R.n ? `${R.won}/${R.n} won, ${R.pnl >= 0 ? '+' : ''}$${(+R.pnl).toFixed(2)}` : 'no settled bets yet'}. Cheap long shots are not listed for the payout alone: on Kalshi they lose 4-7c per $1 on average.</div></div>`; }
 loadBig(); setInterval(loadBig, 10 * 60000);
+// OWED-SHARE TIMER (v11.85, Salim Dec 9: "a timer on the red/green line: when green goes over 50% its timer counts; when red goes over 50% the
+// red timer counts; after 6-9 minutes we see which side spent more time; and show the max each side reached"). Rebuilt from the server's
+// trade buckets (15 min: 1-min buckets, 1 hour: 5-min buckets), so it is right even if the app opened late; the current bucket uses the live total.
+function owedTimer(M, step, nowS) { const B = M.B || [], el = Math.max(0, Math.min(nowS - M.open, B.length * step)); let y = 0, n = 0, yd = 0, nd = 0, up = 0, dn = 0, mxU = 0, mxD = 0, lead = 0, since = 0;
+  for (let i = 0; i < B.length && i * step < el; i++) { y += B[i][0]; n += B[i][1]; yd += B[i][2]; nd += B[i][3]; const LU = y - yd, LD = n - nd; if (LU + LD <= 0) continue;
+    const sh = LU / (LU + LD), dur = Math.min(step, el - i * step), d = sh > 0.5 ? 1 : sh < 0.5 ? -1 : lead; mxU = Math.max(mxU, sh); mxD = Math.max(mxD, 1 - sh);
+    if (d > 0) up += dur; else if (d < 0) dn += dur; if (d !== lead) { lead = d; since = i * step; } }
+  return { up, dn, mxU, mxD, lead, streak: el - since, el }; }
+function owedTimerHtml(T) { if (!T || !(T.up + T.dn)) return ''; const U = '#1fd18b', D = '#ff4d5e', mm = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`, more = T.up > T.dn ? 1 : T.dn > T.up ? -1 : 0;
+  return `<div style="display:flex;gap:6px;margin:4px 0">
+    <div style="flex:1;border:2px solid ${T.lead > 0 ? U : 'var(--line)'};border-radius:8px;padding:4px 6px;text-align:center"><div class="sm" style="font-size:10px">⏱ UP over 50%</div><div style="font-size:18px;font-weight:900;color:${U}">${mm(T.up)}</div><div class="sm" style="font-size:10px">${T.lead > 0 ? 'counting now · ' + mm(T.streak) + ' in a row' : 'paused'} · max ${Math.round(T.mxU * 100)}%</div></div>
+    <div style="flex:1;border:2px solid ${T.lead < 0 ? D : 'var(--line)'};border-radius:8px;padding:4px 6px;text-align:center"><div class="sm" style="font-size:10px">⏱ DOWN over 50%</div><div style="font-size:18px;font-weight:900;color:${D}">${mm(T.dn)}</div><div class="sm" style="font-size:10px">${T.lead < 0 ? 'counting now · ' + mm(T.streak) + ' in a row' : 'paused'} · max ${Math.round(T.mxD * 100)}%</div></div></div>
+    <div class="sm" style="font-size:10px">${more ? `<b style="color:${more > 0 ? U : D}">${more > 0 ? 'UP' : 'DOWN'}</b> was the crowd's CHEAP side for longer (${mm(Math.max(T.up, T.dn))} of ${mm(T.up + T.dn)})` : 'Even so far'}. Purple tick = the highest UP reached, blue tick = the highest DOWN reached. The bar is NOT the chance: the bigger side is the side people bought cheap (pays more if it wins). The chance is the price above (e.g. UP 40¢ ≈ 40%; $10 at 40¢ returns $25, at 70¢ about $14).</div>`; }
+const owedBar = (sh, T) => { const U = '#1fd18b', D = '#ff4d5e', tick = (x, c) => `<div style="position:absolute;top:-3px;bottom:-3px;left:calc(${(x * 100).toFixed(1)}% - 1.5px);width:3px;background:${c};border-radius:2px;box-shadow:0 0 0 1px #0b0f14"></div>`;
+  return `<div style="position:relative;margin:5px 0"><div style="display:flex;height:16px;border-radius:8px;overflow:hidden;font-size:10px;font-weight:800;line-height:16px"><div style="width:${Math.round(sh * 100)}%;background:${U};color:#04130c;padding-left:4px">${Math.round(sh * 100)}% UP</div><div style="flex:1;background:${D};color:#1a0306;text-align:right;padding-right:4px">${Math.round((1 - sh) * 100)}% DOWN</div></div>${T && T.mxU ? tick(T.mxU, '#b06cff') : ''}${T && T.mxD ? tick(1 - T.mxD, '#3ea6ff') : ''}<div style="position:absolute;top:-2px;bottom:-2px;left:50%;width:1px;background:rgba(255,255,255,.55)"></div></div>`; };
 // KALSHI BETS · WHO IS BETTING WHAT (v11.75, Salim Dec 9: "count UP bets and DOWN bets on Kalshi, 15 min and 1 hour, a second
 // confluence separate from the minutes; whatever side Kalshi pays more on, take the other side"). The robot server tallies Kalshi's public
 // trades (scripts/kalshi_flow.mjs) and posts data/kalshi_flow.json on the 'live' branch. Contracts = dollars Kalshi's sellers pay if that side wins.
@@ -2249,7 +2264,7 @@ function renderFlow() { const e15 = $('flowBox15'), e1 = $('flowBox1h'); if (!e1
     const g = (hist || []).filter(h => (h.res === 1 || h.res === -1) && h.snap4 && h.snap4.Yd != null).map(h => ({ ...read(h.snap4), res: h.res })).filter(x => x.p != null && isClose(x));
     const fee = p => Math.ceil(7 * p * (1 - p)) / 100, w = g.filter(x => x.d === x.res).length, pnl = g.length ? g.reduce((s2, x) => s2 + (x.d === x.res ? 1 : 0) - x.p - fee(x.p), 0) / g.length * 100 : 0;
     const sh = LU + LD > 0 ? LU / (LU + LD) : 0.5, k$ = v => '$' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : (v / 1e3).toFixed(1) + 'k');
-    const bar = `<div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:3px 0;font-size:10px;font-weight:800;line-height:16px"><div style="width:${Math.round(sh * 100)}%;background:${U};color:#04130c;padding-left:4px">${Math.round(sh * 100)}% UP</div><div style="flex:1;background:${D};color:#1a0306;text-align:right;padding-right:4px">${Math.round((1 - sh) * 100)}% DOWN</div></div>`;
+    const OT = owedTimer(M, 60, nowS), bar = owedBar(sh, OT);
     return `<div class="card" style="padding:10px 12px;border:2px solid #ffd23f"><div class="row" style="margin:0"><b>Kalshi price check · 15 MIN</b><span class="sm">${left > 0 ? 'ends in ' + mm(left) : 'closed'}</span></div>
       <div class="row" style="margin:4px 0"><span class="sm">${M.strike ? `Line $${Math.round(M.strike).toLocaleString()}` : ''}</span><span style="font-size:15px;font-weight:900"><span style="color:${U}">UP ${a.yes != null ? cts(a.yes) : '—'}</span> · <span style="color:${D}">DOWN ${a.no != null ? cts(a.no) : '—'}</span></span></div>
       <div style="background:rgba(255,255,255,.04);border-radius:10px;padding:8px;margin:4px 0">
@@ -2258,6 +2273,7 @@ function renderFlow() { const e15 = $('flowBox15'), e1 = $('flowBox1h'); if (!e1
         <div class="sm" style="margin-top:4px">What's going on: ${a.yes != null && a.no != null ? `the market says <b style="color:${col(a.yes >= a.no ? 1 : -1)}">${a.yes >= a.no ? 'UP' : 'DOWN'}</b> is more likely right now (${cts(Math.max(a.yes, a.no))} = about ${Math.round(Math.max(a.yes, a.no) * 100)}% chance). ` : ''}The crowd bought <b style="color:${col(-kS)}">${kS > 0 ? 'DOWN' : 'UP'}</b> cheaper, so they collect more if it wins. On 15-min bets, Kalshi's side usually wins but its price already says so; in a close market the crowd's cheap side is the better bet.</div></div>
       <div class="sm">If <b style="color:${U}">UP</b> closes: Kalshi's other traders pay ${k$(Ty)} (${k$(LU)} profit to UP bettors, paid avg ${Ty ? cts(Tyd / Ty) : '—'}) · If <b style="color:${D}">DOWN</b> closes: ${k$(Tn)} (${k$(LD)} profit, paid avg ${Tn ? cts(Tnd / Tn) : '—'})</div>
       ${bar}<div class="sm" style="font-size:10px;margin-top:-2px">profit owed if that side wins, live · the bigger side = what the crowd bought cheap</div>
+      ${owedTimerHtml(OT)}
       ${big4}
       ${line('6:00 left (early read)', P.t6, x => isClose(x) ? 'close, but no edge yet (-1.1¢ tested): wait for 4:00' : 'not close: no bet')}
       ${line('3:00 left (confirm)', P.t3, x => isClose(x) ? (main && main.d === x.d ? 'confirms the 4:00 call (+5.4¢ tested)' : 'close (+5.4¢ tested on this side)') : 'not close now')}
@@ -2286,7 +2302,7 @@ function renderFlow() { const e15 = $('flowBox15'), e1 = $('flowBox1h'); if (!e1
       : `<div style="margin:6px 0;border:2px dashed var(--line);border-radius:12px;padding:8px;text-align:center"><div class="sm">${left > 360 ? 'The BET UP / BET DOWN / NO BET call pops up at <b>6:00 left</b>.' : 'The call was at 6:00 left (open the app before then to see it).'}</div></div>`;
     const line = (lab, x, txt) => `<div class="row" style="margin:2px 0"><span class="sm"><b>${lab}</b></span><span style="font-weight:800">${x ? `<span style="color:${col(x.d)}">${nm(x.d)}</span> <span class="sm">${cts(x.p)}</span> · ${txt(x)}` : '<span class="sm">—</span>'}</span></div>`;
     const sh = LU + LD > 0 ? LU / (LU + LD) : 0.5;
-    const bar = `<div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:3px 0;font-size:10px;font-weight:800;line-height:16px"><div style="width:${Math.round(sh * 100)}%;background:${U};color:#04130c;padding-left:4px">${Math.round(sh * 100)}% UP</div><div style="flex:1;background:${D};color:#1a0306;text-align:right;padding-right:4px">${Math.round((1 - sh) * 100)}% DOWN</div></div>`;
+    const OT = owedTimer(M, 300, nowS), bar = owedBar(sh, OT);
     const g = (hist || []).filter(h => (h.res === 1 || h.res === -1) && h.snap6 && h.snap6.Yd != null).map(h => ({ ...read(h.snap6), res: h.res })).filter(x => x.p != null && isClose(x));
     const fee = p => Math.ceil(7 * p * (1 - p)) / 100, w = g.filter(x => x.d === x.res).length, pnl = g.length ? g.reduce((s2, x) => s2 + (x.d === x.res ? 1 : 0) - x.p - fee(x.p), 0) / g.length * 100 : 0;
     return `<div class="card" style="padding:10px 12px;border:2px solid #ffd23f"><div class="row" style="margin:0"><b>Kalshi price check · 1 HOUR</b><span class="sm">${left > 0 ? 'ends in ' + mm(left) : 'closed'}</span></div>
@@ -2297,6 +2313,7 @@ function renderFlow() { const e15 = $('flowBox15'), e1 = $('flowBox1h'); if (!e1
         <div class="sm" style="margin-top:4px">What's going on: ${lead ? `the market says <b style="color:${col(lead)}">${lead > 0 ? 'UP' : 'DOWN'}</b> is more likely right now (${cts(Math.max(a.yes, a.no))} = about ${Math.round(Math.max(a.yes, a.no) * 100)}% chance). ` : ''}The crowd bought <b style="color:${col(-kS)}">${kS > 0 ? 'DOWN' : 'UP'}</b> cheaper, so if ${kS > 0 ? 'DOWN' : 'UP'} wins they collect ${k$(Math.max(LU, LD))} profit vs ${k$(Math.min(LU, LD))} if ${kS > 0 ? 'UP' : 'DOWN'} wins. On 1-hour bets, Kalshi's side wins more than its price says when the hour is close.</div></div>
       <div class="sm">If <b style="color:${U}">UP</b> closes: ${k$(Ty)} paid out (${k$(LU)} profit, UP bettors paid avg ${Ty ? cts(Tyd / Ty) : '—'}) · If <b style="color:${D}">DOWN</b> closes: ${k$(Tn)} (${k$(LD)} profit, avg ${Tn ? cts(Tnd / Tn) : '—'})</div>
       ${bar}<div class="sm" style="font-size:10px;margin-top:-2px">profit owed if that side wins, live (bigger = what the crowd bought cheap)</div>
+      ${owedTimerHtml(OT)}
       ${pop}
       ${line('15:00 left (early)', P.t15, x => isClose(x) ? 'close: Kalshi\'s side (+6.5¢ tested)' : 'not close: no bet')}
       ${line('5:00 left (confirm)', P.t5, x => isClose(x) ? (main && main.d === x.d ? 'confirms the 6:00 call' : 'close: Kalshi\'s side') : 'not close now')}
