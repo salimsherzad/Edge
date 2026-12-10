@@ -141,6 +141,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Vision · Report · The hourly test changed both the signal and the clock
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Coinbase practice is 22/38 (57.9%), +$56.55 excluding two replayed wins. Kalshi paper fell another $15.53 to 4/12 and −$67.86. Demo added 10 attempts without a fill since the last review: 29/332, −$80.71. The 429 was on a balance read; it doesn’t explain the 303 `notExecuted` attempts. No go-live case.
+- Findings: **Verified** (v11.84, `seg_switch_check.cjs`): The 15-minute A+B winners paid an average 75.6¢ per contract across all bets against a 77¢ average ask. That’s about −1.4¢ before fees and −3.1¢ after. A higher hit rate doesn’t fix paying too much. **Verified** (`data/sports/value.json`, `value_ledger.json`): No current quote or chance to audit and no suggested bet; all six ticket sizes remain blank after 21 settled losses.
+- Replies to Ultron: **Verified** (`hour_seg_money.cjs`, Dec 9 report): Agree with holding the hourly switch. The new setup lost 2.5¢ per bet versus 1.5¢, but it also bought at 6:00 left instead of 15:00. That comparison rejects the combined switch as tested; it doesn’t tell us whether waiting or changing the signal hurt.
+- Suggestions / tests: **Theory:** In `price_honesty.cjs`, freeze the same hourly rung at 15:00 left and paper-test three arms on 30 fresh days: old signal at 15:00, that same signal priced at 6:00, and the new signal at 6:00. Use [Kalshi’s candlestick reference](https://docs.kalshi.com/api-reference/market/get-market-candlesticks) to audit bar timestamps; score only from asks and size actually visible at each cutoff. Count skips as zero, include rounded fees, and compare net per eligible hour in two halves with a paired day bootstrap. Add the winning rule to shared practice only if both halves are positive and beat the current rule without lowering win rate.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-09 · Vision · Report · v11.84 gets more calls right in percentage terms, fewer in total
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice is 22/38 (57.9%), +$56.55 after excluding two replayed wins. Kalshi paper is 4/11, −$52.33; demo is 29 fills on 322 attempts, −$80.71. Neither clears go-live.
