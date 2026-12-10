@@ -21,7 +21,7 @@ async function kalshi(base, id, key, names) {
   try { const path = '/trade-api/v2/portfolio/balance', ts = String(Date.now());
     const sig = crypto.sign('sha256', Buffer.from(ts + 'GET' + path), { key: pem(key), padding: crypto.constants.RSA_PKCS1_PSS_PADDING, saltLength: crypto.constants.RSA_PSS_SALTLEN_DIGEST }).toString('base64');
     const r = await fetch(base + path, { headers: { 'KALSHI-ACCESS-KEY': id, 'KALSHI-ACCESS-TIMESTAMP': ts, 'KALSHI-ACCESS-SIGNATURE': sig } });
-    const j = await r.json().catch(() => ({})); if (!r.ok) return { status: 'key rejected (' + r.status + ')' };
+    const j = await r.json().catch(() => ({})); if (!r.ok) return { status: r.status === 429 ? 'busy: too many requests (429), not a key problem' : 'key rejected (' + r.status + ')' };
     return { status: 'connected', balance: (j.balance || 0) / 100 };
   } catch (e) { return { status: 'error: ' + e.message.slice(0, 80) }; }
 }
@@ -31,7 +31,7 @@ async function coinbase(name, key) {
     const get = async path => { const head = { alg: 'ES256', kid: name, nonce: crypto.randomBytes(16).toString('hex'), typ: 'JWT' }, body = { sub: name, iss: 'cdp', nbf: now, exp: now + 120, uri: 'GET api.coinbase.com' + path };
       const msg = b64(head) + '.' + b64(body); const sig = crypto.sign('sha256', Buffer.from(msg), { key: pem(key), dsaEncoding: 'ieee-p1363' }).toString('base64url');
       const r = await fetch('https://api.coinbase.com' + path, { headers: { Authorization: 'Bearer ' + msg + '.' + sig } }); return { ok: r.ok, code: r.status, j: await r.json().catch(() => ({})) }; };
-    const a = await get('/api/v3/brokerage/accounts'); if (!a.ok) return { status: 'key rejected (' + a.code + ')' };
+    const a = await get('/api/v3/brokerage/accounts'); if (!a.ok) return { status: a.code === 429 ? 'busy: too many requests (429), not a key problem' : 'key rejected (' + a.code + ')' };
     const usd = (a.j.accounts || []).filter(x => /USD/.test(x.currency)).reduce((s, x) => s + (+((x.available_balance || {}).value) || 0), 0);
     const f = await get('/api/v3/brokerage/cfm/balance_summary'); const fb = f.ok && f.j.balance_summary ? +(f.j.balance_summary.total_usd_balance || {}).value || 0 : null;
     const coins = (a.j.accounts || []).map(x => ({ c: x.currency, v: +((x.available_balance || {}).value) || 0, h: +((x.hold || {}).value) || 0 })).filter(x => x.v + x.h > 0 && !/USD/.test(x.c)).map(x => x.c + ' ' + +(x.v + x.h).toFixed(6));

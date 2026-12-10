@@ -170,13 +170,15 @@ async function demoFund(b) { const F = (L.kalshi.demoFund ||= {}); if (F.t && Da
 // balance" (the demo account is out of play money). Read the real demo balance (GET /portfolio/balance, cents) so the app can show
 // it, and when an order is too big for what's left, shrink it to what the account can pay instead of giving up.
 async function demoBalance(force) { const B = (L.kalshi.demoBal ||= {}); if (!force && B.t && Date.now() - B.t < 5 * 60e3) return B.cents ?? null;
-  try { const { r, j } = await demoReq('GET', '/trade-api/v2/portfolio/balance'); B.t = Date.now(); if (r.ok) { B.cents = +j.balance || 0; B.status = 'ok'; } else B.status = 'balance read refused (' + r.status + ')'; return B.cents ?? null; }
+  try { const { r, j } = await demoReq('GET', '/trade-api/v2/portfolio/balance'); B.t = Date.now(); if (r.ok) { B.cents = +j.balance || 0; B.status = 'ok'; B.okT = B.t; } else B.status = 'balance read refused (' + r.status + ')'; return B.cents ?? null; }
   catch (e) { B.status = 'balance error: ' + e.message.slice(0, 60); return null; } }
 async function demoOrder(b, again) {
   if (!DKEY || !DPEM) return { status: 'no demo keys here' };
   // EMPTY DEMO ACCOUNT (v11.70, Dec 9): the demo balance has been $0.62 since Dec 8 and 237 orders were refused for "insufficient balance".
   // When a fresh balance read (< 5 min old) can't pay even one contract, don't send the order; label it plainly instead.
-  { const B = L.kalshi.demoBal || {}; if (!again && B.status === 'ok' && B.t && Date.now() - B.t < 5 * 60e3 && B.cents != null && B.cents < 100 * (b.price + 0.02)) return { status: 'not sent: demo account empty ($' + (B.cents / 100).toFixed(2) + ')', demoBalance: +(B.cents / 100).toFixed(2) }; }
+  // v11.90 (Dec 10, Vision: 350 demo tries "not executed"): when the newest balance read was refused for rate limit (429), the last GOOD
+  // read (< 1 h old, $0.62 since Dec 8) still counts, so the robot stops sending orders Kalshi refuses for insufficient balance (41 today).
+  { const B = L.kalshi.demoBal || {}, okT = B.status === 'ok' ? B.t : B.okT; if (!again && okT && Date.now() - okT < (B.status === 'ok' ? 5 * 60e3 : 3600e3) && B.cents != null && B.cents < 100 * (b.price + 0.02)) return { status: 'not sent: demo account empty ($' + (B.cents / 100).toFixed(2) + ')', demoBalance: +(B.cents / 100).toFixed(2) }; }
   try { const path = '/trade-api/v2/portfolio/events/orders';
     // new Kalshi order API trades the YES leg only: buying NO = selling YES at (1 - NO price).
     const yesPx = b.side === 'yes' ? b.price : 1 - b.price, body = { ticker: b.ticker, client_order_id: crypto.randomUUID(), side: b.side === 'yes' ? 'bid' : 'ask', count: b.n.toFixed(2), price: yesPx.toFixed(4), time_in_force: 'good_till_canceled', expiration_time: Math.floor(Date.parse(b.close) / 1000), self_trade_prevention_type: 'taker_at_cross' };

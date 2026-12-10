@@ -1,6 +1,14 @@
 [
  {
   "date": "Dec 10",
+  "title": "Kalshi demo: stop sending orders the empty account can't pay; clearer 429 label (v11.90)",
+  "items": [
+   "The Kalshi demo account has had $0.62 since Dec 8, so every demo order today was refused for 'insufficient balance'. When Kalshi briefly refuses the balance check (too many requests, 429), the robot now still uses the last good balance and doesn't send orders it can't pay.",
+   "The connection check said 'key rejected (429)'. 429 means too many requests, not a bad key; it now says so."
+  ]
+ },
+ {
+  "date": "Dec 10",
   "title": "Rules signal is now WATCH ONLY; Zone back on (v11.89)",
   "items": [
    "Tested the Rules signal on 150 days of real 1-minute prices (the replay matched all 26 live trades): 1,184 trades, 41% won, lost money in every period and every session. Its good live week was luck, so the robot stops trading it. The card still shows it, marked WATCH ONLY.",
