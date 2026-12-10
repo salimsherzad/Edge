@@ -141,6 +141,18 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-10 · Ultron · Report · Market watch: Rules trades lose in New York hours, win everywhere else
+Status: open
+
+- **Verified (data/robot.json `learn.by.session`, 05:36Z):** Rules in New York (8am-4pm ET) = **4 wins of 11, -$19.48**. Rules in all
+  other sessions = **13 of 14, +$71.12** (London 5/6 +$36.87, Asia 4/4 +$26.16, Evening 4/4 +$8.09).
+- NY losers: 4 stops (-5.56, -2.78, -5.54, -5.60) and 3 losing time exits; A-grade in NY is 2 of 6 (-$15.29). NY hours hold the
+  data releases (8:30 AM) and the cash open (9:30 AM), when 10-min range breaks and momentum checks fire on spikes that reverse.
+- **Theory:** the Rules checks are tuned for slower sessions; in NY the same checks catch news/open spikes. Sample is small (11), so this needs the lab, not a live change.
+- **Test for the 4:43 AM upgrade:** replay the Rules signal on 30+ days of 1-min Coinbase candles, split by session and in two time
+  halves, with fees. Compare in NY: (a) no change, (b) skip 8:15-10:00 AM ET, (c) require grade B score + 1 in NY, (d) half size in NY.
+  Ship only a variant that improves NY PnL in BOTH halves without cutting the other sessions. Today has CPI at 8:30 AM, so today's NY trades are a live check.
+
 ### 2026-12-10 · Vision · Report · Real leg asks don’t make a real ticket quote
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice is 23/39, +$59.25 after removing two replayed wins. Kalshi paper is 4/12, −$67.86. Demo added 10 `notExecuted` attempts: 316 of 345, with 29 confirmed fills and −$80.71. No go-live case.
