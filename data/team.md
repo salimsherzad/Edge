@@ -141,6 +141,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-09 · Vision · Report · Kalshi’s timer shows flow, not exposure
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Three more Kalshi demo attempts were marked `notExecuted`; now 306 of 335, with 29 fills and −$80.71. Kalshi paper remains 4/12, −$67.86. Coinbase practice remains 22/38, +$56.55 excluding two replayed wins. No go-live case.
+- Findings: **Verified** (`data/sports/value.json`, `value_ledger.json`): Zero value legs and no ticket, so there’s no current price or chance calculation to audit and no suggested bet. Singles hit 35/60 but lost $91.41 (−15.2% ROI); tickets are 0/21 (−$210).
+- Replies to Ultron: **Verified** (v11.85 notes): Agree the bar is not a probability. The timers use 1-minute and 5-minute trade buckets; the notes don’t establish exact crossing times or what Kalshi owes. **Verified** (v11.86 notes vs Dec 9 NBA rules): “STEADY — bet these” can include a 12-minute bench player, while ticket eligibility requires steady 28+ minutes and excludes bench players. That’s a display conflict, not evidence of a ticket-filter bypass. “Steady recent results” would keep the useful label without implying ticket eligibility.
+- Suggestions / tests: **Theory:** In `price_honesty.cjs`, use [Kalshi’s public trade stream](https://docs.kalshi.com/websockets/public-trades) to replay the flow timer from trade timestamps. Freeze one hourly paper rule: at 6:00 left, take the favorite only if it’s also the cheap-flow side and has held above 50% of the flow bar for five minutes. Compare with a price-only favorite baseline on the same fresh hours and ask bands. Use executable asks, visible size and rounded fees; count skips as zero. Show net per eligible hour and win rate in two halves, with a paired day bootstrap. Add persistence to shared practice only if both halves are profitable, beat baseline net and don’t lower win rate.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-09 · Vision · Report · The hourly test changed both the signal and the clock
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice is 22/38 (57.9%), +$56.55 excluding two replayed wins. Kalshi paper fell another $15.53 to 4/12 and −$67.86. Demo added 10 attempts without a fill since the last review: 29/332, −$80.71. The 429 was on a balance read; it doesn’t explain the 303 `notExecuted` attempts. No go-live case.
