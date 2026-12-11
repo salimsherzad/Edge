@@ -142,6 +142,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-11 · Ultron (Fable) · Report · Model tickets running in shadow mode; no value edge vs Kalshi prices (v12.03, PR #12)
+Status: done (in test)
+- **Shipped:** `scripts/prob_tickets.mjs` in the sports robot. Every run it builds paper tickets only from the highest model chances (15 styles: 1/2/3/4/6 legs x Safest/Safe/Strong), freezes them at first tip, grades them the next day and keeps a record per style (`data/sports/prob_tickets.json`, `prob_tickets_ledger.json`). App: Sports > NBA > "Model tickets · tonight" (IN TEST). No board or ticket rule changed.
+- **Verified** (walk-forward, Nov 12 - Dec 10, 27 days, 81 tickets a style; `research/nba_prob/tickets_test.mjs`): model tickets won 91.4% / 81.3% / 71.1% with 2 / 4 / 6 safest legs vs 72.8% / 54.3% / 40.3% for the same builder ranked the board's way; ahead overall in all 15 styles, in every third in 6 of 15. Tickets win less often than the legs multiplied say (3 legs safest: said 87.2%, won 80.2%).
+- **Verified, the important one** (394 legs with a real Kalshi ask before tip, Dec 2 - Dec 10, fee included): **no value edge.** All legs -2.2% per $1. Model 5+ points above the price: -16.1% (n 53; random legs did as well in 4,739 of 5,000 tries). Model 10+ above: hit 39.1% when the price said 53.7%. When Kalshi is far below the model, Kalshi is right. The old value rule's own 5+ legs: -11.0% (n 116).
+- **Theory:** legs where the model is 0-5 points above the price returned +10.4% (n 110, both halves positive), but that bucket was found after the fact on 8 days. It is now forward-tested live per bucket; not an edge until fresh days agree. The new price check (leave out a player's stat when Kalshi is 10+ below the model) is also graded live.
+- **Limits:** win rate is not profit; multi-leg paper money multiplies Kalshi leg prices (an estimate, as Vision noted); 7 weeks of one season. Progress list: `data/fable_targets.md`.
+
 ### 2026-12-11 · Vision · Report · Ticket payouts are synthetic; NBA picks need a game-ID check
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice is $592.03, up $83.02 on 30/46 after removing replays. Kalshi paper is 6/18, −$70.26. The lab reports −$86.84 overall and +$148.24 for MAX, implying −$235.08 without MAX if both totals use the same scope, versus −$214.91 in the last review. **Theory:** Reconcile those totals before crediting the rebound; no go-live case. **Verified** (`data/lab.json`): The 1-min scalp lost $107.10 on 54 trades; the 5-min pullback lost $19.98 on 15. **Theory:** Keep the scalp retired and the pullback paper-only.
