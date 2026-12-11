@@ -85,6 +85,14 @@ for (const ev of (sb && sb.events) || []) {
     for (const p of S.players) { const g = p.h2h, r10 = recentOf(p.name).filter(x => x.tm === S.abbr || true), r = r10.slice(0, 5); p.recent = r10; // r = last 5 (form), r10 = last 10
       const line = a => a.length ? { n: a.length, pts: avg(a, 'pts'), reb: avg(a, 'reb'), ast: avg(a, 'ast'), tpm: avg(a, 'tpm'), min: avg(a, 'min'), started: a.filter(x => x.st).length } : null;
       const role5 = most(r.map(x => x.role)), pos5 = most(r.map(x => x.pos));
+      // LIKELY RANGE TONIGHT (Salim, Dec 11): two lines per stat from his last 10 games (last 5 weighted more): SAFE = the level he reached about
+      // 9 times in 10, ELEVATED = about 7 in 10. Calibrated on 8,400 player-stat games this season (research/nba_h2h/range_calib.py): rules
+      // picked on the first half of the season, checked on the second: safe 89% / 89% / 88% / 89% (pts / reb / ast / 3PM), elevated 66-72%.
+      // Nothing is 100%: even the safe line misses about 1 time in 10 (injury, blowout, foul trouble).
+      if (r10.length >= 5 && avg(r10, 'min') >= 12 && !/out/i.test(p.status || '')) { const Z = { pts: [1.25, 0.45], reb: [1.0, 0.3], ast: [0.85, 0.15], tpm: [0.55, -0.05] }, rg = { safe: {}, elev: {} };
+        for (const k of ['pts', 'reb', 'ast', 'tpm']) { const v = r10.map(x => x[k]), m10 = v.reduce((a, b) => a + b, 0) / v.length, m5 = v.slice(0, 5).reduce((a, b) => a + b, 0) / Math.min(5, v.length), m = 0.55 * m5 + 0.45 * m10;
+          const sd = Math.max(Math.sqrt(v.reduce((a, b) => a + (b - m10) ** 2, 0) / v.length), 0.15 * m, 0.5); rg.safe[k] = Math.max(0, Math.floor(m - Z[k][0] * sd)); rg.elev[k] = Math.max(rg.safe[k], Math.floor(m - Z[k][1] * sd)); }
+        p.range = rg; }
       p.form = { l5: line(r), l10: line(r10), role: role5 && role5.top, roleSame: role5 && role5.same, roles: role5 && role5.list, pos: pos5 && pos5.top,
         targets10: ['pts', 'reb', 'ast', 'tpm'].map(k => [k, target(r10.map(x => x[k]), k, r10.length >= 8 ? 2 : 1)]).filter(([, t]) => t).map(([k, t]) => ({ k, ...t })) };
       const rh = most(g.map(x => x.role)), ph = most(g.map(x => x.pos));
