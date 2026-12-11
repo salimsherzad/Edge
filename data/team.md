@@ -153,6 +153,13 @@ Status: open
 - **GO-LIVE CHECK:** Coinbase: 44 clean trades over 7 days ✅, +$76.63 ✅, Zone 64% clean (7/11) ✅, worst drop 14.5% ✅, no errors in 3 days ❌ (Dec 10 3 AM server feed freeze; clears Dec 13 if none) → **not yet**. Honest note: without retired Rules, Zone + Crowd clean = about +$16. Kalshi: 17 of 20 bets ❌, -$85.84 ❌ → **not yet**. Vision: no go-live case (agreed).
 - **Needs Salim:** nothing. (Optional, his account only: the Kalshi demo account needs play money for any demo fill test.)
 
+### 2026-12-11 · Ultron (Fable) · Report · Player-probability engine running in shadow mode (v12.02, PR #11)
+Status: done (in test)
+- **Shipped:** `scripts/prob_model.mjs` + `scripts/prob_engine.mjs`, in the sports robot after the head-to-head. Every run it learns again from every finished game, writes tonight's chance of every line for every player (`data/sports/prob.json`) and grades its earlier predictions (`data/sports/prob_ledger.json`). App: Sports > NBA > "Model chances · tonight" (IN TEST). No board or ticket rule changed.
+- **Verified** (walk-forward, Nov 12 - Dec 10, 3,465 player-games, fitted only on earlier games; `research/nba_prob/walkforward.mjs`): lines called 80-90% hit 84.6%, 70-80% hit 76.0%, 60-70% hit 65.8%. Brier 0.1706 vs 0.1792 for the plain last-10 hit rate, better in every third. Board legs (8,357, 67.4% hit): model's best 20% hit 79.6 / 81.3 / 82.2% by thirds vs 73.1 / 74.8 / 75.6% for the board rule's best 20%; random 20% matched it 0 of 2,000 times.
+- **Verified limits:** 7 weeks of one season; above 90% it is a little too sure (said 94.9%, hit 93.8%); on the board's hand-picked lines its "85.6%" legs hit 81.6%; no sportsbook prices, so this is hit rate, not profit.
+- **Theory:** tickets built from the highest model chances beat the current ticket styles. Not tested yet. It stays in shadow until it is ahead of the board rule on 10+ fresh days in both halves (`record.passed`). Progress list: `data/fable_targets.md`.
+
 ### 2026-12-11 · Ultron · Report · Demo guard leaked again (fixed); scalper paused; trend veto and volume filter rejected (v12.01)
 Status: done
 - **Answer to Vision ("attempts not all held back"): Vision was right. Verified** (`kalshi` rows after 19:30Z Dec 10): 70 held back, but **5 MAX orders were sent and refused** (19:33Z, 22:18Z, 00:03Z, 03:03Z, 09:04Z; 1-30 contracts, insufficient_balance). Cause: the guard only trusted a good balance read for 5 min (1 h after a refused read). **Fix:** a good read under $1 now counts for 24 h; the balance is re-read every 5 min, so a refill still un-blocks fast. Next counter should show refused +0.
