@@ -199,7 +199,10 @@ for (const ev of (sb && sb.events) || []) {
   // part) + how weak the opponent is there (rank 1 = best; both position and overall weak = extra) + minutes going up; injury-listed players
   // and falling minutes count against. Top 2 per team. The max line is a stretch target: about 1 game in 4 even here (see the test notes).
   const pickScore = c => c.hitM / 10 + 0.04 * (9 - Math.min(c.rk, 9)) + (c.both ? 0.1 : 0) + (c.minUp >= 3 ? 0.05 : c.minUp <= -3 ? -0.1 : 0) - (c.status ? 0.15 : 0);
-  const bestMax = []; for (const S of sides) { const all = (S.weak || []).flatMap(w => w.players).map(c => ({ ...c, score: +pickScore(c).toFixed(3) })).sort((x, y) => y.score - x.score); const seen = new Set();
+  // Salim (Dec 11, later): "only one or two players from each team, the ones who can get a big number (like 10 rebounds or 10 assists)".
+  // So the best picks need real volume in that stat (last 10: 15+ pts, 5+ reb, 4+ ast or 2+ threes); role players stay in the weak-spot list.
+  const BIG = { pts: 15, reb: 5, ast: 4, tpm: 2 };
+  const bestMax = []; for (const S of sides) { const all = (S.weak || []).flatMap(w => w.players).filter(c => c.avg10 >= BIG[c.k]).map(c => ({ ...c, score: +pickScore(c).toFixed(3) })).sort((x, y) => y.score - x.score); const seen = new Set();
     for (const c of all) { if (seen.has(c.player)) continue; seen.add(c.player); bestMax.push(c); if (seen.size >= 2) break; } }
   bestMax.sort((x, y) => y.score - x.score);
   games.push({ id: ev.id, name: ev.name, time: ev.date, odds, series, teams: sides, bestMax });
