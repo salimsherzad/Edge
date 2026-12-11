@@ -1,0 +1,116 @@
+// PLAYER-PROBABILITY MODEL (Target T1, Salim Dec 11: "a model in code that, for every player in every game, estimates the chance he
+// reaches each target FOR THAT SPECIFIC GAME, using everything logical"). Shared by the live engine (scripts/prob_engine.mjs) and the
+// walk-forward test (research/nba_prob/walkforward.mjs), so the robot runs exactly what was tested.
+//
+// How it works, in plain words:
+//  1. For every player it builds, from games BEFORE tonight only: expected minutes, his per-minute production (recent games count
+//     more), the opponent's defense vs his position, how fast both teams play, home/away, back-to-back, rest, blowout risk (how far
+//     apart the two teams are), teammates out tonight compared with his recent games, his last-3 form, minutes trend, and how he did
+//     vs this opponent earlier this season.
+//  2. A regression (Poisson, fitted on all earlier games) turns those into ONE expected number per stat for tonight.
+//  3. A count distribution around that number (negative binomial, spread fitted on earlier games) gives the chance of every line,
+//     then a final correction (fitted on earlier games) makes "80%" mean 80%.
+// No data from the game being predicted (or later) is ever used. Free ESPN box scores from the tracker, no key.
+export const STAT = { pts: r => r.pts, reb: r => r.reb, ast: r => r.ast, tpm: r => r.tpm, pra: r => r.pts + r.reb + r.ast };
+export const KEYS = Object.keys(STAT);
+export const LINES = { pts: [5, 8, 10, 12, 15, 18, 20, 25, 30, 35], reb: [2, 3, 4, 5, 6, 8, 10, 12, 14], ast: [2, 3, 4, 5, 6, 8, 10], tpm: [1, 2, 3, 4, 5], pra: [10, 15, 20, 25, 30, 35, 40, 45, 50] };
+export const NAMES = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes', pra: 'pts+reb+ast' };
+export const FEATS = ['base', 'his level', 'opponent defense vs his position', 'game pace', 'home', 'back-to-back', 'blowout risk', 'teammates out', 'teammates out at his position', 'last-3 form', 'minutes trend', 'starter', 'long rest', 'vs this team this season'];
+export const pg = p => /C/.test(p || '') ? 'C' : /F/.test(p || '') ? 'F' : 'G';
+const dayBefore = d => new Date(Date.parse(d + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+// ---------- rolling state: everything known BEFORE a given day ----------
+export class State {
+  constructor() { this.P = new Map(); this.T = new Map(); this.def = new Map(); this.lg = new Map(); this.lgTot = { s: 0, n: 0 }; this.onTeam = new Map(); }
+  games(p) { return this.P.get(p) || []; }
+  expMin(p) { const g = this.games(p); let s = 0, w = 0; for (let i = g.length - 1, k = 0; i >= 0 && k < 10; i--, k++) { const ww = 0.85 ** k; s += ww * g[i].min; w += ww; } return w ? s / w : 0; }
+  rate(p, k, pos) { const g = this.games(p), f = STAT[k]; let s = 0, m = 0; for (let i = g.length - 1, j = 0; i >= 0; i--, j++) { const w = 0.93 ** j; s += w * f(g[i]); m += w * g[i].min; }
+    const L = this.lg.get(pos + '|' + k); const lr = L && L.m ? L.s / L.m : 0; return (s + lr * 60) / (m + 60); }
+  defF(opp, pos, k) { const L = this.lg.get(pos + '|' + k), D = this.def.get(opp + '|' + pos + '|' + k); if (!L || !L.m) return 1; const lr = L.s / L.m; if (!lr) return 1; const s = D ? D.s : 0, m = D ? D.m : 0; return ((s + lr * 1500) / (m + 1500)) / lr; }
+  team(t) { return this.T.get(t) || []; }
+  pace(t) { const g = this.team(t); const lt = this.lgTot.n ? this.lgTot.s / this.lgTot.n : 225; const s = g.reduce((a, x) => a + x.tot, 0); return ((s + lt * 6) / (g.length + 6)) / lt; }
+  rating(t) { const g = this.team(t); return g.reduce((a, x) => a + x.mg, 0) / (g.length + 6); }
+  // regulars: players whose latest game was for this team within its last 5 games and who normally play 18+ minutes
+  regulars(t) { const g = this.team(t); if (!g.length) return []; const cut = g[Math.max(0, g.length - 5)].d; const out = [];
+    for (const [p, last] of (this.onTeam.get(t) || new Map())) { if (last.d < cut) continue; const all = this.games(p); if (all[all.length - 1].tm !== t) continue; const em = this.expMin(p); if (em >= 18) out.push({ p, em, pos: pg(last.pos) }); } return out; }
+  // minutes of regulars missing tonight: total and by position group. isOut(name) says who is not playing.
+  missing(t, isOut) { const m = { all: 0, G: 0, F: 0, C: 0, names: [] }; for (const r of this.regulars(t)) if (isOut(r.p)) { m.all += r.em; m[r.pos] += r.em; m.names.push(r.p); } return m; }
+  // features for one player in one game. Returns null when there is not enough history (5+ games, 10+ expected minutes).
+  features(p, tm, opp, home, day, miss, posNow) { const g = this.games(p); if (g.length < 5) return null; const em = this.expMin(p); if (em < 10) return null;
+    const last = g[g.length - 1], pos = pg(posNow || last.pos), l3 = g.slice(-3), l5 = g.slice(-5);
+    const tg = this.team(tm), b2b = tg.length && tg[tg.length - 1].d === dayBefore(day) ? 1 : 0, rest = tg.length ? daysBetween(tg[tg.length - 1].d, day) : 3;
+    const expMg = this.rating(tm) - this.rating(opp) + (home ? 2.5 : -2.5);
+    const pm = l5.reduce((a, x) => a + (x._miss || 0), 0) / l5.length, pmp = l5.reduce((a, x) => a + (x._missPos || 0), 0) / l5.length;
+    const vs = g.filter(x => x.opp === opp), pace = Math.log(this.pace(tm) * this.pace(opp));
+    const common = { em, pos, b2b, rest, expMg, missNames: miss.names, l10: g.slice(-10) }; const X = {}, base = {};
+    for (const k of KEYS) { const f = STAT[k], mb = em * this.rate(p, k, pos); base[k] = mb;
+      X[k] = [1, Math.log(mb + 0.25), Math.log(this.defF(opp, pos, k)), pace, home ? 1 : 0, b2b, Math.abs(expMg) / 10,
+        clamp((miss.all - pm) / 48, -1.5, 1.5), clamp((miss[pos] - pmp) / 48, -1.5, 1.5),
+        Math.log((l3.reduce((a, x) => a + f(x), 0) / l3.length + 1) / (mb + 1)), clamp((l3.reduce((a, x) => a + x.min, 0) / l3.length - em) / Math.max(em, 10), -1, 1),
+        l5.filter(x => x.st).length / l5.length, rest >= 3 ? 1 : 0,
+        vs.length ? Math.min(vs.length, 2) / 2 * Math.log((vs.reduce((a, x) => a + f(x), 0) / vs.length + 1) / (mb + 1)) : 0]; }
+    return { X, base, ...common }; }
+  // add one finished day (all rows of that date, DNP rows included). Call AFTER features for that day were taken.
+  ingest(rows) { const byG = new Map(); for (const r of rows) { if (!byG.has(r.g)) byG.set(r.g, []); byG.get(r.g).push(r); }
+    for (const [, gr] of byG) { const teams = [...new Set(gr.map(r => r.tm))]; const pts = {}; for (const t of teams) pts[t] = gr.filter(r => r.tm === t && !r.dnp).reduce((a, r) => a + (r.pts || 0), 0);
+      const tot = teams.reduce((a, t) => a + pts[t], 0); const missT = {};
+      for (const t of teams) { const played = new Set(gr.filter(r => r.tm === t && !r.dnp && r.min > 0).map(r => r.p)); missT[t] = this.missing(t, n => !played.has(n)); }
+      for (const r of gr) { if (r.dnp || !(r.min > 0)) continue; const P = pg(r.pos); r._miss = missT[r.tm].all; r._missPos = missT[r.tm][P];
+        if (!this.P.has(r.p)) this.P.set(r.p, []); this.P.get(r.p).push(r); if (!this.onTeam.has(r.tm)) this.onTeam.set(r.tm, new Map()); this.onTeam.get(r.tm).set(r.p, r);
+        for (const k of KEYS) { const v = STAT[k](r); const a = this.lg.get(P + '|' + k) || { s: 0, m: 0 }; a.s += v; a.m += r.min; this.lg.set(P + '|' + k, a); const key = r.opp + '|' + P + '|' + k; const b = this.def.get(key) || { s: 0, m: 0 }; b.s += v; b.m += r.min; this.def.set(key, b); } }
+      for (const t of teams) { const any = gr.find(r => r.tm === t); if (!this.T.has(t)) this.T.set(t, []); this.T.get(t).push({ d: any.d, g: any.g, opp: any.opp, mg: any.mg, tot }); }
+      if (teams.length === 2) { this.lgTot.s += tot; this.lgTot.n++; } } }
+}
+
+// ---------- walk through the season once: features for every player-game, using only earlier days ----------
+// Returns { samples, state }. Each sample: { d, p, tm, opp, pos, X{stat:[...]}, y{stat}, base{stat}, l10, row }.
+// "Teammates out" in past games = who actually did not play (in the live engine it is the injury report).
+export function buildSamples(rows) { const days = [...new Set(rows.map(r => r.d))].sort(); const byDay = new Map(); for (const r of rows) { if (!byDay.has(r.d)) byDay.set(r.d, []); byDay.get(r.d).push(r); }
+  const S = new State(), samples = [];
+  for (const d of days) { const dr = byDay.get(d); const byG = new Map(); for (const r of dr) { if (!byG.has(r.g)) byG.set(r.g, []); byG.get(r.g).push(r); }
+    for (const [, gr] of byG) { const miss = {}; for (const t of new Set(gr.map(r => r.tm))) { const played = new Set(gr.filter(r => r.tm === t && !r.dnp && r.min > 0).map(r => r.p)); miss[t] = S.missing(t, n => !played.has(n)); }
+      for (const r of gr) { if (r.dnp || !(r.min > 0)) continue; const f = S.features(r.p, r.tm, r.opp, r.ha === 'H', d, miss[r.tm], r.pos); if (!f) continue;
+        const y = {}; for (const k of KEYS) y[k] = STAT[k](r); samples.push({ d, p: r.p, tm: r.tm, opp: r.opp, min: r.min, y, ...f }); } }
+    S.ingest(dr); }
+  return { samples, state: S }; }
+
+// ---------- fitting ----------
+function solve(A, b) { const n = b.length; A = A.map(r => r.slice()); b = b.slice();
+  for (let i = 0; i < n; i++) { let m = i; for (let j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[m][i])) m = j; [A[i], A[m]] = [A[m], A[i]]; [b[i], b[m]] = [b[m], b[i]]; const d = A[i][i] || 1e-12;
+    for (let j = i + 1; j < n; j++) { const f = A[j][i] / d; if (!f) continue; for (let c = i; c < n; c++) A[j][c] -= f * A[i][c]; b[j] -= f * b[i]; } }
+  const x = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--) { let s = b[i]; for (let c = i + 1; c < n; c++) s -= A[i][c] * x[c]; x[i] = s / (A[i][i] || 1e-12); } return x; }
+const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+export const mean = (beta, x) => Math.exp(clamp(dot(beta, x), -4, 5));
+function poisson(X, y, ridge = 2) { const n = X[0].length; let beta = new Array(n).fill(0); beta[1] = 1;
+  for (let it = 0; it < 25; it++) { const A = Array.from({ length: n }, () => new Array(n).fill(0)), b = new Array(n).fill(0);
+    for (let i = 0; i < X.length; i++) { const x = X[i], eta = clamp(dot(beta, x), -4, 5), mu = Math.exp(eta), z = eta + (y[i] - mu) / mu; for (let a = 0; a < n; a++) { const wa = mu * x[a]; b[a] += wa * z; for (let c = a; c < n; c++) A[a][c] += wa * x[c]; } }
+    for (let a = 0; a < n; a++) { for (let c = 0; c < a; c++) A[a][c] = A[c][a]; if (a > 1) A[a][a] += ridge; }
+    const nb = solve(A, b); const ch = Math.max(...nb.map((v, i) => Math.abs(v - beta[i]))); beta = nb; if (ch < 1e-6) break; }
+  return beta; }
+// negative binomial: chance of each count 0..max for mean mu and spread k (k large = Poisson)
+export function pmf(mu, k, max) { const out = new Array(max + 1); const q = mu / (k + mu); let p = Math.exp(k * Math.log(k / (k + mu))); for (let y = 0; y <= max; y++) { out[y] = p; p = p * (y + k) / (y + 1) * q; } return out; }
+export function chance(mu, k, line) { const pr = pmf(mu, k, Math.max(0, line - 1)); let c = 0; for (let y = 0; y < line; y++) c += pr[y]; return clamp(1 - c, 0, 1); }
+// spread: how wide the curve is around the expected number. Measured on the season: the variance grows about in line with the
+// expected number (points: about 3x it for a 20-point scorer, 4x for a 6-point one), so k = c * mu^e (c and e fitted on earlier games).
+export const kOf = (K, mu) => Math.max(0.5, K.c * Math.pow(Math.max(mu, 0.2), K.e));
+const CG = [0.15, 0.25, 0.4, 0.6, 0.9, 1.3, 2, 3, 4.5, 7, 10, 15, 25], EG = [0, 0.5, 0.75, 1, 1.25, 1.5];
+function fitK(mus, ys) { let best = { c: 4, e: 0 }, bl = -Infinity; for (const e of EG) for (const c of CG) { let ll = 0; for (let i = 0; i < mus.length; i++) { const y = ys[i]; ll += Math.log(Math.max(pmf(mus[i], kOf({ c, e }, mus[i]), y)[y], 1e-300)); } if (ll > bl) { bl = ll; best = { c, e }; } } return best; }
+// recalibration per stat: p' = sigmoid(a + b * logit(p)), fitted on the same earlier games (the count curve alone is a bit too wide
+// for points and PRA: "85%" legs really hit about 90%). Lines far from his level (under 0.35x or over 1.9x) are left out of the fit.
+const logit = p => Math.log(clamp(p, 1e-4, 1 - 1e-4) / (1 - clamp(p, 1e-4, 1 - 1e-4))), sig = z => 1 / (1 + Math.exp(-z));
+function platt(ps, ys) { let a = 0, b = 1; const z = ps.map(logit);
+  for (let it = 0; it < 30; it++) { let ga = 0, gb = 0, haa = 1e-6, hab = 0, hbb = 1e-6; for (let i = 0; i < z.length; i++) { const q = sig(a + b * z[i]), e = q - ys[i], w = q * (1 - q); ga += e; gb += e * z[i]; haa += w; hab += w * z[i]; hbb += w * z[i] * z[i]; }
+    const det = haa * hbb - hab * hab; if (!det) break; const da = (hbb * ga - hab * gb) / det, db = (haa * gb - hab * ga) / det; a -= da; b -= db; if (Math.abs(da) + Math.abs(db) < 1e-7) break; }
+  return [a, b]; }
+export const recal = (c, p) => c ? sig(c[0] + c[1] * logit(p)) : p;
+// fit on a list of samples (all earlier than whatever will be predicted). Returns { beta{stat}, k{stat}, cal{stat}, n }.
+export function fit(samples) { const M = { beta: {}, k: {}, cal: {}, n: samples.length };
+  for (const s of KEYS) { const X = samples.map(x => x.X[s]), y = samples.map(x => x.y[s]); const beta = poisson(X, y); M.beta[s] = beta; const mus = X.map(x => mean(beta, x)); M.k[s] = fitK(mus, y);
+    const ps = [], ys = []; samples.forEach((x, i) => { for (const L of LINES[s]) { if (L < 0.35 * x.base[s] || L > 1.9 * x.base[s]) continue; ps.push(chance(mus[i], kOf(M.k[s], mus[i]), L)); ys.push(y[i] >= L ? 1 : 0); } }); M.cal[s] = ps.length > 200 ? platt(ps, ys) : null; }
+  return M; }
+// chance of one line for one sample (any whole-number line)
+export const lineChance = (M, f, s, L) => { const mu = mean(M.beta[s], f.X[s]); return recal(M.cal[s], chance(mu, kOf(M.k[s], mu), L)); };
+// chances for one sample: { stat: { mu, lines: { line: chance } } }
+export function predict(M, f) { const out = {}; for (const s of KEYS) { const mu = mean(M.beta[s], f.X[s]); const lines = {}; for (const L of LINES[s]) lines[L] = recal(M.cal[s], chance(mu, kOf(M.k[s], mu), L)); out[s] = { mu, lines }; } return out; }
