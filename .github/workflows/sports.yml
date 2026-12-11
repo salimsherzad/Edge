@@ -53,6 +53,9 @@ jobs:
       - name: Value tickets (4/5/7/10 legs priced with real Kalshi prices; paper ledger settled from Kalshi results)
         run: node scripts/value.mjs
         continue-on-error: true
+      - name: Model tickets (target T2, Dec 11 - tickets only from the highest model chances, 15 styles, graded daily, Kalshi price check; shadow mode)
+        run: node scripts/prob_tickets.mjs
+        continue-on-error: true
       - name: Kalshi ticket lab (Salim, Dec 8 - your tickets + 12 Safest + 12 Elevated a day at real Kalshi prices; paper only)
         run: node scripts/kalshi_tickets.mjs
         continue-on-error: true

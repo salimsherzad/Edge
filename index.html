@@ -260,6 +260,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div id="nbaPlayers"></div>
   <div id="winToday"></div>
   <div id="nbaProb"></div>
+  <div id="nbaProbTix"></div>
   <div id="nbaH2H"></div>
   <div id="nbaWhy"></div>
   <div id="boardBox"></div>
@@ -372,7 +373,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.02';
+const VERSION = '12.03';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1613,6 +1614,33 @@ function renderProb() { const el = $('nbaProb'); if (!el) return; const J = PROB
     <div class="sm" style="font-size:10px;margin-top:6px">Green = 80%+, yellow = 65%+, red = under 45%. Chances are for the player playing; if he sits, the line is void. No sportsbook prices are used yet, so this shows how likely, not whether the payout is worth it.</div></div>`; }
 const fdS = d => { try { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); } catch (e) { return d; } };
 loadProb(); setInterval(loadProb, 10 * 60000);
+// MODEL TICKETS TONIGHT (v12.03, Dec 11, target T2): paper tickets built only from the legs with the highest model chance
+// (scripts/prob_tickets.mjs, sports robot): 1/2/3/4/6 legs x Safest/Safe/Strong, graded every day, record per style. In test (shadow).
+let PTIX, PTIXB = 'safest'; async function loadProbTix() { try { PTIX = await getJSON('data/sports/prob_tickets.json?t=' + Date.now()); } catch (e) { PTIX = null; } renderProbTix(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-ptixb]'); if (b) { PTIXB = b.dataset.ptixb; renderProbTix(); } });
+function renderProbTix() { const el = $('nbaProbTix'); if (!el) return; const J = PTIX; if (S.sport !== 'NBA' || !J || !J.record || !(J.today || J.last)) { el.innerHTML = ''; return; }
+  const SC = { pts: '#ff9f43', reb: '#3ea6ff', ast: '#b06cff', tpm: '#ffd23f', pra: '#1fd18b' }, pc = v => Math.min(99, Math.floor(100 * v + 1e-9)) + '%', R = J.record, T = J.test;
+  const BN = { safest: 'Safest', safe: 'Safe', strong: 'Strong' }, BD = { safest: 'every leg 90%+', safe: 'every leg 80-90%', strong: 'every leg 70-80%' };
+  const leg = l => `<div style="font-size:13px;margin:2px 0">${l.hit === 1 ? '<b style="color:#1fd18b">✓</b> ' : l.hit === 0 ? '<b style="color:#ff5c5c">✗</b> ' : l.hit === null && 'got' in l ? '<span class="sm">void</span> ' : ''}<b>${esc(l.p)}</b> <span class="sm">${esc(l.tm || '')}</span> · <b style="color:${SC[l.k]}">${l.line}+ ${esc(l.stat)}</b> <b style="color:${l.chance >= 0.8 ? '#1fd18b' : '#ffd23f'}">${pc(l.chance)}</b>${l.got != null ? ` <span class="sm">got ${l.got}</span>` : ''}${l.ask ? ` <span class="sm">· Kalshi ${Math.round(l.ask * 100)}c</span>` : ''}</div>`;
+  const st = id => R.styles.find(x => x.id === id) || {};
+  const head = (s) => { const r = st(s.id), t = r.test; return `<div style="font-weight:900;font-size:14px;margin-top:8px">${s.n === 1 ? 'Singles' : s.n + ' legs'}${R.lead === s.id ? ' <span style="font-size:11px;color:#1fd18b;border:1px solid #1fd18b;border-radius:6px;padding:1px 5px">LEADING</span>' : ''}</div>
+    <div class="sm" style="font-size:11px">Live: ${r.tickets ? `<b style="color:${r.win >= r.said - 0.05 ? '#1fd18b' : '#ff5c5c'}">won ${r.won} of ${r.tickets}</b> (it expected ${pc(r.said)})` : 'no results yet'}${r.priced ? ` · paper at Kalshi prices <b style="color:${r.pnl >= 0 ? '#1fd18b' : '#ff5c5c'}">${r.pnl >= 0 ? '+' : '-'}$${Math.abs(r.pnl).toFixed(2)}</b> on ${r.priced}` : ''}${t ? ` · Past test: won <b>${pc(t.win)}</b> of ${t.tickets} (board way ${pc(t.boardWin)}), so it only makes money if it pays more than <b>${t.needsPay.toFixed(2)}x</b>` : ''}</div>`; };
+  const tix = (s, graded) => s.tickets.map((t, i) => `<div style="border:1px solid var(--line);border-radius:8px;padding:5px 8px;margin:4px 0">${t.legs.map(leg).join('')}<div class="sm" style="font-size:11px">${graded ? (t.result === 'won' ? '<b style="color:#1fd18b">WON</b>' : t.result === 'lost' ? '<b style="color:#ff5c5c">LOST</b>' : 'void') + (t.pnl != null ? ` · paper ${t.pnl >= 0 ? '+' : '-'}$${Math.abs(t.pnl).toFixed(2)}` : '') + ' · ' : ''}${t.legs.length > 1 ? `all ${t.legs.length} hit: model said about <b>${pc(t.said)}</b>` : ''}</div></div>`).join('');
+  const D = J.today, bands = ['safest', 'safe', 'strong'], cur = D ? D.styles.filter(s => s.band === PTIXB) : [];
+  const tb = id => (T && R.styles.find(x => x.id === id) || {}).test, PX = T && T.prices, b10 = PX && PX.buckets.find(b => /10\+/.test(b.name)), b5 = PX && PX.buckets.find(b => b.name === 'edge 5+ pts');
+  const livePx = (R.priced || []).filter(b => b.n).map(b => `${esc(b.name)}: ${b.n} legs, hit ${pc(b.hit)}, <b style="color:${b.roi >= 0 ? '#1fd18b' : '#ff5c5c'}">${b.roi >= 0 ? '+' : ''}${Math.round(b.roi * 100)}%</b> per $1`).join(' · ');
+  el.innerHTML = `<div class="card" style="padding:10px 12px"><div class="row" style="margin:0"><h3 style="margin:0">Model tickets · tonight <span style="font-size:11px;color:#ffd23f;border:1px solid #ffd23f;border-radius:6px;padding:1px 5px">IN TEST</span></h3><span class="sm">${esc(J.date)}</span></div>
+    <div class="sm">The robot builds these by itself, only from the legs the model gives the highest chance. Short and long tickets side by side, graded every day. Paper only: it does not replace your tickets until it proves itself.</div>
+    <div style="margin:6px 0;padding:6px 8px;border-radius:8px;background:rgba(31,209,139,.07);font-size:12px"><b>Honest record</b><br>
+      ${tb('2-safest') ? `Past games it never saw (${fdS(T.from)} - ${fdS(T.to)}, ${T.days} days): Safest tickets won <b style="color:#1fd18b">${pc(tb('2-safest').win)}</b> with 2 legs, <b style="color:#1fd18b">${pc(tb('4-safest').win)}</b> with 4, <b style="color:#1fd18b">${pc(tb('6-safest').win)}</b> with 6 (the board's way of ranking: ${pc(tb('2-safest').boardWin)} / ${pc(tb('4-safest').boardWin)} / ${pc(tb('6-safest').boardWin)}).<br>` : ''}
+      ${b10 ? `<b style="color:#ff5c5c">Winning often is not profit.</b> Against real Kalshi prices (${PX.legs} legs, ${fdS(PX.from)} - ${fdS(PX.to)}) the model found <b>no value edge</b>: legs it liked 5+ points more than the price lost <b style="color:#ff5c5c">${Math.round(b5.roi * 100)}%</b>, and where it was 10+ points above the price they hit only ${pc(b10.hit)} (price said ${pc(b10.price)}). When Kalshi is much lower than the model, Kalshi usually knows something, so those legs are now left out.<br>` : ''}
+      Live (${R.days || 0} day${R.days === 1 ? '' : 's'} graded): <span class="sm">${esc(R.verdict || '')}</span>${livePx ? `<br><span class="sm">Real Kalshi prices, live: ${livePx}</span>` : ''}${R.veto && R.veto.n ? `<br><span class="sm">Legs left out by the price check: hit ${pc(R.veto.hit)} of ${R.veto.n} (model said ${pc(R.veto.said / R.veto.n)}).</span>` : ''}</div>
+    ${D ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px">${bands.map(b => `<button data-ptixb="${b}" class="pill" style="font-size:12px;padding:4px 8px;border-radius:8px;border:1px solid ${b === PTIXB ? '#ffd23f' : 'var(--line)'};background:${b === PTIXB ? 'rgba(255,210,63,.12)' : 'transparent'};color:inherit"><b>${BN[b]}</b> · ${BD[b]}</button>`).join('')}</div>
+    ${cur.length ? cur.map(s => head(s) + tix(s, false)).join('') : '<div class="sm" style="margin:6px 0">No tickets in this group tonight (not enough legs at this level).</div>'}
+    ${(D.veto || []).length ? `<div class="sm" style="font-size:11px;margin-top:6px;color:#ffd23f">Left out by the price check: ${D.veto.map(v => `${esc(v.p)} ${v.line}+ ${esc(({ pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes', pra: 'pts+reb+ast' })[v.k])} (Kalshi prices his ${v.kLine}+ at ${Math.round(v.kAsk * 100)}c, model says ${pc(v.kChance)})`).join('; ')}</div>` : ''}` : `<div class="sm" style="margin:6px 0">${esc(J.note.split('. ')[0])}.</div>`}
+    ${J.last ? `<details style="margin-top:8px"><summary style="font-weight:900;font-size:14px">Last graded night · ${fdS(J.last.date)}</summary>${J.last.styles.map(s => `<div style="font-weight:900;font-size:13px;margin-top:6px">${esc(s.name)}</div>` + tix(s, true)).join('')}</details>` : ''}
+    <div class="sm" style="font-size:10px;margin-top:6px">Each player is in only one ticket per size, and legs are spread over the games. If a player sits, his leg is void. "Model said" multiplies the legs; in the test, tickets won a little less often than that. Paper money uses Kalshi's price for each leg (with its fee) when every leg has one; FanDuel parlay prices will differ.</div></div>`; }
+loadProbTix(); setInterval(loadProbTix, 10 * 60000);
 // WHO WINS TODAY (v11.98, Salim Dec 11: "a separate list every day: which team is more likely to win, from the last 10 games, recent games and
 // the last 5 games against the same opponent; the same for college basketball"). scripts/winners.mjs (sports robot): rating = half season
 // margin + half last-10 margin + home court, calibrated on past games; the market's no-vig chance is shown next to ours; daily picks graded.
@@ -1634,7 +1662,7 @@ function renderWin() { const el = $('winToday'); if (!el) return; const W = WIN;
     ${L.games.length ? L.games.map(row).join('') : '<div class="sm" style="margin-top:6px">No games today.</div>'}</div>`; }
 loadWin(); setInterval(loadWin, 10 * 60000);
 function renderBoard() {
-  renderNbaPlayers(); if (typeof renderWhy === 'function') renderWhy(); if (typeof renderH2H === 'function') renderH2H(); if (typeof renderProb === 'function') renderProb();
+  renderNbaPlayers(); if (typeof renderWhy === 'function') renderWhy(); if (typeof renderH2H === 'function') renderH2H(); if (typeof renderProb === 'function') renderProb(); if (typeof renderProbTix === 'function') renderProbTix();
   const B = BOARDS[S.sport]; const el = $('boardBox');
   if (B === undefined) { el.innerHTML = `<div class="card"><span class="spin"></span> Loading today's ${esc(S.sport)} board…</div>`; return; }
   if (!B || !B.games) { el.innerHTML = `<div class="card"><h3>${IC.sports} Today's board</h3><div class="sm">The sports robot hasn't built a ${esc(S.sport)} board yet. It runs on GitHub every hour from 9 AM to 11 PM once your API key secret is set${S.sport !== 'NBA' ? ', and only for the sports turned on in its settings (ask Claude to turn on ' + esc(S.sport) + ')' : ''}.</div></div>`; return; }
