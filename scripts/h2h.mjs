@@ -193,6 +193,27 @@ for (const ev of (sb && sb.events) || []) {
         cands.sort((x, y) => y.avg10 - x.avg10);
         spots.push({ k, stat: SN[k], where: [...posW.map(x => `#${x.d.r} vs ${posName(x.P)}s`), teamW ? `#${tr.r} overall (${tr.pg} a game)` : null].filter(Boolean).join(', '), players: cands.slice(0, 6) }); }
       S.weak = spots.filter(s => s.players.length); S.weakOf = O.abbr; }
+    // STOOD OUT VS THIS OPPONENT (Salim, Dec 11: "from each team pull out the 1, 2 or 3 players who performed very well / were elevated in their
+    // last 5 games against the same opponent, whether in assists, rebounds or points"). A player qualifies in a stat when, over his last 3-5
+    // games vs tonight's opponent, he averaged a real amount (12+ pts, 5+ reb, 4+ ast, 2+ threes) AND clearly more than his normal level now
+    // (last 10 games: +3 pts / +1.5 reb / +1.5 ast / +0.8 threes and at least 15% more), with the median game clearing it too, and
+    // 15+ minutes a game now. Best 3 per team by how far above normal. History, not a
+    // tested edge: matchups repeat for real reasons (size, scheme, who guards him) but 3-5 old games are a small sample.
+    { const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }, MINV = { pts: 12, reb: 5, ast: 4, tpm: 2 }, GAP = { pts: 3, reb: 1.5, ast: 1.5, tpm: 0.8 }, out = [];
+      for (const p of S.players) { const g = p.h2h || [], r10 = p.recent || []; if (/out/i.test(p.status || '') || g.length < 3 || r10.length < 3) continue;
+        if (avg(r10.slice(0, 5), 'min') < 15) continue; // must play real minutes now
+        for (const k of ['pts', 'reb', 'ast', 'tpm']) { const vo = avg(g, k), vn = avg(r10, k), srt = g.map(x => x[k]).sort((x, y) => x - y), med = srt[Math.floor(srt.length / 2)];
+          // the median must clear the bar too, so one huge night years ago cannot carry it
+          if (vo < MINV[k] || vo - vn < Math.max(GAP[k], 0.15 * vn) || med - vn < Math.max(GAP[k], 0.15 * vn) * 0.8) continue;
+          const tg = target(g.map(x => x[k]), k), why = [`${vo} ${SN[k]} a game in his last ${g.length} vs ${O.abbr} vs ${vn} in his last 10 overall`, `vs ${O.abbr}: ${g.map(x => x[k]).join(', ')} (newest first)`];
+          if (tg) why.push(`reached ${tg.t}+ in ${tg.hit} of ${tg.of} of those games`);
+          const other = [...new Set(g.filter(x => x.tm !== S.abbr).map(x => x.tm))]; if (other.length) why.push(`careful: some of these games were with ${other.join('/')}`);
+          const mo = avg(g, 'min'), mn = avg(r10.slice(0, 5), 'min'); if (mn - mo >= 4) why.push(`plays more now (${mn} min vs ${mo} then)`); if (mo - mn >= 4) why.push(`careful: plays less now (${mn} min vs ${mo} then)`);
+          if (g[g.length - 1].d < String(seasonEnd - 2) + '-07-01') why.push(`careful: oldest game is from ${g[g.length - 1].d.slice(0, 4)}`);
+          const dr = DEF[O.abbr + '|' + pg(p.pos) + '|' + k]; if (dr && dr.of >= 20) why.push(`this season ${O.abbr} is #${dr.r} of ${dr.of} in ${SN[k]} given to ${posName(pg(p.pos))}s (${tierTxt(dr)})`);
+          out.push({ player: p.name, pos: posName(pg(p.pos)), status: p.status || null, k, stat: SN[k], vsAvg: vo, nowAvg: vn, n: g.length, games: g.map(x => ({ d: x.d, v: x[k] })), good: p.range ? p.range.elev[k] : null, max: p.range ? p.range.max[k] : null, lift: +((vo - vn) / Math.max(vn, 1)).toFixed(2), why }); } }
+      out.sort((x, y) => y.lift - x.lift); const seen = new Set(); S.standouts = [];
+      for (const c of out) { if (seen.has(c.player + c.k)) continue; if ([...seen].filter(x => x.startsWith(c.player)).length) continue; seen.add(c.player + c.k); S.standouts.push(c); if (S.standouts.length >= 3) break; } }
     S.players.sort((a, b) => (b.recent.length ? avg(b.recent.slice(0, 5), 'min') : -1) - (a.recent.length ? avg(a.recent.slice(0, 5), 'min') : -1)); }
   // BEST MAX PICKS (Salim, Dec 11: "just 1 or 2 players from each team that can reach the max target because of the other team's weakness,
   // so I can build a ticket from them"). From every weak-spot candidate: score = how often he already reached that max in his last 10 (main
@@ -205,7 +226,30 @@ for (const ev of (sb && sb.events) || []) {
   const bestMax = []; for (const S of sides) { const all = (S.weak || []).flatMap(w => w.players).filter(c => c.avg10 >= BIG[c.k]).map(c => ({ ...c, score: +pickScore(c).toFixed(3) })).sort((x, y) => y.score - x.score); const seen = new Set();
     for (const c of all) { if (seen.has(c.player)) continue; seen.add(c.player); bestMax.push(c); if (seen.size >= 2) break; } }
   bestMax.sort((x, y) => y.score - x.score);
-  games.push({ id: ev.id, name: ev.name, time: ev.date, odds, series, teams: sides, bestMax });
+  // EVERYTHING CONSIDERED (Salim, Dec 11: "each team is weak against a specific position; consider their recent games AND the last 5 games
+  // against the same team; consider everything"). Every player-stat with real volume (BIG) is scored on three things together:
+  //  - defense: opponent rank vs HIS position (+2 top 6, +1 top 10, -1 bottom 10, -2 bottom 6) + opponent overall (+1 top 8, -1 bottom 8)
+  //  - recent form: last 5 vs last 10 (+1 if 15%+ higher, -1 if 15%+ lower) and how often he hit his max lately (max hits / 10 x 2)
+  //  - head-to-head: typical (median) game vs this opponent vs his normal now (+2 if 30%+ higher, +1 if 15%+, -1 if 15%+ lower; 3+ games)
+  // Volume is by position (a guard with 3+ rebounds counts). Picks need a total of 2+ and no negative defense part; top 2 per team. The defense part is tested (see MSC), the mix is not yet.
+  const allPicks = []; for (const S of sides) { const O = sides.find(x => x !== S), list = [];
+    for (const p of S.players) { if (/out/i.test(p.status || '') || !p.range || (p.recent || []).length < 5) continue; const r10 = p.recent, r5 = r10.slice(0, 5), P = pg(p.pos);
+      if (avg(r5, 'min') < 15) continue;
+      const VOLP = { G: { pts: 12, reb: 3, ast: 4, tpm: 1.5 }, F: { pts: 12, reb: 5, ast: 3, tpm: 1.5 }, C: { pts: 12, reb: 6, ast: 2.5, tpm: 1.5 } }[P]; // real volume for HIS position
+      for (const k of ['pts', 'reb', 'ast', 'tpm']) { const a10 = avg(r10, k), a5 = avg(r5, k); if (a10 < VOLP[k]) continue;
+        const dr = DEF[O.abbr + '|' + P + '|' + k], tr = TDEF[O.abbr + '|' + k], dS = MSC(dr, tr); if (dS < 0) continue;
+        const fS = a5 >= a10 * 1.15 ? 1 : a5 <= a10 * 0.85 ? -1 : 0, max = p.range.max[k], good = p.range.elev[k], hitM = r10.filter(x => x[k] >= max).length, hitG = r10.filter(x => x[k] >= good).length;
+        const g = p.h2h || []; let hS = 0, med = null; if (g.length >= 3) { const srt = g.map(x => x[k]).sort((x, y) => x - y); med = srt[Math.floor(srt.length / 2)]; hS = med >= a10 * 1.3 ? 2 : med >= a10 * 1.15 ? 1 : med <= a10 * 0.85 ? -1 : 0; }
+        const score = +(dS + fS + hS + hitM / 5).toFixed(2); if (score < 2) continue;
+        const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }, why = [];
+        why.push(`DEFENSE: ${O.abbr} ${dr && dr.of >= 20 ? `#${dr.r} of ${dr.of} in ${SN[k]} given to ${posName(P)}s (${tierTxt(dr)})` : 'no position rank'}${tr && tr.of >= 20 ? `, #${tr.r} overall (${tr.pg} a game)` : ''}`);
+        why.push(`RECENT: ${a5} last 5, ${a10} last 10; hit ${good}+ in ${hitG} of 10 and ${max}+ in ${hitM} of 10${fS > 0 ? ' (trending up)' : fS < 0 ? ' (trending down)' : ''}`);
+        why.push(g.length ? `VS ${O.abbr}: ${g.map(x => x[k]).join(', ')} in his last ${g.length} (newest first)${hS > 0 ? ' - above his normal' : hS < 0 ? ' - below his normal' : ''}${[...new Set(g.filter(x => x.tm !== S.abbr).map(x => x.tm))].length ? ' (some with another team)' : ''}` : `VS ${O.abbr}: no games yet`);
+        if (p.status) why.push(`careful: ${p.status} on the injury report`);
+        list.push({ player: p.name, team: S.abbr, vs: O.abbr, pos: posName(P), status: p.status || null, k, stat: SN[k], good, max, hitG, hitM, avg10: a10, score, parts: { defense: dS, form: fS, h2h: hS }, why }); } }
+    list.sort((x, y) => y.score - x.score); const seen = new Set(); for (const c of list) { if (seen.has(c.player)) continue; seen.add(c.player); allPicks.push(c); if (seen.size >= 2) break; } }
+
+  games.push({ id: ev.id, name: ev.name, time: ev.date, odds, series, teams: sides, bestMax, picks: allPicks });
   console.log('h2h:', ev.name, sides.map(s => s.players.filter(p => p.h2h.length).length + ' players with h2h').join(' / '));
 }
 writeJSON('data/sports/h2h.json', { updated: new Date().toISOString(), date: today, note: 'Last 5 games vs tonight\'s opponent (any team he was on), last 10 games overall, targets reached in most meetings, main role, and what changed. ESPN box scores.', games });
