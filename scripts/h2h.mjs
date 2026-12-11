@@ -47,8 +47,8 @@ const recentOf = name => track.filter(r => r.p === name).sort((a, b) => b.d.loca
 const teamDates = new Map(); for (const r of track) { if (!teamDates.has(r.tm)) teamDates.set(r.tm, new Set()); teamDates.get(r.tm).add(r.d); }
 // OPPONENT DEFENSE VS POSITION (season so far, from the tracker box scores): points / rebounds / assists per 36 minutes each team allows
 // to guards, forwards and centers; rank 1 = allows the most. Used for "opponent gives up a lot / little to his position".
-const DEF = (() => { const m = new Map(); for (const r of track) { if (r.min < 10) continue; for (const k of ['pts', 'reb', 'ast']) { const key = r.opp + '|' + pg(r.pos) + '|' + k; const a = m.get(key) || { s: 0, n: 0 }; a.s += r[k] * 36 / r.min; a.n++; m.set(key, a); } }
-  const rank = {}; for (const P of ['G', 'F', 'C']) for (const k of ['pts', 'reb', 'ast']) { const L = [...m.entries()].filter(([key, a]) => key.endsWith('|' + P + '|' + k) && a.n >= 25).map(([key, a]) => [key.split('|')[0], a.s / a.n]).sort((x, y) => y[1] - x[1]);
+const DEF = (() => { const m = new Map(); for (const r of track) { if (r.min < 10) continue; for (const k of ['pts', 'reb', 'ast', 'tpm']) { const key = r.opp + '|' + pg(r.pos) + '|' + k; const a = m.get(key) || { s: 0, n: 0 }; a.s += r[k] * 36 / r.min; a.n++; m.set(key, a); } }
+  const rank = {}; for (const P of ['G', 'F', 'C']) for (const k of ['pts', 'reb', 'ast', 'tpm']) { const L = [...m.entries()].filter(([key, a]) => key.endsWith('|' + P + '|' + k) && a.n >= 25).map(([key, a]) => [key.split('|')[0], a.s / a.n]).sort((x, y) => y[1] - x[1]);
     L.forEach(([t], i) => { rank[t + '|' + P + '|' + k] = { r: i + 1, of: L.length }; }); } return rank; })();
 const SK = { points: 'pts', rebounds: 'reb', assists: 'ast' };
 
@@ -112,8 +112,11 @@ for (const ev of (sb && sb.events) || []) {
           else if (o.role === 'rebounds' && myPg !== 'G') { up(`${o.name} out (main rebounder, ${o.reb} reb) → more rebounds possible`); if (exp !== 'rebounds' && avg(r, 'reb') >= 6) { exp = 'rebounds'; why.push(`${o.name} out`); } }
           else if (o.pts >= 14) up(`${o.name} out (${o.pts} pts) → more shots for him possible`); }
         for (const o of theirOut) { if (o.role === 'rebounds' && myPg !== 'G') up(`${O.abbr} missing ${o.name} (${o.reb} reb) → easier rebounds`); else if (o.pts >= 16 && o.pos === myPg) up(`${O.abbr} missing ${o.name} at his position → softer matchup`); }
-        const mk = exp && SK[exp], dr = mk && DEF[O.abbr + '|' + myPg + '|' + mk];
-        if (dr && dr.of >= 20) { if (dr.r <= 6) up(`${O.abbr} gives up a lot of ${exp} to ${posName(myPg)}s (${dr.r} of ${dr.of}, most = 1)`); else if (dr.r > dr.of - 6) dn(`${O.abbr} gives up few ${exp} to ${posName(myPg)}s (${dr.r} of ${dr.of})`); }
+        p.def = { vs: O.abbr, pos: posName(myPg), ranks: Object.fromEntries(['pts', 'reb', 'ast', 'tpm'].map(k => [k, DEF[O.abbr + '|' + myPg + '|' + k] || null])) };
+        // opponent defense vs his position for EVERY stat (Salim, Dec 11: "mention it for all targets: points, rebounds, assists")
+        const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' };
+        for (const k of ['pts', 'reb', 'ast', 'tpm']) { const dr = DEF[O.abbr + '|' + myPg + '|' + k]; if (!dr || dr.of < 20) continue; if (k === 'ast' && avg(r, 'ast') < 2) continue; if (k === 'tpm' && avg(r, 'tpm') < 1) continue;
+          if (dr.r <= 6) up(`${O.abbr} gives up a lot of ${SN[k]} to ${posName(myPg)}s (#${dr.r} of ${dr.of}: one of the easiest)`); else if (dr.r > dr.of - 6) dn(`${O.abbr} gives up few ${SN[k]} to ${posName(myPg)}s (#${dr.r} of ${dr.of}: one of the toughest)`); }
         if (b2b && mins >= 30) dn('Back-to-back tonight: tired legs, possible rest or fewer minutes');
         if (odds && odds.spread >= 9 && fav === false && mins >= 28) dn(`Team is a big underdog (${odds.line}): blowout risk`);
         if (odds && odds.spread >= 11 && fav === true && mins >= 28) dn(`Team is a big favorite (${odds.line}): starters may sit if it gets out of hand`); }
