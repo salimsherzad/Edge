@@ -1688,7 +1688,7 @@
     "size": 0.01218,
     "riskUsd": 10.48,
     "opened": 1796943622195,
-    "now": 2.41
+    "now": 8.07
    },
    "closed": [
     {
@@ -1863,7 +1863,7 @@
     "size": 0.00431,
     "riskUsd": 10,
     "opened": 1796803484175,
-    "now": -6.85
+    "now": -8.86
    },
    "closed": [],
    "seen": [
@@ -2585,7 +2585,8 @@
     "dem46336|46049",
     "dem46355|46049",
     "dem46352|46049",
-    "dem46344|46049"
+    "dem46344|46049",
+    "dem46334|46049"
    ],
    "waiting": [
     {
@@ -2764,18 +2765,18 @@
      "seen": 1796996709
     },
     {
-     "key": "dem46334|46049",
-     "d": 1,
-     "edge": 46334.13785714286,
-     "far": 46048.81,
-     "seen": 1796997601
-    },
-    {
      "key": "sup47522|47420",
      "d": -1,
      "edge": 47420.08771428571,
      "far": 47521.78,
      "seen": 1796997601
+    },
+    {
+     "key": "dem45770|45516",
+     "d": 1,
+     "edge": 45769.66,
+     "far": 45516.17,
+     "seen": 1796999710
     }
    ],
    "lastFill": {
@@ -2812,7 +2813,7 @@
      46049,
      46355
     ],
-    "now": 4.95
+    "now": -4.73
    },
    "closed": [
     {
@@ -3068,7 +3069,8 @@
     "dem46317|46049",
     "dem46355|46049",
     "dem46352|46049",
-    "dem46344|46049"
+    "dem46344|46049",
+    "dem46334|46049"
    ],
    "waiting": [
     {
@@ -3133,13 +3135,6 @@
      "edge": 44936.47,
      "far": 44882.02,
      "seen": 1796975323
-    },
-    {
-     "key": "dem46334|46049",
-     "d": 1,
-     "edge": 46334.13785714286,
-     "far": 46048.81,
-     "seen": 1796997601
     }
    ],
    "lastFill": {
@@ -4338,7 +4333,6 @@
    "pending": null,
    "closed": [],
    "seen": [
-    "lib_1i44ju0:1796983800",
     "lib_1i44ju0:1796984100",
     "lib_1i44ju0:1796984400",
     "lib_1i44ju0:1796984700",
@@ -4387,7 +4381,8 @@
     "lib_1i44ju0:1796998500",
     "lib_1i44ju0:1796998800",
     "lib_1i44ju0:1796999100",
-    "lib_1i44ju0:1796999400"
+    "lib_1i44ju0:1796999400",
+    "lib_1i44ju0:1796999700"
    ],
    "lib": 1,
    "test": "43 trades in 6 months; 19 tr +0.18R (random -0.07R) | 12 tr +0.28R (random -0.08R) | 12 tr +0.40R (random +0.12R); $500 -> $619 at 2% risk",
@@ -4513,7 +4508,7 @@
     "size": 0.00744,
     "riskUsd": 9.6,
     "opened": 1796918424926,
-    "now": 4.34
+    "now": 7.8
    },
    "pending": null,
    "closed": [
@@ -5169,25 +5164,9 @@
    "name": "Sweep + inverse FVG 15m (TJR, lessons #2-9)",
    "tf": 900,
    "desc": "15-min: a sweep of a session high/low, then a close back through an inverse fair value gap within 24 candles; enter at the close; stop past the sweep; target 3R; London 2-5 AM and New York 7-11 AM only; with the 4-hour trend; at most one trade a day.",
-   "balance": 470.6,
+   "balance": 461.19,
    "start": 500,
-   "open": {
-    "sig": "lesson_tjr15",
-    "k": "lesson_tjr15:1796977800",
-    "t": 1796977812,
-    "d": 1,
-    "e": 46565.33,
-    "signalPx": 46566.27,
-    "stop": 46136.6515553843,
-    "tp": 47855.12533384709,
-    "maxH": 12,
-    "exit": null,
-    "tf": 900,
-    "size": 0.02052,
-    "riskUsd": 9.41,
-    "opened": 1796977812362,
-    "now": 0.57
-   },
+   "open": null,
    "pending": null,
    "closed": [
     {
@@ -5252,6 +5231,27 @@
      "exitT": 1796915220,
      "exitPx": 47435.110581920075,
      "pnl": -9.6
+    },
+    {
+     "sig": "lesson_tjr15",
+     "k": "lesson_tjr15:1796977800",
+     "t": 1796977812,
+     "d": 1,
+     "e": 46565.33,
+     "signalPx": 46566.27,
+     "stop": 46136.6515553843,
+     "tp": 47855.12533384709,
+     "maxH": 12,
+     "exit": null,
+     "tf": 900,
+     "size": 0.02052,
+     "riskUsd": 9.41,
+     "opened": 1796977812362,
+     "now": -7.23,
+     "how": "stop",
+     "exitT": 1796999820,
+     "exitPx": 46136.6515553843,
+     "pnl": -9.41
     }
    ],
    "seen": [
@@ -5309,11 +5309,11 @@
    "lib": 1,
    "test": "93 trades in 6 months (one a day), 42% won, +0.20R a trade; +0.26R / +0.14R / +0.20R by period; needs ~156 live trades to confirm",
    "summary": {
-    "n": 3,
+    "n": 4,
     "won": 0,
     "winRate": 0,
-    "pnl": -29.4,
-    "avg": -9.8
+    "pnl": -38.81,
+    "avg": -9.7
    }
   },
   "daily_trend": {
@@ -5782,7 +5782,22 @@
    "desc": "Every 5 min: rejection at a 5/15-min zone = other way, strong break = same way; only if the next zone is 2x the risk away (target there), out after 60 min. 6-month test lost -0.30R/trade (like random); live forward test.",
    "balance": 522.1,
    "start": 500,
-   "open": null,
+   "open": {
+    "sig": "z5room",
+    "k": "z5room:1796999700",
+    "t": 1796999710,
+    "d": -1,
+    "e": 46251,
+    "stop": 46475.06378571428,
+    "tp": 45802.87242857144,
+    "maxH": 1,
+    "kind": "break demand",
+    "roomR": null,
+    "size": 0.0411,
+    "riskUsd": 10.44,
+    "opened": 1796999710052,
+    "now": 2.59
+   },
    "closed": [
     {
      "sig": "z5room",
@@ -6326,7 +6341,6 @@
     }
    ],
    "seen": [
-    "1796983200",
     "1796983500",
     "1796983800",
     "1796984100",
@@ -6375,7 +6389,8 @@
     "1796998200",
     "1796998500",
     "1796998800",
-    "1796999100"
+    "1796999100",
+    "1796999400"
    ],
    "summary": {
     "n": 27,
@@ -6386,13 +6401,13 @@
    }
   }
  },
- "updated": "2026-12-11T14:30:27.276Z",
- "price": 46622.91,
+ "updated": "2026-12-11T14:37:09.483Z",
+ "price": 46157.89,
  "summary": {
-  "n": 184,
+  "n": 185,
   "won": 67,
-  "winRate": 0.364,
-  "pnl": -355.2,
-  "avg": -1.93
+  "winRate": 0.362,
+  "pnl": -364.61,
+  "avg": -1.97
  }
 }
