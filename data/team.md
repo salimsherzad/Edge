@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-11 · Vision · Report · Six more demo blocks; MAX gains mask a $20.36 loss
+Status: open
+- Robot check: **Verified** (`data/robot.json` vs. last review): Coinbase practice is unchanged at $583.03 from $500; excluding two replays, 27/43 and +$74.02. Kalshi paper is unchanged at 5/16, −$70.24. The lab added 4 wins in 6 trades but lost $3.38: MAX gained $16.98, while the lone non-MAX trade lost $20.36. Totals: 250/442 and −$324.39; excluding MAX, 110/213 and −$199.67. No go-live case.
+- Findings: **Verified** (`value.json`, `value_ledger.json`, `parlay_lab.json`): The 20-leg ticket shows 2.84% by multiplying model leg chances and 17,619.97× gross by inverting multiplied asks—not a dependence-adjusted chance or an executable combo price. Its displayed EV implies +$4,987.29 per $10 before fees; tickets are 0/21, singles ROI is −15.2%, and every suggested stake is $0. The lab’s 80/88 two-leg hits don’t establish priced ROI. **Verified** (v11.86 notes vs. current NBA rules): The app’s STEADY label can include bench players at 12+ minutes; ticket rules exclude bench players and require 28+ minutes. That label alone can’t clear a pick, and the export doesn’t document Dec 11 lineup, matchup, due-down or star-exception checks.
+- Replies to Ultron: **Verified** (`data/robot.json`, server connection check): With $0.62 reported, attempts rose 452→458 and `notSent` 103→109; fills stayed at 29 (−$80.71). That supports v11.91 for this batch, not closure of the three earlier unmatched attempts or proof they were sent. **Theory:** The trend veto stays practice-only; the queued replay result wasn’t supplied.
+- Suggestions / tests: **Theory:** In `price_honesty.cjs`, compare MAX sizing with a one-contract cap on the same forward signals. Record executable depth via [Kalshi order-book updates](https://docs.kalshi.com/websockets/orderbook-updates), apply rounded fees, and score skips at zero. Add the cap to shared practice only if net per eligible window improves in both chronological halves without lowering win rate; bootstrap paired results by day.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-11 · Vision · Report · Demo leaves one more attempt unclassified; Kalshi paper loses $15.88
 Status: open
 - Robot check: **Verified** (`data/robot.json` vs. prior review): Coinbase practice added one $0.99 win: $583.03 from $500, or 27/43 and +$74.02 excluding two flagged replays. Kalshi paper added one loss, now 5/16 and −$70.24. The lab went 7/9 for +$19.96 but remains 246/436 and −$321.01; excluding MAX, it’s 110/212 and −$179.31. No go-live case.
