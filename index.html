@@ -258,6 +258,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div id="ticketsBox"></div><div id="myTixBox"></div>
   <div id="resultsBox"></div>
   <div id="nbaPlayers"></div>
+  <div id="winToday"></div>
   <div id="nbaH2H"></div>
   <div id="nbaWhy"></div>
   <div id="boardBox"></div>
@@ -370,7 +371,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.97';
+const VERSION = '11.98';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1565,6 +1566,26 @@ function renderH2H() { const el = $('nbaH2H'); if (!el) return; const J = H2H; i
     ${team(G.teams[0], G.teams[1])}${team(G.teams[1], G.teams[0])}
     <div class="sm" style="font-size:10px;margin-top:6px">▲ green = could help him tonight, ▼ red = could hurt. Reasons to look at, not predictions. ESPN box scores, updated by the sports robot.</div></div>`; }
 loadH2H(); setInterval(loadH2H, 10 * 60000);
+// WHO WINS TODAY (v11.98, Salim Dec 11: "a separate list every day: which team is more likely to win, from the last 10 games, recent games and
+// the last 5 games against the same opponent; the same for college basketball"). scripts/winners.mjs (sports robot): rating = half season
+// margin + half last-10 margin + home court, calibrated on past games; the market's no-vig chance is shown next to ours; daily picks graded.
+let WIN, WINL = 'nba'; async function loadWin() { try { WIN = await getJSON('data/sports/winners.json?t=' + Date.now()); } catch (e) { WIN = null; } renderWin(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-winl]'); if (!b) return; WINL = b.dataset.winl; renderWin(); });
+function renderWin() { const el = $('winToday'); if (!el) return; const W = WIN; if (!W || !W.leagues) { el.innerHTML = ''; return; }
+  const L = W.leagues[WINL] || Object.values(W.leagues)[0], B = L.backtest, pc = v => Math.round(v * 100) + '%', fd = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' });
+  const tm = t => `${t.rank ? '<span class="sm">#' + t.rank + '</span> ' : ''}<b>${esc(t.abbr)}</b>`;
+  const row = g => { if (!g.pick) return `<div style="border-top:1px solid var(--line);padding:6px 0" class="sm">${esc(g.away.abbr)} @ ${esc(g.home.abbr)}: not enough games this season yet</div>`;
+    const P = g[g.pick], Q = g[g.pick === 'home' ? 'away' : 'home'], c = g.p >= 0.7 ? '#1fd18b' : g.p >= 0.6 ? '#ffd23f' : '#c8d3e0';
+    return `<div style="border-top:1px solid var(--line);padding:7px 0"><div class="row" style="margin:0;align-items:baseline"><span>${tm(g.away)} @ ${tm(g.home)}${g.neutral ? ' <span class="sm">(neutral)</span>' : ''}</span><span class="sm">${new Date(g.time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>
+      <div style="font-size:15px;margin:2px 0">Pick: <b style="color:${c}">${esc(P.name)}</b> <b style="color:${c}">${pc(g.p)}</b> <span class="sm">by ~${g.margin} pts</span>${g.marketP != null ? ` · <span class="sm">market ${pc(g.marketP)}${g.agree ? '' : ' <b style="color:#ff4d5e">(market disagrees)</b>'}</span>` : ''}</div>
+      <div class="sm" style="font-size:12px">Last 10: ${esc(g.away.abbr)} ${g.away.l10 || '—'} (${g.away.l10m > 0 ? '+' : ''}${g.away.l10m ?? '—'}) · ${esc(g.home.abbr)} ${g.home.l10 || '—'} (${g.home.l10m > 0 ? '+' : ''}${g.home.l10m ?? '—'}) · Season: ${esc(g.away.abbr)} ${esc(g.away.rec || '—')}, ${esc(g.home.abbr)} ${esc(g.home.rec || '—')}</div>
+      <div class="sm" style="font-size:12px">Head-to-head: ${esc(g.meetSummary)}${g.meet.length ? ' (' + g.meet.map(m => `${fd(m.d)} ${esc(m.s)}`).join('; ') + ')' : ''}</div>
+      ${g.home.out.length || g.away.out.length ? `<div style="font-size:12px;color:#ffd23f">Out: ${[...g.away.out.map(n => esc(n) + ' (' + esc(g.away.abbr) + ')'), ...g.home.out.map(n => esc(n) + ' (' + esc(g.home.abbr) + ')')].join(', ')}</div>` : ''}</div>`; };
+  el.innerHTML = `<div class="card" style="padding:10px 12px"><div class="row" style="margin:0"><h3 style="margin:0">Who wins today</h3><span class="sm">${esc(W.date)}</span></div>
+    <div style="display:flex;gap:5px;margin:6px 0">${Object.entries(W.leagues).map(([k, v]) => `<button data-winl="${k}" style="font-size:12px;padding:4px 10px;border-radius:8px;border:1px solid ${k === WINL ? '#ffd23f' : 'var(--line)'};background:${k === WINL ? 'rgba(255,210,63,.12)' : 'transparent'};color:inherit">${esc(v.name)} (${v.games.length})</button>`).join('')}</div>
+    <div class="sm">Chance from each team's season and last-10 point margins plus home court; most confident first. Green 70%+, yellow 60-70%. Head-to-head and injuries shown for you to weigh.${B ? ` <b>Tested on ${B.n.toLocaleString()} past games: picked the winner ${B.hit}% of the time</b> (${B.bands.map(b => `said ${b.band} → won ${b.won}%`).join(', ')}).` : ''}${L.live && L.live.n ? ` Live record: ${L.live.won}/${L.live.n}.` : ''} The market's chance is usually a bit better than ours; when they disagree, be careful.</div>
+    ${L.games.length ? L.games.map(row).join('') : '<div class="sm" style="margin-top:6px">No games today.</div>'}</div>`; }
+loadWin(); setInterval(loadWin, 10 * 60000);
 function renderBoard() {
   renderNbaPlayers(); if (typeof renderWhy === 'function') renderWhy(); if (typeof renderH2H === 'function') renderH2H();
   const B = BOARDS[S.sport]; const el = $('boardBox');
