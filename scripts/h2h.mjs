@@ -51,6 +51,20 @@ const DEF = (() => { const m = new Map(); for (const r of track) { if (r.min < 1
   const rank = {}; for (const P of ['G', 'F', 'C']) for (const k of ['pts', 'reb', 'ast', 'tpm']) { const L = [...m.entries()].filter(([key, a]) => key.endsWith('|' + P + '|' + k) && a.n >= 25).map(([key, a]) => [key.split('|')[0], a.s / a.n]).sort((x, y) => y[1] - x[1]);
     L.forEach(([t], i) => { rank[t + '|' + P + '|' + k] = { r: i + 1, of: L.length }; }); } return rank; })();
 const SK = { points: 'pts', rebounds: 'reb', assists: 'ast' };
+// OPPONENT OVERALL DEFENSE (Salim, Dec 11: "because of the overall team, is it toughest or not"): points / rebounds / assists / threes each
+// team allows per game to the whole other team; rank 1 = allows the most (easiest), last = allows the least (toughest).
+const TDEF = (() => { const tot = new Map(), gms = new Map(); for (const r of track) { gms.set(r.opp + '|' + r.g, 1); for (const k of ['pts', 'reb', 'ast', 'tpm']) tot.set(r.opp + '|' + k, (tot.get(r.opp + '|' + k) || 0) + r[k]); }
+  const gc = {}; for (const key of gms.keys()) { const t = key.split('|')[0]; gc[t] = (gc[t] || 0) + 1; } const rank = {};
+  for (const k of ['pts', 'reb', 'ast', 'tpm']) { const L = Object.keys(gc).filter(t => gc[t] >= 5).map(t => [t, (tot.get(t + '|' + k) || 0) / gc[t]]).sort((x, y) => y[1] - x[1]);
+    L.forEach(([t, v], i) => { rank[t + '|' + k] = { r: i + 1, of: L.length, pg: +v.toFixed(1) }; }); } return rank; })();
+// MATCHUP LEAN for every player and every stat (Salim, Dec 11: "every player, every game, every day: will he go over or under because of
+// who he plays"). Score = opponent rank vs his position (top 6 easiest +2, top 10 +1, bottom 10 -1, bottom 6 -2) + opponent overall rank
+// (top 8 +1, bottom 8 -1). +2 or more = leans OVER his last-10 average, -2 or less = leans UNDER, else no clear lean.
+// Walk-forward test (Dec 11, 9,113 player-stats Nov 12 - Dec 10, ranks built only from earlier games, research/nba_h2h/dvp_test.mjs):
+// easiest-6 vs his position: 45.8% beat his last-10 average, output +6.4% vs average; toughest-6: 40.8%, -2.7%; toughest position AND
+// toughest team: 39.9%, -5.5%. A real but small nudge (about 5 points of hit rate), not a lock.
+const MSC = (dr, tr) => { let s = 0; if (dr && dr.of >= 20) s += dr.r <= 6 ? 2 : dr.r <= 10 ? 1 : dr.r > dr.of - 6 ? -2 : dr.r > dr.of - 10 ? -1 : 0; if (tr && tr.of >= 20) s += tr.r <= 8 ? 1 : tr.r > tr.of - 8 ? -1 : 0; return s; };
+const tierTxt = d => !d ? '' : d.r <= 6 ? 'one of the easiest' : d.r <= 10 ? 'easier than most' : d.r > d.of - 6 ? 'one of the toughest' : d.r > d.of - 10 ? 'tougher than most' : 'about average';
 
 const yday = new Date(Date.parse(today + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
 const sb = await gj(`${SITE}/scoreboard?dates=${today.replace(/-/g, '')}`); const games = [];
@@ -78,7 +92,9 @@ for (const ev of (sb && sb.events) || []) {
     S.context = [b2b ? 'Played yesterday (back-to-back): legs can be tired, stars may rest or play fewer minutes' : null,
       odds && odds.spread >= 9 ? (fav ? `Big favorite (${odds.line}): if it becomes a blowout, starters can sit the 4th quarter` : `Big underdog (${odds.line}): blowout risk, starters may play fewer minutes`) : null,
       odds && odds.total ? (odds.total >= 232 ? `High game total ${odds.total}: fast game, more points for both teams` : odds.total <= 214 ? `Low game total ${odds.total}: slow game, fewer points` : `Game total ${odds.total} (normal)`) : null,
-      mineOut.length ? `Out tonight: ${mineOut.map(o => `${o.name} (${o.pts} pts, ${o.reb} reb, ${o.ast} ast)`).join(', ')}` : null].filter(Boolean);
+      mineOut.length ? `Out tonight: ${mineOut.map(o => `${o.name} (${o.pts} pts, ${o.reb} reb, ${o.ast} ast)`).join(', ')}` : null,
+      theirOut.length ? `${O.abbr} missing: ${theirOut.map(o => `${o.name} (${o.pts} pts, ${o.reb} reb, ${o.ast} ast)`).join(', ')}` : null,
+      TDEF[O.abbr + '|pts'] ? `${O.abbr} defense overall: allows ${['pts', 'reb', 'ast', 'tpm'].map(k => { const d = TDEF[O.abbr + '|' + k]; return d ? `${d.pg} ${({ pts: 'pts', reb: 'reb', ast: 'ast', tpm: 'threes' })[k]} (#${d.r} of ${d.of})` : ''; }).filter(Boolean).join(', ')} a game; #1 = allows the most. Points: ${tierTxt(TDEF[O.abbr + '|pts'])}` : null].filter(Boolean);
     // new or returning players since the last meeting: played for this team lately but not in the last meeting (or just came back)
     const lastMeet = series[0] && series[0].d; const dates = [...(teamDates.get(S.abbr) || [])].sort().reverse();
     S.newSince = lastMeet ? S.players.filter(p => { const r = recentOf(p.name); return r.length >= 2 && r[0].tm === S.abbr && !p.h2h.some(x => x.d === lastMeet) && avg(r.slice(0, 5), 'min') >= 15; }).map(p => p.name) : [];
@@ -120,14 +136,28 @@ for (const ev of (sb && sb.events) || []) {
           else if (o.role === 'rebounds' && myPg !== 'G') { up(`${o.name} out (main rebounder, ${o.reb} reb) → more rebounds possible`); if (exp !== 'rebounds' && avg(r, 'reb') >= 6) { exp = 'rebounds'; why.push(`${o.name} out`); } }
           else if (o.pts >= 14) up(`${o.name} out (${o.pts} pts) → more shots for him possible`); }
         for (const o of theirOut) { if (o.role === 'rebounds' && myPg !== 'G') up(`${O.abbr} missing ${o.name} (${o.reb} reb) → easier rebounds`); else if (o.pts >= 16 && o.pos === myPg) up(`${O.abbr} missing ${o.name} at his position → softer matchup`); }
-        p.def = { vs: O.abbr, pos: posName(myPg), ranks: Object.fromEntries(['pts', 'reb', 'ast', 'tpm'].map(k => [k, DEF[O.abbr + '|' + myPg + '|' + k] || null])) };
-        // opponent defense vs his position for EVERY stat (Salim, Dec 11: "mention it for all targets: points, rebounds, assists")
-        const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' };
-        for (const k of ['pts', 'reb', 'ast', 'tpm']) { const dr = DEF[O.abbr + '|' + myPg + '|' + k]; if (!dr || dr.of < 20) continue; if (k === 'ast' && avg(r, 'ast') < 2) continue; if (k === 'tpm' && avg(r, 'tpm') < 1) continue;
-          if (dr.r <= 6) up(`${O.abbr} gives up a lot of ${SN[k]} to ${posName(myPg)}s (#${dr.r} of ${dr.of}: one of the easiest)`); else if (dr.r > dr.of - 6) dn(`${O.abbr} gives up few ${SN[k]} to ${posName(myPg)}s (#${dr.r} of ${dr.of}: one of the toughest)`); }
         if (b2b && mins >= 30) dn('Back-to-back tonight: tired legs, possible rest or fewer minutes');
         if (odds && odds.spread >= 9 && fav === false && mins >= 28) dn(`Team is a big underdog (${odds.line}): blowout risk`);
         if (odds && odds.spread >= 11 && fav === true && mins >= 28) dn(`Team is a big favorite (${odds.line}): starters may sit if it gets out of hand`); }
+      // EVERY PLAYER, EVERY STAT (Salim, Dec 11): form lately even without games vs this team (last 5 vs last 10), a bench player getting
+      // the minutes of a teammate out at his position, and the opponent's defense vs his position AND overall for each stat, with a lean.
+      if (playing && r10.length >= 3) { const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' };
+        if (!g.length && r10.length >= 7) { const m5 = avg(r, 'min'), m10 = avg(r10, 'min'), p5 = avg(r, 'pts'), p10 = avg(r10, 'pts');
+          if (m5 - m10 >= 4) up(`Playing more lately (${m5} min last 5 vs ${m10} last 10)`); if (m10 - m5 >= 4) dn(`Playing less lately (${m5} min last 5 vs ${m10} last 10)`);
+          if (p5 - p10 >= 4) up(`Scoring more lately (${p5} pts last 5 vs ${p10} last 10)`); if (p10 - p5 >= 4) dn(`Scoring less lately (${p5} pts last 5 vs ${p10} last 10)`); }
+        if (mins < 18) for (const o of mineOut) if (o.name !== p.name && o.pos === myPg) up(`${o.name} out at his position (${o.min} min) → more minutes possible`);
+        const a10 = k => avg(r10, k), M = [];
+        for (const k of ['pts', 'reb', 'ast', 'tpm']) { const dr = DEF[O.abbr + '|' + myPg + '|' + k] || null, tr = TDEF[O.abbr + '|' + k] || null; if (!dr && !tr) continue;
+          const sc = MSC(dr, tr), lean = sc >= 2 ? 'over' : sc <= -2 ? 'under' : 'even';
+          M.push({ k, avg10: a10(k), pos: dr, team: tr, score: sc, lean, safe: p.range ? p.range.safe[k] : null, elev: p.range ? p.range.elev[k] : null });
+          // a note for every stat he really produces (not 0.3 assists): position rank and overall rank, said plainly either way
+          if ((k === 'ast' && a10('ast') < 1.5) || (k === 'tpm' && a10('tpm') < 0.8) || (k === 'pts' && a10('pts') < 3) || (k === 'reb' && a10('reb') < 1.5)) continue;
+          const bits = [dr && dr.of >= 20 ? `vs ${posName(myPg)}s #${dr.r} of ${dr.of} (${tierTxt(dr)})` : null, tr && tr.of >= 20 ? `overall #${tr.r} of ${tr.of} (${tierTxt(tr)}, ${tr.pg} a game)` : null].filter(Boolean).join('; ');
+          const head = lean === 'over' ? `${O.abbr} gives up a lot of ${SN[k]}` : lean === 'under' ? `${O.abbr} gives up few ${SN[k]}` : `${SN[k][0].toUpperCase() + SN[k].slice(1)}: no clear matchup edge`;
+          const tail = lean === 'over' ? ` → leans OVER his ${a10(k)} average` : lean === 'under' ? ` → leans UNDER his ${a10(k)} average` : '';
+          (lean === 'over' ? up : lean === 'under' ? dn : nt)(`${head}: ${bits}${tail}`); }
+        p.def = { vs: O.abbr, pos: posName(myPg), ranks: Object.fromEntries(['pts', 'reb', 'ast', 'tpm'].map(k => [k, DEF[O.abbr + '|' + myPg + '|' + k] || null])), team: Object.fromEntries(['pts', 'reb', 'ast', 'tpm'].map(k => [k, TDEF[O.abbr + '|' + k] || null])) };
+        p.matchup = M; }
       p.tonight = exp ? { role: exp, why: why.join(', ') } : null;
       p.changes = ch; }
     // MATCHUP EDGES (Salim, Dec 11: "highlight the players likely to make more points / rebounds / assists because the other team allows
