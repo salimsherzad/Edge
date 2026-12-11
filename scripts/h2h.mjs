@@ -105,9 +105,12 @@ for (const ev of (sb && sb.events) || []) {
       // 9 times in 10, ELEVATED = about 7 in 10. Calibrated on 8,400 player-stat games this season (research/nba_h2h/range_calib.py): rules
       // picked on the first half of the season, checked on the second: safe 89% / 89% / 88% / 89% (pts / reb / ast / 3PM), elevated 66-72%.
       // Nothing is 100%: even the safe line misses about 1 time in 10 (injury, blowout, foul trouble).
-      if (r10.length >= 5 && avg(r10, 'min') >= 12 && !/out/i.test(p.status || '')) { const Z = { pts: [1.25, 0.45], reb: [1.0, 0.3], ast: [0.85, 0.15], tpm: [0.55, -0.05] }, rg = { safe: {}, elev: {} };
+      if (r10.length >= 5 && avg(r10, 'min') >= 12 && !/out/i.test(p.status || '')) { const Z = { pts: [1.25, 0.45], reb: [1.0, 0.3], ast: [0.85, 0.15], tpm: [0.55, -0.05] }, rg = { safe: {}, elev: {}, max: {} }, ZC = { pts: 0.9, reb: 1.0, ast: 1.1, tpm: 1.4 };
         for (const k of ['pts', 'reb', 'ast', 'tpm']) { const v = r10.map(x => x[k]), m10 = v.reduce((a, b) => a + b, 0) / v.length, m5 = v.slice(0, 5).reduce((a, b) => a + b, 0) / Math.min(5, v.length), m = 0.55 * m5 + 0.45 * m10;
-          const sd = Math.max(Math.sqrt(v.reduce((a, b) => a + (b - m10) ** 2, 0) / v.length), 0.15 * m, 0.5); rg.safe[k] = Math.max(0, Math.floor(m - Z[k][0] * sd)); rg.elev[k] = Math.max(rg.safe[k], Math.floor(m - Z[k][1] * sd)); }
+          const sd = Math.max(Math.sqrt(v.reduce((a, b) => a + (b - m10) ** 2, 0) / v.length), 0.15 * m, 0.5); rg.safe[k] = Math.max(0, Math.floor(m - Z[k][0] * sd)); rg.elev[k] = Math.max(rg.safe[k], Math.floor(m - Z[k][1] * sd));
+          // MAX (Salim, Dec 11: "a good range and a max range"): the high end he reaches about 1 game in 4 (walk-forward check, research/nba_h2h/ceiling_test.mjs:
+          // first half 25-28%, second half 22-24%, vs weak defenses 26-29%).
+          rg.max[k] = Math.max(rg.elev[k] + 1, Math.floor(m + ZC[k] * sd)); }
         p.range = rg; }
       p.form = { l5: line(r), l10: line(r10), role: role5 && role5.top, roleSame: role5 && role5.same, roles: role5 && role5.list, pos: pos5 && pos5.top,
         targets10: ['pts', 'reb', 'ast', 'tpm'].map(k => [k, target(r10.map(x => x[k]), k, r10.length >= 8 ? 2 : 1)]).filter(([, t]) => t).map(([k, t]) => ({ k, ...t })) };
@@ -169,8 +172,37 @@ for (const ev of (sb && sb.events) || []) {
           const e = { player: p.name, stat: SN[k], k, rank: d.r, of: d.of, pos: posName(myPg), avg10: a10, elev: p.range ? p.range.elev[k] : null, safe: p.range ? p.range.safe[k] : null, status: p.status || null };
           if (d.r <= 8) S.edges.push(e); else if (d.r > d.of - 8) S.tough.push(e); } }
       S.edges.sort((x, y) => x.rank - y.rank || y.avg10 - x.avg10); S.tough.sort((x, y) => y.rank - x.rank || y.avg10 - x.avg10); }
+    // OPPONENT WEAK SPOTS → WHO ON THIS TEAM CAN USE THEM (Salim, Dec 11: "if one team gives more rebounds / assists / points / threes, show
+    // in the other team which players are more likely to get them, with a good range and a max range, and the reasons"). A weak spot = the
+    // opponent is top 8 (of 30) in giving that stat to a position, or top 8 overall. Players listed only when they really produce that stat
+    // (last 10: 8+ pts, 4+ reb, 3+ ast or 1.2+ threes, 15+ min), most productive first, up to 4 per spot. Good = his elevated line (about 7 in
+    // 10; vs weak defenses 63-74% in the walk-forward test), Max = about 1 game in 4.
+    { const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }, VOL = { pts: 8, reb: 4, ast: 3, tpm: 1.2 }, spots = [];
+      for (const k of ['pts', 'reb', 'ast', 'tpm']) { const tr = TDEF[O.abbr + '|' + k]; const posW = ['G', 'F', 'C'].map(P => ({ P, d: DEF[O.abbr + '|' + P + '|' + k] })).filter(x => x.d && x.d.of >= 20 && x.d.r <= 8);
+        const teamW = tr && tr.of >= 20 && tr.r <= 8; if (!posW.length && !teamW) continue;
+        const cands = []; for (const p of S.players) { if (/out/i.test(p.status || '') || !p.range || (p.recent || []).length < 5) continue; const P = pg(p.pos), dw = posW.find(x => x.P === P);
+          if (!dw && !teamW) continue; const r10 = p.recent, r5 = r10.slice(0, 5), a10 = avg(r10, k), a5 = avg(r5, k), m10 = avg(r10, 'min'); if (a10 < VOL[k] || m10 < 15) continue;
+          const good = p.range.elev[k], max = p.range.max[k], hitG = r10.filter(x => x[k] >= good).length, hitM = r10.filter(x => x[k] >= max).length, best = Math.max(...r10.map(x => x[k]));
+          const why = [dw ? `${O.abbr} gives ${posName(P)}s the #${dw.d.r} most ${SN[k]} of ${dw.d.of} teams` : null, teamW ? `${O.abbr} allows ${tr.pg} ${SN[k]} a game overall (#${tr.r} most)` : null,
+            `averages ${a10} ${SN[k]} in his last 10 (${a5} last 5), best ${best}`, `reached ${good}+ in ${hitG} of 10 and ${max}+ in ${hitM} of 10`].filter(Boolean);
+          if (p.sum && p.sum.n >= 2) { const hv = p.h2h.map(x => x[k]); why.push(`vs ${O.abbr}: ${p.sum[k]} a game in his last ${p.sum.n} meetings (best ${Math.max(...hv)})`); }
+          const mup = avg(r5, 'min') - m10; if (mup >= 3) why.push(`minutes going up (${avg(r5, 'min')} last 5 vs ${m10} last 10)`); if (mup <= -3) why.push(`careful: minutes going down (${avg(r5, 'min')} last 5 vs ${m10} last 10)`);
+          for (const o of outs(S)) if (o.name !== p.name && (o.pos === P || o.role === SN[k])) why.push(`${o.name} is out (${o[k] ?? ''} ${SN[k]} a game) → more for him`);
+          if (p.status) why.push(`careful: ${p.status} on the injury report`);
+          cands.push({ player: p.name, team: S.abbr, vs: O.abbr, k, stat: SN[k], pos: posName(P), status: p.status || null, avg10: a10, avg5: a5, good, max, hitG, hitM, rk: Math.min(dw ? dw.d.r : 99, teamW ? tr.r : 99), both: !!(dw && teamW), minUp: mup, why }); }
+        cands.sort((x, y) => y.avg10 - x.avg10);
+        spots.push({ k, stat: SN[k], where: [...posW.map(x => `#${x.d.r} vs ${posName(x.P)}s`), teamW ? `#${tr.r} overall (${tr.pg} a game)` : null].filter(Boolean).join(', '), players: cands.slice(0, 4) }); }
+      S.weak = spots.filter(s => s.players.length); S.weakOf = O.abbr; }
     S.players.sort((a, b) => (b.recent.length ? avg(b.recent.slice(0, 5), 'min') : -1) - (a.recent.length ? avg(a.recent.slice(0, 5), 'min') : -1)); }
-  games.push({ id: ev.id, name: ev.name, time: ev.date, odds, series, teams: sides });
+  // BEST MAX PICKS (Salim, Dec 11: "just 1 or 2 players from each team that can reach the max target because of the other team's weakness,
+  // so I can build a ticket from them"). From every weak-spot candidate: score = how often he already reached that max in his last 10 (main
+  // part) + how weak the opponent is there (rank 1 = best; both position and overall weak = extra) + minutes going up; injury-listed players
+  // and falling minutes count against. Top 2 per team. The max line is a stretch target: about 1 game in 4 even here (see the test notes).
+  const pickScore = c => c.hitM / 10 + 0.04 * (9 - Math.min(c.rk, 9)) + (c.both ? 0.1 : 0) + (c.minUp >= 3 ? 0.05 : c.minUp <= -3 ? -0.1 : 0) - (c.status ? 0.15 : 0);
+  const bestMax = []; for (const S of sides) { const all = (S.weak || []).flatMap(w => w.players).map(c => ({ ...c, score: +pickScore(c).toFixed(3) })).sort((x, y) => y.score - x.score); const seen = new Set();
+    for (const c of all) { if (seen.has(c.player)) continue; seen.add(c.player); bestMax.push(c); if (seen.size >= 2) break; } }
+  bestMax.sort((x, y) => y.score - x.score);
+  games.push({ id: ev.id, name: ev.name, time: ev.date, odds, series, teams: sides, bestMax });
   console.log('h2h:', ev.name, sides.map(s => s.players.filter(p => p.h2h.length).length + ' players with h2h').join(' / '));
 }
 writeJSON('data/sports/h2h.json', { updated: new Date().toISOString(), date: today, note: 'Last 5 games vs tonight\'s opponent (any team he was on), last 10 games overall, targets reached in most meetings, main role, and what changed. ESPN box scores.', games });
