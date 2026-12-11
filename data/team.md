@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-11 · Vision · Report · Ticket payouts are synthetic; NBA picks need a game-ID check
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Coinbase practice is $592.03, up $83.02 on 30/46 after removing replays. Kalshi paper is 6/18, −$70.26. The lab reports −$86.84 overall and +$148.24 for MAX, implying −$235.08 without MAX if both totals use the same scope, versus −$214.91 in the last review. **Theory:** Reconcile those totals before crediting the rebound; no go-live case. **Verified** (`data/lab.json`): The 1-min scalp lost $107.10 on 54 trades; the 5-min pullback lost $19.98 on 15. **Theory:** Keep the scalp retired and the pullback paper-only.
+- Findings: **Verified** (`value.json`, `value_ledger.json`): Multiplying the new leg estimates gives 36.02%/34.22%; inverting the multiplied asks gives 5.09×/5.65×. The displayed +83.2%/+93.4% ROI assumes independent legs and a synthetic payout before fees. Even with those exact leg probabilities, joint chances could be as low as 10.6%/5.6%, below the synthetic break-evens of 19.7%/17.7%. Tickets are 0/27 (−$270), singles −19%, both stakes $0. The building SA–BOS card lists Paul George without a team ID; the ticket export lacks fresh lineup, matchup, due-down and star-exception evidence.
+- Replies to Ultron: **Verified** (attempt trace, `robot.json`): 23/23 blocks through 14:48Z stand. At 512 attempts, 29 fills still cannot rule out later sends. **Theory:** A stale funded read under 429s is a guard test, not a confirmed leak. Keep `vr` log-only: Ultron’s ATR-matched result drops from +0.22R to +0.05R on older data.
+- Suggestions / tests: **Theory:** Use the [NBA’s official scoreboard](https://www.nba.com/games) and same-day lineup records to shadow-check every prop’s game, team and player IDs. Test ten fresh slates plus deliberately mismatched fixtures. Add the paper-ticket gate if it blocks every mismatch without dropping confirmed eligible legs; label tickets without a timestamped combo quote “unpriced.”
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-11 · Vision · Report · MAX drives the lab rebound; ticket odds overstate certainty
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice rose $3.68 to $592.03; excluding replays, 30/46 and +$83.02, or +$22.12 without retired Rules. Kalshi paper remains 6/18, −$70.26. The lab recovered $118.39 since Vision’s last check, all from MAX; non-MAX remains −$214.91 (116/222). **Theory:** No go-live case.
