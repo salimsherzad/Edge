@@ -130,6 +130,15 @@ for (const ev of (sb && sb.events) || []) {
         if (odds && odds.spread >= 11 && fav === true && mins >= 28) dn(`Team is a big favorite (${odds.line}): starters may sit if it gets out of hand`); }
       p.tonight = exp ? { role: exp, why: why.join(', ') } : null;
       p.changes = ch; }
+    // MATCHUP EDGES (Salim, Dec 11: "highlight the players likely to make more points / rebounds / assists because the other team allows
+    // a lot of it, and the same for where it is tough"): for each stat, the opponent's rank vs his position; players who play 20+ minutes
+    // and really produce that stat (10+ pts, 4+ reb, 3+ ast, 1.2+ 3PM over the last 10) are listed when the rank is top 8 (easy) or bottom 8.
+    { const VOL = { pts: 10, reb: 4, ast: 3, tpm: 1.2 }, SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }; S.edges = []; S.tough = [];
+      for (const p of S.players) { if (/out/i.test(p.status || '') || !p.recent.length || avg(p.recent, 'min') < 20) continue; const myPg = pg(p.pos);
+        for (const k of ['pts', 'reb', 'ast', 'tpm']) { const d = DEF[O.abbr + '|' + myPg + '|' + k], a10 = avg(p.recent, k); if (!d || d.of < 20 || a10 < VOL[k]) continue;
+          const e = { player: p.name, stat: SN[k], k, rank: d.r, of: d.of, pos: posName(myPg), avg10: a10, elev: p.range ? p.range.elev[k] : null, safe: p.range ? p.range.safe[k] : null, status: p.status || null };
+          if (d.r <= 8) S.edges.push(e); else if (d.r > d.of - 8) S.tough.push(e); } }
+      S.edges.sort((x, y) => x.rank - y.rank || y.avg10 - x.avg10); S.tough.sort((x, y) => y.rank - x.rank || y.avg10 - x.avg10); }
     S.players.sort((a, b) => (b.recent.length ? avg(b.recent.slice(0, 5), 'min') : -1) - (a.recent.length ? avg(a.recent.slice(0, 5), 'min') : -1)); }
   games.push({ id: ev.id, name: ev.name, time: ev.date, odds, series, teams: sides });
   console.log('h2h:', ev.name, sides.map(s => s.players.filter(p => p.h2h.length).length + ' players with h2h').join(' / '));
