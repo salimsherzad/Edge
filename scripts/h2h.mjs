@@ -1,0 +1,149 @@
+// HEAD-TO-HEAD FOR EVERY GAME (v11.93, Salim Dec 11: "every day, for every game, each team's players one by one: how they played the last
+// 5 times against this same team, with dates, what target they reached, what role they played (points / rebounds / assists), whether
+// it was the same every time, and what changed now that could make him play lower or better").
+// For every NBA game on today's slate (ET), both teams' current rosters:
+//  - h2h: his last 5 games vs tonight's opponent (any team he was on then; DNP / 0-minute games skipped), with started/bench and his
+//    main role that night (points, rebounds or assists: the stat furthest above a normal player's level), plus the targets he reached
+//    in at least 4 of those games (all of them when he has 3 or fewer).
+//  - recent: his last 10 games (any opponent) from the tracker box scores, with last-5 / last-10 averages and the targets he reached
+//    in 8+ of the last 10 (v11.94, Salim: "show his recent 10 games too, so I can see the changes between then and tonight").
+//  - changes: plain notes on what is different tonight (injury status, teammates or opponents out, starting now vs bench then, minutes,
+//    scoring form, a different team then) and which way it could push him. These are reasons to look at, not predictions.
+// Free ESPN data, no key. Box scores of finished games never change, so they are cached in data/sports/h2h_cache.json (reruns are fast).
+// Run: node scripts/h2h.mjs   (the sports robot runs it after the tracker). Output: data/sports/h2h.json
+import { readJSON, writeJSON, getJSON, sleep } from './lib.mjs';
+const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const seasonEnd = (() => { const [y, m] = today.split('-').map(Number); return m >= 8 ? y + 1 : y; })(); // ESPN season = the year it ends
+const num = x => { const v = parseFloat(x); return isFinite(v) ? v : 0; };
+const C = readJSON('data/sports/h2h_cache.json', { box: {}, sched: {} }); if (C.v !== 2) { C.v = 2; C.box = {}; } // v2 adds the position each night
+const gj = async u => { try { return await getJSON(u); } catch (e) { return null; } };
+
+async function schedule(team) { const out = []; // finished games, newest first; past seasons are cached for good
+  for (let s = seasonEnd; s >= seasonEnd - 4; s--) for (const st of [2, 3]) { const key = `${team}|${s}|${st}`;
+    let ev = s < seasonEnd ? C.sched[key] : null;
+    if (!ev) { const j = await gj(`${SITE}/teams/${team}/schedule?season=${s}&seasontype=${st}`); ev = ((j && j.events) || []).filter(e => e.competitions[0].status.type.state === 'post').map(e => ({ id: e.id, d: e.date.slice(0, 10), t: e.competitions[0].competitors.map(c => c.team.id) })); if (s < seasonEnd) C.sched[key] = ev; }
+    out.push(...ev); }
+  return out.sort((a, b) => b.d.localeCompare(a.d)); }
+async function box(id) { if (C.box[id]) return C.box[id];
+  const j = await gj(`${SITE}/summary?event=${id}`); if (!j || !j.header) return null; const comp = j.header.competitions[0]; if (comp.status && comp.status.type && comp.status.type.state !== 'post') return null;
+  const teams = {}; for (const c of comp.competitors) teams[c.team.id] = { a: c.team.abbreviation, s: num(c.score), w: c.winner ? 1 : 0 };
+  const P = []; for (const tb of (j.boxscore && j.boxscore.players) || []) for (const s of tb.statistics || []) { const lab = (s.labels || []).map(x => String(x).toUpperCase()), ix = k => lab.indexOf(k);
+    for (const a of s.athletes || []) { const v = a.stats || []; if (a.didNotPlay || !v.length || !num(v[ix('MIN')])) continue;
+      P.push([a.athlete.id, tb.team.id, a.starter ? 1 : 0, num(v[ix('MIN')]), num(v[ix('PTS')]), num(v[ix('REB')]), num(v[ix('AST')]), num(String(v[ix('3PT')] || '0').split('-')[0]), (a.athlete.position && a.athlete.position.abbreviation) || '']); } }
+  const b = { d: comp.date.slice(0, 10), teams, P }; C.box[id] = b; await sleep(60); return b; }
+// main role that night: the stat furthest above a typical rotation player (about 12 pts / 6 reb / 4.5 ast)
+const role = (p, r, a) => { const s = [['points', p / 12], ['rebounds', r / 6], ['assists', a / 4.5]].sort((x, y) => y[1] - x[1]); return s[0][0]; };
+const STEP = { pts: [5, 10, 15, 20, 25, 30, 35], reb: [2, 4, 6, 8, 10, 12, 14], ast: [2, 3, 4, 6, 8, 10], tpm: [1, 2, 3, 4, 5] };
+const target = (vals, k, miss = 1) => { if (!vals.length) return null; const need = vals.length >= 4 ? vals.length - miss : vals.length; let best = null;
+  for (const t of STEP[k]) if (vals.filter(v => v >= t).length >= need) best = t; return best ? { t: best, hit: vals.filter(v => v >= best).length, of: vals.length } : null; };
+const avg = (a, k) => a.length ? +(a.reduce((s, x) => s + x[k], 0) / a.length).toFixed(1) : null;
+const most = arr => { const m = {}; for (const x of arr) if (x) m[x] = (m[x] || 0) + 1; const t = Object.entries(m).sort((a, b) => b[1] - a[1]); return t.length ? { top: t[0][0], same: t.length === 1, list: t.map(([k, v]) => `${k} ${v}x`).join(', ') } : null; };
+const posName = p => ({ G: 'guard', F: 'forward', C: 'center', PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward' })[p] || p;
+const pg = p => /C/.test(p) ? 'C' : /F/.test(p) ? 'F' : 'G';
+
+const track = readJSON('data/sports/tracker/games.json', { rows: [] }).rows.filter(r => !r.dnp && r.min);
+const recentOf = name => track.filter(r => r.p === name).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 10).map(r => ({ d: r.d, tm: r.tm, opp: r.opp, ha: r.ha, st: r.st, pos: r.pos, min: r.min, pts: r.pts, reb: r.reb, ast: r.ast, tpm: r.tpm, role: role(r.pts, r.reb, r.ast) }));
+const teamDates = new Map(); for (const r of track) { if (!teamDates.has(r.tm)) teamDates.set(r.tm, new Set()); teamDates.get(r.tm).add(r.d); }
+// OPPONENT DEFENSE VS POSITION (season so far, from the tracker box scores): points / rebounds / assists per 36 minutes each team allows
+// to guards, forwards and centers; rank 1 = allows the most. Used for "opponent gives up a lot / little to his position".
+const DEF = (() => { const m = new Map(); for (const r of track) { if (r.min < 10) continue; for (const k of ['pts', 'reb', 'ast', 'tpm']) { const key = r.opp + '|' + pg(r.pos) + '|' + k; const a = m.get(key) || { s: 0, n: 0 }; a.s += r[k] * 36 / r.min; a.n++; m.set(key, a); } }
+  const rank = {}; for (const P of ['G', 'F', 'C']) for (const k of ['pts', 'reb', 'ast', 'tpm']) { const L = [...m.entries()].filter(([key, a]) => key.endsWith('|' + P + '|' + k) && a.n >= 25).map(([key, a]) => [key.split('|')[0], a.s / a.n]).sort((x, y) => y[1] - x[1]);
+    L.forEach(([t], i) => { rank[t + '|' + P + '|' + k] = { r: i + 1, of: L.length }; }); } return rank; })();
+const SK = { points: 'pts', rebounds: 'reb', assists: 'ast' };
+
+const yday = new Date(Date.parse(today + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
+const sb = await gj(`${SITE}/scoreboard?dates=${today.replace(/-/g, '')}`); const games = [];
+for (const ev of (sb && sb.events) || []) {
+  const comp = ev.competitions[0], cs = comp.competitors; if (cs.length !== 2) continue;
+  const summ = await gj(`${SITE}/summary?event=${ev.id}`); const inj = {}; for (const t of (summ && summ.injuries) || []) for (const i of t.injuries || []) inj[i.athlete.id] = i.status || 'Out';
+  const pc = ((summ && summ.pickcenter) || [])[0]; const odds = pc ? { line: pc.details || '', total: pc.overUnder || null, spread: Math.abs(+pc.spread || 0), fav: pc.homeTeamOdds && pc.homeTeamOdds.favorite ? 'home' : 'away' } : null;
+  const sides = [];
+  for (const c of cs) { const me = c.team.id, them = cs.find(x => x !== c).team.id, sched = await schedule(them), ros = await gj(`${SITE}/teams/${me}/roster`);
+    const players = ((ros && ros.athletes) || []).map(a => ({ id: a.id, name: a.displayName, pos: (a.position && a.position.abbreviation) || '', num: a.jersey || '', status: inj[a.id] || null, h2h: [] }));
+    const want = new Map(players.map(p => [p.id, p]));
+    for (let i = 0; i < sched.length && i < 400; i += 6) { if (![...want.values()].some(p => p.h2h.length < 5)) break;
+      const bx = await Promise.all(sched.slice(i, i + 6).map(e => box(e.id)));
+      for (const b of bx) { if (!b) continue; for (const [pid, tid, st, min, pts, reb, ast, tpm, pos] of b.P) { const p = want.get(pid); if (!p || p.h2h.length >= 5 || tid === them) continue;
+        const my = b.teams[tid], op = b.teams[them]; if (!op) continue; p.h2h.push({ d: b.d, tm: my.a, res: `${my.w ? 'W' : 'L'} ${my.s}-${op.s}`, st, pos: pos || '', min, pts, reb, ast, tpm, role: role(pts, reb, ast) }); } } }
+    sides.push({ id: me, abbr: c.team.abbreviation, name: c.team.displayName, home: c.homeAway === 'home', players }); }
+  // series: last 5 meetings of the two teams
+  const s0 = await schedule(sides[0].id), series = [];
+  for (const e of s0) { if (series.length >= 5) break; if (!e.t.includes(sides[1].id)) continue; const b = await box(e.id); if (!b) continue; const T = Object.values(b.teams); series.push({ d: b.d, score: T.map(t => `${t.a} ${t.s}`).join(' - '), win: (T.find(t => t.w) || {}).a }); }
+  // who is out tonight, with their usual role (from their last 5 games), so teammates' notes can say what the absence means for them
+  const outs = side => side.players.filter(p => p.status && /out|doubtful/i.test(p.status)).map(p => { const r = recentOf(p.name).slice(0, 5); return r.length && avg(r, 'min') >= 18 ? { name: p.name, pos: pg(p.pos), role: most(r.map(x => x.role)).top, pts: avg(r, 'pts'), reb: avg(r, 'reb'), ast: avg(r, 'ast'), min: avg(r, 'min') } : null; }).filter(Boolean);
+  for (const S of sides) { const O = sides.find(x => x !== S), mineOut = outs(S), theirOut = outs(O), b2b = (teamDates.get(S.abbr) || new Set()).has(yday);
+    const fav = odds && odds.spread ? ((odds.fav === 'home') === S.home) : null;
+    S.out = S.players.filter(p => p.status).map(p => `${p.name} (${p.status})`);
+    S.context = [b2b ? 'Played yesterday (back-to-back): legs can be tired, stars may rest or play fewer minutes' : null,
+      odds && odds.spread >= 9 ? (fav ? `Big favorite (${odds.line}): if it becomes a blowout, starters can sit the 4th quarter` : `Big underdog (${odds.line}): blowout risk, starters may play fewer minutes`) : null,
+      odds && odds.total ? (odds.total >= 232 ? `High game total ${odds.total}: fast game, more points for both teams` : odds.total <= 214 ? `Low game total ${odds.total}: slow game, fewer points` : `Game total ${odds.total} (normal)`) : null,
+      mineOut.length ? `Out tonight: ${mineOut.map(o => `${o.name} (${o.pts} pts, ${o.reb} reb, ${o.ast} ast)`).join(', ')}` : null].filter(Boolean);
+    // new or returning players since the last meeting: played for this team lately but not in the last meeting (or just came back)
+    const lastMeet = series[0] && series[0].d; const dates = [...(teamDates.get(S.abbr) || [])].sort().reverse();
+    S.newSince = lastMeet ? S.players.filter(p => { const r = recentOf(p.name); return r.length >= 2 && r[0].tm === S.abbr && !p.h2h.some(x => x.d === lastMeet) && avg(r.slice(0, 5), 'min') >= 15; }).map(p => p.name) : [];
+    for (const p of S.players) { const g = p.h2h, r10 = recentOf(p.name).filter(x => x.tm === S.abbr || true), r = r10.slice(0, 5); p.recent = r10; // r = last 5 (form), r10 = last 10
+      const line = a => a.length ? { n: a.length, pts: avg(a, 'pts'), reb: avg(a, 'reb'), ast: avg(a, 'ast'), tpm: avg(a, 'tpm'), min: avg(a, 'min'), started: a.filter(x => x.st).length } : null;
+      const role5 = most(r.map(x => x.role)), pos5 = most(r.map(x => x.pos));
+      // LIKELY RANGE TONIGHT (Salim, Dec 11): two lines per stat from his last 10 games (last 5 weighted more): SAFE = the level he reached about
+      // 9 times in 10, ELEVATED = about 7 in 10. Calibrated on 8,400 player-stat games this season (research/nba_h2h/range_calib.py): rules
+      // picked on the first half of the season, checked on the second: safe 89% / 89% / 88% / 89% (pts / reb / ast / 3PM), elevated 66-72%.
+      // Nothing is 100%: even the safe line misses about 1 time in 10 (injury, blowout, foul trouble).
+      if (r10.length >= 5 && avg(r10, 'min') >= 12 && !/out/i.test(p.status || '')) { const Z = { pts: [1.25, 0.45], reb: [1.0, 0.3], ast: [0.85, 0.15], tpm: [0.55, -0.05] }, rg = { safe: {}, elev: {} };
+        for (const k of ['pts', 'reb', 'ast', 'tpm']) { const v = r10.map(x => x[k]), m10 = v.reduce((a, b) => a + b, 0) / v.length, m5 = v.slice(0, 5).reduce((a, b) => a + b, 0) / Math.min(5, v.length), m = 0.55 * m5 + 0.45 * m10;
+          const sd = Math.max(Math.sqrt(v.reduce((a, b) => a + (b - m10) ** 2, 0) / v.length), 0.15 * m, 0.5); rg.safe[k] = Math.max(0, Math.floor(m - Z[k][0] * sd)); rg.elev[k] = Math.max(rg.safe[k], Math.floor(m - Z[k][1] * sd)); }
+        p.range = rg; }
+      p.form = { l5: line(r), l10: line(r10), role: role5 && role5.top, roleSame: role5 && role5.same, roles: role5 && role5.list, pos: pos5 && pos5.top,
+        targets10: ['pts', 'reb', 'ast', 'tpm'].map(k => [k, target(r10.map(x => x[k]), k, r10.length >= 8 ? 2 : 1)]).filter(([, t]) => t).map(([k, t]) => ({ k, ...t })) };
+      const rh = most(g.map(x => x.role)), ph = most(g.map(x => x.pos));
+      p.sum = g.length ? { pts: avg(g, 'pts'), reb: avg(g, 'reb'), ast: avg(g, 'ast'), tpm: avg(g, 'tpm'), min: avg(g, 'min'), started: g.filter(x => x.st).length, n: g.length,
+        role: rh.top, roleSame: rh.same, roles: rh.list, pos: ph ? ph.top : '', posSame: ph ? ph.same : true,
+        targets: ['pts', 'reb', 'ast', 'tpm'].map(k => [k, target(g.map(x => x[k]), k)]).filter(([, t]) => t).map(([k, t]) => ({ k, ...t })) } : null;
+      // expected role tonight = his role lately, nudged by who is out
+      let exp = role5 ? role5.top : rh ? rh.top : null; const why = [];
+      const ch = [], up = s => ch.push({ s, d: 1 }), dn = s => ch.push({ s, d: -1 }), nt = s => ch.push({ s, d: 0 });
+      if (p.status) (/out/i.test(p.status) ? dn : nt)(`${p.status} tonight (injury report)`);
+      const playing = !/out/i.test(p.status || ''), mins = r.length ? avg(r, 'min') : 0, myPg = pg(p.pos);
+      if (r.length && g.length) { const rm = avg(r, 'min'), hm = p.sum.min, rs = r.filter(x => x.st).length >= 3, hs = p.sum.started >= Math.ceil(g.length / 2);
+        if (rs && !hs) up('Starting now; came off the bench in most of these games → more minutes'); if (!rs && hs) dn('Coming off the bench now; started most of these games → fewer minutes');
+        if (rm - hm >= 5) up(`Playing more lately (${rm} min vs ${hm} in these games)`); if (hm - rm >= 5) dn(`Playing less lately (${rm} min vs ${hm} in these games)`);
+        const rp = avg(r, 'pts'); if (rp - p.sum.pts >= 5) up(`Scoring more lately (${rp} pts last 5 vs ${p.sum.pts} in these games)`); if (p.sum.pts - rp >= 5) dn(`Scoring less lately (${rp} pts last 5 vs ${p.sum.pts} in these games)`);
+        if (role5 && rh && role5.top !== rh.top) nt(`Role shift: mostly ${rh.top} vs ${O.abbr}, mostly ${role5.top} in his last 5`);
+        if (ph && p.pos && ph.top && ph.top !== p.pos) nt(`Position shift: played ${posName(ph.top)} in these games, listed ${posName(p.pos)} now`);
+        const other = [...new Set(g.filter(x => x.tm !== S.abbr).map(x => x.tm))]; if (other.length) nt(`Some of these games were with ${other.join('/')}: different team, different role now`); }
+      if (r.length && r[0].tm !== S.abbr) nt(`New on this team (his last game was with ${r[0].tm}): role still settling`);
+      // back from missing games: his last game is older than the team's last 3 games
+      if (r.length && dates.length >= 3 && r[0].d < dates[2] && playing) { const missed = dates.filter(d => d > r[0].d).length; nt(`Missed the team's last ${missed} games; if he plays, minutes may be limited and teammates may get fewer shots`); }
+      if (playing && mins >= 18) {
+        for (const o of mineOut) { if (o.name === p.name) continue;
+          if (o.role === 'assists' && myPg === 'G') { up(`${o.name} out (main passer, ${o.ast} ast) → more ball in his hands, more assists possible`); if (exp !== 'assists' && avg(r, 'ast') >= 4) { exp = 'assists'; why.push(`${o.name} out`); } }
+          else if (o.role === 'rebounds' && myPg !== 'G') { up(`${o.name} out (main rebounder, ${o.reb} reb) → more rebounds possible`); if (exp !== 'rebounds' && avg(r, 'reb') >= 6) { exp = 'rebounds'; why.push(`${o.name} out`); } }
+          else if (o.pts >= 14) up(`${o.name} out (${o.pts} pts) → more shots for him possible`); }
+        for (const o of theirOut) { if (o.role === 'rebounds' && myPg !== 'G') up(`${O.abbr} missing ${o.name} (${o.reb} reb) → easier rebounds`); else if (o.pts >= 16 && o.pos === myPg) up(`${O.abbr} missing ${o.name} at his position → softer matchup`); }
+        p.def = { vs: O.abbr, pos: posName(myPg), ranks: Object.fromEntries(['pts', 'reb', 'ast', 'tpm'].map(k => [k, DEF[O.abbr + '|' + myPg + '|' + k] || null])) };
+        // opponent defense vs his position for EVERY stat (Salim, Dec 11: "mention it for all targets: points, rebounds, assists")
+        const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' };
+        for (const k of ['pts', 'reb', 'ast', 'tpm']) { const dr = DEF[O.abbr + '|' + myPg + '|' + k]; if (!dr || dr.of < 20) continue; if (k === 'ast' && avg(r, 'ast') < 2) continue; if (k === 'tpm' && avg(r, 'tpm') < 1) continue;
+          if (dr.r <= 6) up(`${O.abbr} gives up a lot of ${SN[k]} to ${posName(myPg)}s (#${dr.r} of ${dr.of}: one of the easiest)`); else if (dr.r > dr.of - 6) dn(`${O.abbr} gives up few ${SN[k]} to ${posName(myPg)}s (#${dr.r} of ${dr.of}: one of the toughest)`); }
+        if (b2b && mins >= 30) dn('Back-to-back tonight: tired legs, possible rest or fewer minutes');
+        if (odds && odds.spread >= 9 && fav === false && mins >= 28) dn(`Team is a big underdog (${odds.line}): blowout risk`);
+        if (odds && odds.spread >= 11 && fav === true && mins >= 28) dn(`Team is a big favorite (${odds.line}): starters may sit if it gets out of hand`); }
+      p.tonight = exp ? { role: exp, why: why.join(', ') } : null;
+      p.changes = ch; }
+    // MATCHUP EDGES (Salim, Dec 11: "highlight the players likely to make more points / rebounds / assists because the other team allows
+    // a lot of it, and the same for where it is tough"): for each stat, the opponent's rank vs his position; players who play 20+ minutes
+    // and really produce that stat (10+ pts, 4+ reb, 3+ ast, 1.2+ 3PM over the last 10) are listed when the rank is top 8 (easy) or bottom 8.
+    { const VOL = { pts: 10, reb: 4, ast: 3, tpm: 1.2 }, SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }; S.edges = []; S.tough = [];
+      for (const p of S.players) { if (/out/i.test(p.status || '') || !p.recent.length || avg(p.recent, 'min') < 20) continue; const myPg = pg(p.pos);
+        for (const k of ['pts', 'reb', 'ast', 'tpm']) { const d = DEF[O.abbr + '|' + myPg + '|' + k], a10 = avg(p.recent, k); if (!d || d.of < 20 || a10 < VOL[k]) continue;
+          const e = { player: p.name, stat: SN[k], k, rank: d.r, of: d.of, pos: posName(myPg), avg10: a10, elev: p.range ? p.range.elev[k] : null, safe: p.range ? p.range.safe[k] : null, status: p.status || null };
+          if (d.r <= 8) S.edges.push(e); else if (d.r > d.of - 8) S.tough.push(e); } }
+      S.edges.sort((x, y) => x.rank - y.rank || y.avg10 - x.avg10); S.tough.sort((x, y) => y.rank - x.rank || y.avg10 - x.avg10); }
+    S.players.sort((a, b) => (b.recent.length ? avg(b.recent.slice(0, 5), 'min') : -1) - (a.recent.length ? avg(a.recent.slice(0, 5), 'min') : -1)); }
+  games.push({ id: ev.id, name: ev.name, time: ev.date, odds, series, teams: sides });
+  console.log('h2h:', ev.name, sides.map(s => s.players.filter(p => p.h2h.length).length + ' players with h2h').join(' / '));
+}
+writeJSON('data/sports/h2h.json', { updated: new Date().toISOString(), date: today, note: 'Last 5 games vs tonight\'s opponent (any team he was on), last 10 games overall, targets reached in most meetings, main role, and what changed. ESPN box scores.', games });
+{ const ids = Object.keys(C.box); if (ids.length > 6000) for (const k of ids.sort((a, b) => C.box[a].d.localeCompare(C.box[b].d)).slice(0, ids.length - 6000)) delete C.box[k]; } // keep the cache bounded
+writeJSON('data/sports/h2h_cache.json', C);
+console.log('h2h: wrote', games.length, 'games; cached boxes', Object.keys(C.box).length);
