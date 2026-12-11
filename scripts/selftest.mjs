@@ -19,4 +19,14 @@ for (const f of ['engine.js', ...fs.readdirSync('scripts').filter(x => x.endsWit
 for (const f of fs.readdirSync('data').filter(x => x.endsWith('.json'))) t('data/' + f + ' is valid JSON', () => JSON.parse(fs.readFileSync('data/' + f, 'utf8')));
 for (const f of fs.readdirSync('data/sports').filter(x => x.endsWith('.json'))) t('data/sports/' + f + ' is valid JSON', () => JSON.parse(fs.readFileSync('data/sports/' + f, 'utf8')));
 t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { n: 500, k: 0.8 }, 5: { n: 500, k: 1.1 } } }); if (Math.abs(E.calP(15, 0.7) - 0.66) > 1e-9) throw new Error('no shrink'); if (E.calP(5, 0.7) !== 0.7) throw new Error('stretched'); if (E.calP(60, 0.7) !== 0.7) throw new Error('missing calib changed p'); E.setLearn({}); });
+// Lead lab (v12.04): the paper-bet math must stay honest (ask from the book, fee rounded up, proven only with enough fresh bets).
+{ const L = await import('./lead_lab.mjs');
+  t('lead lab: ask, fee, grading, verdict', () => { const a = L.askFromBook({ orderbook_fp: { yes_dollars: [['0.68', '10'], ['0.70', '5']], no_dollars: [['0.27', '9'], ['0.29', '3']] } });
+    if (a.yes !== 0.71 || a.no !== 0.3) throw new Error('ask ' + JSON.stringify(a)); if (L.fee(0.5) !== 0.02) throw new Error('fee');
+    const g = L.grade({ d: 1, p: 0.6, po: 0.41 }, 'yes'); if (g.win !== 1 || Math.abs(g.pnl - 0.38) > 1e-9 || Math.abs(g.ctl + 0.43) > 1e-9) throw new Error('grade ' + JSON.stringify(g));
+    const day = (n, ev) => ({ n, w: n / 2, p: n * 0.5, pnl: n * ev, q: n * 0.25, c: -n * 0.03, cn: n });
+    const few = L.verdict({ '2026-12-01': day(40, 0.2) }); if (few.status !== 'testing') throw new Error('proven too early');
+    const D = {}; for (let i = 1; i <= 8; i++) D['2026-12-0' + i] = day(30, 0.08); if (L.verdict(D).status !== 'proven') throw new Error('not proven');
+    const X = {}; for (let i = 1; i <= 8; i++) X['2026-12-0' + i] = day(30, -0.02); if (L.verdict(X).status !== 'dropped') throw new Error('not dropped');
+    const buf = []; for (let i = 0; i <= 10; i++) buf.push([100 + i, 50000 * (1 + i * 1e-4)]); const r = L.retBps(buf, 110, 5); if (!(r > 4.9 && r < 5.1)) throw new Error('ret ' + r); if (L.retBps(buf, 120, 5) !== null) throw new Error('stale price used'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }

@@ -131,6 +131,15 @@ const within = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTime
 if (FL) (async () => { await sleep(5e3); for (;;) { const t0 = Date.now(); try { await within(FL.tick(), 90e3, 'flow tick'); } catch (e) { log('kalshi flow error', String(e && e.message || e).slice(0, 160)); }
   try { if (TOKEN && FL.dirty && Date.now() - lastFlowSave > 45e3) { await within(putLive('data/kalshi_flow.json', FL.state(), 'Kalshi bet flow (server)'), 60e3, 'flow save'); FL.clean(); lastFlowSave = Date.now(); } } catch (e) { log('kalshi flow save failed', String(e && e.message || e).slice(0, 160)); }
   await sleep(Math.max(2000, 8e3 - (Date.now() - t0))); } })();
+// LEAD LAB (v12.04, Dec 11, Fable builder T3): self-grading forward test of "Bitcoin just jumped on a big exchange; is Kalshi's 15-min price
+// still stale?" (scripts/lead_lab.mjs). Read-only, paper only, SHADOW mode (the robot never bets from it). Checks every second; its record
+// is saved to data/lead_lab.json on the 'live' branch (no Pages rebuilds) at most every 2 minutes, only after a new paper bet or grade.
+let LL = null, lastLeadSave = Date.now();
+try { let prevL = null; if (TOKEN) { try { const j = await gh('contents/data/lead_lab.json?ref=live'); if (j && j.content) prevL = JSON.parse(Buffer.from(j.content, 'base64').toString()); } catch (e) { } }
+  LL = (await import('../scripts/lead_lab.mjs')).createLead(prevL); log('lead lab on: every 1s (shadow, paper only)'); } catch (e) { log('lead lab failed to start', e.message); }
+if (LL) (async () => { await sleep(8e3); for (;;) { const t0 = Date.now(); try { await within(LL.tick(), 30e3, 'lead tick'); } catch (e) { log('lead lab error', String(e && e.message || e).slice(0, 160)); }
+  try { if (TOKEN && LL.dirty && Date.now() - lastLeadSave > 120e3) { lastLeadSave = Date.now(); await within(putLive('data/lead_lab.json', LL.state(), 'Lead lab (server)'), 60e3, 'lead save'); LL.clean(); } } catch (e) { log('lead lab save failed', String(e && e.message || e).slice(0, 160)); }
+  await sleep(Math.max(150, 1000 - (Date.now() - t0))); } })();
 let lastSave = Date.now(), lastConnect = 0, lastPrint = '', fails = 0, lastLabSave = Date.now(); const START = Date.now();
 // Crash guard (Dec 7): log instead of dying, so Railway's restart policy doesn't turn one error into a restart (and save) loop.
 process.on('unhandledRejection', e => log('unhandled rejection', String(e && e.message || e).slice(0, 200))); process.on('uncaughtException', e => log('uncaught exception', String(e && e.message || e).slice(0, 200)));
