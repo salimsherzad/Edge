@@ -5156,11 +5156,6 @@
  ],
  "skips": [
   {
-   "t": 1796922290,
-   "kind": "reject supply",
-   "why": "reward $73 < risk $100"
-  },
-  {
    "t": 1796925536,
    "kind": "reject supply",
    "why": "next zone too close ($11)"
@@ -5304,6 +5299,11 @@
    "t": 1796956814,
    "kind": "reject demand",
    "why": "reward $149 < risk $213"
+  },
+  {
+   "t": 1796957982,
+   "kind": "reject supply",
+   "why": "next zone too close ($19)"
   }
  ],
  "summary": {
@@ -5351,18 +5351,18 @@
   "note": "research/m5_replay.mjs Dec 3-7, SKIP 1, stop 2x, target 3x, hold through coin flips"
  },
  "live": {
-  "t": 1796957872,
-  "px": 46765.27,
+  "t": 1796958057,
+  "px": 46459.78,
   "sup": [
    46777,
    46784
   ],
   "dem": [
-   46700,
-   46729
+   46049,
+   46386
   ],
-  "press": 0.19,
-  "flow": 0.05,
+  "press": -0.92,
+  "flow": 0.25,
   "trend15": -1,
   "call": null
  },
@@ -8287,11 +8287,11 @@
     "bal": 262.9
    }
   ],
-  "skipped": 1373,
-  "decisions": 863,
-  "lastBar": 1796957400,
+  "skipped": 1375,
+  "decisions": 864,
+  "lastBar": 1796957700,
   "last": {
-   "t": 1796957712,
+   "t": 1796958022,
    "score": -5,
    "d": -1,
    "votes": {
@@ -8315,40 +8315,28 @@
   "lastV": {
    "d": -1,
    "score": -5,
-   "t": 1796957712
+   "t": 1796958022
   },
   "skipNote": {
-   "t": 1796956814,
-   "call": "reject demand",
-   "why": "a confluence is against it"
+   "t": 1796958002,
+   "call": "reject supply",
+   "why": "next zone too close ($28)"
   },
-  "lastKey": "m5:reject supply@47108:14974635"
+  "lastKey": "m5:reject supply@46784:14974650"
  },
- "updated": "2026-12-11T02:57:52.829Z",
+ "updated": "2026-12-11T03:00:57.802Z",
  "b5": {
-  "bal": 31.16,
+  "bal": 37.18,
   "start": 100,
   "open": {
-   "t": 1796957712,
+   "t": 1796958022,
    "d": -1,
-   "e": 46750.6,
-   "stake": 7.79,
-   "why": "5-min vote -5/7",
+   "e": 46695.76,
+   "stake": 9.29,
+   "why": "BET DOWN call (reject supply)",
    "day": "2026-12-10"
   },
   "closed": [
-   {
-    "t": 1796775306,
-    "d": -1,
-    "e": 47373.68,
-    "stake": 2.58,
-    "why": "BET DOWN call (reject supply)",
-    "day": "2026-12-08",
-    "exitPx": 47389.46,
-    "exitT": 1796775606,
-    "won": false,
-    "pnl": -2.67
-   },
    {
     "t": 1796775606,
     "d": 1,
@@ -15536,6 +15524,18 @@
     "exitT": 1796957712,
     "won": true,
     "pnl": 6.3
+   },
+   {
+    "t": 1796957712,
+    "d": -1,
+    "e": 46750.6,
+    "stake": 7.79,
+    "why": "5-min vote -5/7",
+    "day": "2026-12-10",
+    "exitPx": 46695.76,
+    "exitT": 1796958022,
+    "won": true,
+    "pnl": 7.52
    }
   ],
   "days": {
@@ -15547,21 +15547,21 @@
   "runStart": 1796923219,
   "summary": {
    "bets": 600,
-   "won": 297,
-   "winRate": 0.495,
-   "today": 263,
-   "todayWon": 135,
+   "won": 298,
+   "winRate": 0.497,
+   "today": 264,
+   "todayWon": 136,
    "run": 6,
-   "runBets": 115,
-   "runWon": 63,
+   "runBets": 116,
+   "runWon": 64,
    "byWhy": {
     "BET": {
-     "n": 205,
+     "n": 204,
      "won": 98
     },
     "5-min vote": {
-     "n": 294,
-     "won": 144
+     "n": 295,
+     "won": 145
     },
     "15-min trend": {
      "n": 101,
@@ -15612,9 +15612,9 @@
   ]
  },
  "lastCall": {
-  "d": 1,
-  "t": 1796956814,
-  "kind": "reject demand"
+  "d": -1,
+  "t": 1796958037,
+  "kind": "reject supply"
  },
  "flip": {
   "balance": 100.23,
@@ -30940,24 +30940,6 @@
   ],
   "zq": [
    {
-    "t": 1796943370,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46943,
-    "top": 46919,
-    "bot": 46899,
-    "tf": 1
-   },
-   {
-    "t": 1796943510,
-    "d": 1,
-    "kind": "supply break",
-    "price": 46993,
-    "top": 46992,
-    "bot": 46980,
-    "tf": 1
-   },
-   {
     "t": 1796943540,
     "d": -1,
     "kind": "demand break",
@@ -32738,9 +32720,27 @@
     "top": 46784,
     "bot": 46770,
     "tf": 1
+   },
+   {
+    "t": 1796957900,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46760,
+    "top": 46829,
+    "bot": 46780,
+    "tf": 1
+   },
+   {
+    "t": 1796957990,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46734,
+    "top": 46784,
+    "bot": 46745,
+    "tf": 1
    }
   ],
-  "lastT": 1796957860,
+  "lastT": 1796958040,
   "note": "Practice money only. Stop-and-reverse on every 10s chart call (turn, zone reject, zone break). Cost $50 per BTC round trip.",
   "summary": {
    "today": {
@@ -32761,16 +32761,16 @@
     "pnl": -66.13,
     "gross": 2.98
    },
-   "openPnl": -0.11,
-   "px": 46765.27
+   "openPnl": 0.54,
+   "px": 46459.78
   },
   "last": {
-   "t": 1796957770,
+   "t": 1796957990,
    "d": -1,
    "kind": "supply reject",
-   "n": 6,
+   "n": 5,
    "g": "B",
-   "px": 46761.93
+   "px": 46733.71
   }
  }
 }
