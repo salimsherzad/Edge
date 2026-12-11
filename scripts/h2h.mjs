@@ -13,7 +13,8 @@
 // Run: node scripts/h2h.mjs   (the sports robot runs it after the tracker). Output: data/sports/h2h.json
 import { readJSON, writeJSON, getJSON, sleep } from './lib.mjs';
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
-const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = /^\d{4}-\d{2}-\d{2}$/.test(process.argv[2] || '') ? process.argv[2] : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); // optional date arg: tomorrow's slate
+const OUTF = process.argv[2] ? `data/sports/h2h_${today}.json` : 'data/sports/h2h.json';
 const seasonEnd = (() => { const [y, m] = today.split('-').map(Number); return m >= 8 ? y + 1 : y; })(); // ESPN season = the year it ends
 const num = x => { const v = parseFloat(x); return isFinite(v) ? v : 0; };
 const C = readJSON('data/sports/h2h_cache.json', { box: {}, sched: {} }); if (C.v !== 2) { C.v = 2; C.box = {}; } // v2 adds the position each night
@@ -177,7 +178,7 @@ for (const ev of (sb && sb.events) || []) {
     // opponent is top 8 (of 30) in giving that stat to a position, or top 8 overall. Players listed only when they really produce that stat
     // (last 10: 6+ pts, 2.5+ reb, 2+ ast or 1+ threes, 15+ min; role players too, Salim Dec 11), most productive first, up to 6 per spot. Good = his elevated line (about 7 in
     // 10; vs weak defenses 63-74% in the walk-forward test), Max = about 1 game in 4.
-    { const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }, VOL = { pts: 6, reb: 2.5, ast: 2, tpm: 1.0 }, spots = [];
+    { const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }, VOL = { pts: 14, reb: 5, ast: 4, tpm: 2 } /* Salim Dec 11: only players who put up real numbers (no 2-rebound guards) */, spots = [];
       for (const k of ['pts', 'reb', 'ast', 'tpm']) { const tr = TDEF[O.abbr + '|' + k]; const posW = ['G', 'F', 'C'].map(P => ({ P, d: DEF[O.abbr + '|' + P + '|' + k] })).filter(x => x.d && x.d.of >= 20 && x.d.r <= 8);
         const teamW = tr && tr.of >= 20 && tr.r <= 8; if (!posW.length && !teamW) continue;
         const cands = []; for (const p of S.players) { if (/out/i.test(p.status || '') || !p.range || (p.recent || []).length < 5) continue; const P = pg(p.pos), dw = posW.find(x => x.P === P);
@@ -199,7 +200,7 @@ for (const ev of (sb && sb.events) || []) {
     // (last 10 games: +3 pts / +1.5 reb / +1.5 ast / +0.8 threes and at least 15% more), with the median game clearing it too, and
     // 15+ minutes a game now. Best 3 per team by how far above normal. History, not a
     // tested edge: matchups repeat for real reasons (size, scheme, who guards him) but 3-5 old games are a small sample.
-    { const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }, MINV = { pts: 12, reb: 5, ast: 4, tpm: 2 }, GAP = { pts: 3, reb: 1.5, ast: 1.5, tpm: 0.8 }, out = [];
+    { const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }, MINV = { pts: 15, reb: 6, ast: 5, tpm: 2 }, GAP = { pts: 3, reb: 1.5, ast: 1.5, tpm: 0.8 }, out = [];
       for (const p of S.players) { const g = p.h2h || [], r10 = p.recent || []; if (/out/i.test(p.status || '') || g.length < 3 || r10.length < 3) continue;
         if (avg(r10.slice(0, 5), 'min') < 15) continue; // must play real minutes now
         for (const k of ['pts', 'reb', 'ast', 'tpm']) { const vo = avg(g, k), vn = avg(r10, k), srt = g.map(x => x[k]).sort((x, y) => x - y), med = srt[Math.floor(srt.length / 2)];
@@ -231,16 +232,16 @@ for (const ev of (sb && sb.events) || []) {
   //  - defense: opponent rank vs HIS position (+2 top 6, +1 top 10, -1 bottom 10, -2 bottom 6) + opponent overall (+1 top 8, -1 bottom 8)
   //  - recent form: last 5 vs last 10 (+1 if 15%+ higher, -1 if 15%+ lower) and how often he hit his max lately (max hits / 10 x 2)
   //  - head-to-head: typical (median) game vs this opponent vs his normal now (+2 if 30%+ higher, +1 if 15%+, -1 if 15%+ lower; 3+ games)
-  // Volume is by position (a guard with 3+ rebounds counts). Picks need a total of 2+ and no negative defense part; top 2 per team. The defense part is tested (see MSC), the mix is not yet.
+  // Big volume only (15+ pts, 5+ reb, 4+ ast, 2+ threes over the last 10) and it must be the other team weak spot (defense part 1+); top 2 per team by total. The defense part is tested (see MSC), the mix is not yet.
   const allPicks = []; for (const S of sides) { const O = sides.find(x => x !== S), list = [];
     for (const p of S.players) { if (/out/i.test(p.status || '') || !p.range || (p.recent || []).length < 5) continue; const r10 = p.recent, r5 = r10.slice(0, 5), P = pg(p.pos);
       if (avg(r5, 'min') < 15) continue;
       const VOLP = { G: { pts: 12, reb: 3, ast: 4, tpm: 1.5 }, F: { pts: 12, reb: 5, ast: 3, tpm: 1.5 }, C: { pts: 12, reb: 6, ast: 2.5, tpm: 1.5 } }[P]; // real volume for HIS position
-      for (const k of ['pts', 'reb', 'ast', 'tpm']) { const a10 = avg(r10, k), a5 = avg(r5, k); if (a10 < VOLP[k]) continue;
-        const dr = DEF[O.abbr + '|' + P + '|' + k], tr = TDEF[O.abbr + '|' + k], dS = MSC(dr, tr); if (dS < 0) continue;
+      for (const k of ['pts', 'reb', 'ast', 'tpm']) { const a10 = avg(r10, k), a5 = avg(r5, k); if (a10 < BIG[k]) continue;
+        const dr = DEF[O.abbr + '|' + P + '|' + k], tr = TDEF[O.abbr + '|' + k], dS = MSC(dr, tr); if (dS < 1) continue; // must be the other team's weak spot
         const fS = a5 >= a10 * 1.15 ? 1 : a5 <= a10 * 0.85 ? -1 : 0, max = p.range.max[k], good = p.range.elev[k], hitM = r10.filter(x => x[k] >= max).length, hitG = r10.filter(x => x[k] >= good).length;
         const g = p.h2h || []; let hS = 0, med = null; if (g.length >= 3) { const srt = g.map(x => x[k]).sort((x, y) => x - y); med = srt[Math.floor(srt.length / 2)]; hS = med >= a10 * 1.3 ? 2 : med >= a10 * 1.15 ? 1 : med <= a10 * 0.85 ? -1 : 0; }
-        const score = +(dS + fS + hS + hitM / 5).toFixed(2); if (score < 2) continue;
+        const score = +(dS + fS + hS + hitM / 5).toFixed(2); 
         const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }, why = [];
         why.push(`DEFENSE: ${O.abbr} ${dr && dr.of >= 20 ? `#${dr.r} of ${dr.of} in ${SN[k]} given to ${posName(P)}s (${tierTxt(dr)})` : 'no position rank'}${tr && tr.of >= 20 ? `, #${tr.r} overall (${tr.pg} a game)` : ''}`);
         why.push(`RECENT: ${a5} last 5, ${a10} last 10; hit ${good}+ in ${hitG} of 10 and ${max}+ in ${hitM} of 10${fS > 0 ? ' (trending up)' : fS < 0 ? ' (trending down)' : ''}`);
@@ -249,10 +250,29 @@ for (const ev of (sb && sb.events) || []) {
         list.push({ player: p.name, team: S.abbr, vs: O.abbr, pos: posName(P), status: p.status || null, k, stat: SN[k], good, max, hitG, hitM, avg10: a10, score, parts: { defense: dS, form: fS, h2h: hS }, why }); } }
     list.sort((x, y) => y.score - x.score); const seen = new Set(); for (const c of list) { if (seen.has(c.player)) continue; seen.add(c.player); allPicks.push(c); if (seen.size >= 2) break; } }
 
-  games.push({ id: ev.id, name: ev.name, time: ev.date, odds, series, teams: sides, bestMax, picks: allPicks });
+  // LIKELY UNDER (Salim, Dec 11: "main players who usually perform normal or good, but against this opponent go a little low because they are
+  // tough"). Main players only (24+ min lately, real volume for his position). Score = toughness of the defense vs HIS position and overall
+  // (-MSC) + how low his typical game vs this team is (median 15%+ below his normal +1, 30%+ +2) + falling form (+1). Needs a tough defense
+  // (MSC -1 or lower) and a total of 3+; top 2 per team. The line shown is his last-10 average: the pick is UNDER that.
+  // Tested part (Nov 12 - Dec 10): players fall short of their last-10 average about 57% of the time overall and about 60% vs the toughest
+  // position + team defenses; sportsbook lines sit lower than the average, so the real edge is smaller. The full mix is not tested yet.
+  const unders = []; for (const S of sides) { const O = sides.find(x => x !== S), list = [];
+    for (const p of S.players) { if (/out/i.test(p.status || '') || (p.recent || []).length < 5) continue; const r10 = p.recent, r5 = r10.slice(0, 5), P = pg(p.pos); if (avg(r5, 'min') < 24) continue;
+      const VOLP = { G: { pts: 12, reb: 3, ast: 4, tpm: 1.5 }, F: { pts: 12, reb: 5, ast: 3, tpm: 1.5 }, C: { pts: 12, reb: 6, ast: 2.5, tpm: 1.5 } }[P];
+      for (const k of ['pts', 'reb', 'ast', 'tpm']) { const a10 = avg(r10, k), a5 = avg(r5, k); if (a10 < VOLP[k]) continue;
+        const dr = DEF[O.abbr + '|' + P + '|' + k], tr = TDEF[O.abbr + '|' + k], dS = MSC(dr, tr); if (dS > -1) continue;
+        const g = p.h2h || []; let hS = 0, med = null; if (g.length >= 3) { const srt = g.map(x => x[k]).sort((x, y) => x - y); med = srt[Math.floor(srt.length / 2)]; hS = med <= a10 * 0.7 ? 2 : med <= a10 * 0.85 ? 1 : med >= a10 * 1.15 ? -1 : 0; }
+        const fS = a5 <= a10 * 0.85 ? 1 : a5 >= a10 * 1.15 ? -1 : 0, score = -dS + hS + fS; if (score < 3) continue;
+        const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }, below = r10.filter(x => x[k] < a10).length;
+        const why = [`DEFENSE: ${O.abbr} ${dr && dr.of >= 20 ? `#${dr.r} of ${dr.of} in ${SN[k]} given to ${posName(P)}s (${tierTxt(dr)})` : 'no position rank'}${tr && tr.of >= 20 ? `, #${tr.r} overall (${tr.pg} a game)` : ''}`,
+          `RECENT: ${a5} last 5, ${a10} last 10; under ${a10} in ${below} of his last 10${fS > 0 ? ' (trending down)' : fS < 0 ? ' (careful: trending up)' : ''}`,
+          g.length ? `VS ${O.abbr}: ${g.map(x => x[k]).join(', ')} in his last ${g.length} (newest first)${hS > 0 ? ' - below his normal' : hS < 0 ? ' - careful: above his normal' : ''}` : `VS ${O.abbr}: no games yet`];
+        list.push({ player: p.name, team: S.abbr, vs: O.abbr, pos: posName(P), status: p.status || null, k, stat: SN[k], line: a10, med, score, why }); } }
+    list.sort((x, y) => y.score - x.score); const seen = new Set(); for (const c of list) { if (seen.has(c.player)) continue; seen.add(c.player); unders.push(c); if (seen.size >= 2) break; } }
+  games.push({ id: ev.id, name: ev.name, time: ev.date, odds, series, teams: sides, bestMax, picks: allPicks, unders });
   console.log('h2h:', ev.name, sides.map(s => s.players.filter(p => p.h2h.length).length + ' players with h2h').join(' / '));
 }
-writeJSON('data/sports/h2h.json', { updated: new Date().toISOString(), date: today, note: 'Last 5 games vs tonight\'s opponent (any team he was on), last 10 games overall, targets reached in most meetings, main role, and what changed. ESPN box scores.', games });
+writeJSON(OUTF, { updated: new Date().toISOString(), date: today, note: 'Last 5 games vs tonight\'s opponent (any team he was on), last 10 games overall, targets reached in most meetings, main role, and what changed. ESPN box scores.', games });
 { const ids = Object.keys(C.box); if (ids.length > 6000) for (const k of ids.sort((a, b) => C.box[a].d.localeCompare(C.box[b].d)).slice(0, ids.length - 6000)) delete C.box[k]; } // keep the cache bounded
 writeJSON('data/sports/h2h_cache.json', C);
 console.log('h2h: wrote', games.length, 'games; cached boxes', Object.keys(C.box).length);

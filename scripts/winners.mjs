@@ -11,7 +11,7 @@ import { readJSON, writeJSON, getJSON, sleep } from './lib.mjs';
 const LG = { nba: { path: 'basketball/nba', name: 'NBA', hca: 2.5, sd: 17.5, start: [10, 15], end: [6, 20], q: '' },
   ncaab: { path: 'basketball/mens-college-basketball', name: 'College basketball', hca: 3.5, sd: 15.5, start: [11, 1], end: [4, 10], q: '&groups=50&limit=500' } };
 const ymd = d => d.toISOString().slice(0, 10);
-const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = /^\d{4}-\d{2}-\d{2}$/.test(process.argv[2] || '') ? process.argv[2] : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); // optional date arg (Salim: tomorrow's games)
 const C = readJSON('data/sports/winners_cache.json', {}); const LEDGER = readJSON('data/sports/winners_ledger.json', { picks: [] });
 const gj = async u => { try { return await getJSON(u); } catch (e) { return null; } };
 const PHI = z => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
@@ -70,4 +70,4 @@ for (const key of Object.keys(LG)) { const L = LG[key]; const games = await hist
   const done = LEDGER.picks.filter(x => x.lg === key && x.res != null); out.leagues[key].live = { n: done.length, won: done.filter(x => x.res === 1).length };
   console.log('winners:', key, list.length, 'games today; backtest', JSON.stringify(out.leagues[key].backtest && { n: out.leagues[key].backtest.n, hit: out.leagues[key].backtest.hit, halves: out.leagues[key].backtest.halves })); }
 LEDGER.picks = LEDGER.picks.slice(-3000);
-writeJSON('data/sports/winners.json', out); writeJSON('data/sports/winners_ledger.json', LEDGER); writeJSON('data/sports/winners_cache.json', C);
+writeJSON(process.argv[2] ? `data/sports/winners_${today}.json` : 'data/sports/winners.json', out); writeJSON('data/sports/winners_ledger.json', LEDGER); writeJSON('data/sports/winners_cache.json', C);
