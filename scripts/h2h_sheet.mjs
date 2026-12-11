@@ -15,6 +15,10 @@ function winBox(g) { if (!W) return ''; const ids = g.teams.map(t => t.abbr); co
   const P = x[x.pick], O = x.pick === 'home' ? x.away : x.home;
   return `<div class="win"><b>Likely winner: ${esc(P.abbr)}</b> <span class="pct">${Math.round(x.p * 100)}%</span>${x.marketP != null ? ` <span class="m">(betting market ${Math.round(x.marketP * 100)}%)</span>` : ''}<div class="m">Last 10: ${esc(x.away.abbr)} ${esc(x.away.l10)} (avg margin ${x.away.l10m > 0 ? '+' : ''}${x.away.l10m}) · ${esc(x.home.abbr)} ${esc(x.home.l10)} (${x.home.l10m > 0 ? '+' : ''}${x.home.l10m}) · last meetings: ${esc(x.meetSummary)}</div></div>`; }
 
+// LAST 5 MEETINGS (Salim, Dec 11: "show each team's last 5 games against each other"): score, date, winner, and the tally
+function seriesBox(g) { const S = g.series || []; if (!S.length) return ''; const w = {}; for (const x of S) w[x.win] = (w[x.win] || 0) + 1;
+  const tally = g.teams.map(t => `${esc(t.abbr)} ${w[t.abbr] || 0}`).join(' - ');
+  return `<div class="ser"><b>Last ${S.length} meetings:</b> ${tally}<div class="sg">${S.map(x => `<div class="mt"><span class="m">${new Date(x.d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}</span><b>${esc(x.score)}</b><span class="m">${esc(x.win)} won</span></div>`).join('')}</div></div>`; }
 function teamBlock(g, T, O) {
   const picks = (g.picks || []).filter(c => c.team === T.abbr), unders = (g.unders || []).filter(c => c.team === T.abbr), so = T.standouts || [];
   const weak = (T.weak || []).map(w => `<b style="color:${C[w.k]}">${esc(w.stat)}</b> <span class="m">(${esc(w.where)})</span>`).join(' · ');
@@ -55,12 +59,13 @@ h3{font-size:18px;margin:4px 0 6px}.ctx{color:var(--mute);font-size:13px;margin:
 .tg.up{color:var(--up)}.tg.big{color:var(--big)}.tg.dn{color:var(--dn)}ul{margin:2px 0 0;padding-left:18px;color:var(--mute);font-size:13px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}th{color:var(--mute);font-weight:600;font-size:12px;text-align:right;padding:4px;border-bottom:1px solid var(--line)}td{text-align:right;padding:4px;border-bottom:1px solid var(--line);white-space:nowrap}
 th.l,td.l{text-align:left}.sep{border-left:1px solid var(--line)}.scroll{overflow-x:auto}details summary{cursor:pointer;font-weight:700;margin:8px 0 4px}
+.ser{margin:6px 0 10px}.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.8em,1fr));gap:6px;margin-top:4px}.mt{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:5px 7px;font-size:13px}.mt b{display:block;white-space:nowrap}
 .note{color:var(--mute);font-size:12px;margin-top:20px}
 </style></head><body><div class="wrap">
 <h1>${esc(TITLE)}</h1><div class="m">Data as of ${new Date(J.updated).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} ET · ESPN box scores and injury reports</div>
 <div class="card"><b>How to read:</b> each game shows one team at a time. <b>Gives up</b> = the stat the other team allows the most to that position (rank of 30, #1 = allows the most). <b style="color:var(--up)">▲ Over</b> = his team's main players who can use that weak spot: <i>normal</i> is his last-10 average, <i>likely</i> he reached about 7 in 10 games, <i>big night</i> about 3 in 10. <b style="color:var(--dn)">▼ Under</b> = main players facing a defense that is tough on their position and/or who usually play below their normal against this team. Each pick lists the defense, his recent games and his games vs this team.</div>
 ${winList}
-${games.map(g => { const [A, B] = g.teams; return `<div class="game"><div class="gh">${esc(g.teams.find(t => !t.home).abbr)} at ${esc(g.teams.find(t => t.home).abbr)} <span class="m">${tm(g.time)}${g.odds && g.odds.line ? ' · ' + esc(g.odds.line) : ''}${g.odds && g.odds.total ? ' · total ' + g.odds.total : ''}</span></div>${winBox(g)}<div class="teams">${teamBlock(g, A, B)}${teamBlock(g, B, A)}</div></div>`; }).join('')}
+${games.map(g => { const [A, B] = g.teams; return `<div class="game"><div class="gh">${esc(g.teams.find(t => !t.home).abbr)} at ${esc(g.teams.find(t => t.home).abbr)} <span class="m">${tm(g.time)}${g.odds && g.odds.line ? ' · ' + esc(g.odds.line) : ''}${g.odds && g.odds.total ? ' · total ' + g.odds.total : ''}</span></div>${winBox(g)}${seriesBox(g)}<div class="teams">${teamBlock(g, A, B)}${teamBlock(g, B, A)}</div></div>`; }).join('')}
 <p class="note">Tested on games Nov 12 - Dec 10 (only games before each date used): vs a weak position defense players beat their average about 46% of the time vs 40% vs the toughest; the likely line hits about 7 in 10, the big-night line about 3 in 10 (up to 4 in 10 when he already hit it 4+ of his last 10). Falling under his average happens about 57% of the time normally, about 60% vs the toughest defenses. More legs on a ticket pay more but each leg multiplies the risk: six 70% legs all hit only about 12% of the time. Reasons to look at, not guarantees.</p>
 </div></body></html>`;
 fs.writeFileSync(OUT, html); console.log('sheet:', OUT, games.length, 'games', html.length, 'bytes');
