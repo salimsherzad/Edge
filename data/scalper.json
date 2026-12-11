@@ -1,7 +1,7 @@
 {
  "started": 1796692654887,
  "note": "Practice money only. Zone scalper on 10-second candles (scripts/scalper.mjs).",
- "balance": 190.44,
+ "balance": 183.12,
  "start": 500,
  "open": null,
  "closed": [
@@ -5416,19 +5416,119 @@
    "exitPx": 46641.12,
    "pnl": -2.8,
    "bal": 190.44
+  },
+  {
+   "t": 1796971201,
+   "d": -1,
+   "kind": "reject supply",
+   "e": 46762.18,
+   "stop": 46811.65,
+   "tp": 46586.59,
+   "why": "rejected supply 46788-46797 + pressure selling + order flow 0.7x",
+   "zone": "46788-46797",
+   "toZone": "46573-46587",
+   "risk": 49.47,
+   "reward": 175.59,
+   "qty": 0.0385,
+   "flow": 0.69,
+   "press": -0.8,
+   "trend15": -1,
+   "how": "stop",
+   "exitT": 1796971364.729,
+   "exitPx": 46811.65,
+   "pnl": -3.06,
+   "bal": 187.38
+  },
+  {
+   "t": 1796971646,
+   "d": -1,
+   "kind": "reject supply",
+   "e": 46835.61,
+   "stop": 46885.69,
+   "tp": 46773.82,
+   "why": "rejected supply 46844-46871 + pressure selling + order flow 0.1x",
+   "zone": "46844-46871",
+   "toZone": "46750-46774",
+   "risk": 50.08,
+   "reward": 61.79,
+   "qty": 0.0374,
+   "flow": 0.13,
+   "press": -0.76,
+   "trend15": -1,
+   "how": "stop",
+   "exitT": 1796971804.637,
+   "exitPx": 46885.69,
+   "pnl": -2.99,
+   "bal": 184.39
+  },
+  {
+   "t": 1796972005,
+   "d": -1,
+   "kind": "reject supply",
+   "e": 46864.1,
+   "stop": 46902.29,
+   "tp": 46773.82,
+   "why": "rejected supply 46878-46887 + pressure selling + order flow 0.4x",
+   "zone": "46878-46887",
+   "toZone": "46750-46774",
+   "risk": 38.19,
+   "reward": 90.28,
+   "qty": 0.0393,
+   "flow": 0.38,
+   "press": -0.58,
+   "trend15": -1,
+   "how": "target zone",
+   "exitT": 1796972442.902,
+   "exitPx": 46773.82,
+   "pnl": 2.37,
+   "bal": 186.76
+  },
+  {
+   "t": 1796972556,
+   "d": 1,
+   "kind": "reject demand",
+   "e": 46799.54,
+   "stop": 46735.4,
+   "tp": 46897.77,
+   "why": "rejected demand 46750-46768 + pressure buying + order flow 2.2x",
+   "zone": "46750-46768",
+   "toZone": "46898-46915",
+   "risk": 64.14,
+   "reward": 98.23,
+   "qty": 0.0291,
+   "flow": 2.2,
+   "press": 0.69,
+   "trend15": -1,
+   "how": "opposite call: reject supply",
+   "exitT": 1796973282,
+   "exitPx": 46808.94,
+   "pnl": -0.6,
+   "bal": 186.16
+  },
+  {
+   "t": 1796974242,
+   "d": 1,
+   "kind": "reject demand",
+   "e": 46797.67,
+   "stop": 46750.36,
+   "tp": 46889.36,
+   "why": "rejected demand 46765-46775 + pressure buying + order flow 1.9x",
+   "zone": "46765-46775",
+   "toZone": "46889-46915",
+   "risk": 47.31,
+   "reward": 91.69,
+   "qty": 0.0393,
+   "flow": 1.86,
+   "press": 0.23,
+   "trend15": -1,
+   "how": "stop",
+   "exitT": 1796974285.133,
+   "exitPx": 46750.36,
+   "pnl": -3.04,
+   "bal": 183.12
   }
  ],
  "skips": [
-  {
-   "t": 1796949590,
-   "kind": "reject demand",
-   "why": "reward $104 < risk $222"
-  },
-  {
-   "t": 1796950748,
-   "kind": "reject supply",
-   "why": "next zone too close ($20)"
-  },
   {
    "t": 1796951033,
    "kind": "reject supply",
@@ -5568,24 +5668,34 @@
    "t": 1796969942,
    "kind": "reject demand",
    "why": "next zone too close ($36)"
+  },
+  {
+   "t": 1796973282,
+   "kind": "reject supply",
+   "why": "next zone too close ($35)"
+  },
+  {
+   "t": 1796974172,
+   "kind": "reject supply",
+   "why": "next zone too close ($33)"
   }
  ],
  "summary": {
-  "trades": 246,
-  "won": 83,
-  "winRate": 0.337,
-  "pnl": -309.56,
+  "trades": 251,
+  "won": 84,
+  "winRate": 0.335,
+  "pnl": -316.88,
   "avg": -1.26,
   "byKind": {
    "reject demand": {
-    "n": 118,
+    "n": 120,
     "won": 37,
-    "pnl": -181.44
+    "pnl": -185.08
    },
    "reject supply": {
-    "n": 128,
-    "won": 46,
-    "pnl": -128.12
+    "n": 131,
+    "won": 47,
+    "pnl": -131.8
    },
    "break supply": {
     "n": 0,
@@ -5615,23 +5725,23 @@
   "note": "research/m5_replay.mjs Dec 3-7, SKIP 1, stop 2x, target 3x, hold through coin flips"
  },
  "live": {
-  "t": 1796970827,
-  "px": 46696.93,
+  "t": 1796975324,
+  "px": 46275.12,
   "sup": [
-   46715,
-   46730
+   46658,
+   46681
   ],
   "dem": [
-   46473,
-   46500
+   45516,
+   45770
   ],
-  "press": -0.17,
-  "flow": 0.71,
+  "press": -1,
+  "flow": 0.28,
   "trend15": -1,
   "call": null
  },
  "m5": {
-  "balance": 268.86,
+  "balance": 267.94,
   "start": 500,
   "open": null,
   "closed": [
@@ -8591,238 +8701,100 @@
     "exitPx": 46641.12,
     "pnl": -3.95,
     "bal": 268.86
+   },
+   {
+    "t": 1796971201,
+    "d": -1,
+    "kind": "BET DOWN · reject supply",
+    "e": 46762.18,
+    "stop": 46811.65,
+    "tp": 46586.59,
+    "why": "rejected supply 46788-46797 + pressure selling + order flow 0.7x + 15-min trend",
+    "zone": "46788-46797",
+    "toZone": "46573-46587",
+    "risk": 49.47,
+    "reward": 175.59,
+    "qty": 0.0543,
+    "flow": 0.69,
+    "press": -0.8,
+    "how": "stop",
+    "exitT": 1796971364.729,
+    "exitPx": 46811.65,
+    "pnl": -4.32,
+    "bal": 264.54
+   },
+   {
+    "t": 1796972005,
+    "d": -1,
+    "kind": "BET DOWN · reject supply",
+    "e": 46864.1,
+    "stop": 46902.29,
+    "tp": 46773.82,
+    "why": "rejected supply 46878-46887 + pressure selling + order flow 0.4x + 15-min trend",
+    "zone": "46878-46887",
+    "toZone": "46750-46774",
+    "risk": 38.19,
+    "reward": 90.28,
+    "qty": 0.0564,
+    "flow": 0.38,
+    "press": -0.58,
+    "how": "target zone",
+    "exitT": 1796972442.902,
+    "exitPx": 46773.82,
+    "pnl": 3.4,
+    "bal": 267.94
    }
   ],
-  "skipped": 1488,
-  "decisions": 906,
-  "lastBar": 1796970300,
+  "skipped": 1518,
+  "decisions": 921,
+  "lastBar": 1796974800,
   "last": {
-   "t": 1796970607,
-   "score": 1,
-   "d": 0,
+   "t": 1796975139,
+   "score": -4,
+   "d": -1,
    "votes": {
     "trend5": -1,
     "trend15": -1,
-    "momentum": 1,
-    "candle": 1,
-    "pressure": 1,
-    "flow": 1,
-    "room": -1
+    "momentum": -1,
+    "candle": -1,
+    "pressure": 0,
+    "flow": -1,
+    "room": 1
    }
   },
   "summary": {
-   "trades": 143,
-   "won": 41,
-   "winRate": 0.287,
-   "pnl": -231.14,
-   "takenShare": -0.64,
-   "today": 3
+   "trades": 145,
+   "won": 42,
+   "winRate": 0.29,
+   "pnl": -232.06,
+   "takenShare": -0.65,
+   "today": 5
   },
   "lastV": {
-   "d": 0,
-   "score": 1,
-   "t": 1796970607
+   "d": -1,
+   "score": -4,
+   "t": 1796975139
   },
   "skipNote": {
-   "t": 1796970157,
+   "t": 1796974247,
    "call": "reject demand",
    "why": "a confluence is against it"
   },
-  "lastKey": "m5:reject supply@46626:14974753"
+  "lastKey": "m5:reject supply@46857:14974784"
  },
- "updated": "2026-12-11T06:33:47.597Z",
+ "updated": "2026-12-11T07:48:44.877Z",
  "b5": {
-  "bal": 134.42,
+  "bal": 108.76,
   "start": 100,
   "open": {
-   "t": 1796970607,
+   "t": 1796975139,
    "d": -1,
-   "e": 46591.53,
-   "stake": 33.6,
-   "why": "BET DOWN call (reject supply)",
+   "e": 46481,
+   "stake": 27.19,
+   "why": "5-min vote -4/7",
    "day": "2026-12-11"
   },
   "closed": [
-   {
-    "t": 1796788212,
-    "d": -1,
-    "e": 47154.99,
-    "stake": 9.43,
-    "why": "BET DOWN call (reject supply)",
-    "day": "2026-12-08",
-    "exitPx": 47270.71,
-    "exitT": 1796788530,
-    "won": false,
-    "pnl": -9.76
-   },
-   {
-    "t": 1796788530,
-    "d": -1,
-    "e": 47270.71,
-    "stake": 7.48,
-    "why": "BET DOWN call (reject supply)",
-    "day": "2026-12-08",
-    "exitPx": 47400.49,
-    "exitT": 1796788801,
-    "won": false,
-    "pnl": -7.74
-   },
-   {
-    "t": 1796788801,
-    "d": -1,
-    "e": 47400.49,
-    "stake": 5.93,
-    "why": "BET DOWN call (reject supply)",
-    "day": "2026-12-08",
-    "exitPx": 47374.94,
-    "exitT": 1796789121,
-    "won": true,
-    "pnl": 5.72
-   },
-   {
-    "t": 1796789121,
-    "d": -1,
-    "e": 47374.94,
-    "stake": 7.08,
-    "why": "15-min trend",
-    "day": "2026-12-08",
-    "exitPx": 47434.77,
-    "exitT": 1796789411,
-    "won": false,
-    "pnl": -7.33
-   },
-   {
-    "t": 1796789411,
-    "d": 1,
-    "e": 47434.77,
-    "stake": 5.61,
-    "why": "5-min vote 2/7",
-    "day": "2026-12-08",
-    "exitPx": 47370.23,
-    "exitT": 1796789704,
-    "won": false,
-    "pnl": -5.81
-   },
-   {
-    "t": 1796789704,
-    "d": -1,
-    "e": 47370.23,
-    "stake": 4.45,
-    "why": "BET DOWN call (reject supply)",
-    "day": "2026-12-08",
-    "exitPx": 47355.15,
-    "exitT": 1796789999,
-    "won": true,
-    "pnl": 4.29
-   },
-   {
-    "t": 1796789999,
-    "d": 1,
-    "e": 47355.15,
-    "stake": 5.31,
-    "why": "BET UP call (reject demand)",
-    "day": "2026-12-08",
-    "exitPx": 47317.24,
-    "exitT": 1796790305,
-    "won": false,
-    "pnl": -5.5
-   },
-   {
-    "t": 1796790305,
-    "d": -1,
-    "e": 47317.24,
-    "stake": 4.21,
-    "why": "15-min trend",
-    "day": "2026-12-08",
-    "exitPx": 47336.4,
-    "exitT": 1796790610,
-    "won": false,
-    "pnl": -4.36
-   },
-   {
-    "t": 1796790610,
-    "d": 1,
-    "e": 47336.4,
-    "stake": 3.33,
-    "why": "BET UP call (reject demand)",
-    "day": "2026-12-08",
-    "exitPx": 47362.66,
-    "exitT": 1796790900,
-    "won": true,
-    "pnl": 3.21
-   },
-   {
-    "t": 1796790900,
-    "d": -1,
-    "e": 47362.66,
-    "stake": 3.98,
-    "why": "15-min trend",
-    "day": "2026-12-08",
-    "exitPx": 47417.08,
-    "exitT": 1796791200,
-    "won": false,
-    "pnl": -4.12
-   },
-   {
-    "t": 1796791200,
-    "d": 1,
-    "e": 47417.08,
-    "stake": 3.15,
-    "why": "5-min vote 3/7",
-    "day": "2026-12-08",
-    "exitPx": 47458.71,
-    "exitT": 1796791503,
-    "won": true,
-    "pnl": 3.04
-   },
-   {
-    "t": 1796791503,
-    "d": -1,
-    "e": 47458.71,
-    "stake": 3.76,
-    "why": "5-min vote -2/7",
-    "day": "2026-12-08",
-    "exitPx": 47512.47,
-    "exitT": 1796791823,
-    "won": false,
-    "pnl": -3.89
-   },
-   {
-    "t": 1796791823,
-    "d": -1,
-    "e": 47512.47,
-    "stake": 2.98,
-    "why": "BET DOWN call (reject supply)",
-    "day": "2026-12-08",
-    "exitPx": 47505.83,
-    "exitT": 1796792118,
-    "won": true,
-    "pnl": 2.88
-   },
-   {
-    "t": 1796792118,
-    "d": -1,
-    "e": 47505.83,
-    "stake": 3.56,
-    "why": "BET DOWN call (reject supply)",
-    "day": "2026-12-08",
-    "exitPx": 47517.61,
-    "exitT": 1796792411,
-    "won": false,
-    "pnl": -3.68
-   },
-   {
-    "t": 1796792411,
-    "d": 1,
-    "e": 47517.61,
-    "stake": 2.82,
-    "why": "BET UP call (reject demand)",
-    "day": "2026-12-09",
-    "exitPx": 47498.57,
-    "exitT": 1796792707,
-    "won": false,
-    "pnl": -2.92
-   },
    {
     "t": 1796792707,
     "d": 1,
@@ -15842,6 +15814,186 @@
     "exitT": 1796970607,
     "won": true,
     "pnl": 27.18
+   },
+   {
+    "t": 1796970607,
+    "d": -1,
+    "e": 46591.53,
+    "stake": 33.6,
+    "why": "BET DOWN call (reject supply)",
+    "day": "2026-12-11",
+    "exitPx": 46718.97,
+    "exitT": 1796970916,
+    "won": false,
+    "pnl": -34.78
+   },
+   {
+    "t": 1796970916,
+    "d": -1,
+    "e": 46718.97,
+    "stake": 26.65,
+    "why": "15-min trend",
+    "day": "2026-12-11",
+    "exitPx": 46762.18,
+    "exitT": 1796971201,
+    "won": false,
+    "pnl": -27.58
+   },
+   {
+    "t": 1796971201,
+    "d": -1,
+    "e": 46762.18,
+    "stake": 21.13,
+    "why": "BET DOWN call (reject supply)",
+    "day": "2026-12-11",
+    "exitPx": 46865.67,
+    "exitT": 1796971511,
+    "won": false,
+    "pnl": -21.87
+   },
+   {
+    "t": 1796971511,
+    "d": 1,
+    "e": 46865.67,
+    "stake": 16.76,
+    "why": "5-min vote 3/7",
+    "day": "2026-12-11",
+    "exitPx": 46884.42,
+    "exitT": 1796971805,
+    "won": true,
+    "pnl": 16.17
+   },
+   {
+    "t": 1796971805,
+    "d": -1,
+    "e": 46884.42,
+    "stake": 19.99,
+    "why": "BET DOWN call (reject supply)",
+    "day": "2026-12-11",
+    "exitPx": 46833.18,
+    "exitT": 1796972116,
+    "won": true,
+    "pnl": 19.29
+   },
+   {
+    "t": 1796972116,
+    "d": -1,
+    "e": 46833.18,
+    "stake": 23.85,
+    "why": "BET DOWN call (reject supply)",
+    "day": "2026-12-11",
+    "exitPx": 46811.45,
+    "exitT": 1796972411,
+    "won": true,
+    "pnl": 23.02
+   },
+   {
+    "t": 1796972411,
+    "d": -1,
+    "e": 46811.45,
+    "stake": 28.45,
+    "why": "15-min trend",
+    "day": "2026-12-11",
+    "exitPx": 46779.38,
+    "exitT": 1796972712,
+    "won": true,
+    "pnl": 27.45
+   },
+   {
+    "t": 1796972712,
+    "d": 1,
+    "e": 46779.38,
+    "stake": 33.94,
+    "why": "BET UP call (reject demand)",
+    "day": "2026-12-11",
+    "exitPx": 46789.68,
+    "exitT": 1796973012,
+    "won": true,
+    "pnl": 32.75
+   },
+   {
+    "t": 1796973012,
+    "d": -1,
+    "e": 46789.68,
+    "stake": 40.49,
+    "why": "5-min vote -3/7",
+    "day": "2026-12-11",
+    "exitPx": 46800.81,
+    "exitT": 1796973317,
+    "won": false,
+    "pnl": -41.91
+   },
+   {
+    "t": 1796973317,
+    "d": 1,
+    "e": 46800.81,
+    "stake": 32.11,
+    "why": "5-min vote 3/7",
+    "day": "2026-12-11",
+    "exitPx": 46823.94,
+    "exitT": 1796973617,
+    "won": true,
+    "pnl": 30.99
+   },
+   {
+    "t": 1796973617,
+    "d": -1,
+    "e": 46823.94,
+    "stake": 38.31,
+    "why": "15-min trend",
+    "day": "2026-12-11",
+    "exitPx": 46857.13,
+    "exitT": 1796973912,
+    "won": false,
+    "pnl": -39.65
+   },
+   {
+    "t": 1796973912,
+    "d": -1,
+    "e": 46857.13,
+    "stake": 30.38,
+    "why": "5-min vote -3/7",
+    "day": "2026-12-11",
+    "exitPx": 46789.54,
+    "exitT": 1796974202,
+    "won": true,
+    "pnl": 29.32
+   },
+   {
+    "t": 1796974202,
+    "d": 1,
+    "e": 46789.54,
+    "stake": 36.24,
+    "why": "5-min vote 2/7",
+    "day": "2026-12-11",
+    "exitPx": 46624.83,
+    "exitT": 1796974517,
+    "won": false,
+    "pnl": -37.51
+   },
+   {
+    "t": 1796974517,
+    "d": 1,
+    "e": 46624.83,
+    "stake": 28.74,
+    "why": "BET UP call (reject demand)",
+    "day": "2026-12-11",
+    "exitPx": 46572.63,
+    "exitT": 1796974816,
+    "won": false,
+    "pnl": -29.75
+   },
+   {
+    "t": 1796974816,
+    "d": -1,
+    "e": 46572.63,
+    "stake": 22.79,
+    "why": "15-min trend",
+    "day": "2026-12-11",
+    "exitPx": 46481,
+    "exitT": 1796975139,
+    "won": true,
+    "pnl": 21.99
    }
   ],
   "days": {
@@ -15854,25 +16006,25 @@
   "runStart": 1796923219,
   "summary": {
    "bets": 600,
-   "won": 309,
-   "winRate": 0.515,
-   "today": 18,
-   "todayWon": 12,
+   "won": 312,
+   "winRate": 0.52,
+   "today": 33,
+   "todayWon": 20,
    "run": 6,
-   "runBets": 158,
-   "runWon": 91,
+   "runBets": 173,
+   "runWon": 99,
    "byWhy": {
     "BET": {
-     "n": 203,
-     "won": 102
+     "n": 200,
+     "won": 101
     },
     "5-min vote": {
-     "n": 297,
-     "won": 150
+     "n": 299,
+     "won": 152
     },
     "15-min trend": {
-     "n": 100,
-     "won": 57
+     "n": 101,
+     "won": 59
     },
     "last 5-min candle": {
      "n": 0,
@@ -15919,1217 +16071,29 @@
   ]
  },
  "lastCall": {
-  "d": -1,
-  "t": 1796970377,
-  "kind": "reject supply"
+  "d": 1,
+  "t": 1796974247,
+  "kind": "reject demand"
  },
  "flip": {
-  "balance": 86.73,
+  "balance": 83.11,
   "start": 500,
   "cost": 50,
   "open": {
-   "t": 1796970790,
+   "t": 1796975270,
    "d": -1,
-   "e": 46719.44,
-   "qty": 0.00186,
+   "e": 46465.45,
+   "qty": 0.00179,
    "openCall": {
-    "t": 1796970790,
+    "t": 1796975270,
     "d": -1,
     "kind": "supply reject",
-    "n": 4,
-    "g": "C",
-    "px": 46719.44
+    "n": 5,
+    "g": "B",
+    "px": 46465.45
    }
   },
   "closed": [
-   {
-    "t": 1796924200,
-    "d": -1,
-    "e": 47515.5,
-    "qty": 0.00308,
-    "openCall": {
-     "t": 1796924200,
-     "d": -1,
-     "kind": "demand break",
-     "n": 9,
-     "g": "A",
-     "px": 47515.5
-    },
-    "exitT": 1796924230,
-    "exitPx": 47506.28,
-    "closeCall": {
-     "t": 1796924230,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47506.28
-    },
-    "gross": 0.03,
-    "pnl": -0.13,
-    "bal": 146.18
-   },
-   {
-    "t": 1796924230,
-    "d": 1,
-    "e": 47506.28,
-    "qty": 0.00308,
-    "openCall": {
-     "t": 1796924230,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47506.28
-    },
-    "exitT": 1796924320,
-    "exitPx": 47478.46,
-    "closeCall": {
-     "t": 1796924320,
-     "d": -1,
-     "kind": "demand break",
-     "n": 7,
-     "g": "A",
-     "px": 47478.46
-    },
-    "gross": -0.09,
-    "pnl": -0.24,
-    "bal": 145.94
-   },
-   {
-    "t": 1796924320,
-    "d": -1,
-    "e": 47478.46,
-    "qty": 0.00307,
-    "openCall": {
-     "t": 1796924320,
-     "d": -1,
-     "kind": "demand break",
-     "n": 7,
-     "g": "A",
-     "px": 47478.46
-    },
-    "exitT": 1796924420,
-    "exitPx": 47558.15,
-    "closeCall": {
-     "t": 1796924420,
-     "d": 1,
-     "kind": "turn",
-     "n": 2,
-     "g": "C",
-     "px": 47558.15
-    },
-    "gross": -0.24,
-    "pnl": -0.4,
-    "bal": 145.54
-   },
-   {
-    "t": 1796924420,
-    "d": 1,
-    "e": 47558.15,
-    "qty": 0.00306,
-    "openCall": {
-     "t": 1796924420,
-     "d": 1,
-     "kind": "turn",
-     "n": 2,
-     "g": "C",
-     "px": 47558.15
-    },
-    "exitT": 1796924460,
-    "exitPx": 47550.26,
-    "closeCall": {
-     "t": 1796924460,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 7,
-     "g": "A",
-     "px": 47550.26
-    },
-    "gross": -0.02,
-    "pnl": -0.18,
-    "bal": 145.36
-   },
-   {
-    "t": 1796924460,
-    "d": -1,
-    "e": 47550.26,
-    "qty": 0.00306,
-    "openCall": {
-     "t": 1796924460,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 7,
-     "g": "A",
-     "px": 47550.26
-    },
-    "exitT": 1796924500,
-    "exitPx": 47503.16,
-    "closeCall": {
-     "t": 1796924500,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 6,
-     "g": "B",
-     "px": 47503.16
-    },
-    "gross": 0.14,
-    "pnl": -0.01,
-    "bal": 145.35
-   },
-   {
-    "t": 1796924500,
-    "d": 1,
-    "e": 47503.16,
-    "qty": 0.00306,
-    "openCall": {
-     "t": 1796924500,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 6,
-     "g": "B",
-     "px": 47503.16
-    },
-    "exitT": 1796924700,
-    "exitPx": 47598.45,
-    "closeCall": {
-     "t": 1796924700,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47598.45
-    },
-    "gross": 0.29,
-    "pnl": 0.14,
-    "bal": 145.49
-   },
-   {
-    "t": 1796924700,
-    "d": -1,
-    "e": 47598.45,
-    "qty": 0.00306,
-    "openCall": {
-     "t": 1796924700,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47598.45
-    },
-    "exitT": 1796924720,
-    "exitPx": 47647.73,
-    "closeCall": {
-     "t": 1796924720,
-     "d": 1,
-     "kind": "supply break",
-     "n": 5,
-     "g": "B",
-     "px": 47647.73
-    },
-    "gross": -0.15,
-    "pnl": -0.3,
-    "bal": 145.19
-   },
-   {
-    "t": 1796924720,
-    "d": 1,
-    "e": 47647.73,
-    "qty": 0.00305,
-    "openCall": {
-     "t": 1796924720,
-     "d": 1,
-     "kind": "supply break",
-     "n": 5,
-     "g": "B",
-     "px": 47647.73
-    },
-    "exitT": 1796924820,
-    "exitPx": 47561.2,
-    "closeCall": {
-     "t": 1796924820,
-     "d": -1,
-     "kind": "demand break",
-     "n": 5,
-     "g": "B",
-     "px": 47561.2
-    },
-    "gross": -0.26,
-    "pnl": -0.42,
-    "bal": 144.77
-   },
-   {
-    "t": 1796924820,
-    "d": -1,
-    "e": 47561.2,
-    "qty": 0.00304,
-    "openCall": {
-     "t": 1796924820,
-     "d": -1,
-     "kind": "demand break",
-     "n": 5,
-     "g": "B",
-     "px": 47561.2
-    },
-    "exitT": 1796924920,
-    "exitPx": 47499.97,
-    "closeCall": {
-     "t": 1796924920,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 5,
-     "g": "B",
-     "px": 47499.97
-    },
-    "gross": 0.19,
-    "pnl": 0.03,
-    "bal": 144.8
-   },
-   {
-    "t": 1796924920,
-    "d": 1,
-    "e": 47499.97,
-    "qty": 0.00305,
-    "openCall": {
-     "t": 1796924920,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 5,
-     "g": "B",
-     "px": 47499.97
-    },
-    "exitT": 1796925100,
-    "exitPx": 47548.45,
-    "closeCall": {
-     "t": 1796925100,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 5,
-     "g": "B",
-     "px": 47548.45
-    },
-    "gross": 0.15,
-    "pnl": 0,
-    "bal": 144.8
-   },
-   {
-    "t": 1796925100,
-    "d": -1,
-    "e": 47548.45,
-    "qty": 0.00305,
-    "openCall": {
-     "t": 1796925100,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 5,
-     "g": "B",
-     "px": 47548.45
-    },
-    "exitT": 1796925260,
-    "exitPx": 47575.94,
-    "closeCall": {
-     "t": 1796925260,
-     "d": 1,
-     "kind": "supply break",
-     "n": 5,
-     "g": "B",
-     "px": 47575.94
-    },
-    "gross": -0.08,
-    "pnl": -0.24,
-    "bal": 144.56
-   },
-   {
-    "t": 1796925260,
-    "d": 1,
-    "e": 47575.94,
-    "qty": 0.00304,
-    "openCall": {
-     "t": 1796925260,
-     "d": 1,
-     "kind": "supply break",
-     "n": 5,
-     "g": "B",
-     "px": 47575.94
-    },
-    "exitT": 1796925310,
-    "exitPx": 47538.99,
-    "closeCall": {
-     "t": 1796925310,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47538.99
-    },
-    "gross": -0.11,
-    "pnl": -0.26,
-    "bal": 144.3
-   },
-   {
-    "t": 1796925310,
-    "d": -1,
-    "e": 47538.99,
-    "qty": 0.00304,
-    "openCall": {
-     "t": 1796925310,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47538.99
-    },
-    "exitT": 1796925320,
-    "exitPx": 47555.39,
-    "closeCall": {
-     "t": 1796925320,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 4,
-     "g": "C",
-     "px": 47555.39
-    },
-    "gross": -0.05,
-    "pnl": -0.2,
-    "bal": 144.1
-   },
-   {
-    "t": 1796925320,
-    "d": 1,
-    "e": 47555.39,
-    "qty": 0.00303,
-    "openCall": {
-     "t": 1796925320,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 4,
-     "g": "C",
-     "px": 47555.39
-    },
-    "exitT": 1796925560,
-    "exitPx": 47488.31,
-    "closeCall": {
-     "t": 1796925560,
-     "d": -1,
-     "kind": "demand break",
-     "n": 8,
-     "g": "A",
-     "px": 47488.31
-    },
-    "gross": -0.2,
-    "pnl": -0.35,
-    "bal": 143.75
-   },
-   {
-    "t": 1796925560,
-    "d": -1,
-    "e": 47488.31,
-    "qty": 0.00303,
-    "openCall": {
-     "t": 1796925560,
-     "d": -1,
-     "kind": "demand break",
-     "n": 8,
-     "g": "A",
-     "px": 47488.31
-    },
-    "exitT": 1796925610,
-    "exitPx": 47475.93,
-    "closeCall": {
-     "t": 1796925610,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47475.93
-    },
-    "gross": 0.04,
-    "pnl": -0.11,
-    "bal": 143.64
-   },
-   {
-    "t": 1796925610,
-    "d": 1,
-    "e": 47475.93,
-    "qty": 0.00303,
-    "openCall": {
-     "t": 1796925610,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47475.93
-    },
-    "exitT": 1796925630,
-    "exitPx": 47457.42,
-    "closeCall": {
-     "t": 1796925630,
-     "d": -1,
-     "kind": "demand break",
-     "n": 7,
-     "g": "A",
-     "px": 47457.42
-    },
-    "gross": -0.06,
-    "pnl": -0.21,
-    "bal": 143.43
-   },
-   {
-    "t": 1796925630,
-    "d": -1,
-    "e": 47457.42,
-    "qty": 0.00302,
-    "openCall": {
-     "t": 1796925630,
-     "d": -1,
-     "kind": "demand break",
-     "n": 7,
-     "g": "A",
-     "px": 47457.42
-    },
-    "exitT": 1796925690,
-    "exitPx": 47489.07,
-    "closeCall": {
-     "t": 1796925690,
-     "d": 1,
-     "kind": "turn",
-     "n": 2,
-     "g": "C",
-     "px": 47489.07
-    },
-    "gross": -0.1,
-    "pnl": -0.25,
-    "bal": 143.18
-   },
-   {
-    "t": 1796925690,
-    "d": 1,
-    "e": 47489.07,
-    "qty": 0.00302,
-    "openCall": {
-     "t": 1796925690,
-     "d": 1,
-     "kind": "turn",
-     "n": 2,
-     "g": "C",
-     "px": 47489.07
-    },
-    "exitT": 1796925820,
-    "exitPx": 47495.62,
-    "closeCall": {
-     "t": 1796925820,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47495.62
-    },
-    "gross": 0.02,
-    "pnl": -0.13,
-    "bal": 143.05
-   },
-   {
-    "t": 1796925820,
-    "d": -1,
-    "e": 47495.62,
-    "qty": 0.00301,
-    "openCall": {
-     "t": 1796925820,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47495.62
-    },
-    "exitT": 1796925870,
-    "exitPx": 47468.19,
-    "closeCall": {
-     "t": 1796925870,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47468.19
-    },
-    "gross": 0.08,
-    "pnl": -0.07,
-    "bal": 142.98
-   },
-   {
-    "t": 1796925870,
-    "d": 1,
-    "e": 47468.19,
-    "qty": 0.00301,
-    "openCall": {
-     "t": 1796925870,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47468.19
-    },
-    "exitT": 1796925900,
-    "exitPx": 47430.66,
-    "closeCall": {
-     "t": 1796925900,
-     "d": -1,
-     "kind": "demand break",
-     "n": 6,
-     "g": "B",
-     "px": 47430.66
-    },
-    "gross": -0.11,
-    "pnl": -0.26,
-    "bal": 142.72
-   },
-   {
-    "t": 1796925900,
-    "d": -1,
-    "e": 47430.66,
-    "qty": 0.00301,
-    "openCall": {
-     "t": 1796925900,
-     "d": -1,
-     "kind": "demand break",
-     "n": 6,
-     "g": "B",
-     "px": 47430.66
-    },
-    "exitT": 1796925960,
-    "exitPx": 47432.05,
-    "closeCall": {
-     "t": 1796925960,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47432.05
-    },
-    "gross": 0,
-    "pnl": -0.15,
-    "bal": 142.57
-   },
-   {
-    "t": 1796925960,
-    "d": 1,
-    "e": 47432.05,
-    "qty": 0.00301,
-    "openCall": {
-     "t": 1796925960,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47432.05
-    },
-    "exitT": 1796926050,
-    "exitPx": 47497.62,
-    "closeCall": {
-     "t": 1796926050,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47497.62
-    },
-    "gross": 0.2,
-    "pnl": 0.05,
-    "bal": 142.62
-   },
-   {
-    "t": 1796926050,
-    "d": -1,
-    "e": 47497.62,
-    "qty": 0.003,
-    "openCall": {
-     "t": 1796926050,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47497.62
-    },
-    "exitT": 1796926120,
-    "exitPx": 47568.57,
-    "closeCall": {
-     "t": 1796926120,
-     "d": 1,
-     "kind": "supply break",
-     "n": 2,
-     "g": "C",
-     "px": 47568.57
-    },
-    "gross": -0.21,
-    "pnl": -0.36,
-    "bal": 142.26
-   },
-   {
-    "t": 1796926120,
-    "d": 1,
-    "e": 47568.57,
-    "qty": 0.00299,
-    "openCall": {
-     "t": 1796926120,
-     "d": 1,
-     "kind": "supply break",
-     "n": 2,
-     "g": "C",
-     "px": 47568.57
-    },
-    "exitT": 1796926130,
-    "exitPx": 47563.14,
-    "closeCall": {
-     "t": 1796926130,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47563.14
-    },
-    "gross": -0.02,
-    "pnl": -0.17,
-    "bal": 142.09
-   },
-   {
-    "t": 1796926130,
-    "d": -1,
-    "e": 47563.14,
-    "qty": 0.00299,
-    "openCall": {
-     "t": 1796926130,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47563.14
-    },
-    "exitT": 1796926190,
-    "exitPx": 47625,
-    "closeCall": {
-     "t": 1796926190,
-     "d": 1,
-     "kind": "supply break",
-     "n": 2,
-     "g": "C",
-     "px": 47625
-    },
-    "gross": -0.18,
-    "pnl": -0.33,
-    "bal": 141.76
-   },
-   {
-    "t": 1796926190,
-    "d": 1,
-    "e": 47625,
-    "qty": 0.00298,
-    "openCall": {
-     "t": 1796926190,
-     "d": 1,
-     "kind": "supply break",
-     "n": 2,
-     "g": "C",
-     "px": 47625
-    },
-    "exitT": 1796926220,
-    "exitPx": 47590.17,
-    "closeCall": {
-     "t": 1796926220,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47590.17
-    },
-    "gross": -0.1,
-    "pnl": -0.25,
-    "bal": 141.51
-   },
-   {
-    "t": 1796926220,
-    "d": -1,
-    "e": 47590.17,
-    "qty": 0.00297,
-    "openCall": {
-     "t": 1796926220,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47590.17
-    },
-    "exitT": 1796926290,
-    "exitPx": 47570.09,
-    "closeCall": {
-     "t": 1796926290,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47570.09
-    },
-    "gross": 0.06,
-    "pnl": -0.09,
-    "bal": 141.42
-   },
-   {
-    "t": 1796926290,
-    "d": 1,
-    "e": 47570.09,
-    "qty": 0.00297,
-    "openCall": {
-     "t": 1796926290,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47570.09
-    },
-    "exitT": 1796926350,
-    "exitPx": 47564.37,
-    "closeCall": {
-     "t": 1796926350,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 7,
-     "g": "A",
-     "px": 47564.37
-    },
-    "gross": -0.02,
-    "pnl": -0.17,
-    "bal": 141.25
-   },
-   {
-    "t": 1796926350,
-    "d": -1,
-    "e": 47564.37,
-    "qty": 0.00297,
-    "openCall": {
-     "t": 1796926350,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 7,
-     "g": "A",
-     "px": 47564.37
-    },
-    "exitT": 1796926450,
-    "exitPx": 47495,
-    "closeCall": {
-     "t": 1796926450,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 3,
-     "g": "C",
-     "px": 47495
-    },
-    "gross": 0.21,
-    "pnl": 0.06,
-    "bal": 141.31
-   },
-   {
-    "t": 1796926450,
-    "d": 1,
-    "e": 47495,
-    "qty": 0.00298,
-    "openCall": {
-     "t": 1796926450,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 3,
-     "g": "C",
-     "px": 47495
-    },
-    "exitT": 1796926580,
-    "exitPx": 47559.55,
-    "closeCall": {
-     "t": 1796926580,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 7,
-     "g": "A",
-     "px": 47559.55
-    },
-    "gross": 0.19,
-    "pnl": 0.04,
-    "bal": 141.35
-   },
-   {
-    "t": 1796926580,
-    "d": -1,
-    "e": 47559.55,
-    "qty": 0.00297,
-    "openCall": {
-     "t": 1796926580,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 7,
-     "g": "A",
-     "px": 47559.55
-    },
-    "exitT": 1796926670,
-    "exitPx": 47586.71,
-    "closeCall": {
-     "t": 1796926670,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 3,
-     "g": "C",
-     "px": 47586.71
-    },
-    "gross": -0.08,
-    "pnl": -0.23,
-    "bal": 141.12
-   },
-   {
-    "t": 1796926670,
-    "d": 1,
-    "e": 47586.71,
-    "qty": 0.00297,
-    "openCall": {
-     "t": 1796926670,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 3,
-     "g": "C",
-     "px": 47586.71
-    },
-    "exitT": 1796926810,
-    "exitPx": 47627.77,
-    "closeCall": {
-     "t": 1796926810,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47627.77
-    },
-    "gross": 0.12,
-    "pnl": -0.03,
-    "bal": 141.09
-   },
-   {
-    "t": 1796926810,
-    "d": -1,
-    "e": 47627.77,
-    "qty": 0.00296,
-    "openCall": {
-     "t": 1796926810,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47627.77
-    },
-    "exitT": 1796926890,
-    "exitPx": 47642.95,
-    "closeCall": {
-     "t": 1796926890,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 3,
-     "g": "C",
-     "px": 47642.95
-    },
-    "gross": -0.04,
-    "pnl": -0.19,
-    "bal": 140.9
-   },
-   {
-    "t": 1796926890,
-    "d": 1,
-    "e": 47642.95,
-    "qty": 0.00296,
-    "openCall": {
-     "t": 1796926890,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 3,
-     "g": "C",
-     "px": 47642.95
-    },
-    "exitT": 1796926970,
-    "exitPx": 47674.09,
-    "closeCall": {
-     "t": 1796926970,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 4,
-     "g": "C",
-     "px": 47674.09
-    },
-    "gross": 0.09,
-    "pnl": -0.06,
-    "bal": 140.84
-   },
-   {
-    "t": 1796926970,
-    "d": -1,
-    "e": 47674.09,
-    "qty": 0.00295,
-    "openCall": {
-     "t": 1796926970,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 4,
-     "g": "C",
-     "px": 47674.09
-    },
-    "exitT": 1796927230,
-    "exitPx": 47522.98,
-    "closeCall": {
-     "t": 1796927230,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 3,
-     "g": "C",
-     "px": 47522.98
-    },
-    "gross": 0.45,
-    "pnl": 0.3,
-    "bal": 141.14
-   },
-   {
-    "t": 1796927230,
-    "d": 1,
-    "e": 47522.98,
-    "qty": 0.00297,
-    "openCall": {
-     "t": 1796927230,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 3,
-     "g": "C",
-     "px": 47522.98
-    },
-    "exitT": 1796927280,
-    "exitPx": 47484.23,
-    "closeCall": {
-     "t": 1796927280,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 8,
-     "g": "A",
-     "px": 47484.23
-    },
-    "gross": -0.12,
-    "pnl": -0.26,
-    "bal": 140.88
-   },
-   {
-    "t": 1796927280,
-    "d": -1,
-    "e": 47484.23,
-    "qty": 0.00297,
-    "openCall": {
-     "t": 1796927280,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 8,
-     "g": "A",
-     "px": 47484.23
-    },
-    "exitT": 1796927330,
-    "exitPx": 47486.9,
-    "closeCall": {
-     "t": 1796927330,
-     "d": 1,
-     "kind": "turn",
-     "n": 3,
-     "g": "C",
-     "px": 47486.9
-    },
-    "gross": -0.01,
-    "pnl": -0.16,
-    "bal": 140.72
-   },
-   {
-    "t": 1796927330,
-    "d": 1,
-    "e": 47486.9,
-    "qty": 0.00296,
-    "openCall": {
-     "t": 1796927330,
-     "d": 1,
-     "kind": "turn",
-     "n": 3,
-     "g": "C",
-     "px": 47486.9
-    },
-    "exitT": 1796927380,
-    "exitPx": 47498.55,
-    "closeCall": {
-     "t": 1796927380,
-     "d": -1,
-     "kind": "demand break",
-     "n": 7,
-     "g": "A",
-     "px": 47498.55
-    },
-    "gross": 0.03,
-    "pnl": -0.11,
-    "bal": 140.61
-   },
-   {
-    "t": 1796927380,
-    "d": -1,
-    "e": 47498.55,
-    "qty": 0.00296,
-    "openCall": {
-     "t": 1796927380,
-     "d": -1,
-     "kind": "demand break",
-     "n": 7,
-     "g": "A",
-     "px": 47498.55
-    },
-    "exitT": 1796927530,
-    "exitPx": 47419.7,
-    "closeCall": {
-     "t": 1796927530,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47419.7
-    },
-    "gross": 0.23,
-    "pnl": 0.09,
-    "bal": 140.7
-   },
-   {
-    "t": 1796927530,
-    "d": 1,
-    "e": 47419.7,
-    "qty": 0.00297,
-    "openCall": {
-     "t": 1796927530,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47419.7
-    },
-    "exitT": 1796927580,
-    "exitPx": 47481.92,
-    "closeCall": {
-     "t": 1796927580,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 7,
-     "g": "A",
-     "px": 47481.92
-    },
-    "gross": 0.18,
-    "pnl": 0.04,
-    "bal": 140.74
-   },
-   {
-    "t": 1796927580,
-    "d": -1,
-    "e": 47481.92,
-    "qty": 0.00296,
-    "openCall": {
-     "t": 1796927580,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 7,
-     "g": "A",
-     "px": 47481.92
-    },
-    "exitT": 1796927730,
-    "exitPx": 47402.38,
-    "closeCall": {
-     "t": 1796927730,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47402.38
-    },
-    "gross": 0.24,
-    "pnl": 0.09,
-    "bal": 140.83
-   },
-   {
-    "t": 1796927730,
-    "d": 1,
-    "e": 47402.38,
-    "qty": 0.00297,
-    "openCall": {
-     "t": 1796927730,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 2,
-     "g": "C",
-     "px": 47402.38
-    },
-    "exitT": 1796927810,
-    "exitPx": 47418.96,
-    "closeCall": {
-     "t": 1796927810,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 7,
-     "g": "A",
-     "px": 47418.96
-    },
-    "gross": 0.05,
-    "pnl": -0.1,
-    "bal": 140.73
-   },
-   {
-    "t": 1796927810,
-    "d": -1,
-    "e": 47418.96,
-    "qty": 0.00297,
-    "openCall": {
-     "t": 1796927810,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 7,
-     "g": "A",
-     "px": 47418.96
-    },
-    "exitT": 1796927860,
-    "exitPx": 47405.75,
-    "closeCall": {
-     "t": 1796927860,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 4,
-     "g": "C",
-     "px": 47405.75
-    },
-    "gross": 0.04,
-    "pnl": -0.11,
-    "bal": 140.62
-   },
-   {
-    "t": 1796927860,
-    "d": 1,
-    "e": 47405.75,
-    "qty": 0.00297,
-    "openCall": {
-     "t": 1796927860,
-     "d": 1,
-     "kind": "demand reject",
-     "n": 4,
-     "g": "C",
-     "px": 47405.75
-    },
-    "exitT": 1796927920,
-    "exitPx": 47389.28,
-    "closeCall": {
-     "t": 1796927920,
-     "d": -1,
-     "kind": "supply reject",
-     "n": 6,
-     "g": "B",
-     "px": 47389.28
-    },
-    "gross": -0.05,
-    "pnl": -0.2,
-    "bal": 140.42
-   },
    {
     "t": 1796927920,
     "d": -1,
@@ -29441,135 +28405,1197 @@
     "gross": 0,
     "pnl": -0.09,
     "bal": 86.73
+   },
+   {
+    "t": 1796970790,
+    "d": -1,
+    "e": 46719.44,
+    "qty": 0.00186,
+    "openCall": {
+     "t": 1796970790,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46719.44
+    },
+    "exitT": 1796970980,
+    "exitPx": 46709.92,
+    "closeCall": {
+     "t": 1796970980,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 5,
+     "g": "B",
+     "px": 46709.92
+    },
+    "gross": 0.02,
+    "pnl": -0.08,
+    "bal": 86.65
+   },
+   {
+    "t": 1796970980,
+    "d": 1,
+    "e": 46709.92,
+    "qty": 0.00186,
+    "openCall": {
+     "t": 1796970980,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 5,
+     "g": "B",
+     "px": 46709.92
+    },
+    "exitT": 1796971030,
+    "exitPx": 46725.03,
+    "closeCall": {
+     "t": 1796971030,
+     "d": -1,
+     "kind": "demand break",
+     "n": 4,
+     "g": "C",
+     "px": 46725.03
+    },
+    "gross": 0.03,
+    "pnl": -0.06,
+    "bal": 86.59
+   },
+   {
+    "t": 1796971030,
+    "d": -1,
+    "e": 46725.03,
+    "qty": 0.00185,
+    "openCall": {
+     "t": 1796971030,
+     "d": -1,
+     "kind": "demand break",
+     "n": 4,
+     "g": "C",
+     "px": 46725.03
+    },
+    "exitT": 1796971070,
+    "exitPx": 46754.16,
+    "closeCall": {
+     "t": 1796971070,
+     "d": 1,
+     "kind": "supply break",
+     "n": 5,
+     "g": "B",
+     "px": 46754.16
+    },
+    "gross": -0.05,
+    "pnl": -0.15,
+    "bal": 86.44
+   },
+   {
+    "t": 1796971070,
+    "d": 1,
+    "e": 46754.16,
+    "qty": 0.00185,
+    "openCall": {
+     "t": 1796971070,
+     "d": 1,
+     "kind": "supply break",
+     "n": 5,
+     "g": "B",
+     "px": 46754.16
+    },
+    "exitT": 1796971150,
+    "exitPx": 46766.68,
+    "closeCall": {
+     "t": 1796971150,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46766.68
+    },
+    "gross": 0.02,
+    "pnl": -0.07,
+    "bal": 86.37
+   },
+   {
+    "t": 1796971150,
+    "d": -1,
+    "e": 46766.68,
+    "qty": 0.00185,
+    "openCall": {
+     "t": 1796971150,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46766.68
+    },
+    "exitT": 1796971160,
+    "exitPx": 46788.29,
+    "closeCall": {
+     "t": 1796971160,
+     "d": 1,
+     "kind": "supply break",
+     "n": 5,
+     "g": "B",
+     "px": 46788.29
+    },
+    "gross": -0.04,
+    "pnl": -0.13,
+    "bal": 86.24
+   },
+   {
+    "t": 1796971160,
+    "d": 1,
+    "e": 46788.29,
+    "qty": 0.00184,
+    "openCall": {
+     "t": 1796971160,
+     "d": 1,
+     "kind": "supply break",
+     "n": 5,
+     "g": "B",
+     "px": 46788.29
+    },
+    "exitT": 1796971200,
+    "exitPx": 46762.18,
+    "closeCall": {
+     "t": 1796971200,
+     "d": -1,
+     "kind": "turn",
+     "n": 4,
+     "g": "C",
+     "px": 46762.18
+    },
+    "gross": -0.05,
+    "pnl": -0.14,
+    "bal": 86.1
+   },
+   {
+    "t": 1796971200,
+    "d": -1,
+    "e": 46762.18,
+    "qty": 0.00184,
+    "openCall": {
+     "t": 1796971200,
+     "d": -1,
+     "kind": "turn",
+     "n": 4,
+     "g": "C",
+     "px": 46762.18
+    },
+    "exitT": 1796971260,
+    "exitPx": 46773.81,
+    "closeCall": {
+     "t": 1796971260,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 6,
+     "g": "B",
+     "px": 46773.81
+    },
+    "gross": -0.02,
+    "pnl": -0.11,
+    "bal": 85.99
+   },
+   {
+    "t": 1796971260,
+    "d": 1,
+    "e": 46773.81,
+    "qty": 0.00184,
+    "openCall": {
+     "t": 1796971260,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 6,
+     "g": "B",
+     "px": 46773.81
+    },
+    "exitT": 1796971350,
+    "exitPx": 46785.42,
+    "closeCall": {
+     "t": 1796971350,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46785.42
+    },
+    "gross": 0.02,
+    "pnl": -0.07,
+    "bal": 85.92
+   },
+   {
+    "t": 1796971350,
+    "d": -1,
+    "e": 46785.42,
+    "qty": 0.00184,
+    "openCall": {
+     "t": 1796971350,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46785.42
+    },
+    "exitT": 1796971380,
+    "exitPx": 46836.49,
+    "closeCall": {
+     "t": 1796971380,
+     "d": 1,
+     "kind": "supply break",
+     "n": 6,
+     "g": "B",
+     "px": 46836.49
+    },
+    "gross": -0.09,
+    "pnl": -0.19,
+    "bal": 85.73
+   },
+   {
+    "t": 1796971380,
+    "d": 1,
+    "e": 46836.49,
+    "qty": 0.00183,
+    "openCall": {
+     "t": 1796971380,
+     "d": 1,
+     "kind": "supply break",
+     "n": 6,
+     "g": "B",
+     "px": 46836.49
+    },
+    "exitT": 1796971520,
+    "exitPx": 46866.82,
+    "closeCall": {
+     "t": 1796971520,
+     "d": -1,
+     "kind": "turn",
+     "n": 4,
+     "g": "C",
+     "px": 46866.82
+    },
+    "gross": 0.06,
+    "pnl": -0.04,
+    "bal": 85.69
+   },
+   {
+    "t": 1796971520,
+    "d": -1,
+    "e": 46866.82,
+    "qty": 0.00183,
+    "openCall": {
+     "t": 1796971520,
+     "d": -1,
+     "kind": "turn",
+     "n": 4,
+     "g": "C",
+     "px": 46866.82
+    },
+    "exitT": 1796971670,
+    "exitPx": 46834.62,
+    "closeCall": {
+     "t": 1796971670,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 4,
+     "g": "C",
+     "px": 46834.62
+    },
+    "gross": 0.06,
+    "pnl": -0.03,
+    "bal": 85.66
+   },
+   {
+    "t": 1796971670,
+    "d": 1,
+    "e": 46834.62,
+    "qty": 0.00183,
+    "openCall": {
+     "t": 1796971670,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 4,
+     "g": "C",
+     "px": 46834.62
+    },
+    "exitT": 1796971690,
+    "exitPx": 46820.56,
+    "closeCall": {
+     "t": 1796971690,
+     "d": -1,
+     "kind": "demand break",
+     "n": 4,
+     "g": "C",
+     "px": 46820.56
+    },
+    "gross": -0.03,
+    "pnl": -0.12,
+    "bal": 85.54
+   },
+   {
+    "t": 1796971690,
+    "d": -1,
+    "e": 46820.56,
+    "qty": 0.00183,
+    "openCall": {
+     "t": 1796971690,
+     "d": -1,
+     "kind": "demand break",
+     "n": 4,
+     "g": "C",
+     "px": 46820.56
+    },
+    "exitT": 1796971880,
+    "exitPx": 46903.19,
+    "closeCall": {
+     "t": 1796971880,
+     "d": 1,
+     "kind": "supply break",
+     "n": 5,
+     "g": "B",
+     "px": 46903.19
+    },
+    "gross": -0.15,
+    "pnl": -0.24,
+    "bal": 85.3
+   },
+   {
+    "t": 1796971880,
+    "d": 1,
+    "e": 46903.19,
+    "qty": 0.00182,
+    "openCall": {
+     "t": 1796971880,
+     "d": 1,
+     "kind": "supply break",
+     "n": 5,
+     "g": "B",
+     "px": 46903.19
+    },
+    "exitT": 1796971900,
+    "exitPx": 46890.56,
+    "closeCall": {
+     "t": 1796971900,
+     "d": -1,
+     "kind": "turn",
+     "n": 5,
+     "g": "B",
+     "px": 46890.56
+    },
+    "gross": -0.02,
+    "pnl": -0.11,
+    "bal": 85.19
+   },
+   {
+    "t": 1796971900,
+    "d": -1,
+    "e": 46890.56,
+    "qty": 0.00182,
+    "openCall": {
+     "t": 1796971900,
+     "d": -1,
+     "kind": "turn",
+     "n": 5,
+     "g": "B",
+     "px": 46890.56
+    },
+    "exitT": 1796972130,
+    "exitPx": 46841.66,
+    "closeCall": {
+     "t": 1796972130,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 4,
+     "g": "C",
+     "px": 46841.66
+    },
+    "gross": 0.09,
+    "pnl": 0,
+    "bal": 85.19
+   },
+   {
+    "t": 1796972130,
+    "d": 1,
+    "e": 46841.66,
+    "qty": 0.00182,
+    "openCall": {
+     "t": 1796972130,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 4,
+     "g": "C",
+     "px": 46841.66
+    },
+    "exitT": 1796972200,
+    "exitPx": 46832.59,
+    "closeCall": {
+     "t": 1796972200,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 6,
+     "g": "B",
+     "px": 46832.59
+    },
+    "gross": -0.02,
+    "pnl": -0.11,
+    "bal": 85.08
+   },
+   {
+    "t": 1796972200,
+    "d": -1,
+    "e": 46832.59,
+    "qty": 0.00182,
+    "openCall": {
+     "t": 1796972200,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 6,
+     "g": "B",
+     "px": 46832.59
+    },
+    "exitT": 1796972230,
+    "exitPx": 46841.89,
+    "closeCall": {
+     "t": 1796972230,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 4,
+     "g": "C",
+     "px": 46841.89
+    },
+    "gross": -0.02,
+    "pnl": -0.11,
+    "bal": 84.97
+   },
+   {
+    "t": 1796972230,
+    "d": 1,
+    "e": 46841.89,
+    "qty": 0.00181,
+    "openCall": {
+     "t": 1796972230,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 4,
+     "g": "C",
+     "px": 46841.89
+    },
+    "exitT": 1796972330,
+    "exitPx": 46817.74,
+    "closeCall": {
+     "t": 1796972330,
+     "d": -1,
+     "kind": "demand break",
+     "n": 6,
+     "g": "B",
+     "px": 46817.74
+    },
+    "gross": -0.04,
+    "pnl": -0.13,
+    "bal": 84.84
+   },
+   {
+    "t": 1796972330,
+    "d": -1,
+    "e": 46817.74,
+    "qty": 0.00181,
+    "openCall": {
+     "t": 1796972330,
+     "d": -1,
+     "kind": "demand break",
+     "n": 6,
+     "g": "B",
+     "px": 46817.74
+    },
+    "exitT": 1796972410,
+    "exitPx": 46811.45,
+    "closeCall": {
+     "t": 1796972410,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 3,
+     "g": "C",
+     "px": 46811.45
+    },
+    "gross": 0.01,
+    "pnl": -0.08,
+    "bal": 84.76
+   },
+   {
+    "t": 1796972410,
+    "d": 1,
+    "e": 46811.45,
+    "qty": 0.00181,
+    "openCall": {
+     "t": 1796972410,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 3,
+     "g": "C",
+     "px": 46811.45
+    },
+    "exitT": 1796972660,
+    "exitPx": 46830.88,
+    "closeCall": {
+     "t": 1796972660,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 5,
+     "g": "B",
+     "px": 46830.88
+    },
+    "gross": 0.04,
+    "pnl": -0.06,
+    "bal": 84.7
+   },
+   {
+    "t": 1796972660,
+    "d": -1,
+    "e": 46830.88,
+    "qty": 0.00181,
+    "openCall": {
+     "t": 1796972660,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 5,
+     "g": "B",
+     "px": 46830.88
+    },
+    "exitT": 1796972840,
+    "exitPx": 46769.93,
+    "closeCall": {
+     "t": 1796972840,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 5,
+     "g": "B",
+     "px": 46769.93
+    },
+    "gross": 0.11,
+    "pnl": 0.02,
+    "bal": 84.72
+   },
+   {
+    "t": 1796972840,
+    "d": 1,
+    "e": 46769.93,
+    "qty": 0.00181,
+    "openCall": {
+     "t": 1796972840,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 5,
+     "g": "B",
+     "px": 46769.93
+    },
+    "exitT": 1796972890,
+    "exitPx": 46773.27,
+    "closeCall": {
+     "t": 1796972890,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46773.27
+    },
+    "gross": 0.01,
+    "pnl": -0.08,
+    "bal": 84.64
+   },
+   {
+    "t": 1796972890,
+    "d": -1,
+    "e": 46773.27,
+    "qty": 0.00181,
+    "openCall": {
+     "t": 1796972890,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46773.27
+    },
+    "exitT": 1796972960,
+    "exitPx": 46781.22,
+    "closeCall": {
+     "t": 1796972960,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 4,
+     "g": "C",
+     "px": 46781.22
+    },
+    "gross": -0.01,
+    "pnl": -0.1,
+    "bal": 84.54
+   },
+   {
+    "t": 1796972960,
+    "d": 1,
+    "e": 46781.22,
+    "qty": 0.00181,
+    "openCall": {
+     "t": 1796972960,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 4,
+     "g": "C",
+     "px": 46781.22
+    },
+    "exitT": 1796973130,
+    "exitPx": 46749.84,
+    "closeCall": {
+     "t": 1796973130,
+     "d": -1,
+     "kind": "demand break",
+     "n": 5,
+     "g": "B",
+     "px": 46749.84
+    },
+    "gross": -0.06,
+    "pnl": -0.15,
+    "bal": 84.39
+   },
+   {
+    "t": 1796973130,
+    "d": -1,
+    "e": 46749.84,
+    "qty": 0.00181,
+    "openCall": {
+     "t": 1796973130,
+     "d": -1,
+     "kind": "demand break",
+     "n": 5,
+     "g": "B",
+     "px": 46749.84
+    },
+    "exitT": 1796973200,
+    "exitPx": 46806.7,
+    "closeCall": {
+     "t": 1796973200,
+     "d": 1,
+     "kind": "supply break",
+     "n": 4,
+     "g": "C",
+     "px": 46806.7
+    },
+    "gross": -0.1,
+    "pnl": -0.19,
+    "bal": 84.2
+   },
+   {
+    "t": 1796973200,
+    "d": 1,
+    "e": 46806.7,
+    "qty": 0.0018,
+    "openCall": {
+     "t": 1796973200,
+     "d": 1,
+     "kind": "supply break",
+     "n": 4,
+     "g": "C",
+     "px": 46806.7
+    },
+    "exitT": 1796973250,
+    "exitPx": 46828.55,
+    "closeCall": {
+     "t": 1796973250,
+     "d": -1,
+     "kind": "turn",
+     "n": 5,
+     "g": "B",
+     "px": 46828.55
+    },
+    "gross": 0.04,
+    "pnl": -0.05,
+    "bal": 84.15
+   },
+   {
+    "t": 1796973250,
+    "d": -1,
+    "e": 46828.55,
+    "qty": 0.0018,
+    "openCall": {
+     "t": 1796973250,
+     "d": -1,
+     "kind": "turn",
+     "n": 5,
+     "g": "B",
+     "px": 46828.55
+    },
+    "exitT": 1796973320,
+    "exitPx": 46800.51,
+    "closeCall": {
+     "t": 1796973320,
+     "d": 1,
+     "kind": "supply break",
+     "n": 5,
+     "g": "B",
+     "px": 46800.51
+    },
+    "gross": 0.05,
+    "pnl": -0.04,
+    "bal": 84.11
+   },
+   {
+    "t": 1796973320,
+    "d": 1,
+    "e": 46800.51,
+    "qty": 0.0018,
+    "openCall": {
+     "t": 1796973320,
+     "d": 1,
+     "kind": "supply break",
+     "n": 5,
+     "g": "B",
+     "px": 46800.51
+    },
+    "exitT": 1796973330,
+    "exitPx": 46789.79,
+    "closeCall": {
+     "t": 1796973330,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46789.79
+    },
+    "gross": -0.02,
+    "pnl": -0.11,
+    "bal": 84
+   },
+   {
+    "t": 1796973330,
+    "d": -1,
+    "e": 46789.79,
+    "qty": 0.0018,
+    "openCall": {
+     "t": 1796973330,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46789.79
+    },
+    "exitT": 1796973420,
+    "exitPx": 46729.95,
+    "closeCall": {
+     "t": 1796973420,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 4,
+     "g": "C",
+     "px": 46729.95
+    },
+    "gross": 0.11,
+    "pnl": 0.02,
+    "bal": 84.02
+   },
+   {
+    "t": 1796973420,
+    "d": 1,
+    "e": 46729.95,
+    "qty": 0.0018,
+    "openCall": {
+     "t": 1796973420,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 4,
+     "g": "C",
+     "px": 46729.95
+    },
+    "exitT": 1796973520,
+    "exitPx": 46802.17,
+    "closeCall": {
+     "t": 1796973520,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46802.17
+    },
+    "gross": 0.13,
+    "pnl": 0.04,
+    "bal": 84.06
+   },
+   {
+    "t": 1796973520,
+    "d": -1,
+    "e": 46802.17,
+    "qty": 0.0018,
+    "openCall": {
+     "t": 1796973520,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46802.17
+    },
+    "exitT": 1796973760,
+    "exitPx": 46784.05,
+    "closeCall": {
+     "t": 1796973760,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 6,
+     "g": "B",
+     "px": 46784.05
+    },
+    "gross": 0.03,
+    "pnl": -0.06,
+    "bal": 84
+   },
+   {
+    "t": 1796973760,
+    "d": 1,
+    "e": 46784.05,
+    "qty": 0.0018,
+    "openCall": {
+     "t": 1796973760,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 6,
+     "g": "B",
+     "px": 46784.05
+    },
+    "exitT": 1796973880,
+    "exitPx": 46837.47,
+    "closeCall": {
+     "t": 1796973880,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46837.47
+    },
+    "gross": 0.1,
+    "pnl": 0.01,
+    "bal": 84.01
+   },
+   {
+    "t": 1796973880,
+    "d": -1,
+    "e": 46837.47,
+    "qty": 0.00179,
+    "openCall": {
+     "t": 1796973880,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 4,
+     "g": "C",
+     "px": 46837.47
+    },
+    "exitT": 1796973950,
+    "exitPx": 46862.53,
+    "closeCall": {
+     "t": 1796973950,
+     "d": 1,
+     "kind": "supply break",
+     "n": 5,
+     "g": "B",
+     "px": 46862.53
+    },
+    "gross": -0.04,
+    "pnl": -0.13,
+    "bal": 83.88
+   },
+   {
+    "t": 1796973950,
+    "d": 1,
+    "e": 46862.53,
+    "qty": 0.00179,
+    "openCall": {
+     "t": 1796973950,
+     "d": 1,
+     "kind": "supply break",
+     "n": 5,
+     "g": "B",
+     "px": 46862.53
+    },
+    "exitT": 1796974030,
+    "exitPx": 46862.47,
+    "closeCall": {
+     "t": 1796974030,
+     "d": -1,
+     "kind": "turn",
+     "n": 5,
+     "g": "B",
+     "px": 46862.47
+    },
+    "gross": 0,
+    "pnl": -0.09,
+    "bal": 83.79
+   },
+   {
+    "t": 1796974030,
+    "d": -1,
+    "e": 46862.47,
+    "qty": 0.00179,
+    "openCall": {
+     "t": 1796974030,
+     "d": -1,
+     "kind": "turn",
+     "n": 5,
+     "g": "B",
+     "px": 46862.47
+    },
+    "exitT": 1796974320,
+    "exitPx": 46666.67,
+    "closeCall": {
+     "t": 1796974320,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 3,
+     "g": "C",
+     "px": 46666.67
+    },
+    "gross": 0.35,
+    "pnl": 0.26,
+    "bal": 84.05
+   },
+   {
+    "t": 1796974320,
+    "d": 1,
+    "e": 46666.67,
+    "qty": 0.0018,
+    "openCall": {
+     "t": 1796974320,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 3,
+     "g": "C",
+     "px": 46666.67
+    },
+    "exitT": 1796974390,
+    "exitPx": 46658.87,
+    "closeCall": {
+     "t": 1796974390,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 8,
+     "g": "A",
+     "px": 46658.87
+    },
+    "gross": -0.01,
+    "pnl": -0.1,
+    "bal": 83.95
+   },
+   {
+    "t": 1796974390,
+    "d": -1,
+    "e": 46658.87,
+    "qty": 0.0018,
+    "openCall": {
+     "t": 1796974390,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 8,
+     "g": "A",
+     "px": 46658.87
+    },
+    "exitT": 1796974430,
+    "exitPx": 46699.11,
+    "closeCall": {
+     "t": 1796974430,
+     "d": 1,
+     "kind": "turn",
+     "n": 3,
+     "g": "C",
+     "px": 46699.11
+    },
+    "gross": -0.07,
+    "pnl": -0.16,
+    "bal": 83.79
+   },
+   {
+    "t": 1796974430,
+    "d": 1,
+    "e": 46699.11,
+    "qty": 0.00179,
+    "openCall": {
+     "t": 1796974430,
+     "d": 1,
+     "kind": "turn",
+     "n": 3,
+     "g": "C",
+     "px": 46699.11
+    },
+    "exitT": 1796974500,
+    "exitPx": 46620.88,
+    "closeCall": {
+     "t": 1796974500,
+     "d": -1,
+     "kind": "demand break",
+     "n": 9,
+     "g": "A",
+     "px": 46620.88
+    },
+    "gross": -0.14,
+    "pnl": -0.23,
+    "bal": 83.56
+   },
+   {
+    "t": 1796974500,
+    "d": -1,
+    "e": 46620.88,
+    "qty": 0.00179,
+    "openCall": {
+     "t": 1796974500,
+     "d": -1,
+     "kind": "demand break",
+     "n": 9,
+     "g": "A",
+     "px": 46620.88
+    },
+    "exitT": 1796974540,
+    "exitPx": 46623.67,
+    "closeCall": {
+     "t": 1796974540,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 5,
+     "g": "B",
+     "px": 46623.67
+    },
+    "gross": 0,
+    "pnl": -0.09,
+    "bal": 83.47
+   },
+   {
+    "t": 1796974540,
+    "d": 1,
+    "e": 46623.67,
+    "qty": 0.00179,
+    "openCall": {
+     "t": 1796974540,
+     "d": 1,
+     "kind": "demand reject",
+     "n": 5,
+     "g": "B",
+     "px": 46623.67
+    },
+    "exitT": 1796974720,
+    "exitPx": 46647.52,
+    "closeCall": {
+     "t": 1796974720,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 8,
+     "g": "A",
+     "px": 46647.52
+    },
+    "gross": 0.04,
+    "pnl": -0.05,
+    "bal": 83.42
+   },
+   {
+    "t": 1796974720,
+    "d": -1,
+    "e": 46647.52,
+    "qty": 0.00179,
+    "openCall": {
+     "t": 1796974720,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 8,
+     "g": "A",
+     "px": 46647.52
+    },
+    "exitT": 1796974930,
+    "exitPx": 46574.17,
+    "closeCall": {
+     "t": 1796974930,
+     "d": 1,
+     "kind": "turn",
+     "n": 2,
+     "g": "C",
+     "px": 46574.17
+    },
+    "gross": 0.13,
+    "pnl": 0.04,
+    "bal": 83.46
+   },
+   {
+    "t": 1796974930,
+    "d": 1,
+    "e": 46574.17,
+    "qty": 0.00179,
+    "openCall": {
+     "t": 1796974930,
+     "d": 1,
+     "kind": "turn",
+     "n": 2,
+     "g": "C",
+     "px": 46574.17
+    },
+    "exitT": 1796975080,
+    "exitPx": 46509.14,
+    "closeCall": {
+     "t": 1796975080,
+     "d": -1,
+     "kind": "demand break",
+     "n": 7,
+     "g": "A",
+     "px": 46509.14
+    },
+    "gross": -0.12,
+    "pnl": -0.21,
+    "bal": 83.25
+   },
+   {
+    "t": 1796975080,
+    "d": -1,
+    "e": 46509.14,
+    "qty": 0.00179,
+    "openCall": {
+     "t": 1796975080,
+     "d": -1,
+     "kind": "demand break",
+     "n": 7,
+     "g": "A",
+     "px": 46509.14
+    },
+    "exitT": 1796975230,
+    "exitPx": 46476.21,
+    "closeCall": {
+     "t": 1796975230,
+     "d": 1,
+     "kind": "turn",
+     "n": 3,
+     "g": "C",
+     "px": 46476.21
+    },
+    "gross": 0.06,
+    "pnl": -0.03,
+    "bal": 83.22
+   },
+   {
+    "t": 1796975230,
+    "d": 1,
+    "e": 46476.21,
+    "qty": 0.00179,
+    "openCall": {
+     "t": 1796975230,
+     "d": 1,
+     "kind": "turn",
+     "n": 3,
+     "g": "C",
+     "px": 46476.21
+    },
+    "exitT": 1796975270,
+    "exitPx": 46465.45,
+    "closeCall": {
+     "t": 1796975270,
+     "d": -1,
+     "kind": "supply reject",
+     "n": 5,
+     "g": "B",
+     "px": 46465.45
+    },
+    "gross": -0.02,
+    "pnl": -0.11,
+    "bal": 83.11
    }
   ],
   "tq": [
-   {
-    "t": 1796886950,
-    "d": 1,
-    "price": 48613,
-    "lvl": 48602,
-    "ext": 48585.44,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796887120,
-    "d": 1,
-    "price": 48512,
-    "lvl": 48498,
-    "ext": 48460,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796887340,
-    "d": 1,
-    "price": 48474,
-    "lvl": 48460,
-    "ext": 48416.51,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796888420,
-    "d": 1,
-    "price": 48464,
-    "lvl": 48445,
-    "ext": 48432.68,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796889390,
-    "d": 1,
-    "price": 48426,
-    "lvl": 48366,
-    "ext": 48366,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796889660,
-    "d": 1,
-    "price": 48425,
-    "lvl": 48364,
-    "ext": 48364.16,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796890360,
-    "d": 1,
-    "price": 48305,
-    "lvl": 48276,
-    "ext": 48259.28,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796890520,
-    "d": 1,
-    "price": 48149,
-    "lvl": 48143,
-    "ext": 48117.9,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796891300,
-    "d": -1,
-    "price": 48238,
-    "lvl": 48315,
-    "ext": 48314.86,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796891550,
-    "d": 1,
-    "price": 48184,
-    "lvl": 48159,
-    "ext": 48138.11,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796892060,
-    "d": 1,
-    "price": 48079,
-    "lvl": 48077,
-    "ext": 48076.36,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796892160,
-    "d": 1,
-    "price": 48022,
-    "lvl": 47951,
-    "ext": 47905.1,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796892440,
-    "d": 1,
-    "price": 47915,
-    "lvl": 47905,
-    "ext": 47861.6,
-    "src": "10s",
-    "kind": "turn"
-   },
-   {
-    "t": 1796892510,
-    "d": 1,
-    "price": 47893,
-    "lvl": 47862,
-    "ext": 47848.44,
-    "src": "10s",
-    "kind": "turn"
-   },
    {
     "t": 1796892680,
     "d": 1,
@@ -31243,549 +31269,135 @@
     "ext": 46643.38,
     "src": "10s",
     "kind": "turn"
+   },
+   {
+    "t": 1796971200,
+    "d": -1,
+    "price": 46762,
+    "lvl": 46783,
+    "ext": 46799.52,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796971520,
+    "d": -1,
+    "price": 46867,
+    "lvl": 46871,
+    "ext": 46887.29,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796971840,
+    "d": -1,
+    "price": 46870,
+    "lvl": 46887,
+    "ext": 46902.92,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796971900,
+    "d": -1,
+    "price": 46891,
+    "lvl": 46903,
+    "ext": 46915.15,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796972500,
+    "d": 1,
+    "price": 46789,
+    "lvl": 46784,
+    "ext": 46740.6,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796973250,
+    "d": -1,
+    "price": 46829,
+    "lvl": 46844,
+    "ext": 46857.13,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796973460,
+    "d": 1,
+    "price": 46753,
+    "lvl": 46742,
+    "ext": 46702.68,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796973930,
+    "d": -1,
+    "price": 46849,
+    "lvl": 46857,
+    "ext": 46863.71,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796974030,
+    "d": -1,
+    "price": 46862,
+    "lvl": 46878,
+    "ext": 46904.13,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796974430,
+    "d": 1,
+    "price": 46699,
+    "lvl": 46634,
+    "ext": 46633.75,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796974590,
+    "d": 1,
+    "price": 46640,
+    "lvl": 46614,
+    "ext": 46595.5,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796974930,
+    "d": 1,
+    "price": 46574,
+    "lvl": 46564,
+    "ext": 46526.39,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796975050,
+    "d": 1,
+    "price": 46541,
+    "lvl": 46526,
+    "ext": 46513.1,
+    "src": "10s",
+    "kind": "turn"
+   },
+   {
+    "t": 1796975230,
+    "d": 1,
+    "price": 46476,
+    "lvl": 46453,
+    "ext": 46406.58,
+    "src": "10s",
+    "kind": "turn"
    }
   ],
   "zq": [
-   {
-    "t": 1796956290,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 47005,
-    "top": 46999,
-    "bot": 46979,
-    "tf": 1
-   },
-   {
-    "t": 1796956340,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46922,
-    "top": 46947,
-    "bot": 46926,
-    "tf": 1
-   },
-   {
-    "t": 1796956440,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46878,
-    "top": 46903,
-    "bot": 46881,
-    "tf": 1
-   },
-   {
-    "t": 1796956500,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46889,
-    "top": 46914,
-    "bot": 46899,
-    "tf": 1
-   },
-   {
-    "t": 1796956540,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46866,
-    "top": 46858,
-    "bot": 46840,
-    "tf": 1
-   },
-   {
-    "t": 1796956690,
-    "d": 1,
-    "kind": "supply break",
-    "price": 46930,
-    "top": 46925,
-    "bot": 46906,
-    "tf": 1
-   },
-   {
-    "t": 1796956810,
-    "d": 1,
-    "kind": "supply break",
-    "price": 47000,
-    "top": 46993,
-    "bot": 46981,
-    "tf": 1
-   },
-   {
-    "t": 1796956830,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46995,
-    "top": 47015,
-    "bot": 47003,
-    "tf": 1
-   },
-   {
-    "t": 1796956920,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46910,
-    "top": 46934,
-    "bot": 46922,
-    "tf": 1
-   },
-   {
-    "t": 1796956990,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46859,
-    "top": 46891,
-    "bot": 46877,
-    "tf": 1
-   },
-   {
-    "t": 1796957010,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46886,
-    "top": 46871,
-    "bot": 46859,
-    "tf": 1
-   },
-   {
-    "t": 1796957160,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46849,
-    "top": 46876,
-    "bot": 46862,
-    "tf": 1
-   },
-   {
-    "t": 1796957170,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46874,
-    "top": 46855,
-    "bot": 46840,
-    "tf": 1
-   },
-   {
-    "t": 1796957330,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46799,
-    "top": 46799,
-    "bot": 46700,
-    "tf": 1
-   },
-   {
-    "t": 1796957390,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46789,
-    "top": 46817,
-    "bot": 46804,
-    "tf": 1
-   },
-   {
-    "t": 1796957530,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46720,
-    "top": 46747,
-    "bot": 46730,
-    "tf": 1
-   },
-   {
-    "t": 1796957750,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46749,
-    "top": 46746,
-    "bot": 46732,
-    "tf": 5
-   },
-   {
-    "t": 1796957770,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46762,
-    "top": 46784,
-    "bot": 46770,
-    "tf": 1
-   },
-   {
-    "t": 1796957900,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46760,
-    "top": 46829,
-    "bot": 46780,
-    "tf": 1
-   },
-   {
-    "t": 1796957990,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46734,
-    "top": 46784,
-    "bot": 46745,
-    "tf": 1
-   },
-   {
-    "t": 1796958080,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46423,
-    "top": 46386,
-    "bot": 46049,
-    "tf": 60
-   },
-   {
-    "t": 1796958220,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46417,
-    "top": 46386,
-    "bot": 46049,
-    "tf": 60
-   },
-   {
-    "t": 1796958340,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46414,
-    "top": 46476,
-    "bot": 46443,
-    "tf": 1
-   },
-   {
-    "t": 1796958450,
-    "d": 1,
-    "kind": "supply break",
-    "price": 46658,
-    "top": 46511,
-    "bot": 46483,
-    "tf": 1
-   },
-   {
-    "t": 1796958520,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46644,
-    "top": 46757,
-    "bot": 46651,
-    "tf": 1
-   },
-   {
-    "t": 1796958560,
-    "d": 1,
-    "kind": "supply break",
-    "price": 46702,
-    "top": 46697,
-    "bot": 46655,
-    "tf": 1
-   },
-   {
-    "t": 1796958630,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46601,
-    "top": 46656,
-    "bot": 46629,
-    "tf": 1
-   },
-   {
-    "t": 1796958760,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46617,
-    "top": 46572,
-    "bot": 46548,
-    "tf": 1
-   },
-   {
-    "t": 1796958800,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46528,
-    "top": 46573,
-    "bot": 46548,
-    "tf": 1
-   },
-   {
-    "t": 1796958860,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46452,
-    "top": 46541,
-    "bot": 46515,
-    "tf": 1
-   },
-   {
-    "t": 1796958990,
-    "d": 1,
-    "kind": "supply break",
-    "price": 46479,
-    "top": 46464,
-    "bot": 46442,
-    "tf": 1
-   },
-   {
-    "t": 1796959020,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46473,
-    "top": 46500,
-    "bot": 46479,
-    "tf": 1
-   },
-   {
-    "t": 1796959290,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46479,
-    "top": 46517,
-    "bot": 46500,
-    "tf": 1
-   },
-   {
-    "t": 1796959300,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46493,
-    "top": 46484,
-    "bot": 46466,
-    "tf": 1
-   },
-   {
-    "t": 1796959430,
-    "d": 1,
-    "kind": "supply break",
-    "price": 46598,
-    "top": 46574,
-    "bot": 46557,
-    "tf": 1
-   },
-   {
-    "t": 1796959440,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46590,
-    "top": 46620,
-    "bot": 46602,
-    "tf": 1
-   },
-   {
-    "t": 1796959490,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46564,
-    "top": 46551,
-    "bot": 46534,
-    "tf": 1
-   },
-   {
-    "t": 1796959540,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46594,
-    "top": 46620,
-    "bot": 46603,
-    "tf": 1
-   },
-   {
-    "t": 1796959620,
-    "d": 1,
-    "kind": "supply break",
-    "price": 46671,
-    "top": 46620,
-    "bot": 46606,
-    "tf": 1
-   },
-   {
-    "t": 1796959630,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46653,
-    "top": 46725,
-    "bot": 46678,
-    "tf": 1
-   },
-   {
-    "t": 1796959690,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46682,
-    "top": 46725,
-    "bot": 46706,
-    "tf": 1
-   },
-   {
-    "t": 1796959750,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46674,
-    "top": 46666,
-    "bot": 46647,
-    "tf": 1
-   },
-   {
-    "t": 1796959820,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46784,
-    "top": 46994,
-    "bot": 46802,
-    "tf": 1
-   },
-   {
-    "t": 1796959870,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46769,
-    "top": 46760,
-    "bot": 46736,
-    "tf": 1
-   },
-   {
-    "t": 1796959940,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46756,
-    "top": 46784,
-    "bot": 46763,
-    "tf": 1
-   },
-   {
-    "t": 1796960060,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46694,
-    "top": 46754,
-    "bot": 46736,
-    "tf": 1
-   },
-   {
-    "t": 1796960070,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46711,
-    "top": 46693,
-    "bot": 46674,
-    "tf": 1
-   },
-   {
-    "t": 1796960260,
-    "d": 1,
-    "kind": "supply break",
-    "price": 46757,
-    "top": 46734,
-    "bot": 46720,
-    "tf": 1
-   },
-   {
-    "t": 1796960280,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46765,
-    "top": 46829,
-    "bot": 46780,
-    "tf": 1
-   },
-   {
-    "t": 1796960350,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46750,
-    "top": 46734,
-    "bot": 46683,
-    "tf": 1
-   },
-   {
-    "t": 1796960420,
-    "d": 1,
-    "kind": "supply break",
-    "price": 46771,
-    "top": 46759,
-    "bot": 46747,
-    "tf": 1
-   },
-   {
-    "t": 1796960500,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46691,
-    "top": 46710,
-    "bot": 46695,
-    "tf": 1
-   },
-   {
-    "t": 1796960570,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46655,
-    "top": 46689,
-    "bot": 46673,
-    "tf": 1
-   },
-   {
-    "t": 1796960660,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46622,
-    "top": 46663,
-    "bot": 46647,
-    "tf": 1
-   },
-   {
-    "t": 1796960720,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46627,
-    "top": 46591,
-    "bot": 46578,
-    "tf": 1
-   },
-   {
-    "t": 1796960730,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46619,
-    "top": 46636,
-    "bot": 46624,
-    "tf": 1
-   },
-   {
-    "t": 1796960790,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46533,
-    "top": 46592,
-    "bot": 46578,
-    "tf": 1
-   },
-   {
-    "t": 1796960920,
-    "d": 1,
-    "kind": "demand reject",
-    "price": 46578,
-    "top": 46562,
-    "bot": 46549,
-    "tf": 1
-   },
-   {
-    "t": 1796961000,
-    "d": -1,
-    "kind": "supply reject",
-    "price": 46554,
-    "top": 46586,
-    "bot": 46572,
-    "tf": 1
-   },
-   {
-    "t": 1796961110,
-    "d": -1,
-    "kind": "demand break",
-    "price": 46515,
-    "top": 46537,
-    "bot": 46524,
-    "tf": 1
-   },
    {
     "t": 1796961200,
     "d": 1,
@@ -33045,39 +32657,579 @@
     "top": 46740,
     "bot": 46724,
     "tf": 1
+   },
+   {
+    "t": 1796970930,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46724,
+    "top": 46808,
+    "bot": 46745,
+    "tf": 1
+   },
+   {
+    "t": 1796970980,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46710,
+    "top": 46707,
+    "bot": 46697,
+    "tf": 1
+   },
+   {
+    "t": 1796971030,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46725,
+    "top": 46737,
+    "bot": 46726,
+    "tf": 1
+   },
+   {
+    "t": 1796971070,
+    "d": 1,
+    "kind": "supply break",
+    "price": 46754,
+    "top": 46740,
+    "bot": 46729,
+    "tf": 1
+   },
+   {
+    "t": 1796971150,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46767,
+    "top": 46808,
+    "bot": 46771,
+    "tf": 1
+   },
+   {
+    "t": 1796971160,
+    "d": 1,
+    "kind": "supply break",
+    "price": 46788,
+    "top": 46767,
+    "bot": 46757,
+    "tf": 1
+   },
+   {
+    "t": 1796971230,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46758,
+    "top": 46808,
+    "bot": 46771,
+    "tf": 1
+   },
+   {
+    "t": 1796971260,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46774,
+    "top": 46768,
+    "bot": 46754,
+    "tf": 1
+   },
+   {
+    "t": 1796971350,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46785,
+    "top": 46800,
+    "bot": 46791,
+    "tf": 1
+   },
+   {
+    "t": 1796971380,
+    "d": 1,
+    "kind": "supply break",
+    "price": 46836,
+    "top": 46800,
+    "bot": 46792,
+    "tf": 1
+   },
+   {
+    "t": 1796971500,
+    "d": 1,
+    "kind": "supply break",
+    "price": 46886,
+    "top": 46846,
+    "bot": 46832,
+    "tf": 1
+   },
+   {
+    "t": 1796971550,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46866,
+    "top": 46887,
+    "bot": 46876,
+    "tf": 1
+   },
+   {
+    "t": 1796971630,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46847,
+    "top": 46862,
+    "bot": 46852,
+    "tf": 1
+   },
+   {
+    "t": 1796971670,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46835,
+    "top": 46831,
+    "bot": 46822,
+    "tf": 1
+   },
+   {
+    "t": 1796971690,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46821,
+    "top": 46831,
+    "bot": 46822,
+    "tf": 1
+   },
+   {
+    "t": 1796971880,
+    "d": 1,
+    "kind": "supply break",
+    "price": 46903,
+    "top": 46903,
+    "bot": 46893,
+    "tf": 1
+   },
+   {
+    "t": 1796972020,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46851,
+    "top": 46875,
+    "bot": 46865,
+    "tf": 1
+   },
+   {
+    "t": 1796972130,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46842,
+    "top": 46838,
+    "bot": 46832,
+    "tf": 1
+   },
+   {
+    "t": 1796972200,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46833,
+    "top": 46849,
+    "bot": 46843,
+    "tf": 1
+   },
+   {
+    "t": 1796972230,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46842,
+    "top": 46839,
+    "bot": 46832,
+    "tf": 1
+   },
+   {
+    "t": 1796972330,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46818,
+    "top": 46839,
+    "bot": 46832,
+    "tf": 1
+   },
+   {
+    "t": 1796972400,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46810,
+    "top": 46831,
+    "bot": 46824,
+    "tf": 1
+   },
+   {
+    "t": 1796972410,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46811,
+    "top": 46808,
+    "bot": 46746,
+    "tf": 1
+   },
+   {
+    "t": 1796972490,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46786,
+    "top": 46774,
+    "bot": 46750,
+    "tf": 1
+   },
+   {
+    "t": 1796972570,
+    "d": 1,
+    "kind": "supply break",
+    "price": 46818,
+    "top": 46793,
+    "bot": 46778,
+    "tf": 1
+   },
+   {
+    "t": 1796972660,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46831,
+    "top": 46844,
+    "bot": 46834,
+    "tf": 1
+   },
+   {
+    "t": 1796972840,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46770,
+    "top": 46763,
+    "bot": 46754,
+    "tf": 1
+   },
+   {
+    "t": 1796972890,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46773,
+    "top": 46797,
+    "bot": 46788,
+    "tf": 1
+   },
+   {
+    "t": 1796972960,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46781,
+    "top": 46779,
+    "bot": 46770,
+    "tf": 1
+   },
+   {
+    "t": 1796973130,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46750,
+    "top": 46759,
+    "bot": 46752,
+    "tf": 1
+   },
+   {
+    "t": 1796973200,
+    "d": 1,
+    "kind": "supply break",
+    "price": 46807,
+    "top": 46784,
+    "bot": 46776,
+    "tf": 1
+   },
+   {
+    "t": 1796973320,
+    "d": 1,
+    "kind": "supply break",
+    "price": 46801,
+    "top": 46797,
+    "bot": 46787,
+    "tf": 1
+   },
+   {
+    "t": 1796973330,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46790,
+    "top": 46844,
+    "bot": 46808,
+    "tf": 1
+   },
+   {
+    "t": 1796973410,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46707,
+    "top": 46749,
+    "bot": 46741,
+    "tf": 1
+   },
+   {
+    "t": 1796973420,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46730,
+    "top": 46719,
+    "bot": 46707,
+    "tf": 1
+   },
+   {
+    "t": 1796973500,
+    "d": 1,
+    "kind": "supply break",
+    "price": 46810,
+    "top": 46765,
+    "bot": 46757,
+    "tf": 1
+   },
+   {
+    "t": 1796973520,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46802,
+    "top": 46844,
+    "bot": 46808,
+    "tf": 1
+   },
+   {
+    "t": 1796973640,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46815,
+    "top": 46857,
+    "bot": 46821,
+    "tf": 1
+   },
+   {
+    "t": 1796973710,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46789,
+    "top": 46809,
+    "bot": 46798,
+    "tf": 1
+   },
+   {
+    "t": 1796973760,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46784,
+    "top": 46777,
+    "bot": 46765,
+    "tf": 1
+   },
+   {
+    "t": 1796973840,
+    "d": 1,
+    "kind": "supply break",
+    "price": 46829,
+    "top": 46792,
+    "bot": 46783,
+    "tf": 1
+   },
+   {
+    "t": 1796973880,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46837,
+    "top": 46857,
+    "bot": 46848,
+    "tf": 1
+   },
+   {
+    "t": 1796973950,
+    "d": 1,
+    "kind": "supply break",
+    "price": 46863,
+    "top": 46857,
+    "bot": 46847,
+    "tf": 1
+   },
+   {
+    "t": 1796974080,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46874,
+    "top": 46893,
+    "bot": 46882,
+    "tf": 1
+   },
+   {
+    "t": 1796974150,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46844,
+    "top": 46869,
+    "bot": 46859,
+    "tf": 1
+   },
+   {
+    "t": 1796974220,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46761,
+    "top": 46776,
+    "bot": 46765,
+    "tf": 1
+   },
+   {
+    "t": 1796974300,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46691,
+    "top": 46767,
+    "bot": 46753,
+    "tf": 1
+   },
+   {
+    "t": 1796974320,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46667,
+    "top": 46662,
+    "bot": 46643,
+    "tf": 5
+   },
+   {
+    "t": 1796974390,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46659,
+    "top": 46687,
+    "bot": 46666,
+    "tf": 1
+   },
+   {
+    "t": 1796974500,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46621,
+    "top": 46654,
+    "bot": 46634,
+    "tf": 5
+   },
+   {
+    "t": 1796974540,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46624,
+    "top": 46619,
+    "bot": 46573,
+    "tf": 1
+   },
+   {
+    "t": 1796974630,
+    "d": 1,
+    "kind": "supply break",
+    "price": 46681,
+    "top": 46644,
+    "bot": 46631,
+    "tf": 1
+   },
+   {
+    "t": 1796974690,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46656,
+    "top": 46636,
+    "bot": 46622,
+    "tf": 1
+   },
+   {
+    "t": 1796974720,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46648,
+    "top": 46681,
+    "bot": 46667,
+    "tf": 1
+   },
+   {
+    "t": 1796974780,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46587,
+    "top": 46636,
+    "bot": 46622,
+    "tf": 1
+   },
+   {
+    "t": 1796974890,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46555,
+    "top": 46579,
+    "bot": 46564,
+    "tf": 1
+   },
+   {
+    "t": 1796975050,
+    "d": 1,
+    "kind": "demand reject",
+    "price": 46541,
+    "top": 46538,
+    "bot": 46526,
+    "tf": 1
+   },
+   {
+    "t": 1796975080,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46509,
+    "top": 46538,
+    "bot": 46526,
+    "tf": 1
+   },
+   {
+    "t": 1796975210,
+    "d": -1,
+    "kind": "demand break",
+    "price": 46434,
+    "top": 46467,
+    "bot": 46453,
+    "tf": 1
+   },
+   {
+    "t": 1796975270,
+    "d": -1,
+    "kind": "supply reject",
+    "price": 46465,
+    "top": 46505,
+    "bot": 46485,
+    "tf": 1
    }
   ],
-  "lastT": 1796970810,
+  "lastT": 1796975310,
   "note": "Practice money only. Stop-and-reverse on every 10s chart call (turn, zone reject, zone break). Cost $50 per BTC round trip.",
   "summary": {
    "today": {
-    "n": 67,
-    "won": 5,
-    "pnl": -6.87,
-    "gross": -0.4
+    "n": 111,
+    "won": 11,
+    "pnl": -10.49,
+    "gross": -0.01
    },
    "h24": {
     "n": 500,
-    "won": 59,
-    "pnl": -59.58,
-    "gross": 0.74
+    "won": 56,
+    "pnl": -57.31,
+    "gross": 0.4
    },
    "all": {
     "n": 500,
-    "won": 59,
-    "pnl": -59.58,
-    "gross": 0.74
+    "won": 56,
+    "pnl": -57.31,
+    "gross": 0.4
    },
-   "openPnl": -0.05,
-   "px": 46696.93
+   "openPnl": 0.25,
+   "px": 46275.12
   },
   "last": {
-   "t": 1796970790,
+   "t": 1796975270,
    "d": -1,
    "kind": "supply reject",
-   "n": 4,
-   "g": "C",
-   "px": 46719.44
+   "n": 5,
+   "g": "B",
+   "px": 46465.45
   }
  }
 }
