@@ -25,6 +25,9 @@ jobs:
       - name: Why they went off (Salim, Dec 11 - every player's big and bad nights and the reasons; data/sports/why.json)
         run: node research/nba_why/why.mjs
         continue-on-error: true
+      - name: Head-to-head for tonight's games (Salim, Dec 11 - each player's last 5 vs tonight's opponent, role, targets, what changed)
+        run: node scripts/h2h.mjs
+        continue-on-error: true
       - name: NBA players - who to trust (Salim, Dec 9 - every game, starters + bench, stars / steady / shaky from box scores)
         run: node scripts/nba_players.mjs
         continue-on-error: true

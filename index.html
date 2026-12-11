@@ -258,6 +258,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div id="ticketsBox"></div><div id="myTixBox"></div>
   <div id="resultsBox"></div>
   <div id="nbaPlayers"></div>
+  <div id="nbaH2H"></div>
   <div id="nbaWhy"></div>
   <div id="boardBox"></div>
   <div id="trackBox"></div>
@@ -369,7 +370,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.92';
+const VERSION = '11.93';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1527,8 +1528,33 @@ function renderWhy() { const el = $('nbaWhy'); if (!el) return; const W = NBWHY;
       ${use.map(u => `<div style="margin:3px 0"><b>${esc(u.st)}</b> · ${esc(u.t)} → <b class="${u.good ? 'up' : 'down'}">${u.kind}</b> <span class="sm">${u.a}% vs ${u.b}% normally (${u.n} games)</span></div>`).join('') || '<div class="sm">nothing stable yet</div>'}
       <div class="sm" style="font-size:10px;margin-top:4px">These shift the odds by a few points, not a lock. Sportsbooks see most of this too. Research: research/nba_why/why.mjs.</div></details></div>`; }
 loadWhy(); setInterval(loadWhy, 10 * 60000);
+// HEAD-TO-HEAD · TONIGHT'S GAMES (v11.93, Salim Dec 11): every player on both teams, one by one: his last 5 games against tonight's opponent
+// (dates, team he was on, started or bench, main role that night: points / rebounds / assists), the targets he reached in most of them,
+// his last 5 games for current form, and what changed tonight that could make him play lower or better. scripts/h2h.mjs (sports robot).
+let H2H, H2HG = 0; async function loadH2H() { try { H2H = await getJSON('data/sports/h2h.json?t=' + Date.now()); } catch (e) { H2H = null; } renderH2H(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-h2hg]'); if (!b) return; H2HG = +b.dataset.h2hg; renderH2H(); });
+function renderH2H() { const el = $('nbaH2H'); if (!el) return; const J = H2H; if (S.sport !== 'NBA' || !J || !(J.games || []).length) { el.innerHTML = ''; return; }
+  const G = J.games[Math.min(H2HG, J.games.length - 1)], fd = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' });
+  const K = { pts: 'pts', reb: 'reb', ast: 'ast', tpm: '3PM' }, RC = { points: '#ff9f43', rebounds: '#3ea6ff', assists: '#b06cff' };
+  const tbl = (rows, kind, abbr) => `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums"><tr class="sm"><th style="text-align:left">${kind === 'h' ? 'Date' : 'Date · vs'}</th>${kind === 'h' ? '<th>Role</th>' : ''}<th>PTS</th><th>REB</th><th>AST</th><th>3PM</th><th>MIN</th></tr>${rows.map(x => `<tr style="border-top:1px solid var(--line)"><td style="white-space:nowrap">${fd(x.d)} ${kind === 'h' ? `<span class="sm">${x.tm !== abbr ? esc(x.tm) + ' · ' : ''}${x.st ? 'S' : 'bench'} · ${esc(x.res)}</span>` : `<span class="sm">${x.ha === 'H' ? 'vs' : '@'} ${esc(x.opp)}</span>`}</td>${kind === 'h' ? `<td style="text-align:center;color:${RC[x.role]};font-weight:800">${({ points: 'PTS', rebounds: 'REB', assists: 'AST' })[x.role]}</td>` : ''}<td style="text-align:right;font-weight:800${x.pts >= 20 ? ';color:#ff9f43' : ''}">${x.pts}</td><td style="text-align:right">${x.reb}</td><td style="text-align:right">${x.ast}</td><td style="text-align:right">${x.tpm}</td><td style="text-align:right">${x.min}</td></tr>`).join('')}</table></div>`;
+  const card = (p, T, O) => { const s = p.sum; if (!s && !(p.recent || []).length) return '';
+    return `<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0"><div class="row" style="margin:0;align-items:baseline"><b>${esc(p.name)} <span class="sm">#${esc(p.num)} ${esc(p.pos)}</span></b>${p.status ? `<span style="font-size:12px;font-weight:800;color:${/out/i.test(p.status) ? '#ff4d5e' : '#ffd23f'}">${esc(p.status)}</span>` : ''}</div>
+      ${s ? `<div style="font-size:13px;margin:3px 0">vs ${esc(O.abbr)} (last ${s.n}): <b>${s.pts}</b> pts · <b>${s.reb}</b> reb · <b>${s.ast}</b> ast · started ${s.started}/${s.n}</div>
+      <div style="font-size:13px;margin:2px 0">Main role: <b style="color:${RC[s.role]}">${s.role}</b> ${s.roleSame ? '<span class="sm">(same every game)</span>' : `<span class="sm">(${esc(s.roles)})</span>`}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">${s.targets.map(t => `<span style="border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px;font-weight:800">${t.t}+ ${K[t.k]} <span class="sm">${t.hit}/${t.of}</span></span>`).join('')}</div>
+      ${tbl(p.h2h, 'h', T.abbr)}` : `<div class="sm">Hasn't played against ${esc(O.abbr)} yet.</div>`}
+      ${(p.changes || []).length ? `<div style="margin-top:5px">${p.changes.map(c => `<div style="font-size:12px;color:${c.d > 0 ? '#1fd18b' : c.d < 0 ? '#ff4d5e' : '#c8d3e0'}">${c.d > 0 ? '▲' : c.d < 0 ? '▼' : '•'} ${esc(c.s)}</div>`).join('')}</div>` : ''}
+      ${(p.recent || []).length ? `<details style="margin-top:4px"><summary class="sm">Last 5 games (any opponent)</summary>${tbl(p.recent, 'r', T.abbr)}</details>` : ''}</div>`; };
+  const team = (T, O) => `<details ${T === G.teams[0] ? 'open' : ''} style="margin-top:8px"><summary style="font-weight:900;font-size:15px">${esc(T.name)} ${T.home ? '<span class="sm">(home)</span>' : ''}</summary>${(T.out || []).length ? `<div class="sm" style="color:#ffd23f;margin:4px 0">Injury report: ${T.out.map(esc).join(', ')}</div>` : ''}${T.players.map(p => card(p, T, O)).join('')}</details>`;
+  el.innerHTML = `<div class="card" style="padding:10px 12px"><div class="row" style="margin:0"><h3 style="margin:0">Head-to-head · tonight</h3><span class="sm">${esc(J.date)}</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin:6px 0">${J.games.map((g, i) => `<button data-h2hg="${i}" class="pill" style="font-size:12px;padding:4px 8px;border-radius:8px;border:1px solid ${i === H2HG ? '#ffd23f' : 'var(--line)'};background:${i === H2HG ? 'rgba(255,210,63,.12)' : 'transparent'};color:inherit">${esc(g.teams.map(t => t.abbr).join(' vs '))}</button>`).join('')}</div>
+    <div class="sm">Each player's last 5 games against tonight's opponent (any team he was on), his main role each night (PTS / REB / AST), the targets he reached in most of them, and what changed tonight. NBA teams meet only 2-4 times a season, so these go back to earlier seasons.</div>
+    <div style="margin:6px 0"><b>Last ${G.series.length} meetings:</b> ${G.series.map(s => `<span class="sm" style="white-space:nowrap">${fd(s.d)} ${esc(s.score)} (${esc(s.win)})</span>`).join(' · ')}</div>
+    ${team(G.teams[0], G.teams[1])}${team(G.teams[1], G.teams[0])}
+    <div class="sm" style="font-size:10px;margin-top:6px">▲ green = could help him tonight, ▼ red = could hurt. Reasons to look at, not predictions. ESPN box scores, updated by the sports robot.</div></div>`; }
+loadH2H(); setInterval(loadH2H, 10 * 60000);
 function renderBoard() {
-  renderNbaPlayers(); if (typeof renderWhy === 'function') renderWhy();
+  renderNbaPlayers(); if (typeof renderWhy === 'function') renderWhy(); if (typeof renderH2H === 'function') renderH2H();
   const B = BOARDS[S.sport]; const el = $('boardBox');
   if (B === undefined) { el.innerHTML = `<div class="card"><span class="spin"></span> Loading today's ${esc(S.sport)} board…</div>`; return; }
   if (!B || !B.games) { el.innerHTML = `<div class="card"><h3>${IC.sports} Today's board</h3><div class="sm">The sports robot hasn't built a ${esc(S.sport)} board yet. It runs on GitHub every hour from 9 AM to 11 PM once your API key secret is set${S.sport !== 'NBA' ? ', and only for the sports turned on in its settings (ask Claude to turn on ' + esc(S.sport) + ')' : ''}.</div></div>`; return; }
