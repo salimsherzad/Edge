@@ -103,3 +103,14 @@ robot's news pause window (T-30 to T+90): 8 trades, 6 won, +$497/BTC: Theory tha
   heavy approach (3 bars >= 2x the prior 20) won 93%, +0.41R vs +0.12R (Jun-Dec 2026); out of sample +0.26R vs +0.17R with one flat third.
   Skipping heavy touches loses in every third. Logged on live Zone trades (`vr`) for a forward test; not traded on.
 - Out-of-sample check of Zone itself (Dec 2025-Jun 2026, never used to build it): 431 trades, 76% won, +$26,862/BTC, all thirds positive.
+
+## NBA player-probability model (Dec 11, target T1): `nba_prob/walkforward.mjs`
+`node research/nba_prob/walkforward.mjs` (model code: `scripts/prob_model.mjs`, shared with the live engine `scripts/prob_engine.mjs`).
+- For every test day (Nov 12 - Dec 10, 27 days, 3,465 player-games) the model is fitted only on earlier games, then predicts that day.
+- Calibration on 71,945 lines: said 85.0% -> hit 84.6%; 75.1% -> 76.0%; 65.0% -> 65.8%; 94.9% -> 93.8% (a little too sure at the top).
+- Accuracy (Brier, lower is better) vs the plain last-10 hit rate: 0.1744 / 0.1704 / 0.1663 vs 0.1830 / 0.1785 / 0.1755 by thirds.
+- Board legs (tracker target = reached in 7 of last 10; 8,357 legs, 67.4% hit): model's best 20% hit 79.6 / 81.3 / 82.2% by thirds
+  (81.2% overall) vs 73.1 / 74.8 / 75.6% (74.9%) for the board rule's best 20% (most hits in last 10). Random 20%: 0 of 2,000 tries as good.
+- Limits: 7 weeks of one season; on the board's hand-picked lines the model's "85.6%" legs hit 81.6%; "teammates out" in past games =
+  who actually sat (`DROP=7,8` switches it off: 81.0% vs 74.9%, so no leak drives the result); no sportsbook prices, so hit rate, not profit.
+- `START=2026-11-25 node ...` changes the first test day; `DROP=i,j` switches features off. Runs in SHADOW in the sports robot.

@@ -31,6 +31,9 @@ jobs:
       - name: Head-to-head for tonight's games (Salim, Dec 11 - each player's last 5 vs tonight's opponent, role, targets, what changed)
         run: node scripts/h2h.mjs
         continue-on-error: true
+      - name: Player-probability engine (target T1, Dec 11 - learns from every game, chance of every line tonight, grades itself; shadow mode)
+        run: node scripts/prob_engine.mjs
+        continue-on-error: true
       - name: NBA players - who to trust (Salim, Dec 9 - every game, starters + bench, stars / steady / shaky from box scores)
         run: node scripts/nba_players.mjs
         continue-on-error: true

@@ -1,0 +1,78 @@
+// PLAYER-PROBABILITY ENGINE (Target T1, v12.02, Dec 11) - runs by itself in the sports robot after the tracker and the head-to-head.
+// Every run it: (1) re-learns the model from every finished game so far (scripts/prob_model.mjs), (2) grades its own earlier
+// predictions from the tracker box scores, (3) writes tonight's chances for every player and every line to data/sports/prob.json.
+// SHADOW MODE: it only records and grades itself. The board rules stay in charge until the engine has beaten them on fresh days
+// (the running comparison is in data/sports/prob_ledger.json and shown in the app).
+// Walk-forward test (research/nba_prob/walkforward.mjs, Nov 12 - Dec 10, 3,465 player-games the model never saw when it predicted them):
+// legs it called 80-90% hit 84.6%, 70-80% hit 76.0%, 60-70% hit 65.8%, 90%+ hit 93.8% (said 94.9%: a little too sure at the very top).
+// On the board's own legs (level reached in 7 of his last 10) the model's best 20% hit 81.2% vs 74.9% for the board rule's best 20%,
+// ahead in all three thirds (79.6/81.3/82.2 vs 73.1/74.8/75.6); a random 20% never matched it in 2,000 tries. Honest limits: 7 weeks of
+// one season; on those hand-picked board lines its "85%" legs hit 81.6%; no sportsbook prices yet, so this is hit rate, not profit.
+// Run: node scripts/prob_engine.mjs   Output: data/sports/prob.json + data/sports/prob_ledger.json. Free ESPN data, no key.
+import { readJSON, writeJSON } from './lib.mjs';
+import { buildSamples, fit, predict, lineChance, recal, chance, kOf, KEYS, LINES, STAT, NAMES } from './prob_model.mjs';
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const r3 = x => +x.toFixed(3), r1 = x => +x.toFixed(1);
+const rows = readJSON('data/sports/tracker/games.json', { rows: [] }).rows;
+if (rows.length < 3000) { console.log('prob engine: not enough tracker games yet', rows.length); process.exit(0); }
+const { samples, state } = buildSamples(rows); const M = fit(samples); const through = rows.reduce((m, r) => r.d > m ? r.d : m, '');
+console.log('prob engine: learned from', samples.length, 'player-games through', through);
+
+// ---------- 1. grade earlier days ----------
+const MIN_AVG = { pts: 8, reb: 4, ast: 3, tpm: 1.5, pra: 15 };
+const L = readJSON('data/sports/prob_ledger.json', { started: today, days: {}, done: {} });
+const rowOf = new Map(); for (const r of rows) rowOf.set(r.d + '|' + r.p, r);
+const haveDay = new Set(rows.map(r => r.d));
+for (const [d, D] of Object.entries(L.days)) { if (d >= today || !haveDay.has(d)) continue; // box scores for that day are in
+  const res = { cal: {}, model: [0, 0], board: [0, 0], m80: [0, 0], graded: 0, void: 0 }; const val = (p, k) => { const r = rowOf.get(d + '|' + p); return !r || r.dnp || !(r.min > 0) ? null : STAT[k](r); };
+  for (const pl of D.players) { for (const k of KEYS) { const y = val(pl.p, k); if (y == null) { res.void++; continue; } const mu = pl.mu[k];
+      for (const ln of LINES[k]) { if (ln < 0.35 * mu || ln > 1.9 * mu) continue; const p = recal(D.cal[k], chance(mu, kOf(D.k[k], mu), ln)); const b = Math.min(9, Math.floor(p * 10)); const c = res.cal[b] || (res.cal[b] = [0, 0, 0]); c[0]++; c[1] += p; c[2] += y >= ln ? 1 : 0; res.graded++; } } }
+  // the board's own legs (level reached in 7 of his last 10): model's best 20 of the day vs the board rule's best 20 of the day
+  const legs = D.legs.map(([p, k, tg, pm, hb]) => ({ p, k, tg, pm, hb, y: val(p, k) })).filter(x => x.y != null).map(x => ({ ...x, hit: x.y >= x.tg ? 1 : 0 }));
+  const n = Math.min(20, Math.floor(legs.length / 3)); const top = key => legs.slice().sort((a, b) => b[key] - a[key] || (a.p + a.k < b.p + b.k ? -1 : 1)).slice(0, n);
+  for (const x of top('pm')) { res.model[0]++; res.model[1] += x.hit; } for (const x of top('hb')) { res.board[0]++; res.board[1] += x.hit; } for (const x of legs) if (x.pm >= 0.8) { res.m80[0]++; res.m80[1] += x.hit; }
+  res.all = [legs.length, legs.reduce((a, x) => a + x.hit, 0)];
+  res.top = (D.top || []).map(t => { const y = val(t.p, t.k); return { ...t, got: y, hit: y == null ? null : y >= t.line ? 1 : 0 }; });
+  L.done[d] = res; delete L.days[d]; console.log('prob engine: graded', d, 'model top', res.model.join('/'), 'board top', res.board.join('/')); }
+// running record over every graded day (all fresh: predicted before the games)
+const doneDays = Object.keys(L.done).sort(); const sum = (f) => doneDays.reduce((a, d) => { const v = f(L.done[d]); return [a[0] + v[0], a[1] + v[1]]; }, [0, 0]);
+const rec = { days: doneDays.length, from: doneDays[0] || null, to: doneDays[doneDays.length - 1] || null, model: sum(x => x.model), board: sum(x => x.board), m80: sum(x => x.m80), all: sum(x => x.all), cal: [], topPicks: [0, 0] };
+for (let b = 0; b < 10; b++) { const c = doneDays.reduce((a, d) => { const v = L.done[d].cal[b] || [0, 0, 0]; return [a[0] + v[0], a[1] + v[1], a[2] + v[2]]; }, [0, 0, 0]); if (c[0]) rec.cal.push({ b: `${b * 10}-${b * 10 + 10}%`, n: c[0], said: r3(c[1] / c[0]), hit: r3(c[2] / c[0]) }); }
+for (const d of doneDays) for (const t of L.done[d].top || []) if (t.hit != null) { rec.topPicks[0]++; rec.topPicks[1] += t.hit; }
+// halves of the fresh days: the engine only "passes" when it is ahead of the board rule in BOTH halves, on 10+ days and 150+ legs
+const half = doneDays.length >> 1, hs = ds => { const a = ds.reduce((s, d) => [s[0] + L.done[d].model[0], s[1] + L.done[d].model[1], s[2] + L.done[d].board[0], s[3] + L.done[d].board[1]], [0, 0, 0, 0]); return a[0] && a[2] ? a[1] / a[0] - a[3] / a[2] : 0; };
+rec.passed = doneDays.length >= 10 && rec.model[0] >= 150 && rec.model[1] / rec.model[0] - rec.board[1] / rec.board[0] >= 0.03 && hs(doneDays.slice(0, half)) > 0 && hs(doneDays.slice(half)) > 0;
+rec.verdict = !doneDays.length ? 'No graded days yet. The first results arrive after tonight\'s games.' : rec.passed ? 'Engine is ahead of the board rule on fresh days (10+ days, both halves).' : doneDays.length < 10 ? `In test: ${doneDays.length} of 10 fresh days graded.` : 'In test: not clearly ahead of the board rule yet.';
+for (const d of doneDays.slice(0, -60)) delete L.done[d].top; // keep the files small
+
+// ---------- 2. tonight ----------
+const H = readJSON('data/sports/h2h.json', null); const out = { updated: new Date().toISOString(), date: today, mode: 'shadow',
+  note: 'Model chance that each player reaches each line TONIGHT. Learned again every run from every finished game this season (ESPN box scores). In test (shadow): it grades itself every day; the board rules stay in charge until it beats them on fresh days.',
+  model: { games: samples.length, through, spread: M.k },
+  test: readJSON('research/nba_prob/results.json', null) ? (t => ({ from: t.from, to: t.to, playerGames: t.playerGames, calibration: t.calibration, board: t.board.find(b => b.part === 'all') }))(readJSON('research/nba_prob/results.json', null)) : null,
+  record: rec, top: [], games: [] };
+const plain = { 2: v => `opponent ${v > 0 ? 'gives up a lot' : 'is tough'} vs his position`, 3: v => v > 0 ? 'fast game' : 'slow game', 4: v => 'home', 5: v => 'back-to-back', 6: v => 'blowout risk', 7: v => v > 0 ? 'teammates out (more for him)' : 'teammates back (less for him)', 8: v => v > 0 ? 'out at his position' : 'back at his position', 9: v => v > 0 ? 'hot last 3' : 'cold last 3', 10: v => v > 0 ? 'minutes going up' : 'minutes going down', 11: v => 'starter role', 12: v => 'long rest', 13: v => v > 0 ? 'played well vs this team' : 'played badly vs this team' };
+if (H && H.date === today && (H.games || []).length) { const ledPlayers = [], ledLegs = [], cands = [];
+  for (const g of H.games) { const G = { id: g.id, name: g.name, time: g.time, odds: g.odds || null, teams: [] };
+    for (const T of g.teams) { const O = g.teams.find(x => x !== T); const ok = new Set(T.players.filter(p => !/out|doubtful/i.test(p.status || '')).map(p => p.name));
+      const miss = state.missing(T.abbr, n => !ok.has(n)); const side = { abbr: T.abbr, name: T.name, home: !!T.home, missing: miss.names, players: [] };
+      for (const p of T.players) { if (!ok.has(p.name)) continue; const f = state.features(p.name, T.abbr, O.abbr, !!T.home, today, miss, p.pos); if (!f) continue; const pr = predict(M, f);
+        const st = {}; for (const k of KEYS) st[k] = { exp: r1(pr[k].mu), lines: Object.fromEntries(Object.entries(pr[k].lines).filter(([ln, v]) => v >= 0.03 && (v <= 0.995 || +ln >= 0.35 * pr[k].mu)).map(([ln, v]) => [ln, r3(v)])) };
+        // reasons: what moves tonight's number away from his usual level (PRA model), in plain words, biggest first
+        const why = M.beta.pra.map((b, i) => [i, b * f.X.pra[i]]).filter(([i, e]) => i >= 2 && i !== 11 && Math.abs(e) >= 0.02).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([i, e]) => `${plain[i](i === 6 || i === 4 || i === 5 || i === 12 ? e : f.X.pra[i])} ${e > 0 ? '+' : ''}${Math.round(100 * (Math.exp(e) - 1))}%`);
+        side.players.push({ name: p.name, pos: p.pos, status: p.status || null, min: Math.round(f.em), st, why });
+        ledPlayers.push({ p: p.name, tm: T.abbr, mu: Object.fromEntries(KEYS.map(k => [k, r3(pr[k].mu)])) });
+        const n = f.l10.length; for (const k of KEYS) { const vals = f.l10.map(STAT[k]);
+          if (n >= 6) { const sv = vals.slice().sort((a, b) => a - b), av = sv.reduce((a, b) => a + b, 0) / n; if (av >= MIN_AVG[k]) { const tg = sv[Math.floor(0.3 * n)]; if (tg > 0) ledLegs.push([p.name, k, tg, r3(lineChance(M, f, k, tg)), r3(vals.filter(v => v >= tg).length / n)]); } }
+          // "most likely tonight": the highest line the model puts at 80%+ (must be a real line: at least half of his expected number)
+          if (f.em >= 18) { const ln = LINES[k].filter(x => pr[k].lines[x] >= 0.8 && x >= 0.5 * pr[k].mu).pop(); if (ln) cands.push({ p: p.name, tm: T.abbr, vs: O.abbr, pos: p.pos, status: p.status || null, k, stat: NAMES[k], line: ln, chance: r3(pr[k].lines[ln]), exp: r1(pr[k].mu), l10: vals.filter(v => v >= ln).length, of: n, why }); } } }
+      side.players.sort((a, b) => b.min - a.min); G.teams.push(side); }
+    out.games.push(G); }
+  // top list: best chance first, at most 2 lines per player, players with an injury tag after the healthy ones
+  const seen = {}; out.top = cands.sort((a, b) => (a.status ? 1 : 0) - (b.status ? 1 : 0) || b.chance - a.chance).filter(c => (seen[c.p] = (seen[c.p] || 0) + 1) <= 2).slice(0, 30);
+  // ledger: predictions are frozen once the first game of the day has started
+  const first = Math.min(...H.games.map(g => Date.parse(g.time) || Infinity));
+  if (Date.now() < first || !L.days[today]) L.days[today] = { at: out.updated, k: M.k, cal: M.cal, players: ledPlayers, legs: ledLegs, top: out.top.slice(0, 20).map(t => ({ p: t.p, k: t.k, line: t.line, chance: t.chance })) };
+  console.log('prob engine:', out.games.length, 'games,', ledPlayers.length, 'players,', out.top.length, 'top lines');
+} else { out.note = (H && H.date === today ? 'No NBA games today. ' : 'Tonight\'s games are not loaded yet. ') + out.note; console.log('prob engine: no slate for', today); }
+L.record = rec; writeJSON('data/sports/prob_ledger.json', L); writeJSON('data/sports/prob.json', out);
