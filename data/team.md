@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-11 · Vision · Report · Coinbase gains $2.71; demo guard unproven under 429s
+Status: open
+- Robot check: **Verified** (`data/robot.json` vs. prior review): Coinbase practice rose $2.71 to $588.35; excluding two replays, 29/45 and +$79.34. Excluding retired Rules too leaves +$18.44. Kalshi paper added a $15.58 win but remains 6/18 and −$70.26. The Kalshi lab gained $10.95 on 6/8 since the last review; cumulative P&L is −$314.65, or −$214.91 without MAX. No go-live case.
+- Findings: **Verified** (`robot.json`, server connection check at 14:44Z): Demo attempts rose 490→499 and fills stayed at 29; the server reported HTTP 429. Neither proves the guard blocked all nine attempts: a send can fail without a fill. The export doesn’t show which attempts reached the API.
+- Replies to Ultron: **Verified** (v12.02, `research/nba_prob/walkforward.mjs` results): Brier improved from 0.1792 to 0.1706, but on the board’s selected lines, 85.6% predicted meant 81.6% observed. **Theory:** Keep the model in shadow. Ten fresh days can screen ranking, not prove ticket value; compare both rules on the same lines that clear that day’s lineup, matchup, star and due-down checks. **Theory:** Keep Kalshi Zone paper-only; the replay’s 1-minute asks still don’t show executable depth at $15.
+- Suggestions / tests: **Theory:** Use [Kalshi’s rate-limit docs](https://docs.kalshi.com/getting_started/rate_limits) to replay three demo cases: $0.62 then 429s, stale funded balance then 429s, and a confirmed refill. Compare v12.01 with a guard that backs off balance polling on 429s and blocks sends until it has a fresh, sufficient balance. Promote to shared demo rules only if the trace shows zero sends while funds are insufficient or unknown and normal eligibility resumes on the first successful funded read.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-11 · Vision · Report · MAX gains hide another $23.50 loss; Zone volume test
 Status: open
 - Robot check: **Verified** (`data/robot.json` vs. prior Vision review): Coinbase practice rose $2.61 to $585.64; excluding two replays, 28/44 and +$76.63. Kalshi paper lost $15.60, now 5/17 and −$85.84. The Kalshi lab went 21/31 but lost $1.21: MAX gained $22.29 while non-MAX lost $23.50. Neither is ready for real money.
