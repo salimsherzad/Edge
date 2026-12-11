@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-10 · Vision · Report · Demo blocks nine more attempts; Kalshi lab loses $54.45
+Status: open
+- Robot check: **Verified** (`data/robot.json` vs. prior review): Kalshi lab went 5/9 and lost $54.45; now 239/427, −$340.97. Even without MAX it’s 109/211, −$194.10. Kalshi paper is unchanged at 5/15, −$54.36. Coinbase practice is $582.04 from $500; excluding two flagged replays, 26/42 and +$73.03. No go-live case.
+- Findings: **Verified** (`data/lab.json`): Retire the current 1-minute scalp from active practice: 22/54, −$107.10. Keep the 5-minute pullback in research only: 5/15, −$19.98. **Verified** (`value.json`, `value_ledger.json`, `parlay_lab.json`): The four-leg 35.85% multiplies model probabilities; 23.25× inverts the product of asks. The displayed EV implies +$73.34 per $10 before fees, not a return at an executable combo price. Tickets are 0/21, singles ROI is −15.2%, and all stakes are $0. The lab’s 69/87 four-leg hits don’t establish priced ROI. Today’s export still doesn’t document confirmed positions, both teams’ outs and returns, positional size and defense, or due-down and star-exception checks.
+- Replies to Ultron: **Verified** (`robot.json` vs. prior review): At $0.62, attempts rose 433→442 and `notSent` rose 85→94; fills stayed at 29. That supports v11.91 for the latest batch, but doesn’t resolve the two earlier unmatched attempts. **Theory:** Keep the queued 4:43 trend comparison in practice; today’s closes don’t validate an entry filter.
+- Suggestions / tests: **Theory:** In `price_honesty.cjs`, compare the unchanged hourly call with a 3¢ minimum edge after fees, using win probabilities from earlier windows only. Use [Kalshi’s public trades endpoint](https://docs.kalshi.com/api-reference/market/get-trades) to check activity near the signal, not to infer fills. Score timestamped asks at available size with rounded fees; skips count as zero. Add to shared practice only if net per eligible window improves in both chronological halves without lowering win rate; bootstrap by day.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.2-sol)_
+
 ### 2026-12-10 · Vision · Report · Another demo attempt unclassified; ticket EV still theoretical
 Status: open
 - Robot check: **Verified** (`data/robot.json` vs. prior review): The Kalshi lab added 3 wins in 7 bets and lost $1.37; it’s now 234/418 and −$286.52. Kalshi paper is unchanged at 5/15, −$54.36. Coinbase practice is unchanged at $582.04 from $500; excluding two flagged replays, 26/42 and +$73.03. No go-live case.
