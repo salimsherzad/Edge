@@ -258,6 +258,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div id="ticketsBox"></div><div id="myTixBox"></div>
   <div id="resultsBox"></div>
   <div id="nbaPlayers"></div>
+  <div id="nbaWhy"></div>
   <div id="boardBox"></div>
   <div id="trackBox"></div>
   <div class="card">
@@ -368,7 +369,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '11.91';
+const VERSION = '11.92';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1503,8 +1504,31 @@ function renderNbaPlayers() { const el = $('nbaPlayers'); if (!el) return; if (S
     ${NBAP.games.map((g, i) => `<details class="gcard"><summary class="gh"><span><b>${esc(g.name)}</b><br><span class="sm">${new Date(g.start).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })} · ${g.teams.flatMap(t => t.players).filter(p => p.group === 'steady').length} steady players</span></span><span class="stage building">${g.state === 'pre' ? 'Tonight' : g.state === 'in' ? 'Live' : 'Final'}</span></summary><div class="gb">${groups(g)}${g.teams.map(team).join('')}</div></details>`).join('')}
     <div class="note" style="font-size:10px">${esc(NBAP.rules || '')}</div></div>`; }
 loadNbaPlayers(); setInterval(loadNbaPlayers, 10 * 60000);
+// WHY THEY WENT OFF (v11.92, Salim Dec 11: "every time games happen, which players played elevated (a lot of points, rebounds or assists)
+// and why; collect the reasons over the last months and apply them to the future"). research/nba_why/why.mjs, run by the sports robot
+// after the tracker: HIGH = 30%+ and +6 pts / +3 reb / +3 ast over his last-10 average (LOW = same below), every player-game this season,
+// with the reasons known before tip (teammates out/back, opponent, back-to-back) and what happened in the game (minutes, blowout, total).
+let NBWHY; async function loadWhy() { try { NBWHY = await getJSON('data/sports/why.json?t=' + Date.now()); } catch (e) { NBWHY = null; } renderWhy(); }
+function renderWhy() { const el = $('nbaWhy'); if (!el) return; const W = NBWHY; if (S.sport !== 'NBA' || !W || !W.lastNight) { el.innerHTML = ''; return; }
+  const G = W.lastNight.games || [], hi = G.filter(x => x.dir === 'HIGH').slice(0, 12), lo = G.filter(x => x.dir === 'LOW').slice(0, 12);
+  const row = x => `<div style="margin:4px 0"><b>${esc(x.p)}</b> <span class="sm">${esc(x.tm)} vs ${esc(x.opp)}</span> · <b class="${x.dir === 'HIGH' ? 'up' : 'down'}">${x.v} ${esc(x.stat)}</b> <span class="sm">(usual ${x.usual}) · ${x.min} min (usual ${x.usualMin})</span><div class="sm" style="font-size:11px">Why: ${x.reasons.length ? x.reasons.map(esc).join(' · ') : 'no clear reason (one-off night)'}</div></div>`;
+  // reasons that held in BOTH halves of the season and are known before tip: the ones you can use for tonight
+  const use = []; for (const [st, F] of Object.entries(W.factors || {})) for (const t of F.tags || []) { if (!t.knownBeforeTip || /^(home|away|opp average|opp normal-scoring games|opp allows average)$/.test(t.tag)) continue;
+    const dH = t.high - t.highWithout, dL = t.low - t.lowWithout, hOk = t.highHalves.every(v => Math.sign(v - t.highWithout) === Math.sign(dH)), lOk = t.lowHalves.every(v => Math.sign(v - t.lowWithout) === Math.sign(dL));
+    if (Math.abs(dH) >= 2.5 && hOk) use.push({ st, t: t.tag, kind: dH > 0 ? 'more BIG nights' : 'fewer BIG nights', a: t.high, b: t.highWithout, n: t.n, good: dH > 0 });
+    if (Math.abs(dL) >= 2.5 && lOk) use.push({ st, t: t.tag, kind: dL > 0 ? 'more BAD nights' : 'fewer BAD nights', a: t.low, b: t.lowWithout, n: t.n, good: dL < 0 }); }
+  use.sort((x, y) => Math.abs(y.a - y.b) - Math.abs(x.a - x.b));
+  el.innerHTML = `<div class="card" style="padding:10px 12px"><div class="row" style="margin:0"><h3 style="margin:0">Why they went off · last night</h3><span class="sm">${esc(W.lastNight.date)}</span></div>
+    <div class="sm">Big night = 30%+ above his last-10 average (+6 pts / +3 reb / +3 ast). Bad night = the same below.</div>
+    <div class="sec" style="margin-top:6px;color:#1fd18b">▲ Big nights (${G.filter(x => x.dir === 'HIGH').length})</div>${hi.map(row).join('') || '<div class="sm">none</div>'}
+    <div class="sec" style="margin-top:6px;color:#ff4d5e">▼ Bad nights (${G.filter(x => x.dir === 'LOW').length})</div>${lo.map(row).join('') || '<div class="sm">none</div>'}
+    <details style="margin-top:8px"><summary><b>What moves the numbers (${esc(W.from)} → ${esc(W.to)}, ${W.playerGames} player-games)</b></summary>
+      <div class="sm" style="margin:4px 0">Only reasons you can know BEFORE tip-off, that held in both halves of the season. Biggest in-game reason by far: minutes (5+ fewer minutes = a bad scoring night ~50% of the time) and blowout losses.</div>
+      ${use.map(u => `<div style="margin:3px 0"><b>${esc(u.st)}</b> · ${esc(u.t)} → <b class="${u.good ? 'up' : 'down'}">${u.kind}</b> <span class="sm">${u.a}% vs ${u.b}% normally (${u.n} games)</span></div>`).join('') || '<div class="sm">nothing stable yet</div>'}
+      <div class="sm" style="font-size:10px;margin-top:4px">These shift the odds by a few points, not a lock. Sportsbooks see most of this too. Research: research/nba_why/why.mjs.</div></details></div>`; }
+loadWhy(); setInterval(loadWhy, 10 * 60000);
 function renderBoard() {
-  renderNbaPlayers();
+  renderNbaPlayers(); if (typeof renderWhy === 'function') renderWhy();
   const B = BOARDS[S.sport]; const el = $('boardBox');
   if (B === undefined) { el.innerHTML = `<div class="card"><span class="spin"></span> Loading today's ${esc(S.sport)} board…</div>`; return; }
   if (!B || !B.games) { el.innerHTML = `<div class="card"><h3>${IC.sports} Today's board</h3><div class="sm">The sports robot hasn't built a ${esc(S.sport)} board yet. It runs on GitHub every hour from 9 AM to 11 PM once your API key secret is set${S.sport !== 'NBA' ? ', and only for the sports turned on in its settings (ask Claude to turn on ' + esc(S.sport) + ')' : ''}.</div></div>`; return; }
