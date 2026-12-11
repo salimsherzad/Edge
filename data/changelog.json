@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 11",
+  "title": "New: Model tickets tonight (in test) (v12.03)",
+  "items": [
+   "Sports tab, NBA: a new box \"Model tickets · tonight\". The robot now builds paper tickets by itself, only from the legs the model gives the highest chance: singles, 2, 3, 4 and 6 legs, in three groups (Safest 90%+, Safe 80-90%, Strong 70-80%). It grades every ticket after the games and keeps a record per style. It names a leading style only after a real paper profit on 7+ days.",
+   "Tested on 27 days it never saw (Nov 12 - Dec 10): Safest tickets won 91% with 2 legs, 81% with 4, 71% with 6. The board way of ranking won 73% / 54% / 40% with the same builder.",
+   "Honest part: winning often is not profit. Against 394 real Kalshi prices the model found no value edge: legs it liked 5+ points more than the price lost 16%. Where Kalshi was far below the model, Kalshi was right, so those legs are now left out of the tickets. In test only: your tickets and the board are unchanged."
+  ]
+ },
+ {
+  "date": "Dec 11",
   "title": "Head-to-head: top picks with everything considered + who stood out vs this team",
   "items": [
    "Top of every game: 1-2 picks per team scored on three things together: the other team defense vs HIS position (and overall), his last 5 and 10 games, and his last 5 games vs this team. Good and max lines with the reasons for each part.",
@@ -171,23 +180,6 @@
    "Always live: UP/DOWN price, Kalshi's side now (pays out less), what is paid out and the profit if UP or DOWN closes, the payout bar.",
    "Calls: 6:00 left early read (tested -1.1c, no bet), 4:00 left MAIN call BET UP / BET DOWN / NO BET (+6.0c a bet on 145 close windows, all 3 periods up, random as good 2% of the time), 3:00 left confirm (+5.4c). research/kalshi_timing/close_cheap_times.cjs.",
    "Fixed: the locked call now stays locked (v11.80 re-read it on every refresh). Server saves 4:00 and 3:00-left snapshots after its next update."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "New 15-min box: Kalshi price check (v11.80)",
-  "items": [
-   "The old 15-min UP vs DOWN call is gone (taking the side Kalshi pays less on lost -5.6c a bet). New box: the price now, the side the crowd bought cheap in the first 9 minutes (payout owed), and at 3:00 left a big locked call: BET UP, BET DOWN or NO BET.",
-   "BET only when the market is close (30-70c): the crowd's cheap side made +5.4c a bet on 105 close windows (Dec 2-9, all 3 periods up). Not proven yet, small stake only. Otherwise NO BET: Kalshi's price is fair and the fee eats the win.",
-   "The robot server now saves a 3:00-left snapshot so the box can show a live record (after the next server update). The 1-hour box is unchanged."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Kalshi 15-min box: last-3-minutes test lead (v11.79)",
-  "items": [
-   "Salim asked: does Kalshi close the market in its own favor? Tested on 700 real windows (research/kalshi_timing/last_minute_test.cjs): no sign of it. The official value disagreed with Coinbase in only 7 of 700 windows, and there was no push toward the side that pays out less.",
-   "New small panel in the 15-min Kalshi bets box during the last 3 minutes: when the market is close (30-70c), it shows the side the crowd bought cheap early. On 105 close windows that side made +5.4c a bet, all 3 periods up. Labeled as a test lead, not proven."
   ]
  }
 ]
