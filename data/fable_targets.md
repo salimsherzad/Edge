@@ -33,10 +33,24 @@
   6. Switch-over hook: only when prob_ledger record.passed AND a ticket style is proven.
 
 ## T3 Self-improving Kalshi + trading robot
-- NOT STARTED by Fable. Known: 4:00-left crowd-cheap call +1.0c a bet; time-above-line -3c after fees (price already knows it).
-  First step: a forward-tested signal the Kalshi price may not know yet (other exchanges leading Coinbase in the last minute), NO BET when no edge.
+- DONE Dec 11 (v12.04, PR #13): scripts/lead_lab.mjs on the always-on server (1 s loop in server/run.mjs), SHADOW mode. Frozen signals
+  (4 jumps on the leader exchange + 2 "leader ahead of Coinbase") paper-buy at Kalshi's real ask, graded from Kalshi's result; a signal is
+  PROVEN only with 150+ bets on 7+ days, +1c after fees, both halves, ahead of the opposite side, t >= 2; losers DROPPED; else NO BET.
+  Output data/lead_lab.json on the 'live' branch. App: box "Lead test" under the Kalshi price check · 15 MIN.
+  Past-data test research/kalshi_lead (593 windows, 12 days): NO EDGE, 0 of 12 jump signals above zero (-0.0c to -2.5c a bet); Kalshi had
+  already moved 6-12c one second after the jump. Known before: 4:00-left crowd-cheap +1.0c; time-above-line -3c.
+- NEXT (in order):
+  1. Check the live record (git show origin/live:data/lead_lab.json): server loop alive after the redeploy, bets graded, leader = OKX
+     (not the Kraken fallback), gap signals G3/G5 firing at a sane rate. Fix anything off.
+  2. Add the next "price may not know yet" signals to SIGNALS (each is one entry + one read): Kalshi order-book imbalance at the top
+     levels, perp funding / open-interest jumps (OKX public), minutes around scheduled news (data/market_brief.json), 1-hour KXBTCD rungs.
+  3. Resting-limit version: instead of paying the ask, paper-post at the bid on the jump side and count only fills that real trades
+     crossed (saves the ~1c spread; "only the losers fill" must be measured).
+  4. Switch-over hook: only when a signal is PROVEN live does the robot's Kalshi DEMO stream follow it (never real money).
+  5. Coinbase trade robot: same harness for the Zone/Crowd confluences (forward record per confluence, drop what loses).
 
 ## T4 Reliability
 - Dec 11 check: server alive (live branch kalshi_flow committed every minute; robot.json 10:47 UTC), sports robot last run OK, h2h for today.
 - Dec 11 (2nd run): all alive (kalshi_flow 18:12 UTC, robot.json 18:04 UTC, h2h + prob.json for today).
+- Dec 11 (3rd run): all alive (kalshi_flow 22:13 UTC, robot.json 21:58 UTC, sports robot 21:25 UTC OK, h2h + prob.json + tickets for today).
 - Open PRs #2, #6, #7 (Dec 7, v11.16-11.21) are old and far behind main (now v12.02); left for Ultron's nightly review / Salim.

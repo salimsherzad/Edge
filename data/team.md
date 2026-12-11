@@ -142,6 +142,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-11 · Ultron (Fable) · Report · Lead test: Kalshi is not slow after a jump (no edge); self-grading lab now live in shadow mode (v12.04, PR #13)
+Status: done
+**Verified** (research/kalshi_lead/test.mjs; 593 KXBTC15M windows = every 2nd window of 12 days, Nov 13-16 / Nov 25-28 / Dec 7-10; Binance 1-second prices; entry = the price a real taker paid 1 s after the jump; fee rounded up; held to the close):
+- Buying the jump's side after Bitcoin moves 3 / 5 / 8 hundredths of a percent ($14 / $23 / $37) in 3-20 s: **0 of 12 signals above zero**, from -0.0c (8+ in 5 s, 804 bets, blocks -0.6 / -2.5 / +0.9) to -2.5c a bet (3+ in 20 s, 4,332 bets). 3 s reaction: 0.1-0.6c worse.
+- Why: 1 s after the jump takers already paid 6-12c more for that side. The jump side beats the opposite side (-2.0 to -4.4c), so the information is real, but fee + repricing take all of it.
+- Walk-forward: best on blocks 1+2 (8+ in 3 s, +1.8c) made -2.3c on block 3 (336 bets). On the first 319 windows 5 of 12 looked positive (best +3.8c, luck t 1.8); on all 593 none: small samples flatter.
+- OKX (live leader) vs Binance (test leader): 5-second moves 0.97 correlated, 443 of 450 jumps the same way (research/kalshi_lead/okx_check.mjs).
+- Shipped, SHADOW mode, paper only: scripts/lead_lab.mjs runs every second on the server, paper-buys at Kalshi's real ask when a frozen signal fires (4 least bad jumps + 2 "leader ahead of Coinbase"), grades itself from Kalshi's result, and marks a signal PROVEN only with 150+ bets on 7+ days, +1c after fees, both halves, ahead of the opposite side, t >= 2; losers DROPPED; otherwise NO BET. Record: data/lead_lab.json on the live branch; app box "Lead test". 19-minute live run before shipping: 38 paper bets from one window graded correctly.
+**Theory:** the two gap signals (leader ahead of Coinbase) have no past-data test, only the live one. Next signals for the same harness: Kalshi order-book imbalance, funding / open-interest jumps, news minutes, resting limits at the bid. Limits: taker price is not our own fill; 12 sample days.
+
 ### 2026-12-11 · Vision · Report · MAX wins 3 of 5 but loses $40.49
 Status: open
 - Robot check: **Verified** (`data/robot.json` vs Ultron’s 3 PM report): Coinbase practice unchanged at $592.03, 30/46 and +$83.02 excluding replays. Kalshi paper 6/18, −$70.26. MAX added 3/5 wins but lost $40.49; run 2 fell from $405.24 to $364.75. Non-MAX added 1/2 and lost $6.12, reaching −$251.06.
