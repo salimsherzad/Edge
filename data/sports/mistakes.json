@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09",
+ "updated": "2026-12-11",
  "rules": [
   "SEASON AVERAGE RULE (tracker, 17,497 graded targets, DNPs void): lines under 60% of the player's SEASON average hit 85%, 60-70% hit 76%, 80-90% hit 66%, above his average 51%. Safest must be at or under ~65% of season average, Safe under ~85% (publish_board caps this). Each facts line has season.avg; use it, not only the last 10.",
   "CUSHION (code + you): verifyPicks lowers Solid lines above 80% of the 10-game avg and Safe above 90%; on top of that set Safest picks below the listed solid line (pts -2/-3, reb -1, ast -1, PRA -3/-4). Dec 2: Solid under 80% of avg hit 23/27, at 80%+ hit 4/11.",
@@ -7,7 +7,7 @@
   "STARS (Salim, Dec 9 - top priority): each team's top 2 scorers are AVOIDED by default (their points/PRA lines sank 66% of lost tickets; star points hit 65% vs 69% for the 3rd-4th options). Use a star only on a stat where he is DUE UP (bad last game / BOUNCE-BACK) or VERY CONSISTENT (9/10+ at the line, swing <= 25%); never a due-down star. publish_board, parlays and value.mjs enforce it (lib.mjs playerRule).",
   "MINUTES (Salim, Dec 9): players whose minutes jump around are avoided COMPLETELY: under 28 min a night (last 5), a minutes drop last game, or 2+ drops in the last 10 (code enforces). Role-player misses were 58% minute collapses (Jalen Smith 18, Klay 19, Buzelis 21, Missi 13). Target steady middle-of-the-list players (3rd-7th option, 28+ min). Bench guards with a recent injury history (Dylan Harper Dec 8: hurt in 1st qtr, 8 min) sank 8 of 9 tickets: no bench players on tickets.",
   "PATTERN RULE (Salim, Dec 7 - top priority): follow each player's pattern. DUE DOWN = HOT tag on the stat or any part of a combo, last game 15%+ above his 10-game avg, or last 3 games all above it -> no pick on that stat (publish_board and value.mjs drop it). DUE UP = BOUNCE-BACK or last game 15%+ below avg on normal minutes -> look for these first (tickets rank them first).",
-  "ASSISTS: only true point guards, on lines UNDER their normal level (Trae Young, Davion Mitchell, Donovan Mitchell low line hit; Dec 3). Skip assists for scoring guards/wings (Keyonte George 3 in 40 min; Tatum 3 and Castle 4 on Dec 8 when they went scoring mode or a teammate took over). Assists were 3 of 4 misses Dec 8 while rebounds/PRA went 11/12: prefer rebounds/PRA legs. Lower assists for a PG whose team is the underdog.",
+  "ASSISTS + THREES: assists only for true point guards on lines UNDER their normal level (assists were 3 of 4 misses Dec 8). Threes only for high-volume shooters (2.5+ threes a game, 6+ tries): 1+ threes on scorers/low-volume players went 0 four times Dec 10 (Reaves, Kyrie, Barnes, McDaniels) and sank all 9 Best tickets. Prefer rebounds/PRA legs on big men and steady starters.",
   "MATCHUP + GAME SCRIPT (Salim, Dec 9): check every opponent: size and physicality (bigs vs small lineups for rebounds), who is out or back on both teams, pace and game total (low total = lower points lines), back-to-backs and late news before tip. Tracker study (Oct 20-Dec 8): players lose most when their team gets BLOWN OUT (stars' points 48%, role players 58% when losing by 15+). Stars hit more when their team is clearly better than the opponent (70%) than in even games (60%); middle players do best when their team wins big (74-76%). So: skip players on big underdogs, prefer middle players on favored teams vs weak opponents.",
   "TEAMMATES RETURNING (Salim, Dec 4: Maxey 24+ pts missed with 15 when Embiid and LeBron came back): when 1+ high-usage teammates return from injury/rest, a player's recent numbers were inflated by their absence. No Elevated/Safe points or PRA on him that night; Safest only with a lower line. Also lower lines for a player coming off 3+ big games (due for a low game).",
   "TRACKER: a player's past hit record does NOT predict his next game (90%+ record -> 61% next game; hot streaks cool off). Don't pick someone just for a good record; pick a low line vs season average. Check each game's unexplainedDrops: a player with 2+ in two weeks gets a news/Reddit/X look before any pick.",
@@ -641,6 +641,146 @@
    "actual": null,
    "min": null,
    "reason": "rebounds and PRA went 11/12 (Daniels, Okongwu, NAW, Wemby, Tatum reb); all 4 misses were assists lines (3) or a stretch Elevated rebounds line; BOUNCE-BACK legs 7/9; only the 6-leg Safest C ticket and short Best 3 won",
+   "game": "all"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "Austin Reaves",
+   "pick": "1+ / 2+ threes",
+   "tier": "solid+safe",
+   "actual": 0,
+   "min": 35,
+   "reason": "0 threes in 35 min; 1+ threes on a scorer is a one-bad-shooting-night leg, and it killed all 9 Best tickets",
+   "game": "UTAH @ LAL"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "Kyrie Irving",
+   "pick": "1+ threes",
+   "tier": "solid",
+   "actual": 0,
+   "min": 35,
+   "reason": "0 threes in 35 min on normal minutes: 1+ threes is not safe for a guard who can live in the midrange",
+   "game": "POR @ DAL"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "Scottie Barnes",
+   "pick": "1+ threes",
+   "tier": "solid",
+   "actual": 0,
+   "min": 38,
+   "reason": "0 threes in 38 min; low-volume shooter (1-3 attempts), wrong stat type",
+   "game": "TOR @ MIL"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "Jaden McDaniels",
+   "pick": "10+ points / 1+ threes",
+   "tier": "solid",
+   "actual": 7,
+   "min": 39,
+   "reason": "bounce-back pick missed with 7 pts, 0 threes despite 39 min; low-usage 5th option",
+   "game": "MIN @ SAC"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "Jarrett Allen",
+   "pick": "5+ rebounds",
+   "tier": "solid",
+   "actual": 4,
+   "min": 24,
+   "reason": "minutes collapse (24 min) with Harden back; teammate return + low minutes",
+   "game": "CLE @ MIA"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "Miles Bridges",
+   "pick": "4+ / 5+ rebounds",
+   "tier": "solid+safe",
+   "actual": 3,
+   "min": 25,
+   "reason": "25 min, below his normal; minutes drop sank both legs",
+   "game": "OKC @ PHX"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "Donovan Clingan",
+   "pick": "20+ / 24+ PRA",
+   "tier": "safe+elevated",
+   "actual": 19,
+   "min": 27,
+   "reason": "27 min center; PRA line near his normal level, missed by 1",
+   "game": "POR @ DAL"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "Shai Gilgeous-Alexander",
+   "pick": "26+ points",
+   "tier": "safe",
+   "actual": 25,
+   "min": 33,
+   "reason": "star points on a near-average line missed by 1 (33 min)",
+   "game": "OKC @ PHX"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "Amen Thompson",
+   "pick": "16+ points / 26+ PRA",
+   "tier": "elevated",
+   "actual": 12,
+   "min": 27,
+   "reason": "27 min; Elevated stretch lines on a bounce-back tag; rebounds legs on him hit",
+   "game": "HOU @ LAC"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "Davion Mitchell",
+   "pick": "8+ assists",
+   "tier": "elevated",
+   "actual": 5,
+   "min": 24,
+   "reason": "24 min; Elevated assists line at his level; 5+ hit",
+   "game": "CLE @ MIA"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "Moussa Diabate",
+   "pick": "10+ rebounds",
+   "tier": "elevated",
+   "actual": 9,
+   "min": 36,
+   "reason": "Elevated rebounds line at his average missed by 1; 6+ hit",
+   "game": "NY @ CHA"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "VJ Edgecombe",
+   "pick": "5+ rebounds",
+   "tier": "elevated",
+   "actual": 3,
+   "min": 30,
+   "reason": "guard rebounds stretch line; 3+ hit",
+   "game": "DET @ PHI"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "Jonathan Kuminga",
+   "pick": "5+ rebounds",
+   "tier": "elevated",
+   "actual": 4,
+   "min": 28,
+   "reason": "28 min; stretch rebounds line, 3+ hit",
+   "game": "MIN @ SAC"
+  },
+  {
+   "date": "2026-12-10",
+   "player": "(hits)",
+   "pick": "Solid 44/51, Safe 16/20, Elevated 7/14",
+   "tier": "all",
+   "actual": null,
+   "min": null,
+   "reason": "big-man rebounds and low PRA lines went near-perfect (Carter, Kessler, Gobert, Hartenstein, Dybantsa); 5 of 7 Solid misses were 1+ threes or a minutes collapse (24-25 min); Kalshi value legs 11/20 again (market right)",
    "game": "all"
   }
  ],
