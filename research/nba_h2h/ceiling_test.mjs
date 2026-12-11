@@ -14,7 +14,7 @@ for (const d of dates) { const prior = rows.filter(r => r.d < d), m = new Map();
       const sd = Math.max(Math.sqrt(v.reduce((a, b) => a + (b - m10) ** 2, 0) / v.length), 0.15 * mu, 0.5); const dr = rank[r.opp + '|' + pg(r.pos) + '|' + k];
       const elev = Math.max(0, Math.floor(mu - Z[k][1] * sd)), mx = Math.max(elev + 1, Math.floor(mu - ZC[k][0] * sd)); S.push({ d, k, x: r[k], mu, sd, m10, easy: dr && dr.of >= 20 && dr.r <= 8, elev, mx, hitM: v.filter(q => q >= mx).length }); }
     if (!byP.has(r.p)) byP.set(r.p, []); byP.get(r.p).push(r); } }
-const VOL = { pts: 10, reb: 4, ast: 3, tpm: 1.2 }, half = '2026-11-27';
+const VOL = process.argv[2] === 'low' ? { pts: 6, reb: 2.5, ast: 2, tpm: 1.0 } : { pts: 10, reb: 4, ast: 3, tpm: 1.2 }, half = '2026-11-27';
 for (const k of K) { const A = S.filter(s => s.k === k && s.m10 >= VOL[k]);
   for (const z of ZC[k]) { const f = s => s.x >= Math.max(s.elev + 1, Math.floor(s.mu - z * s.sd)); const r = a => a.length ? (100 * a.filter(f).length / a.length).toFixed(1) : '-';
     console.log(k, 'z', z, 'max-line hit: 1st half', r(A.filter(s => s.d < half)), '2nd half', r(A.filter(s => s.d >= half)), 'weak-spot', r(A.filter(s => s.easy)), 'n weak', A.filter(s => s.easy).length); }

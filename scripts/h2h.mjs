@@ -175,9 +175,9 @@ for (const ev of (sb && sb.events) || []) {
     // OPPONENT WEAK SPOTS → WHO ON THIS TEAM CAN USE THEM (Salim, Dec 11: "if one team gives more rebounds / assists / points / threes, show
     // in the other team which players are more likely to get them, with a good range and a max range, and the reasons"). A weak spot = the
     // opponent is top 8 (of 30) in giving that stat to a position, or top 8 overall. Players listed only when they really produce that stat
-    // (last 10: 8+ pts, 4+ reb, 3+ ast or 1.2+ threes, 15+ min), most productive first, up to 4 per spot. Good = his elevated line (about 7 in
+    // (last 10: 6+ pts, 2.5+ reb, 2+ ast or 1+ threes, 15+ min; role players too, Salim Dec 11), most productive first, up to 6 per spot. Good = his elevated line (about 7 in
     // 10; vs weak defenses 63-74% in the walk-forward test), Max = about 1 game in 4.
-    { const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }, VOL = { pts: 8, reb: 4, ast: 3, tpm: 1.2 }, spots = [];
+    { const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' }, VOL = { pts: 6, reb: 2.5, ast: 2, tpm: 1.0 }, spots = [];
       for (const k of ['pts', 'reb', 'ast', 'tpm']) { const tr = TDEF[O.abbr + '|' + k]; const posW = ['G', 'F', 'C'].map(P => ({ P, d: DEF[O.abbr + '|' + P + '|' + k] })).filter(x => x.d && x.d.of >= 20 && x.d.r <= 8);
         const teamW = tr && tr.of >= 20 && tr.r <= 8; if (!posW.length && !teamW) continue;
         const cands = []; for (const p of S.players) { if (/out/i.test(p.status || '') || !p.range || (p.recent || []).length < 5) continue; const P = pg(p.pos), dw = posW.find(x => x.P === P);
@@ -191,7 +191,7 @@ for (const ev of (sb && sb.events) || []) {
           if (p.status) why.push(`careful: ${p.status} on the injury report`);
           cands.push({ player: p.name, team: S.abbr, vs: O.abbr, k, stat: SN[k], pos: posName(P), status: p.status || null, avg10: a10, avg5: a5, good, max, hitG, hitM, rk: Math.min(dw ? dw.d.r : 99, teamW ? tr.r : 99), both: !!(dw && teamW), minUp: mup, why }); }
         cands.sort((x, y) => y.avg10 - x.avg10);
-        spots.push({ k, stat: SN[k], where: [...posW.map(x => `#${x.d.r} vs ${posName(x.P)}s`), teamW ? `#${tr.r} overall (${tr.pg} a game)` : null].filter(Boolean).join(', '), players: cands.slice(0, 4) }); }
+        spots.push({ k, stat: SN[k], where: [...posW.map(x => `#${x.d.r} vs ${posName(x.P)}s`), teamW ? `#${tr.r} overall (${tr.pg} a game)` : null].filter(Boolean).join(', '), players: cands.slice(0, 6) }); }
       S.weak = spots.filter(s => s.players.length); S.weakOf = O.abbr; }
     S.players.sort((a, b) => (b.recent.length ? avg(b.recent.slice(0, 5), 'min') : -1) - (a.recent.length ? avg(a.recent.slice(0, 5), 'min') : -1)); }
   // BEST MAX PICKS (Salim, Dec 11: "just 1 or 2 players from each team that can reach the max target because of the other team's weakness,
