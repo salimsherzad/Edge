@@ -5,7 +5,8 @@
 //  - h2h: his last 5 games vs tonight's opponent (any team he was on then; DNP / 0-minute games skipped), with started/bench and his
 //    main role that night (points, rebounds or assists: the stat furthest above a normal player's level), plus the targets he reached
 //    in at least 4 of those games (all of them when he has 3 or fewer).
-//  - recent: his last 5 games (any opponent) from the tracker box scores, for current form.
+//  - recent: his last 10 games (any opponent) from the tracker box scores, with last-5 / last-10 averages and the targets he reached
+//    in 8+ of the last 10 (v11.94, Salim: "show his recent 10 games too, so I can see the changes between then and tonight").
 //  - changes: plain notes on what is different tonight (injury status, teammates or opponents out, starting now vs bench then, minutes,
 //    scoring form, a different team then) and which way it could push him. These are reasons to look at, not predictions.
 // Free ESPN data, no key. Box scores of finished games never change, so they are cached in data/sports/h2h_cache.json (reruns are fast).
@@ -34,12 +35,12 @@ async function box(id) { if (C.box[id]) return C.box[id];
 // main role that night: the stat furthest above a typical rotation player (about 12 pts / 6 reb / 4.5 ast)
 const role = (p, r, a) => { const s = [['points', p / 12], ['rebounds', r / 6], ['assists', a / 4.5]].sort((x, y) => y[1] - x[1]); return s[0][0]; };
 const STEP = { pts: [5, 10, 15, 20, 25, 30, 35], reb: [2, 4, 6, 8, 10, 12, 14], ast: [2, 3, 4, 6, 8, 10], tpm: [1, 2, 3, 4, 5] };
-const target = (vals, k) => { if (!vals.length) return null; const need = vals.length >= 4 ? vals.length - 1 : vals.length; let best = null;
+const target = (vals, k, miss = 1) => { if (!vals.length) return null; const need = vals.length >= 4 ? vals.length - miss : vals.length; let best = null;
   for (const t of STEP[k]) if (vals.filter(v => v >= t).length >= need) best = t; return best ? { t: best, hit: vals.filter(v => v >= best).length, of: vals.length } : null; };
 const avg = (a, k) => a.length ? +(a.reduce((s, x) => s + x[k], 0) / a.length).toFixed(1) : null;
 
 const track = readJSON('data/sports/tracker/games.json', { rows: [] }).rows.filter(r => !r.dnp && r.min);
-const recentOf = name => track.filter(r => r.p === name).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 5).map(r => ({ d: r.d, opp: r.opp, ha: r.ha, st: r.st, min: r.min, pts: r.pts, reb: r.reb, ast: r.ast, tpm: r.tpm }));
+const recentOf = name => track.filter(r => r.p === name).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 10).map(r => ({ d: r.d, opp: r.opp, ha: r.ha, st: r.st, min: r.min, pts: r.pts, reb: r.reb, ast: r.ast, tpm: r.tpm }));
 
 const sb = await gj(`${SITE}/scoreboard?dates=${today.replace(/-/g, '')}`); const games = [];
 for (const ev of (sb && sb.events) || []) {
@@ -61,9 +62,11 @@ for (const ev of (sb && sb.events) || []) {
   const keyOut = side => side.players.filter(p => p.status && /out/i.test(p.status)).map(p => ({ p, r: recentOf(p.name) })).filter(x => x.r.length && avg(x.r, 'pts') >= 14).map(x => x.p.name);
   for (const S of sides) { const O = sides.find(x => x !== S), mineOut = keyOut(S), theirOut = keyOut(O);
     S.out = S.players.filter(p => p.status).map(p => `${p.name} (${p.status})`);
-    for (const p of S.players) { const g = p.h2h, r = recentOf(p.name); p.recent = r;
+    for (const p of S.players) { const g = p.h2h, r10 = recentOf(p.name), r = r10.slice(0, 5); p.recent = r10; // r = last 5 (form), r10 = last 10
+      const line = a => a.length ? { n: a.length, pts: avg(a, 'pts'), reb: avg(a, 'reb'), ast: avg(a, 'ast'), tpm: avg(a, 'tpm'), min: avg(a, 'min'), started: a.filter(x => x.st).length } : null;
+      p.form = { l5: line(r), l10: line(r10), targets10: ['pts', 'reb', 'ast', 'tpm'].map(k => [k, target(r10.map(x => x[k]), k, r10.length >= 8 ? 2 : 1)]).filter(([, t]) => t).map(([k, t]) => ({ k, ...t })) };
       const roles = {}; for (const x of g) roles[x.role] = (roles[x.role] || 0) + 1; const top = Object.entries(roles).sort((a, b) => b[1] - a[1]);
-      p.sum = g.length ? { pts: avg(g, 'pts'), reb: avg(g, 'reb'), ast: avg(g, 'ast'), min: avg(g, 'min'), started: g.filter(x => x.st).length, n: g.length,
+      p.sum = g.length ? { pts: avg(g, 'pts'), reb: avg(g, 'reb'), ast: avg(g, 'ast'), tpm: avg(g, 'tpm'), min: avg(g, 'min'), started: g.filter(x => x.st).length, n: g.length,
         role: top[0][0], roleSame: top.length === 1, roles: top.map(([k, v]) => `${k} ${v}x`).join(', '),
         targets: ['pts', 'reb', 'ast', 'tpm'].map(k => [k, target(g.map(x => x[k]), k)]).filter(([, t]) => t).map(([k, t]) => ({ k, ...t })) } : null;
       const ch = [], up = s => ch.push({ s, d: 1 }), dn = s => ch.push({ s, d: -1 }), nt = s => ch.push({ s, d: 0 });
@@ -79,7 +82,7 @@ for (const ev of (sb && sb.events) || []) {
   games.push({ id: ev.id, name: ev.name, time: ev.date, series, teams: sides });
   console.log('h2h:', ev.name, sides.map(s => s.players.filter(p => p.h2h.length).length + ' players with h2h').join(' / '));
 }
-writeJSON('data/sports/h2h.json', { updated: new Date().toISOString(), date: today, note: 'Last 5 games vs tonight\'s opponent (any team he was on), last 5 games overall, targets reached in most meetings, main role, and what changed. ESPN box scores.', games });
+writeJSON('data/sports/h2h.json', { updated: new Date().toISOString(), date: today, note: 'Last 5 games vs tonight\'s opponent (any team he was on), last 10 games overall, targets reached in most meetings, main role, and what changed. ESPN box scores.', games });
 { const ids = Object.keys(C.box); if (ids.length > 6000) for (const k of ids.sort((a, b) => C.box[a].d.localeCompare(C.box[b].d)).slice(0, ids.length - 6000)) delete C.box[k]; } // keep the cache bounded
 writeJSON('data/sports/h2h_cache.json', C);
 console.log('h2h: wrote', games.length, 'games; cached boxes', Object.keys(C.box).length);
