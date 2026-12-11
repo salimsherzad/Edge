@@ -22,6 +22,9 @@ async function funding() { let st = now - 32 * 86400e3; const out = []; for (let
 const c15 = E.closedSlice(await cb(900, 2100), Tn, 900, 2100), c60 = E.closedSlice(await cb(3600, 300), Tn, 3600, 300), H = await funding();
 const live = (await getJSON('https://api.exchange.coinbase.com/products/BTC-USD/ticker')).price * 1;
 const lb = (arr, t, g = 0) => { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t + g <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+// APPROACH VOLUME (v12.01, Dec 11, research/zone_volume_retest.mjs): volume of the 3 closed 15-min candles before a Zone touch vs the 20 before them.
+// Heavy approach (>= 2x) won 93% (+0.41R) on Jun-Dec 2026 but only +0.26R with one flat third on Dec 2025-Jun 2026, so it is LOGGED for a forward test, not traded on.
+const approachVol = t => { const j = lb(c15, t, 900) + 1; if (j < 23) return null; const m = a => a.reduce((s, c) => s + (c.v || 0), 0) / a.length, b = m(c15.slice(j - 23, j - 3)); return b ? +(m(c15.slice(j - 3, j)) / b).toFixed(2) : null; };
 // funding: 8h average vs the last 30 days (share of hours with lower funding)
 const avg8 = H.map((x, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 7); k <= i; k++) { s += H[k].f; n++; } return s / n; });
 const pctAt = t => { const i = lb(H, t); if (i < 0) return null; const w = avg8.slice(Math.max(0, i - 720), i + 1); if (w.length < 168) return null; return w.filter(x => x < avg8[i]).length / w.length; };
@@ -105,7 +108,7 @@ for (const T of [...crowd, ...zoneT].sort((a, b) => a.t - b.t)) { if (T.t * 1000
   // robot missed were skipped only because a Crowd + Rules trade already filled the 2 slots. The tested Zone rule (75% won, 437 trades) has
   // no such cap, only one Zone trade at a time (the gate above). So Zone ignores the Crowd/Rules cap; at most 3 open (1% risk each).
   if (stale || (T.sig === 'zone' ? L.open.length >= MAX_OPEN + 1 : openAt(T.t, true) >= MAX_OPEN)) { L.seen[key(T)] = 'skipped'; L.skipped = (L.skipped || 0) + 1; continue; } L.seen[key(T)] = 1;
-  const size = (L.balance * RISK) / (Math.abs(T.e - T.stop) + COST); L.open.push({ ...T, k: key(T), size: +size.toFixed(5), riskUsd: +(L.balance * RISK).toFixed(2), opened: now }); }
+  const size = (L.balance * RISK) / (Math.abs(T.e - T.stop) + COST); L.open.push({ ...T, k: key(T), size: +size.toFixed(5), riskUsd: +(L.balance * RISK).toFixed(2), opened: now, ...(T.sig === 'zone' ? { vr: approachVol(T.t) } : {}) }); }
 for (const P of [...L.open]) { const T = [...crowd, ...zoneT].find(x => key(x) === P.k);
   if (T && T.how) { const pnl = (T.exitPx - P.e) * P.d * P.size - COST * P.size; L.balance = +(L.balance + pnl).toFixed(2); L.closed.push({ ...P, how: T.how, exitT: T.exitT, exitPx: T.exitPx, pnl: +pnl.toFixed(2), balanceAfter: L.balance }); L.open = L.open.filter(x => x.k !== P.k); }
   else if (!T && now - P.opened > 3 * 86400e3) { L.open = L.open.filter(x => x.k !== P.k); } } // safety: drop anything that vanished for 3 days
@@ -180,7 +183,10 @@ async function demoOrder(b, again) {
   // read (< 1 h old, $0.62 since Dec 8) still counts, so the robot stops sending orders Kalshi refuses for insufficient balance (41 today).
   // v11.91 (Dec 10, Vision: counters still rise after v11.90): 12 more 1-contract orders costing $0.42-$0.84 were sent with $0.62 and ALL refused
   // (insufficient_balance); no order has filled below $1 since Dec 8. Treat under $1.00 as empty, and don't resend a shrunk order below $1.
-  { const B = L.kalshi.demoBal || {}, okT = B.status === 'ok' ? B.t : B.okT; if (!again && okT && Date.now() - okT < (B.status === 'ok' ? 5 * 60e3 : 3600e3) && B.cents != null && B.cents < Math.max(100, 100 * (b.price + 0.02))) return { status: 'not sent: demo account empty ($' + (B.cents / 100).toFixed(2) + ')', demoBalance: +(B.cents / 100).toFixed(2) }; }
+  // v12.01 (Dec 11, Vision: attempts still not all "held back"): 5 more MAX orders were sent and refused after v11.91 (19:33Z-09:04Z), when the
+  // last good balance read was older than the 5-min / 1-h window. A good read of under $1 now counts for 24 h (the balance is re-read every
+  // 5 min, so a refill un-blocks within minutes).
+  { const B = L.kalshi.demoBal || {}, okT = B.status === 'ok' ? B.t : B.okT; if (!again && okT && Date.now() - okT < 24 * 3600e3 && B.cents != null && B.cents < Math.max(100, 100 * (b.price + 0.02))) return { status: 'not sent: demo account empty ($' + (B.cents / 100).toFixed(2) + ')', demoBalance: +(B.cents / 100).toFixed(2) }; }
   try { const path = '/trade-api/v2/portfolio/events/orders';
     // new Kalshi order API trades the YES leg only: buying NO = selling YES at (1 - NO price).
     const yesPx = b.side === 'yes' ? b.price : 1 - b.price, body = { ticker: b.ticker, client_order_id: crypto.randomUUID(), side: b.side === 'yes' ? 'bid' : 'ask', count: b.n.toFixed(2), price: yesPx.toFixed(4), time_in_force: 'good_till_canceled', expiration_time: Math.floor(Date.parse(b.close) / 1000), self_trade_prevention_type: 'taker_at_cross' };

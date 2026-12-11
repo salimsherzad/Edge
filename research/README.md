@@ -91,3 +91,15 @@ Replays robot.mjs RULES exactly (26/26 live trades matched, same entry times). O
 FOMC/CPI/jobs times Jul-Dec 2026 (Fed + BLS calendars). Only 1 Zone trade was open 30 min before an event in 5 months (too few to test
 keep/break-even/close). No Zone entries in the 3h before events would cost $801/BTC (9 trades, 7 won): rejected. Zone entries inside the
 robot's news pause window (T-30 to T+90): 8 trades, 6 won, +$497/BTC: Theory that the pause costs Zone a little; too few to change.
+
+
+## Dec 11 tests (Ultron)
+- `zone_trend_veto.mjs`: should Zone skip trades against the 1h Supertrend (and/or a 24h lower high / higher low)? Jun 9-Dec 11: every variant
+  LOSES vs current (E longs need 1h up -$6,911/BTC; F -$3,748; G both sides -$11,279; H -$5,347), worse in all 3 thirds. Zone is a fade signal:
+  trades against the 1h trend win 75-77%. Rejected.
+- `kalshi_zone_bet.mjs`: the robot's Kalshi bet on each Zone fill (needs `kalshi_lab/fetch.mjs` data). Sep 28-Dec 11: 128 bets, 27% won at 20c avg,
+  +$8.16/bet, thirds +0.25 / +19.25 / +4.55, random same side -$1.09/bet, day bootstrap 3% chance of losing. Lottery-shaped: most profit is 3-20c bets.
+- `zone_volume_retest.mjs` (+ `fetch_old.mjs` for Dec 2025-Jun 2026, `DATA=data_old.json`): traders' "light-volume retest holds" is WRONG for Zone:
+  heavy approach (3 bars >= 2x the prior 20) won 93%, +0.41R vs +0.12R (Jun-Dec 2026); out of sample +0.26R vs +0.17R with one flat third.
+  Skipping heavy touches loses in every third. Logged on live Zone trades (`vr`) for a forward test; not traded on.
+- Out-of-sample check of Zone itself (Dec 2025-Jun 2026, never used to build it): 431 trades, 76% won, +$26,862/BTC, all thirds positive.

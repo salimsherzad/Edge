@@ -97,7 +97,11 @@ export function createScalper(file = 'data/scalper.json') {
       if (!X && call && call.d === -S.open.d) X = { how: 'opposite call: ' + call.kind, exitT: T, exitPx: px };
       if (X) { settle(S.open, X, S.balance); S.balance = S.open.bal; S.closed.push(S.open); S.closed = S.closed.slice(-300); console.log('scalper closed', S.open.d > 0 ? 'LONG' : 'SHORT', S.open.how, S.open.pnl); S.open = null; dirty = true; } }
     // 2) a new call -> new trade (cool-down after an exit, no repeat of the same call at the same zone within 2 minutes)
-    if (!S.open && call) { const last = S.closed.at(-1), key = call.kind + '@' + (call.d > 0 ? (Z.dem.near || Z.sup.near || {}).bot : (Z.sup.near || Z.dem.near || {}).top);
+    // PAUSED (v12.01, Dec 11, Ultron): live practice 257 trades, 86 won (33%), -$322.74 of $500, both call kinds losing (reject demand -$184,
+    // reject supply -$139). No new 10-s scalper trades; calls are still logged as skips so it can be re-tested. Set to false to resume.
+    const SCALP_PAUSED = true; if (SCALP_PAUSED) S.paused = 'Paused Dec 11: 257 practice trades, 33% won, -$322.74. Calls are still logged; no new trades.'; else delete S.paused;
+    if (SCALP_PAUSED && !S.open && call) { S.skips.push({ t: T, kind: call.kind, why: 'paused (losing in practice)' }); S.skips = S.skips.slice(-30); }
+    if (!SCALP_PAUSED && !S.open && call) { const last = S.closed.at(-1), key = call.kind + '@' + (call.d > 0 ? (Z.dem.near || Z.sup.near || {}).bot : (Z.sup.near || Z.dem.near || {}).top);
       recent = recent.filter(r => T - r.t < CFG.SAME_ZONE);
       if ((!last || T - last.exitT >= CFG.COOL || /opposite/.test(last.how)) && !recent.some(r => r.key === key)) { recent.push({ key, t: T });
         const P = plan(call, Z, px, cl(c1), tr15, T);

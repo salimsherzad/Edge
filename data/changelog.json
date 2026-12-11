@@ -1,6 +1,18 @@
 [
  {
   "date": "Dec 11",
+  "title": "Kalshi demo guard fixed again; 3 tests (v12.01)",
+  "items": [
+   "Kalshi demo: 5 more orders slipped out with $0.62 in the account and were refused. The robot now trusts a good balance read under $1 for 24 hours, so it stops sending orders it cannot pay.",
+   "10-second zone scalper PAUSED (practice only): 257 trades, 33% won, -$322.74 of its $500. Its calls are still logged; the card says paused.",
+   "Tested: Zone should NOT skip trades against the 1-hour trend (loses $3,700-$11,300 per BTC over 6 months, worse in every third). Not changed.",
+   "Tested: the Kalshi bet on Zone signals made +$8 a bet over 128 past bets (27% won, mostly cheap long shots), so it stays on despite 5 of 17 live.",
+   "New: every Zone trade now records how heavy the volume was coming into the zone. Heavy-volume touches won 93% in the last 6 months; it is being watched live before it changes anything.",
+   "Zone checked on an older 6 months it was never built on: 431 trades, 76% won, profit in every third."
+  ]
+ },
+ {
+  "date": "Dec 11",
   "title": "Who wins today + head-to-head with research (v12.00)",
   "items": [
    "New Sports section 'Who wins today' with NBA and College basketball tabs: every game, the team more likely to win and its chance, each team's last 10 games (record and point margin), season record, the last 5 meetings with scores, players out, and the betting market's chance next to ours.",
@@ -163,56 +175,6 @@
   "title": "Kalshi bets boxes sit under their own sections (v11.76)",
   "items": [
    "Chart tab: the 15-min Kalshi bets (UP vs DOWN) box now sits right under the 15-min section with the Kalshi favors minutes box, and the 1-hour Kalshi bets box right under the 1-hour Kalshi favors box. Same boxes, same size and math, less scrolling (Salim)."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Kalshi bets: UP vs DOWN count for 15 min and 1 hour (v11.75)",
-  "items": [
-   "Two new boxes in Bets: every Kalshi trade counted live as UP bets (YES) or DOWN bets (NO), in contracts (= what Kalshi pays out if that side wins) and dollars, for the 15-min window and for the 1-hour rung nearest the line. Each shows which side Kalshi pays more on and the other side, locked at 6:00 left (15 min) and 15:00 left (1 hour). Separate from the minutes rule. The robot server counts and grades it, so a live record builds up.",
-   "Tested first on real Kalshi trades and prices. 15 min (455 windows, Dec 4-9): the side with more contracts won only 32%, because it is usually the cheap side; taking the other side lost 5.6c a bet. So for 15 min the box says don't bet on it alone. 1 hour (240 hours): taking the other side made +2.7c a bet at 15:00 left (126 bets), a lead that still has to prove itself live."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Big bets section in Bets (v11.74)",
-  "items": [
-   "New Big bets box at the top of the Bets tab: bets from different categories (Bitcoin, economy, Fed, weather, sports and more), filled every few hours by a research task. Green = bet (our chance beats Kalshi's price + fee by 5+ points, tested source), Yellow = maybe with a small stake (3+ points, not proven yet), and a 'checked and skipped' list with the reason. Every listed bet is paper-graded.",
-   "First scan: nothing passed the math yet (BTC 5pm long shots overpriced, CPI priced like the consensus, Fed hike priced as certain, NYC weather forecast not tested)."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Kalshi favors: grade C is no longer bet (v11.73)",
-  "items": [
-   "Grade C (all 3 sections agree but price is on the OTHER side at the decision) is now NO BET in the app and the robot, for the 15-min (KT) and 1-hour (KTH) streams. Real Kalshi prices, 6,421 markets: C won only 35-37% and lost 4-8c a bet. The 1-hour C won 38% in the 2,879-hour test (no past 1-hour prices, so skipped by the same reasoning)."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Kalshi favors: new 2-minute reading times; 1-hour target price shown (v11.72)",
-  "items": [
-   "15-min Kalshi favors now reads 2-minute segments at 11-9, 9-7 and 8-6 minutes left (was 1 minute at 13-12, 10-9, 8-7), still deciding at 6:00 left. 120-day test: right 75.8% of windows (was 73.2%); 3/3 agree on 80% of windows (was 67%) and wins 80%. Grades retested: A 85%, B 71%, C 38%. App, robot (KT stream) and engine changed together.",
-   "Honest note: at real Kalshi prices (6,421 markets) both versions lose about 2.7c a bet, because Kalshi already charges ~74c for the favored side. Buying only when it's cheaper (60-70c) loses more: those cheap favorites win only 55-67%.",
-   "1-hour Kalshi favors box: the target price (1-hour line) is shown once at the top, with BTC ABOVE or BELOW it now, and each of the 3 sections says ABOVE target / BELOW target. Its minutes stay 40-35 / 30-25 / 20-15: retested on 2,879 hours they still have the best win rate (3/3 agree 86.9%, A 90%); the 15-min style scaled to the hour did worse (80.3%)."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Trend-line prices on 4h, 1h and 15m (v11.71)",
-  "items": [
-   "The Timeframe alignment card now shows the trend-line price for 4-hour, 1-hour and 15-minute (from the last closed candle, updates live): UP or DOWN, whether Bitcoin is ABOVE or BELOW that price, and the close that would flip it (e.g. 1h UP, price above 47,265, turns down on a 1h close below 47,265).",
-   "The Market watch card shows the same three prices from the 2-hourly market watch."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Zone gets its own slot; empty Kalshi demo labeled (v11.70)",
-  "items": [
-   "Zone trades (the go-live signal) are no longer skipped because a Crowd and a Rules trade are already open: 3 of the 4 Zone trades the robot missed Dec 6-9 were skipped that way. Zone still runs one trade at a time; at most 3 trades open, 1% risk each.",
-   "The robot now remembers why it did not open a signal (skipped, late, already finished) instead of marking all of them as opened.",
-   "Kalshi demo account is empty ($0.62): the robot stops sending orders it cannot pay and labels them \"not sent: demo account empty\". Paper bets continue.",
-   "Tested and rejected: blocking Zone shorts outside New York hours (-$3,205 over 6 months, worse in every third) and round-number targets/stops (no real gain)."
   ]
  }
 ]
