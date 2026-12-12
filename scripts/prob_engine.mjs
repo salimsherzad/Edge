@@ -10,10 +10,15 @@
 // one season; on those hand-picked board lines its "85%" legs hit 81.6%; no sportsbook prices yet, so this is hit rate, not profit.
 // Run: node scripts/prob_engine.mjs   Output: data/sports/prob.json + data/sports/prob_ledger.json. Free ESPN data, no key.
 import { readJSON, writeJSON } from './lib.mjs';
+import { allRows } from './prob_rows.mjs';
 import { buildSamples, fit, predict, lineChance, recal, chance, kOf, KEYS, LINES, STAT, NAMES } from './prob_model.mjs';
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const r3 = x => +x.toFixed(3), r1 = x => +x.toFixed(1);
-const rows = readJSON('data/sports/tracker/games.json', { rows: [] }).rows;
+// Dec 12 (v12.14): the model also learns from last season's 1,300+ games (data/sports/tracker/history_2025.json.gz, ESPN). Test
+// research/nba_prob/history_test.mjs: on the same days and legs it is more accurate in every third than learning from this season
+// only, and over a full season and more (Dec 2025 -> Dec 2026, 6 periods) its best 20% of the board's legs hit 83.0% vs 73.9% for
+// the board rule, ahead in every period. "Vs this team" now reads his last 5 meetings across seasons (any team he was on).
+const rows = allRows();
 if (rows.length < 3000) { console.log('prob engine: not enough tracker games yet', rows.length); process.exit(0); }
 const { samples, state } = buildSamples(rows); const M = fit(samples); const through = rows.reduce((m, r) => r.d > m ? r.d : m, '');
 console.log('prob engine: learned from', samples.length, 'player-games through', through);
@@ -47,9 +52,9 @@ for (const d of doneDays.slice(0, -60)) delete L.done[d].top; // keep the files 
 
 // ---------- 2. tonight ----------
 const H = readJSON('data/sports/h2h.json', null); const out = { updated: new Date().toISOString(), date: today, mode: 'shadow',
-  note: 'Model chance that each player reaches each line TONIGHT. Learned again every run from every finished game this season (ESPN box scores). In test (shadow): it grades itself every day; the board rules stay in charge until it beats them on fresh days.',
+  note: 'Model chance that each player reaches each line TONIGHT. Learned again every run from every finished game of this season and last season (ESPN box scores). In test (shadow): it grades itself every day; the board rules stay in charge until it beats them on fresh days.',
   model: { games: samples.length, through, spread: M.k },
-  test: readJSON('research/nba_prob/results.json', null) ? (t => ({ from: t.from, to: t.to, playerGames: t.playerGames, calibration: t.calibration, board: t.board.find(b => b.part === 'all') }))(readJSON('research/nba_prob/results.json', null)) : null,
+  test: (t => t && t.part2 ? { from: t.part2.from, to: t.part2.to, playerGames: t.part2.playerGames, calibration: t.part2.calibration, board: t.part2.periods.find(b => b.period === 'all'), periods: t.part2.periods.length - 1, aheadEveryPeriod: t.part2.aheadEveryPeriod } : null)(readJSON('research/nba_prob/history_results.json', null)),
   record: rec, top: [], games: [] };
 const plain = { 2: v => `opponent ${v > 0 ? 'gives up a lot' : 'is tough'} vs his position`, 3: v => v > 0 ? 'fast game' : 'slow game', 4: v => 'home', 5: v => 'back-to-back', 6: v => 'blowout risk', 7: v => v > 0 ? 'teammates out (more for him)' : 'teammates back (less for him)', 8: v => v > 0 ? 'out at his position' : 'back at his position', 9: v => v > 0 ? 'hot last 3' : 'cold last 3', 10: v => v > 0 ? 'minutes going up' : 'minutes going down', 11: v => 'starter role', 12: v => 'long rest', 13: v => v > 0 ? 'played well vs this team' : 'played badly vs this team' };
 if (H && H.date === today && (H.games || []).length) { const ledPlayers = [], ledLegs = [], cands = [];

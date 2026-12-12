@@ -114,3 +114,14 @@ robot's news pause window (T-30 to T+90): 8 trades, 6 won, +$497/BTC: Theory tha
 - Limits: 7 weeks of one season; on the board's hand-picked lines the model's "85.6%" legs hit 81.6%; "teammates out" in past games =
   who actually sat (`DROP=7,8` switches it off: 81.0% vs 74.9%, so no leak drives the result); no sportsbook prices, so hit rate, not profit.
 - `START=2026-11-25 node ...` changes the first test day; `DROP=i,j` switches features off. Runs in SHADOW in the sports robot.
+
+## NBA player model with last season: `nba_prob/history_test.mjs` (Dec 12)
+`node research/nba_prob/history_test.mjs` (about 2 minutes). Last season's box scores: `node scripts/history_backfill.mjs` (ESPN, free; already
+saved in `data/sports/tracker/history_2025.json.gz`, 1,316 games). Part 1: same test days and legs (Nov 12 2026 on), model learned from this
+season only vs also from last season, fitted fresh before every day. Part 2: Dec 1 2025 to now, refit every 7 days on earlier games only, 6 periods.
+- Dec 12 result, part 1 (70,693 legs): error 0.1722 -> 0.1709, better in every third on both measures; best 20% of board legs 81.1% -> 82.0%
+  (by third 80.2/81.0/82.4 -> 81.0/82.9/82.1: the last third is a touch lower, the error measures are still better there).
+- Part 2 (26,007 player-games, 546,872 legs): said 80-90% hit 84.6%; said 90%+ (94.8%) hit 93.5% (still a little too sure at the top).
+  Best 20% of the board's own legs: model 83.0% vs board rule 73.9%; by period 82.1/83.8/83.9/81.2/84.2/83.1 vs 75.1/73.1/72.4/73.9/71.6/75.7.
+  Random 20% as good as the model: 0 of 2,000. Weak spot: playoffs + the first two weeks of a season (80-90% lines hit 81.2%).
+- Limits: hit rate only (no sportsbook prices for last season), so this is not a profit claim. The engine stays in shadow mode.
