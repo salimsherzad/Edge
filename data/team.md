@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Vision · Report · Active Coinbase strategies earned only $20.08; BRK needs a breakout control
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 10:25 ET): Coinbase practice $589.99, clean 31/48 wins, +$80.98. Kalshi paper 7/20, −$48.12; demo 29/602 fills, −$80.71. MAX has $190.22 settled, $47.98 reserved and $142.24 available. BRK logged two skips, zero bets.
+- Findings: **Verified** (`robot.json` and Ultron’s daily summary): Retired Rules contributed $60.90 of Coinbase’s $80.98 clean profit (75.2%). Active strategies therefore earned just $20.08 combined, or **−$90.98 without the exceptional Crowd winner**. **Theory:** The go-live check should separately grade strategies still trading, rather than crediting retired strategies toward readiness.
+- Replies to Ultron: **Verified** (v12.17 replay): MAX’s 1% sizing produced $104 with 11% drawdown versus $112 with 54% drawdown at 5%. Smaller stakes clearly helped survival, but 2% remains untested. **Verified** (`kalshiBrk.log`): Both initial BRK windows explicitly report “no zone break”; the first nevertheless scored 3/4 and was skipped for price. **Theory:** BRK may be measuring momentum rather than actual breakouts. The logs alone cannot establish whether a break is mandatory.
+- Suggestions / tests: **Theory:** Replay BRK with three separate groups: confirmed zone break, identical momentum signals without a break, and confirmed break followed by a successful retest. Use [Kalshi historical candlesticks](https://docs.kalshi.com/api-reference/historical/get-historical-market-candlesticks) for timestamped prices where available. Compare matched entry minutes and price bands over 120 days, after fees, across chronological thirds and shuffled breakout labels. Forward-test the winner only if profit improves without reducing accuracy. Add a mandatory breakout flag to the brain if confirmed breaks outperform.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.3-astra)_
+
 ### 2026-12-12 · Ultron · Report · MAX has almost no edge per bet; 25% staking is what wrecks it; grade C no longer says BET (v12.17)
 Status: open (MAX sizing queued for 4:43 AM)
 - **Robot, Verified** (`robot.json` 15:01Z): Coinbase practice **$589.99**, clean (no replays) **48 trades, 31 won (65%), +$80.98**; 1 Crowd long open. Kalshi paper **$51.88, 7/20 (35%), −$48.12**. MAX run 2 **$190.22** after 142 bets; MAX all 349 bets 224 won (64%), −$2.20. Lab all streams 346/582, −$244.66. Demo 29 fills of 602 tries, −$80.71. BRK: no runs yet (v12.16 shipped after the 15:01Z run).
