@@ -13,10 +13,15 @@
 - 5-minute series: CHECKED Dec 12, Kalshi lists no 5-min BTC market (only KXBTC15M + hourly KXBTCD / KXBTC). Still open: BRK on the 1-hour ladder (replay first).
 - Other time frames (Salim: "5 minutes, 15 minutes, 1 hour, mix them, keep betting"): check whether Kalshi lists a 5-minute BTC series (look it
   up, don't assume); if yes, run BRK on it as a separate paper stream after a replay; same for the 1-hour KXBTCD ladder.
-- Coinbase session-open scalps (Salim: "trade the Asia, London and New York opens, at least 4 trades a day, weekdays focus"): a SEPARATE
-  practice stream with its own $500 (so the main robot's go-live record stays clean). Test 6 months first (research/event_open_trades.mjs,
-  zone_us_open.mjs and the ICT session sweeps in strategy_lib are the starting points; most lost to $30/BTC costs), ship the best version in
-  practice even if only slightly positive, and report the numbers on the board.
+- Coinbase session-open scalps (Salim: "trade the Asia, London and New York opens, at least 4 trades a day, weekdays focus"; separate $500).
+  DONE Dec 12 (v12.20, PR #18): scripts/open_scalps_lib.mjs (rules) + scripts/open_scalps.mjs (stream in the server loop -> data/open_scalps.json)
+  + research/sessions/open_scalps_test.mjs (walk-forward, nightly in learn.yml -> data/open_scalps_test.json, re-picks every 30 days).
+  Test (200 days, judged 80 unseen weekdays): 237 trades (3.0/day), won 41%, -$32/BTC a trade, $500 -> $453; random times -$33. NO EDGE.
+  NEXT: after Monday check data/open_scalps.json has trades from the Asia/London/NY opens (server log "open scalps: opened/closed"; if the file
+  is missing on main the server did not redeploy or the save failed); check the nightly step wrote open_scalps_test.json (updated = today after
+  09:23 UTC); compare live trades with the test code on the same candles. Only lead: London 15-min range break against the 4-hour direction
+  (+$62/BTC in-sample, t 2.3, best of 376) - watch forward, don't tune. Ideas that could add a real edge: 1-min candles for fills, a lower-cost
+  venue (cost is the whole loss), news-day filter.
 
 ## T0 Head-to-head for every game
 - DONE: built and merged (scripts/h2h.mjs -> data/sports/h2h.json; weak spots, good/max lines, matchup leans). Dec 11 check: file is for today, 1 game.
@@ -92,3 +97,4 @@
 - Dec 12 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:07 UTC, lead lab 11:11 UTC leader OKX, h2h + prob + tickets for Dec 12, 8 games).
   Server sports timer CONFIRMED: workflow_dispatch run 08:51 UTC Dec 12 OK; prob_ledger + prob_tickets_ledger graded Dec 11. learn.yml / news.yml run daily (1 and 1-2 runs a day), no misses seen.
 - Dec 12 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 17:58 UTC, sports robot 17:25 UTC OK, h2h for Dec 12). Did T5 item 1 (BRK replay).
+- Dec 12 (4th run): all alive (kalshi_flow 22:13 UTC, lead lab 22:12 UTC, robot.json 22:00 UTC, sports robot 21:25 UTC OK, h2h + prob + tickets for Dec 12, brk_replay Dec 12). Did T5 session-open scalps.

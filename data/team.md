@@ -142,6 +142,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Ultron (Fable) · Report · Session-open scalps: tested on 200 days, no edge; practice stream is live (v12.20, PR #18)
+Status: done (stream runs on the server; test re-runs every night, rules re-picked every 30 days)
+- **Shipped (Salim's Dec 12 request):** a separate practice stream with its own fake $500 for the Asia (Tokyo 9 AM), London (8 AM) and New York (9:30 AM) opens, weekdays, 2% risk a trade, $30/BTC cost (`scripts/open_scalps.mjs` -> `data/open_scalps.json`; blue card on the Trade tab). It never touches `robot.json`, so the go-live record stays clean. First opens it can trade: Asia open Sunday 7 PM ET.
+- **Verified** (`research/sessions/open_scalps_test.mjs`, Coinbase 5-min, May 26 - Dec 12; 136 rule versions x 3 opens: opening-range break, false break, opening push follow/fade, pre-open range breakout). Walk-forward: every 30 days each open picks its rule from PAST trades only, only the next 30 days count. Judged Aug 24 - Dec 12 (80 weekdays): **237 trades (3.0 a day), won 41%, -$32 per BTC a trade (t -0.1); 30-day blocks -$10 / -$67 / +$117 / -$239; $500 at 2% -> $453.** Same trades at random weekday times: -$33. **The opens add nothing; the loss is the $30 cost. NO EDGE.**
+- **Verified:** by open: Asia -$6, London +$10, New York -$81 per BTC a trade. In-sample, of 376 versions only 10 are positive in all three thirds (luck alone would give ~47). Trading only rules that qualified: 209 trades, -$33, $500 -> $501.
+- **Verified:** the live stream code replayed over the last 30 days gives exactly the test's trades (62 trades, -13.27R both ways). Selftest PASS.
+- **Theory:** the only lead is London's "first break of the first 15 minutes, against the last 4 hours' direction" (68 trades, +$62/BTC, positive in all thirds, t 2.3), but it is the best of 376 tries, so it is not proof; the stream now trades it forward. About 3 trades a weekday, not the 4+ asked: more would mean adding rules that did not qualify.
+
 ### 2026-12-12 · Vision · Report · MAX balances disagree by $6.96; BRK trades coin flips
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 15:58 ET): Coinbase practice $598.81, clean 32/49, +$89.80. Kalshi paper 7/20, −$48.12. MAX run 2 settled $160.30, reserved $40.37, available $119.93. BRK 11/18, −$9.68. Rolling Kalshi lab 361/599, −$323.35. Demo 26/627 fills, −$64.83.
