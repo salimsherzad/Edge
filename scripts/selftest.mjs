@@ -36,6 +36,19 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     // a day saved before v12.05 (no window split) counts as ONE window, however many bets it holds
     const old = L.verdict({ '2026-12-11': { n: 60, w: 40, p: 36, pnl: 3.2, q: 12, c: -6, cn: 60 } }); if (old.wnd !== 1 || old.old !== 1 || old.first.n !== 0 || old.status !== 'testing') throw new Error('old day ' + JSON.stringify(old));
     const buf = []; for (let i = 0; i <= 10; i++) buf.push([100 + i, 50000 * (1 + i * 1e-4)]); const r = L.retBps(buf, 110, 5); if (!(r > 4.9 && r < 5.1)) throw new Error('ret ' + r); if (L.retBps(buf, 120, 5) !== null) throw new Error('stale price used'); }); }
+// Session-open scalps (v12.20): open times follow daylight saving, same-candle stop+target = stop, cost charged, and the live stream
+// gives the same trade no matter how often it runs (no double counting).
+{ const O = await import('./open_scalps_lib.mjs'), St = await import('./open_scalps.mjs');
+  t('open scalps: opens, worst-case fills, stream runs once per trade', () => { const h = (d, s) => { const o = O.opensFor(Date.parse(d + 'T00:00:00Z') / 1000).find(x => x.s === s); return o ? new Date(o.T * 1000).toISOString().slice(11, 16) : null; };
+    if (h('2026-07-01', 'london') !== '07:00' || h('2026-12-14', 'london') !== '08:00' || h('2026-07-01', 'ny') !== '13:30' || h('2026-12-14', 'ny') !== '14:30' || h('2026-12-14', 'asia') !== '00:00' || h('2026-12-12', 'ny') !== null) throw new Error('open times');
+    const mk = (t, o, hi, lo, c) => ({ t, o, h: hi, l: lo, c }); const both = O.sim([mk(0, 100, 100, 100, 100), mk(300, 100, 400, -200, 100)], 0, 1, 100, 0, 300, 9e9, false); if (both.why !== 'stop' || both.pnl !== -130) throw new Error('same-candle must be a stop with cost ' + JSON.stringify(both));
+    const win = O.sim([mk(0, 100, 100, 100, 100), mk(300, 100, 400, 50, 100)], 0, 1, 100, 0, 300, 9e9, false); if (win.why !== 'target' || win.pnl !== 170) throw new Error('target');
+    // a made-up Monday: flat market, then a hard push up in the first 30 minutes of the Asia open, then a fall through the target
+    const T = Date.parse('2026-12-14T00:00:00Z') / 1000, c5 = []; for (let i = -120; i < 0; i++) c5.push(mk(T + i * 300, 50000, 50010, 49990, 50000)); for (let i = 0; i < 6; i++) c5.push(mk(T + i * 300, 50000 + i * 50, 50000 + i * 50 + 55, 50000 + i * 50 - 5, 50000 + (i + 1) * 50)); for (let i = 6; i < 30; i++) c5.push(mk(T + i * 300, 50300 - (i - 6) * 40, 50300 - (i - 6) * 40 + 5, 50300 - (i - 5) * 40 - 5, 50300 - (i - 5) * 40));
+    const rules = [{ s: 'asia', key: 'fam=drive,n=6,k=0.5,dir=-1,tp=2,hold=6', qualified: true }], S = { startedT: T - 3600, start: 500, balance: 500 };
+    for (let n = 150; n <= c5.length; n++) { St.step(S, c5.slice(0, n), c5[n - 1].t + 320, rules); St.step(S, c5.slice(0, n), c5[n - 1].t + 330, rules); }
+    if (S.tot.n !== 1 || S.trades.length !== 1 || S.trades[0].d !== -1 || S.trades[0].why !== 'target' || !(S.balance > 500) || S.open.length) throw new Error('stream ' + JSON.stringify({ tot: S.tot, tr: S.trades, bal: S.balance }));
+    const exp = 500 + Math.round(Math.min(1, 0.02 * 500 / (300 + 30)) * (600 - 30) * 100) / 100; if (Math.abs(S.balance - exp) > 0.011) throw new Error('size ' + S.balance + ' vs ' + exp); }); }
 // Sports timer (v12.06): the server starts the Sports robot only inside a slot, never twice within 100 minutes, never on top of a running one.
 { const S = await import('./sports_timer.mjs'); const at = (iso) => Date.parse(iso); // December = New York is UTC-5
   t('sports timer: slots, gaps, no double start', () => {

@@ -19,7 +19,7 @@ const CHECK = Math.max(15, +(env.CHECK_SECONDS || 30)) * 1000, SAVE = Math.max(1
 // The account check only runs here if the Kalshi/Coinbase keys were added on the server too; otherwise GitHub keeps doing it.
 const HAS_KEYS = ['KALSHI_DEMO_KEY_ID', 'KALSHI_KEY_ID', 'COINBASE_KEY_NAME'].some(k => env[k]);
 // The server's own key check goes to data/connect_server.json, so it never overwrites GitHub's check (data/connect.json).
-const FILES = HAS_KEYS ? ['data/robot.json', 'data/lab.json', 'data/connect_server.json', 'data/scalper.json'] : ['data/robot.json', 'data/lab.json', 'data/scalper.json']; // scalper.json = 10s zone scalper (v11.27) // lab.json = strategy lab (v10.9)
+const FILES = HAS_KEYS ? ['data/robot.json', 'data/lab.json', 'data/connect_server.json', 'data/scalper.json', 'data/open_scalps.json'] : ['data/robot.json', 'data/lab.json', 'data/scalper.json', 'data/open_scalps.json']; // open_scalps.json = session-open scalps (v12.20) // scalper.json = 10s zone scalper (v11.27) // lab.json = strategy lab (v10.9)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 
@@ -29,14 +29,14 @@ async function gh(p, opt = {}) {
 }
 // Start from the newest saved robot state in the repo (the server's own disk is wiped on every redeploy).
 async function pull() {
-  for (const f of ['data/robot.json', 'data/lab.json', 'data/connect_server.json', 'data/scalper.json']) { try { const j = await gh(`contents/${f}?ref=${BRANCH}`); if (j && j.content) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), Buffer.from(j.content, 'base64')); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
+  for (const f of ['data/robot.json', 'data/lab.json', 'data/connect_server.json', 'data/scalper.json', 'data/open_scalps.json']) { try { const j = await gh(`contents/${f}?ref=${BRANCH}`); if (j && j.content) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), Buffer.from(j.content, 'base64')); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
 }
 async function push(why, list) {
   for (const f of list || FILES) {
     const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue; const body = fs.readFileSync(p);
     for (let i = 0; i < 3; i++) {
       try { const cur = await gh(`contents/${f}?ref=${BRANCH}`); if (cur && Buffer.from(cur.content || '', 'base64').equals(body)) break;
-        await gh(`contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: f.includes('kalshi_lab') ? 'Kalshi lab forward test (server)' : f.includes('robot') ? `Robot update (server${why ? ': ' + why : ''})` : f.includes('lab') ? 'Strategy lab update (server)' : 'Connection check (server)', content: body.toString('base64'), branch: BRANCH, sha: cur && cur.sha, committer: { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' } }) });
+        await gh(`contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: f.includes('kalshi_lab') ? 'Kalshi lab forward test (server)' : f.includes('open_scalps') ? 'Session-open scalps (server)' : f.includes('robot') ? `Robot update (server${why ? ': ' + why : ''})` : f.includes('lab') ? 'Strategy lab update (server)' : 'Connection check (server)', content: body.toString('base64'), branch: BRANCH, sha: cur && cur.sha, committer: { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' } }) });
         break; } catch (e) { log('save failed', f, e.message); await sleep(3000 * (i + 1)); }
     }
   }
@@ -161,6 +161,8 @@ for (;;) { try {
   const labBefore = labPrint(read('data/lab.json')); const lr = await run('scripts/lab.mjs');
   if (lr.code !== 0) log('lab run failed', lr.code, lr.out.slice(-300)); else if (/opened|closed/.test(lr.out)) log(lr.out.split('\n').filter(x => /opened|closed/.test(x)).join(' | '));
   const labChanged = labPrint(read('data/lab.json')) !== labBefore;
+  // SESSION-OPEN SCALPS (v12.20): its own fake $500 at the Asia / London / New York opens (scripts/open_scalps.mjs). Practice only; works at most every ~5 min.
+  { const osr = await run('scripts/open_scalps.mjs'); if (osr.code !== 0) log('open scalps failed', osr.out.slice(-200)); else if (/opened|closed/.test(osr.out)) log(osr.out.split('\n').at(-1)); }
   await visionTick();
   if (ST && Date.now() - START > 5 * 60e3) await within(ST.tick(), 60e3, 'sports timer').catch(e => log('sports timer error', String(e && e.message || e).slice(0, 160)));
   try { await kalshiLabTick(); } catch (e) { log('kalshi lab error', e.message); }

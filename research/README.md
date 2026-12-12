@@ -125,3 +125,13 @@ season only vs also from last season, fitted fresh before every day. Part 2: Dec
   Best 20% of the board's own legs: model 83.0% vs board rule 73.9%; by period 82.1/83.8/83.9/81.2/84.2/83.1 vs 75.1/73.1/72.4/73.9/71.6/75.7.
   Random 20% as good as the model: 0 of 2,000. Weak spot: playoffs + the first two weeks of a season (80-90% lines hit 81.2%).
 - Limits: hit rate only (no sportsbook prices for last season), so this is not a profit claim. The engine stays in shadow mode.
+
+## Session-open scalps (Dec 12): `sessions/open_scalps_test.mjs`
+`DAYS=200 node research/fetch_data5.mjs && node research/sessions/open_scalps_test.mjs` (or `FETCH=1 node research/sessions/open_scalps_test.mjs`).
+Rules in `scripts/open_scalps_lib.mjs` (shared with the live practice stream `scripts/open_scalps.mjs`): opening-range break, false break,
+opening push (follow / fade), pre-open range breakout; 136 versions x Asia / London / New York opens, weekdays, 5-min candles, $30/BTC.
+Walk-forward: pick per open every 30 days from past trades only (25+ trades, profit in both halves of the past), count only the next 30 days.
+- Result May 26 - Dec 12 2026 (judged Aug 24 - Dec 12, 80 weekdays): 237 trades (3.0 a day), won 41%, -$32/BTC a trade (-0.008R, t -0.1),
+  30-day blocks -$10 / -$67 / +$117 / -$239; $500 at 2% -> $453. Same trades at random weekday times: -$33/BTC. NO EDGE.
+- In-sample scale: 376 versions with 40+ trades, 81 above zero, 10 positive in all thirds (luck alone would give ~47).
+- The nightly Learning robot re-runs this and writes `data/open_scalps_test.json` (result + the stream's pick, re-picked every 30 days).

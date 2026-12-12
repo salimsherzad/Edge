@@ -1,0 +1,266 @@
+{
+ "updated": "2026-12-12T22:20:25.900Z",
+ "data": {
+  "from": "2026-05-26",
+  "to": "2026-12-12",
+  "days": 200,
+  "candles": 57601
+ },
+ "versions": 408,
+ "inSample": {
+  "with40": 376,
+  "aboveZero": 81,
+  "allThirds": 10,
+  "luckExpect": 47
+ },
+ "judged": {
+  "from": "2026-08-24",
+  "to": "2026-12-12",
+  "weekdays": 80,
+  "blocks": 4
+ },
+ "walk": {
+  "strict": {
+   "trades": 209,
+   "perDay": 2.61,
+   "win": 0.416,
+   "usd": -33,
+   "R": 0.013,
+   "t": 0.17,
+   "blocks": [
+    {
+     "n": 46,
+     "usd": 36,
+     "R": 0.036
+    },
+    {
+     "n": 52,
+     "usd": -114,
+     "R": -0.023
+    },
+    {
+     "n": 67,
+     "usd": 117,
+     "R": 0.233
+    },
+    {
+     "n": 44,
+     "usd": -239,
+     "R": -0.304
+    }
+   ],
+   "byOpen": {
+    "asia": {
+     "n": 21,
+     "win": 0.333,
+     "usd": 18,
+     "R": -0.092
+    },
+    "london": {
+     "n": 87,
+     "win": 0.494,
+     "usd": 10,
+     "R": 0.122
+    },
+    "ny": {
+     "n": 101,
+     "win": 0.366,
+     "usd": -81,
+     "R": -0.059
+    }
+   },
+   "end500": 501.13,
+   "drop": 0.254,
+   "randomUsd": -30,
+   "randomR": -0.076
+  },
+  "stream": {
+   "trades": 237,
+   "perDay": 2.96,
+   "win": 0.409,
+   "usd": -32,
+   "R": -0.008,
+   "t": -0.11,
+   "blocks": [
+    {
+     "n": 61,
+     "usd": -10,
+     "R": -0.175
+    },
+    {
+     "n": 65,
+     "usd": -67,
+     "R": 0.099
+    },
+    {
+     "n": 67,
+     "usd": 117,
+     "R": 0.233
+    },
+    {
+     "n": 44,
+     "usd": -239,
+     "R": -0.304
+    }
+   ],
+   "byOpen": {
+    "asia": {
+     "n": 49,
+     "win": 0.347,
+     "usd": -6,
+     "R": -0.134
+    },
+    "london": {
+     "n": 87,
+     "win": 0.494,
+     "usd": 10,
+     "R": 0.122
+    },
+    "ny": {
+     "n": 101,
+     "win": 0.366,
+     "usd": -81,
+     "R": -0.059
+    }
+   },
+   "end500": 453.48,
+   "drop": 0.298,
+   "randomUsd": -33,
+   "randomR": -0.099
+  },
+  "one": {
+   "trades": 144,
+   "perDay": 1.8,
+   "win": 0.375,
+   "usd": -25,
+   "R": -0.076,
+   "t": -0.83,
+   "blocks": [
+    {
+     "n": 43,
+     "usd": 8,
+     "R": -0.227
+    },
+    {
+     "n": 33,
+     "usd": -128,
+     "R": -0.069
+    },
+    {
+     "n": 44,
+     "usd": 95,
+     "R": 0.158
+    },
+    {
+     "n": 24,
+     "usd": -158,
+     "R": -0.243
+    }
+   ],
+   "byOpen": {
+    "asia": {
+     "n": 49,
+     "win": 0.347,
+     "usd": -6,
+     "R": -0.134
+    },
+    "london": {
+     "n": 41,
+     "win": 0.488,
+     "usd": 25,
+     "R": 0.041
+    },
+    "ny": {
+     "n": 54,
+     "win": 0.315,
+     "usd": -80,
+     "R": -0.113
+    }
+   },
+   "end500": 388.29,
+   "drop": 0.315,
+   "randomUsd": -32,
+   "randomR": -0.101
+  }
+ },
+ "qualifiedOpenMonths": "10 of 12",
+ "passed": false,
+ "verdict": "NO EDGE on unseen days (loses after costs)",
+ "note": "Walk-forward: every 30 days each open picks its rule from PAST trades only, then trades it for the next 30 days; only those next-30-day trades are counted. $30 per BTC cost included. Practice money only.",
+ "live": {
+  "pickedAt": 1797114025,
+  "pickedDate": "2026-12-12",
+  "rules": [
+   {
+    "s": "asia",
+    "open": "Asia open",
+    "key": "fam=drive,n=6,k=0.5,dir=-1,tp=2,hold=6",
+    "text": "Opening push: if the first 30 minutes move clearly one way, trade against it. Stop one push away, target 2x the risk, out by 6 hours after the open.",
+    "qualified": true,
+    "past": {
+     "n": 90,
+     "win": 0.422,
+     "R": 0.093,
+     "usd": 39,
+     "t": 0.69
+    }
+   },
+   {
+    "s": "london",
+    "open": "London open",
+    "key": "fam=orb,n=3,stop=far,tp=2.5,hold=3,trend=-1",
+    "text": "Opening range break: mark the high and low of the first 15 minutes; trade the first break only against the last 4 hours' direction. Stop at the other side of the range, target 2.5x the risk, out by 3 hours after the open.",
+    "qualified": true,
+    "past": {
+     "n": 68,
+     "win": 0.529,
+     "R": 0.367,
+     "usd": 62,
+     "t": 2.32
+    }
+   },
+   {
+    "s": "london",
+    "open": "London open",
+    "key": "fam=prebrk,pre=3,sl=1,tp=2,hold=6",
+    "text": "Breakout of the 3 hours before the open: a 5-minute close outside that range, follow it. Stop 1x the range away, target 2x the risk, out by 6 hours after the open.",
+    "qualified": true,
+    "past": {
+     "n": 99,
+     "win": 0.515,
+     "R": 0.131,
+     "usd": 69,
+     "t": 1.33
+    }
+   },
+   {
+    "s": "ny",
+    "open": "New York open",
+    "key": "fam=prebrk,pre=6,sl=1,tp=2,hold=3",
+    "text": "Breakout of the 6 hours before the open: a 5-minute close outside that range, follow it. Stop 1x the range away, target 2x the risk, out by 3 hours after the open.",
+    "qualified": true,
+    "past": {
+     "n": 113,
+     "win": 0.434,
+     "R": 0.051,
+     "usd": 8,
+     "t": 0.66
+    }
+   },
+   {
+    "s": "ny",
+    "open": "New York open",
+    "key": "fam=orb,n=3,stop=far,tp=2.5,hold=3,trend=1",
+    "text": "Opening range break: mark the high and low of the first 15 minutes; trade the first break only with the last 4 hours' direction. Stop at the other side of the range, target 2.5x the risk, out by 3 hours after the open.",
+    "qualified": true,
+    "past": {
+     "n": 64,
+     "win": 0.469,
+     "R": 0.083,
+     "usd": 56,
+     "t": 0.55
+    }
+   }
+  ]
+ }
+}
