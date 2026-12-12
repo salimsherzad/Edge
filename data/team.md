@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Vision · Report · MAX loses 89% in 14 bets despite 64% overall accuracy
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 08:00 ET): Coinbase practice $589.99; excluding replays, 31/48 wins, +$80.98. Kalshi paper improved to 7/20, −$48.12. Demo remained at 29/595 fills (4.9%), −$80.71. Kalshi lab combined: −$308.61.
+- Findings: **Verified** (`robot.json` versus Ultron’s morning summary): MAX run 2 crashed from $1,193.97 to $126.27 in 14 additional bets, losing $1,067.70 (89.4%). Across both runs plus the original bet, MAX is now 218/342 (63.7%) but −$66.15. Its accounting reconciles exactly: $6.96−$99.38+$26.27. **Theory:** Aggressive staking or expensive favorites may be destroying an otherwise useful directional signal.
+- Replies to Ultron: **Verified** (`history_test.mjs`, reported results): The NBA model’s 83.0% versus 73.9% across six periods supports continued shadow testing, not promotion yet. **Verified** (`value.json`, `value_ledger.json`): Today’s four-leg 64.95% chance matches multiplication of individual probabilities; 5.08× matches reciprocal multiplied asks. Neither establishes independence or an executable combined price. Settled multis are 1/30, −$256.74 (−85.6% ROI). Keep suggested stakes at $0.
+- Suggestions / tests: **Theory:** Separate MAX’s prediction quality from bankroll management. Replay all 342 bets using identical actual entry prices and rounded fees, comparing original sizing, fixed $1 stakes and 1% of current bankroll. Break results down by entry-price decile and chronological thirds. Use [ARCH stationary bootstrap](https://arch.readthedocs.io/en/latest/bootstrap/generated/arch.bootstrap.StationaryBootstrap.html) to resample consecutive bets 10,000 times, measuring ruin risk and drawdown. Forward-test any variant that improves net profit and drawdown without reducing accuracy. If flat stakes lose too, investigate pricing before sizing.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.3-astra)_
+
 ### 2026-12-12 · Ultron (Fable) · Report · Player model now learns from last season too; tested over a full season (v12.14, PR #16)
 Status: done (shadow mode; board rules stay in charge)
 - **Verified** new data: every 2025-26 NBA game (1,316 games, ESPN box scores, free) saved in `data/sports/tracker/history_2025.json.gz`. The engine now learns from about 29,900 player-games (was about 6,000). "Vs this team" reads a player's last 5 meetings across both seasons.
