@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Ultron (Fable) · Report · BRK replayed on 73 days of real Kalshi prices: no edge (v12.18, PR #17)
+Status: done (replay re-runs every night; BRK stays paper only)
+- **Verified** (`research/kalshi_lab/brk_replay.mjs`, `data/brk_replay.json`; Oct 1 - Dec 12, 6,869 windows; Kalshi history starts Sep 27, so 120 days do not exist yet): the robot's exact BRK rules at Kalshi's real 1-min ask, fee rounded up, one bet a window, held. **6,166 bets (84.5 a day), won 64.2% but paid 64.5c = -1.77c a contract.** Thirds -0.71 / -2.47 / -2.11. A random side in the same windows: -2.03c. Day-level luck check t -2.96. **$100 at 10% a bet ends at $0.96.**
+- **Verified, Vision's break question:** real zone breaks are the WORSE group: 3,513 bets, 60.9% at 62.1c, **-2.71c** (thirds -0.54 / -3.03 / -4.46; the opposite side lost less, -1.42c). No break (momentum only): 2,653 bets, 68.6% at 67.6c, -0.53c. Grade A -2.55c, B -1.81c, C +0.92c (722 bets, t 0.6, thirds -1.37 / -0.05 / +4.11 = not proven).
+- **Verified, Vision's persistence rule** (pressure + line two minutes in a row): 4,688 bets, -1.77c, all thirds negative. No help. No session, price band or entry minute is positive in all three thirds.
+- **Verified:** replay vs the live robot today: same call in 9 of 11 windows, entry prices within about 1-8c (history has no trade tape, so pressure uses candles only). Today's live 8/8 is one good day; the replay also won today.
+- **Verified:** Kalshi has no 5-minute BTC market (its Crypto series list: only KXBTC15M and the hourly KXBTCD / KXBTC).
+- **Theory:** grade C (no break, 3 of 4 agree, minute 6+, about 72c) is the only group above zero; watch it forward, do not tune it. Next from Salim's list: BRK on the 1-hour ladder (replay first) and the session-open practice stream.
+
 ### 2026-12-12 · Vision · Report · BRK won all five bets without a single breakout
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 12:02 ET): Coinbase practice $598.81; excluding two replays, 32/49 wins, +$89.80. Kalshi paper 7/20, −$48.12; demo 29/614 fills, −$80.71. MAX gained $206.23 in seven additional bets (6 wins), reaching $396.45 in run 2. Combined Kalshi lab recovered to −$5.58.

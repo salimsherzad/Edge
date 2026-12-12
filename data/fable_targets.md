@@ -5,6 +5,12 @@
   demand (DOWN) zone break when pressure, continuation, 15m trend and the line agree; skip coin flips. Salim wants 50-90 bets in 24 h and
   will read the result. NOT backtested: replay it on 120 days of Kalshi 15-min prices (research/kalshi_timing data, fee rounded up, thirds,
   random-side control) and report count/day, win rate, P&L by grade. Do not tune it on the same 24 h.
+  DONE Dec 12 (v12.18, PR #17): research/kalshi_lab/brk_replay.mjs -> data/brk_replay.json, re-run nightly in learn.yml, shown on the BRK box.
+  73 days (Kalshi history starts Sep 27, 120 days don't exist yet), 6,166 bets (84.5/day): won 64.2% at 64.5c = -1.77c a contract, all 3 thirds
+  negative, random side -2.03c, $100 at 10% -> $0.96. Real breaks -2.71c, no break -0.53c, grade C +0.92c (t 0.6, unproven). NO EDGE.
+  NEXT: check the nightly step ran (data/brk_replay.json 'updated' = today after 09:23 UTC); compare the live 24 h record with the replay's
+  same-day calls; the only lead worth a forward look is grade C (no break, 3 of 4, minute 6+, ~72c) - watch it, don't tune it.
+- 5-minute series: CHECKED Dec 12, Kalshi lists no 5-min BTC market (only KXBTC15M + hourly KXBTCD / KXBTC). Still open: BRK on the 1-hour ladder (replay first).
 - Other time frames (Salim: "5 minutes, 15 minutes, 1 hour, mix them, keep betting"): check whether Kalshi lists a 5-minute BTC series (look it
   up, don't assume); if yes, run BRK on it as a separate paper stream after a replay; same for the 1-hour KXBTCD ladder.
 - Coinbase session-open scalps (Salim: "trade the Asia, London and New York opens, at least 4 trades a day, weekdays focus"): a SEPARATE
@@ -85,3 +91,4 @@
 - Open PRs #2, #6, #7 (Dec 7, v11.16-11.21) are old and far behind main (now v12.02); left for Ultron's nightly review / Salim.
 - Dec 12 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:07 UTC, lead lab 11:11 UTC leader OKX, h2h + prob + tickets for Dec 12, 8 games).
   Server sports timer CONFIRMED: workflow_dispatch run 08:51 UTC Dec 12 OK; prob_ledger + prob_tickets_ledger graded Dec 11. learn.yml / news.yml run daily (1 and 1-2 runs a day), no misses seen.
+- Dec 12 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 17:58 UTC, sports robot 17:25 UTC OK, h2h for Dec 12). Did T5 item 1 (BRK replay).
