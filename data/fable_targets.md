@@ -1,5 +1,17 @@
 # Fable builder: target progress (Ultron (Fable) keeps this short list; each run continues from here)
 
+## T5 Salim's Dec 12 requests (added by Ultron; do these first)
+- BRK (v12.16, live paper stream in scripts/robot.mjs, $100, 10% a bet, minutes 2-10 of each 15-min window): bet the side of a supply (UP) /
+  demand (DOWN) zone break when pressure, continuation, 15m trend and the line agree; skip coin flips. Salim wants 50-90 bets in 24 h and
+  will read the result. NOT backtested: replay it on 120 days of Kalshi 15-min prices (research/kalshi_timing data, fee rounded up, thirds,
+  random-side control) and report count/day, win rate, P&L by grade. Do not tune it on the same 24 h.
+- Other time frames (Salim: "5 minutes, 15 minutes, 1 hour, mix them, keep betting"): check whether Kalshi lists a 5-minute BTC series (look it
+  up, don't assume); if yes, run BRK on it as a separate paper stream after a replay; same for the 1-hour KXBTCD ladder.
+- Coinbase session-open scalps (Salim: "trade the Asia, London and New York opens, at least 4 trades a day, weekdays focus"): a SEPARATE
+  practice stream with its own $500 (so the main robot's go-live record stays clean). Test 6 months first (research/event_open_trades.mjs,
+  zone_us_open.mjs and the ICT session sweeps in strategy_lib are the starting points; most lost to $30/BTC costs), ship the best version in
+  practice even if only slightly positive, and report the numbers on the board.
+
 ## T0 Head-to-head for every game
 - DONE: built and merged (scripts/h2h.mjs -> data/sports/h2h.json; weak spots, good/max lines, matchup leans). Dec 11 check: file is for today, 1 game.
 - NEXT: more "what changed" reasons (rest days, pace vs his usual) only where a test shows they matter; other leagues with ESPN box scores (NFL, NHL, WNBA, college).

@@ -11,7 +11,10 @@
 // Same rules as the app (index.html crowdCalc / zoneCalc). Results: data/robot.json, shown on the app's Robot card.
 import crypto from 'crypto'; import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs'; import * as TOOLS from './tools.mjs';
 const E = createRequire(import.meta.url)('../engine.js');
-const FILE = process.env.ROBOT_FILE || 'data/robot.json', COST = 30, RISK = 0.01, KSTAKE = 15, LAB_STAKE = 20; // Kalshi practice/demo stakes (Salim, Dec 5: $10-20 a bet; demo money only)
+// RISK 2% (v12.16, Salim Dec 12: "invest more and more in each Coinbase trade"): each practice trade already holds $300-$1,600 of Bitcoin
+// (more than the whole $500 on tight-stop Zone trades); what changes is how much is lost if the stop hits: 1% -> 2% of the balance (~$12).
+// 2% is the top of the 1-2% range every lesson gave; at 5% (Dec 6) a normal losing streak halved the account. Zone 6-month test at 2%: worst drop ~13%.
+const FILE = process.env.ROBOT_FILE || 'data/robot.json', COST = 30, RISK = 0.02, KSTAKE = 15, LAB_STAKE = 20; // Kalshi practice/demo stakes (Salim, Dec 5: $10-20 a bet; demo money only)
 const now = Date.now(), Tn = Math.floor(now / 1000);
 const L = readJSON(FILE, null) || { started: now, note: 'Practice money only', balance: 500, start: 500, open: [], closed: [], seen: {}, kalshi: { balance: 100, open: [], closed: [] } };
 
@@ -401,6 +404,35 @@ try {
             if (ask >= 0.15 && ask <= 0.92) { const n = Math.max(1, Math.floor(5 / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
               const bet = { k: 'KT:' + m.ticker, rule: 'KT', grade: kc.grade, rate: kc.rate, nA: kc.nA, segs: segs.map(x => (x.d > 0 ? 'A' : 'B') + x.g), nowAgree: same6, why: `KT: Kalshi favors ${d > 0 ? 'UP' : 'DOWN'} | 3/3 segments agree (${segs.map(x => (x.d > 0 ? 'above ' : 'below ') + x.g).join(', ')}) | price at 6:00 left ${same6 ? 'same side' : 'OTHER side'} | grade ${kc.grade} (tested ${kc.rate}%) | 15-92c | hold | forward test`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
               bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi KT bet', side, ask, kc.grade); } } } } catch (e) { console.log('kalshi KT error', e.message); } }
+      // BRK (v12.16, Salim Dec 12: "for the next 24 hours bet the 15-min Kalshi market almost every window, at least 50 of the 96, on the side
+      // where a supply zone (UP) or demand zone (DOWN) breaks, when pressure, continuation, trend and time agree; skip coin flips; start from
+      // $100 and show me where it goes"). PAPER ONLY (no demo order), its own $100 balance, 10% of it a bet, minutes 2-10, one bet a window.
+      // Zone break = price now 0.05 hourly moves past a zone's far edge (zones from now AND from 2 hours ago), having closed inside or on the
+      // other side of it in the last 45 minutes. Confluences for that side: 5-min volume pressure or the live trade tape, the last 3 1-min
+      // candles + 3-min momentum (continuation), the 15m Supertrend, price already on that side of the line. Grade A = break + 3-4 of 4,
+      // B = break + 2 of 4 or no break and all 4 agree, C = no break and 3 of 4 (from minute 6). Anything less = coin flip, skipped.
+      // NOT TESTED on past data yet (Fable asked on the team board); every window's decision is logged in L.brkLog.
+      if (mm >= 2 && mm <= 10 && !LB.open.concat(LB.closed).some(b => b.k === 'BRK:' + m.ticker)) { try {
+        const BR = (L.brkRun ||= { since: now }), mine = LB.open.concat(LB.closed).filter(b => b.rule === 'BRK' && b.t >= BR.since), opB = LB.open.filter(b => b.rule === 'BRK');
+        const bal = 100 + mine.filter(b => b.pnl != null).reduce((a, b) => a + b.pnl, 0) - opB.reduce((a, b) => a + b.n * b.price + b.fee, 0);
+        const aZ = atrMean(Tn) || a15 || 1, strike = +m.floor_strike, zs = [];
+        if (ZK) zs.push(ZK.dem.near, ZK.dem.strong, ZK.sup.near, ZK.sup.strong);
+        { const t2 = Tn - 7200, j15 = lb(c15, t2, 900), j60 = lb(c60, t2, 3600); if (j15 >= 119 && j60 >= 119) { try { const K2 = E.keyZones(c15.slice(j15 - 119, j15 + 1), c60.slice(j60 - 119, j60 + 1), c60[j60].c, null, null); zs.push(K2.dem.near, K2.dem.strong, K2.sup.near, K2.sup.strong); } catch (e) { } } }
+        const rec45 = m1.filter(b => b.t >= Tn - 2700); let brk = 0, bz = null;
+        for (const z of zs) { if (!z) continue; if (px < z.bot - 0.05 * aZ && rec45.some(b => b.c >= z.bot)) { if (brk > 0) { brk = 9; break; } brk = -1; bz = z; } else if (px > z.top + 0.05 * aZ && rec45.some(b => b.c <= z.top)) { if (brk < 0) { brk = 9; break; } brk = 1; bz = z; } }
+        if (brk === 9) brk = 0; // both a demand and a supply broke: mixed, no break
+        const lean = brk || (px >= strike ? 1 : -1), last3 = m1.slice(-3), st15n = st15.at(-1);
+        const ck = { pressure: snap.press * lean > 0.1 || (flowRatio > 0 && (lean > 0 ? flowRatio >= 1.3 : flowRatio <= 1 / 1.3)), continuation: last3.filter(b => Math.sign(b.c - b.o) === lean).length >= 2 && snap.mom === lean, trend: st15n === lean, line: (px - strike) * lean > 0 };
+        const nOk = Object.values(ck).filter(Boolean).length, active = row.sess === 'London' || row.sess === 'NY';
+        const gr = brk ? (nOk >= 3 ? 'A' : nOk === 2 ? 'B' : null) : nOk === 4 ? 'B' : nOk === 3 && mm >= 6 ? 'C' : null;
+        const side = lean > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2), why = `BRK: ${lean > 0 ? 'UP' : 'DOWN'}${brk ? ` | ${brk > 0 ? 'supply' : 'demand'} $${Math.round(bz.bot).toLocaleString()}-$${Math.round(bz.top).toLocaleString()} broken` : ' | no zone break'} | ${nOk}/4: ${Object.entries(ck).map(([k2, v]) => (v ? '+' : '-') + k2).join(' ')} | ${row.sess}${active ? ' (active hours)' : ''} | minute ${mm} | 10% of $${bal.toFixed(2)}`;
+        const LOG = (L.brkLog ||= []), lg = LOG.find(x => x.ticker === m.ticker);
+        if (gr && bal >= 1 && ask >= 0.1 && ask <= 0.88 && !flipped(side)) { const n = Math.max(1, Math.floor(0.1 * bal / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
+          LB.open.push({ k: 'BRK:' + m.ticker, rule: 'BRK', grade: gr, brk, checks: ck, balBefore: +bal.toFixed(2), why, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 });
+          if (lg) Object.assign(lg, { bet: side, grade: gr, why }); else LOG.push({ ticker: m.ticker, t: now, bet: side, grade: gr, why }); console.log('kalshi BRK bet', side, ask, gr); }
+        else if (mm === 10) { const reason = !gr ? 'coin flip (' + nOk + '/4' + (brk ? ', break' : '') + ')' : ask < 0.1 || ask > 0.88 ? 'price ' + Math.round(ask * 100) + 'c' : bal < 1 ? 'balance under $1' : 'clock can\'t make it'; if (!lg) LOG.push({ ticker: m.ticker, t: now, bet: null, skip: reason, why }); }
+        L.brkLog = LOG.slice(-200); L.brkNow = { bal: +bal.toFixed(2), bets: mine.length, since: BR.since, last: { ticker: m.ticker, minute: mm, grade: gr, ask, why } };
+      } catch (e) { console.log('kalshi BRK error', e.message); } }
       // MAX (v11.39, Salim Dec 8: "why is the balance stuck? I want it to go to 0 or 100 within a day, just keep betting"): an all-out
       // PAPER/DEMO stream with NO stop rule and NO caps. Every 15-min window, between 12:00 and 8:00 left, it bets ONE side: where price
       // sits vs the strike with the time left (distance model snap.pUp), tilted by buy/sell pressure; ask 15-92c (v11.46). Stake = 25% of its own
@@ -478,5 +510,6 @@ L.price = live; L.updated = new Date().toISOString();
 // v11.70 (Dec 9): keep WHY a signal was not opened ('skipped', 'late (not opened)', 'finished before open', ...). Before, every value was
 // reset to 1 here, so a skipped Zone fill looked "opened" to the one-at-a-time gate above and the record lost the reason.
 const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, L.seen[k]]));
+if (L.brkNow && L.summary) L.summary.kalshiBrk = { ...L.brkNow, log: (L.brkLog || []).slice(-8) };
 writeJSON(FILE, L);
 console.log('robot: balance', L.balance, 'open', L.open.length, 'closed', L.closed.length, '| kalshi', K.balance, 'open', K.open.length, '| signals in history: zone', zoneT.length, 'crowd', crowd.length);
