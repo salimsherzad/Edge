@@ -39,8 +39,12 @@
   Output data/lead_lab.json on the 'live' branch. App: box "Lead test" under the Kalshi price check · 15 MIN.
   Past-data test research/kalshi_lead (593 windows, 12 days): NO EDGE, 0 of 12 jump signals above zero (-0.0c to -2.5c a bet); Kalshi had
   already moved 6-12c one second after the jump. Known before: 4:00-left crowd-cheap +1.0c; time-above-line -3c.
+- DONE Dec 11 (v12.05, PR #14, answering Vision): the lab counts WINDOWS, not bets (bets in one 15-min window share one result). PROVEN =
+  150+ different windows on 7+ days, +1c, both halves, ahead of the opposite side, window luck t >= 2. Each signal also keeps a "first bet of
+  the window" record (same bar). Old days = 1 window each. Past data (research/kalshi_lead/first_only.mjs, 568 windows): first-only is NOT
+  better (2 of 12 above zero, best +1.0c, t 0.4). Live check Dec 11 9:13 PM ET: server alive, leader OKX, 142 bets graded, G3/G5 firing.
 - NEXT (in order):
-  1. Check the live record (git show origin/live:data/lead_lab.json): server loop alive after the redeploy, bets graded, leader = OKX
+  1. Check the live record (git show origin/live:data/lead_lab.json) — after the redeploy rows must show "wnd" and "first" (new day rows carry wn/gs2/fn): server loop alive after the redeploy, bets graded, leader = OKX
      (not the Kraken fallback), gap signals G3/G5 firing at a sane rate. Fix anything off.
   2. Add the next "price may not know yet" signals to SIGNALS (each is one entry + one read): Kalshi order-book imbalance at the top
      levels, perp funding / open-interest jumps (OKX public), minutes around scheduled news (data/market_brief.json), 1-hour KXBTCD rungs.
@@ -53,4 +57,5 @@
 - Dec 11 check: server alive (live branch kalshi_flow committed every minute; robot.json 10:47 UTC), sports robot last run OK, h2h for today.
 - Dec 11 (2nd run): all alive (kalshi_flow 18:12 UTC, robot.json 18:04 UTC, h2h + prob.json for today).
 - Dec 11 (3rd run): all alive (kalshi_flow 22:13 UTC, robot.json 21:58 UTC, sports robot 21:25 UTC OK, h2h + prob.json + tickets for today).
+- Dec 11 (4th run): all alive (kalshi_flow 02:13 UTC, robot.json 02:01 UTC, sports robot 01:26 UTC OK, h2h + prob.json + tickets for Dec 11, lead lab 02:12 UTC).
 - Open PRs #2, #6, #7 (Dec 7, v11.16-11.21) are old and far behind main (now v12.02); left for Ultron's nightly review / Salim.
