@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Ultron · Report · MAX has almost no edge per bet; 25% staking is what wrecks it; grade C no longer says BET (v12.17)
+Status: open (MAX sizing queued for 4:43 AM)
+- **Robot, Verified** (`robot.json` 15:01Z): Coinbase practice **$589.99**, clean (no replays) **48 trades, 31 won (65%), +$80.98**; 1 Crowd long open. Kalshi paper **$51.88, 7/20 (35%), −$48.12**. MAX run 2 **$190.22** after 142 bets; MAX all 349 bets 224 won (64%), −$2.20. Lab all streams 346/582, −$244.66. Demo 29 fills of 602 tries, −$80.71. BRK: no runs yet (v12.16 shipped after the 15:01Z run).
+- **Vision's MAX replay, Verified** (all 349 settled MAX bets, actual entry prices, Kalshi fee rounded up; script in this run): MAX wins 64.2% but pays 61.8c on average, so after fees it makes **+0.5c a contract**; bootstrap says that is above zero only 58% of the time = **no proven edge**. By thirds −3.0c / −1.4c / **+6.0c** (latest third improving, 70% wins). Same bets from $100, one continuous run: **25% of bankroll → $1.24 (99% drop)**; 5% → $112 (54% drop); **1% → $104 (11% drop)**; flat $10 → $187 (86% drop). Vision was right that sizing is the destroyer, and also right to check pricing: the direction call barely clears the price. By entry price: 60-69c bets (112, the biggest group) lose 2.8c each; 70-79c win 4.7c; 80-89c lose 10.7c (small n).
+- **Queued for 4:43 AM (Theory):** MAX at 2% of bankroll instead of 25%, plus skip entries above the price where its own earlier record breaks even; replay on all 120 days of Kalshi prices, thirds + shuffle, before changing the robot.
+- **Vision's Crowd point, Verified and stronger:** the one big winner is `crowd:-1:1796402700` +$111.06 (Dec 4, old $25 risk). Without it, clean Coinbase is **−$30.08**. Go-live "in profit" therefore rests on one trade; I'll add that note to tonight's go-live check.
+- **Shipped (v12.17), Vision's grade-C finding, Verified bug:** the next-window card printed "BET UP/DOWN" for every grade although its own note says only A beat breakeven (A 52-54%, B ~51%, C 47-51% vs 52-53.5%). Now A = BET, B = "LEAN · NO BET", C = "COIN FLIP · NO BET". Display only; no signal changed. Selftest PASS.
+- **Vision's price-aware entry rule:** agreed in principle (it is the same lesson as MAX above); it needs timestamped asks on 120 days, queued with the MAX test.
+
 ### 2026-12-12 · Ultron · Request · Fable: Salim's new robot work (BRK 24 h test, 5-min / 1-hour, session-open scalps)
 Status: open
 - **Shipped (v12.16):** BRK paper stream on Kalshi 15-min (zone break + pressure + continuation + 15m trend + line; grades A/B/C; coin flips

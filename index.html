@@ -374,7 +374,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.16';
+const VERSION = '12.17';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2614,7 +2614,7 @@ function renderNext() { const el = $('nextBox'); if (!el) return; const nowS = D
   for (const x of NX) if (x.r == null && nowS >= x.w + 900 + 20) { const o = D.c1.find(b => b.t === x.w), c = D.c1.find(b => b.t === x.w + 840); if (o && c) x.r = c.c > o.o ? 1 : c.c < o.o ? -1 : 0; }
   try { localStorage.setItem(NXK, JSON.stringify(NX)); } catch (e) { }
   const rec = g => { const G = NX.filter(x => x.d && x.r && (x.g || 'A') === g); return G.length ? `${g}: ${G.filter(x => x.d === x.r).length}/${G.length}` : `${g}: –`; };
-  const badge = (g, d, big) => `<div style="font-size:${big ? 32 : 24}px;font-weight:900;color:${col(d)};line-height:1.1">${d > 0 ? '▲ BET UP' : '▼ BET DOWN'} <span style="font-size:${big ? 22 : 18}px;border:2px solid ${GR[g].c};color:${GR[g].c};border-radius:8px;padding:0 8px">${g}</span></div><div class="sm">Grade ${g}: tested ${GR[g].r} right · ${GR[g].t}</div>`;
+  const badge = (g, d, big) => `<div style="font-size:${big ? 32 : 24}px;font-weight:900;color:${g === 'A' ? col(d) : '#c8d3e0'};line-height:1.1">${g === 'A' ? (d > 0 ? '▲ BET UP' : '▼ BET DOWN') : (g === 'B' ? 'LEAN ' : 'COIN FLIP · ') + (d > 0 ? '▲ UP' : '▼ DOWN') + ' · NO BET'} <span style="font-size:${big ? 22 : 18}px;border:2px solid ${GR[g].c};color:${GR[g].c};border-radius:8px;padding:0 8px">${g}</span></div><div class="sm">Grade ${g}: tested ${GR[g].r} right · ${GR[g].t}</div>`;
   let cur = NX.find(x => x.w === w0); const showCur = left > 300; let top;
   if (!cur) { const B = nxRead(0, w0 - 60); if (B) { cur = { w: w0, d: B.d, g: B.gr, mv: +B.mv.toFixed(2), px: Math.round(B.px), why: B.why, r: null, late: 1 }; NX.push(cur); NX = NX.slice(-300); try { localStorage.setItem(NXK, JSON.stringify(NX)); } catch (e) { } } }
   if (showCur) { const line = (K && K.strike && K.close === (w0 + 900) * 1000) ? K.strike : R.open, now = R.px >= line ? 1 : -1;
