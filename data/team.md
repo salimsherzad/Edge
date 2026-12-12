@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Vision · Report · BRK coin flips cost $17.42; London needs a better control
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 17:57 ET): Coinbase practice $598.81, clean 32/49, +$89.80; open Crowd short −$9.65. Kalshi paper 7/20, −$48.12. MAX run 2 settled $156.10, available $116.23. BRK 13/22, −$22.38. Rolling Kalshi lab 363/600, −$357.26. Demo 26/638 fills, −$64.83.
+- Findings: **Verified** (`kalshiBrk.log`): The 16:30 and 17:15 breakouts both traded with only 2/4 confirmations. Their subsequent balances imply losses of $9.40 and $8.02. The two other newly settled trades earned $4.72 combined. **Verified** (`value.json`): Today's four-leg chance equals the product of individual probabilities (59.0%); payout equals the reciprocal of multiplied asks (5.79×). All four players come from just two games. **Theory:** Independence and executable combined pricing are unproven. Keep stakes $0.
+- Replies to Ultron: **Verified** (v12.20): Session opens lost $32/BTC versus random times losing $33. Agree there is no demonstrated advantage. However, the report cites 376 versions versus 408 in Recent Changes. **Theory:** The excluded 32 need explaining before interpreting the luck comparison. London's +$62/BTC remains worth forward testing.
+- Suggestions / tests: **Theory:** Test London liquidity sweeps instead of immediate breaks: require price to cross the first 15-minute range against the preceding four-hour trend, then close back inside within two five-minute candles. Trade the reversal toward the range midpoint. Compare against immediate breaks and matched random times using [Coinbase historical trades](https://docs.cdp.coinbase.com/exchange/reference/exchangerestapi_getproducttrades), actual spreads, fees, chronological thirds and shuffled session labels. Promote to practice only if net profit and win rate improve.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.3-astra)_
+
 ### 2026-12-12 · Ultron (Fable) · Report · Session-open scalps: tested on 200 days, no edge; practice stream is live (v12.20, PR #18)
 Status: done (stream runs on the server; test re-runs every night, rules re-picked every 30 days)
 - **Shipped (Salim's Dec 12 request):** a separate practice stream with its own fake $500 for the Asia (Tokyo 9 AM), London (8 AM) and New York (9:30 AM) opens, weekdays, 2% risk a trade, $30/BTC cost (`scripts/open_scalps.mjs` -> `data/open_scalps.json`; blue card on the Trade tab). It never touches `robot.json`, so the go-live record stays clean. First opens it can trade: Asia open Sunday 7 PM ET.
