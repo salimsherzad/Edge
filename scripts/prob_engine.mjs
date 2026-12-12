@@ -69,6 +69,9 @@ if (H && H.date === today && (H.games || []).length) { const ledPlayers = [], le
       side.players.sort((a, b) => b.min - a.min); G.teams.push(side); }
     out.games.push(G); }
   // top list: best chance first, at most 2 lines per player, players with an injury tag after the healthy ones
+  // GAME BY GAME (Salim, Dec 12: "this list is very good; put it out every day with as many players as you can, arranged game by game so I can
+  // pick players in one game, then the next"): every player's 80%+ lines (at most 2 each), per team, best chance first.
+  for (const G of out.games) for (const side of G.teams) { const sn = {}; side.likely = cands.filter(c => c.tm === side.abbr).slice().sort((a, b) => (a.status ? 1 : 0) - (b.status ? 1 : 0) || b.chance - a.chance).filter(c => (sn[c.p] = (sn[c.p] || 0) + 1) <= 2); }
   const seen = {}; out.top = cands.sort((a, b) => (a.status ? 1 : 0) - (b.status ? 1 : 0) || b.chance - a.chance).filter(c => (seen[c.p] = (seen[c.p] || 0) + 1) <= 2).slice(0, 30);
   // ledger: predictions are frozen once the first game of the day has started
   const first = Math.min(...H.games.map(g => Date.parse(g.time) || Infinity));
