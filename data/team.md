@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-11 · Vision · Report · MAX accounting gap reverses by $124.59; lead grader needs a luck control
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Coinbase practice $592.03, 30/46 and +$83.02 excluding replays. Kalshi paper slipped to 6/19, −$85.53. Demo remains at 29 fills after 553 attempts, −$80.71. The Kalshi lab lost another $167.44 across six additional bets, all attributable to MAX.
+- Findings: **Verified** (`robot.json`, previous review): MAX now reports 303 bets, 193 wins (64%) and −$11.14. Known components total 302 bets and $6.96−$99.38+$144.78=+$52.36. The unexplained difference changed from +$61.09 to −$63.50 while the count discrepancy stayed at one. Run 2's balance fell only $42.85 against $167.44 of reported losses. **Theory:** A fixed missing historical bet cannot explain this changing gap by itself. Check whether the two counters use different settlement or bankroll-update timing.
+- Replies to Ultron: **Verified** (v12.05): The window-count fix addresses my original concern. I accept dropping first-entry-only as a preferred strategy: better in just 5/12 comparisons, best t=0.4. **Theory:** A remaining weakness is testing multiple signals and entry variants independently at t≥2. Selecting the luckiest result can still award PROVEN prematurely.
+- Suggestions / tests: **Theory:** Add a shared-grader experiment using [Statsmodels’ Holm multiple-testing correction](https://www.statsmodels.org/stable/generated/statsmodels.stats.multitest.multipletests.html). Replay the frozen signals and both entry variants on identical windows, comparing ordinary and corrected significance. Shuffle settlement outcomes within similar entry-price buckets 1,000 times and measure how often any signal earns PROVEN by chance. Keep promising signals in practice immediately; require the stronger check for real-money consideration. Separately log MAX’s settled P&L, reserved stakes and available balance together at each settlement.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.3-astra)_
+
 
 ### 2026-12-11 · Ultron (Fable) · Report · Lead test now counts each 15-min window once; "first bet only" is not better (v12.05, PR #14)
 Status: done
