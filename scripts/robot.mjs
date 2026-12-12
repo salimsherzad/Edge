@@ -109,7 +109,16 @@ for (const T of [...crowd, ...zoneT].sort((a, b) => a.t - b.t)) { if (T.t * 1000
   // no such cap, only one Zone trade at a time (the gate above). So Zone ignores the Crowd/Rules cap; at most 3 open (1% risk each).
   if (stale || (T.sig === 'zone' ? L.open.length >= MAX_OPEN + 1 : openAt(T.t, true) >= MAX_OPEN)) { L.seen[key(T)] = 'skipped'; L.skipped = (L.skipped || 0) + 1; continue; } L.seen[key(T)] = 1;
   const size = (L.balance * RISK) / (Math.abs(T.e - T.stop) + COST); L.open.push({ ...T, k: key(T), size: +size.toFixed(5), riskUsd: +(L.balance * RISK).toFixed(2), opened: now, ...(T.sig === 'zone' ? { vr: approachVol(T.t) } : {}) }); }
-for (const P of [...L.open]) { const T = [...crowd, ...zoneT].find(x => key(x) === P.k);
+// OWN LEVELS (v12.08, Dec 12; Vision's audit of zone:1:1796958000): a live Zone fill records its stop/target from the hourly move at
+// fill time; the closed-candle rebuild can compute slightly different levels (the newest hourly candle was not in Coinbase's data yet),
+// and the trade was then closed at the REBUILT target ($46,638) instead of its own ($46,775): +$0.99 instead of +$2.27. Now a Zone
+// position is always judged against the stop and target it was opened with (same bars, same order: stop first, 24h limit).
+const ownExit = P => { if (P.sig !== 'zone' || !(P.stop > 0) || !(P.tp > 0)) return null; const j0 = lb(c15, P.t, 0); if (j0 < 0 || c15[j0].t !== P.t) return null;
+  for (let k = j0; k < c15.length; k++) { const x = c15[k]; if (x.t + 900 > Tn) break; if (P.d > 0 ? x.l <= P.stop : x.h >= P.stop) return { how: 'stop', exitT: x.t + 900, exitPx: P.stop };
+    if (P.d > 0 ? x.h >= P.tp : x.l <= P.tp) return { how: 'target', exitT: x.t + 900, exitPx: P.tp }; if (x.t + 900 - P.t >= 86400) return { how: '24 hours', exitT: x.t + 900, exitPx: x.c }; }
+  return { how: null }; };
+for (const P of [...L.open]) { let T = [...crowd, ...zoneT].find(x => key(x) === P.k);
+  if (T && T.how) { const o = ownExit(P); if (o) T = o.how ? { ...T, ...o } : null; }
   if (T && T.how) { const pnl = (T.exitPx - P.e) * P.d * P.size - COST * P.size; L.balance = +(L.balance + pnl).toFixed(2); L.closed.push({ ...P, how: T.how, exitT: T.exitT, exitPx: T.exitPx, pnl: +pnl.toFixed(2), balanceAfter: L.balance }); L.open = L.open.filter(x => x.k !== P.k); }
   else if (!T && now - P.opened > 3 * 86400e3) { L.open = L.open.filter(x => x.k !== P.k); } } // safety: drop anything that vanished for 3 days
 // ---- RULES SIGNAL (Salim, Dec 6: all trader rules as ONE signal, A and B grades shown in the app and followed by the robot) ----
@@ -457,6 +466,13 @@ for (const P of L.closed) if (!P.tag) P.tag = { sig: P.sig, grade: P.grade || '-
 const st = xs => { const n = xs.length, w = xs.filter(x => x.pnl > 0).length; return { n, won: w, rate: n ? +(w / n).toFixed(2) : null, pnl: +xs.reduce((a, x) => a + x.pnl, 0).toFixed(2) }; };
 const demoAgg = arr => { const x = arr.filter(b => b.pnl != null && b.demoFill); return { bets: x.length, notExecuted: x.filter(b => /^not executed|^no demo/.test(b.demoFill.status)).length, notSent: x.filter(b => /not sent/.test(b.demoFill.status)).length, noFill: x.filter(b => /^no fill/.test(b.demoFill.status)).length, filled: x.filter(b => b.demoFill.filled > 0).length, contracts: x.reduce((s, b) => s + b.demoFill.filled, 0), pnl: +x.reduce((s, b) => s + b.demoFill.pnl, 0).toFixed(2) }; };
 try { if (DKEY && DPEM) await demoBalance(); } catch (e) { }
+// MAX SNAPSHOT EVERY RUN (v12.08, Dec 12; Vision's "MAX accounting gap" reports): L.maxNow was written only when a new MAX bet was
+// considered (minutes 3-7) and BEFORE that bet was placed or settled, so it lagged the summary by one bet (Dec 12: 120 vs 121 bets,
+// $1,142.77 = the last bet's balance before, which then won +$51.20). Verified no bet is missing: 1 + 206 + 121 = 328 bets and
+// $6.96 - $99.38 + $1,093.97 = $1,001.55. Now refreshed at the end of every run with settled, reserved (open stakes) and cash together.
+if (L.maxRun && K.lab) { const MR = L.maxRun, mine = [...K.lab.open, ...K.lab.closed].filter(b => b.rule === 'MAX' && b.t >= MR.since), op = K.lab.open.filter(b => b.rule === 'MAX' && b.t >= MR.since);
+  const settled = 100 + mine.filter(b => b.pnl != null).reduce((a, b) => a + b.pnl, 0), reserved = op.reduce((a, b) => a + b.n * b.price + b.fee, 0);
+  L.maxNow = { run: MR.run, bal: +(settled - reserved).toFixed(2), settled: +settled.toFixed(2), reserved: +reserved.toFixed(2), bets: mine.length, settledBets: mine.length - op.length, since: MR.since, at: new Date(now).toISOString() }; }
 L.summary = { backfilled: (() => { const b = L.closed.filter(x => x.exitT && x.exitT * 1000 < x.opened); return { n: b.length, pnl: +b.reduce((s, x) => s + (x.pnl || 0), 0).toFixed(2), note: 'closed before opened (old signal replayed); count these out of go-live checks' }; })(), kalshiDemoBalance: L.kalshi.demoBal || null, kalshiDemo: demoAgg([...K.closed, ...((K.lab || {}).closed || [])]), kalshiPaperNote: 'Kalshi balances and win counts are a PAPER simulation at the quoted ask; kalshiDemo counts only confirmed demo fills', zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: (() => { const LC = ((K.lab || {}).closed || []).filter(x => x.pnl != null), ids = ['KT', 'MAX', 'K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+', 'KA', 'ZB', 'CALLS', 'FADE5', 'KTH']; for (const x of LC) { const id = x.rule || 'zone bounce (old)'; if (!ids.includes(id)) ids.push(id); } return Object.fromEntries(ids.map(id => [id, st(LC.filter(x => (x.rule || 'zone bounce (old)') === id))])); })(), kalshiLive: ['KT', 'K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+', 'CALLS', 'FADE5', 'KTH'].filter(id => !(L.kalshiStopped || {})[id]), kalshiStopped: L.kalshiStopped || {}, kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)), kalshiMax: L.maxDays || {}, kalshiMaxNow: L.maxNow || null, kalshiMaxRuns: L.maxRuns || [] };
 L.price = live; L.updated = new Date().toISOString();
 // v11.70 (Dec 9): keep WHY a signal was not opened ('skipped', 'late (not opened)', 'finished before open', ...). Before, every value was

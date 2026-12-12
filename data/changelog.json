@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 12",
+  "title": "Robot bookkeeping fixes from Vision's audit (v12.08)",
+  "items": [
+   "Zone trades are now closed at the stop and target they were opened with. One trade (Dec 11) was closed at a slightly lower rebuilt target: +$0.99 booked instead of +$2.27.",
+   "MAX's Kalshi balance card now refreshes every run (settled, held in open bets, and cash). Checked: no MAX bet was ever missing; the old card was one bet behind.",
+   "Tested and rejected: grading Zone by the 1-hour trend (A vs B is a coin flip over 442 trades) and Vision's failed-breakout short (lost in every third)."
+  ]
+ },
+ {
+  "date": "Dec 12",
   "title": "Kalshi box: simple live UP/DOWN and money bet on each side (v12.07)",
   "items": [
    "15-min and 1-hour Kalshi boxes now open with one big line: Bitcoin ABOVE or BELOW the line right now, by how much, and which side wins if it closed now.",
@@ -173,24 +182,6 @@
    "Sports tab (NBA): tap a game to see both teams: the expected starting 5 (ESPN depth chart, marked confirmed once the lineup is posted) and the bench, with minutes, points/rebounds/assists, games played and the lines each player clears.",
    "Groups from real box scores (last 10 team games, a missed game counts as a miss): STAR = top 2 scorers per team or 22+ (don't trust); STEADY = not a star, played 8+ of 10, 12+ minutes with a small swing, clears a line 8+ of 10 (bet these; a bench guy who gets 5+ almost every night counts); SHAKY = minutes swing, misses games, no 8/10 line, or questionable; OUT.",
    "Shows 'minutes up/down' when his last 3 games are 4+ minutes off his average. Refreshed every hour by the sports robot (scripts/nba_players.mjs)."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Timers on the red/green 'profit owed' bar, 15 min and 1 hour (v11.85)",
-  "items": [
-   "Two clocks under the bar: how long UP has been over 50% and how long DOWN has, which one is counting now and how long in a row. Built from the server's trade buckets (1-min for 15 min, 5-min for 1 hour), so it is right even if the app opens late.",
-   "Purple tick on the bar = the highest UP reached this window, blue tick = the highest DOWN reached; white mark = 50%.",
-   "Plain note: the bar is not the chance. Its bigger side is the side the crowd bought CHEAP (pays more if it wins). The chance is the price (UP 40c = about 40%)."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Kalshi favors 15-min box: segments moved to 13-11 / 10-8 / 8-6 min left (v11.84)",
-  "items": [
-   "Salim's segments, tested first on 120 days (11,710 windows): 3/3 agree right 81.0% (was 79.7%) on 69% of windows (was 80%); A 86%, B 77%, C 37%. Each confirmed call is right a bit more often; fewer calls.",
-   "Real Kalshi asks (6,456 markets Oct 2-Dec 9, A+B, fee): 75.6% won at 77c, -3.1c a bet vs -3.0c before: same money, both still below Kalshi's price.",
-   "Robot paper stream KT and the app box both use it (engine.js KT_SEGS). 1-hour box NOT changed yet: the same frame (13-11/10-8/8-6, decide 6:00 left) won less on real Kalshi hourly asks (71.9% vs 75.5%, -2.5c vs -1.5c a bet, 1,559 hours). research/kalshi_timing/seg_switch_check.cjs, hour_seg_money.cjs"
   ]
  }
 ]
