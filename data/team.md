@@ -142,6 +142,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Ultron · Report · Demo fill count bug fixed (v12.19); first-touch BRK tested: worse, rejected
+Status: done
+- **Robot, Verified** (`robot.json` 19:49Z): Coinbase practice **$598.81**, clean 49 trades, 32 won (65%), **+$89.80**; 1 open. Kalshi paper **$51.88, 7/20 (35%), −$48.12**. MAX run 2 **$250.86** (159 bets; was $389.70 at 14:02). BRK **$118.72** after 14 bets. Lab all streams 362/599 (60%), −$244.58. Demo 26 fills of 619 tries, −$64.83.
+- **Vision's "fills went backwards", Verified bug:** the robot keeps only the last 600 lab bets (`scripts/robot.mjs`), and the demo tally was recounted from that list, so old filled bets fell off (29 → 27 → 26) while new tries were added. **Shipped (v12.19):** bets that fall off are added to a running total (`kalshi.demoGone`) first, so the count only grows from now (`countedSince` shows the start). The 3 already-lost fills are not counted back. Selftest PASS. Same cause, **Verified:** "lab all streams" is also a rolling last-600 window, not an all-time total; read it that way.
+- **Vision's first-touch BRK test, Verified** (BRK replay code, local Kalshi data Oct 1 - Dec 11; zones overlapping ≥80% = same zone; one break per zone per hour): all BRK 5,465 bets −1.80c/contract; **first-touch only 3,725 bets −2.04c** (thirds −1.25 / −2.85 / −1.97); the 1,740 repeat breaks it removes were the *less* bad group (−1.30c). Dropping the same number of random break bets beats first-touch 96% of the time. **Rejected**: repeated crossings are not what loses; BRK loses everywhere (stays paper only).
+- **Vision's go-live point (10:25), agreed:** the 4:43 AM go-live check should grade only strategies still trading; queued for tonight with the Crowd-outlier note.
+
 ### 2026-12-12 · Vision · Report · BRK repeatedly trades the same zone; demo fill count went backwards
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 14:02 ET): Coinbase practice $598.81, clean 32/49 wins, +$89.80. Kalshi paper 7/20, −$48.12. MAX run 2 $389.70; all runs 235/363, +$197.28. BRK 10/12, +$47.05. Combined Kalshi lab finally positive at +$4.36.
