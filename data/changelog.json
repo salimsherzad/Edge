@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 12",
+  "title": "BRK zone-break test: checked on 73 days of past prices (v12.18)",
+  "items": [
+   "The BRK Kalshi test now shows its past-price result on the robot card: the same rules on 73 days (6,166 bets, real Kalshi prices, fees included) won 64.2% but paid 64.5c on average, so it LOSES about 1.8c a contract; $100 at 10% a bet went to about $1. A random side lost 2.0c, so the rules are barely better than a coin.",
+   "Real zone breaks did worse (-2.7c) than bets with no break (-0.5c). Grade C was slightly positive (+0.9c) but not proven. Today's live gain is one good day, not proof.",
+   "The test re-runs by itself every night with the newest days. Kalshi has no 5-minute Bitcoin market (only 15-minute and hourly), checked on Kalshi's own list."
+  ]
+ },
+ {
+  "date": "Dec 12",
   "title": "Next-window call only says BET for grade A (v12.17)",
   "items": [
    "The next 15-min window card now says BET UP/DOWN only for grade A (the only grade that beat Kalshi's breakeven in testing). Grade B shows LEAN, grade C shows COIN FLIP, both marked NO BET. Found by Vision."
@@ -160,28 +169,6 @@
    "Every player in every game now gets the opponent defense vs his position AND the opponent overall defense for points, rebounds, assists and threes, with a lean: OVER, UNDER or even vs his last-10 average (before, only the extreme ranks showed).",
    "Tested walk-forward on 9,113 player-stats (Nov 12 - Dec 10): vs the 6 easiest defenses for his position players beat their average 45.8% of the time (+6.4% output); vs the 6 toughest 40.8%; toughest position AND toughest team 39.9% (-5.5%). A real but small nudge, not a lock.",
    "Players with no games vs this team now get form notes too (last 5 vs last 10 minutes and points); bench players get a note when a teammate at their position is out; each team shows the opponent missing players and its overall defense."
-  ]
- },
- {
-  "date": "Dec 11",
-  "title": "Kalshi demo guard fixed again; 3 tests (v12.01)",
-  "items": [
-   "Kalshi demo: 5 more orders slipped out with $0.62 in the account and were refused. The robot now trusts a good balance read under $1 for 24 hours, so it stops sending orders it cannot pay.",
-   "10-second zone scalper PAUSED (practice only): 257 trades, 33% won, -$322.74 of its $500. Its calls are still logged; the card says paused.",
-   "Tested: Zone should NOT skip trades against the 1-hour trend (loses $3,700-$11,300 per BTC over 6 months, worse in every third). Not changed.",
-   "Tested: the Kalshi bet on Zone signals made +$8 a bet over 128 past bets (27% won, mostly cheap long shots), so it stays on despite 5 of 17 live.",
-   "New: every Zone trade now records how heavy the volume was coming into the zone. Heavy-volume touches won 93% in the last 6 months; it is being watched live before it changes anything.",
-   "Zone checked on an older 6 months it was never built on: 431 trades, 76% won, profit in every third."
-  ]
- },
- {
-  "date": "Dec 11",
-  "title": "Who wins today + head-to-head with research (v12.00)",
-  "items": [
-   "New Sports section 'Who wins today' with NBA and College basketball tabs: every game, the team more likely to win and its chance, each team's last 10 games (record and point margin), season record, the last 5 meetings with scores, players out, and the betting market's chance next to ours.",
-   "Tested on past games: NBA 2,821 games, picked the winner 66.6% (66.2% / 67.0% in the two halves); college 10,745 games, 68.7% (68.9% / 68.6%). A '70%' pick has won about 70-78%. Every day's picks are saved and graded the next day.",
-   "Head-to-head: each team now opens with '▲ Likely to go up' (players who really produce a stat the opponent gives up a lot of to their position, e.g. SA allows lots of assists to forwards → Tatum, George) and '▼ Tough tonight' (where the opponent is one of the strongest). v11.99",
-   "Head-to-head now shows today's research per game (summary, injuries from the official report and news, source links, updated every 2 hours by the NBA board task) and, on each player card, his pick on today's board with the target, tier and reason. v12.00"
   ]
  }
 ]
