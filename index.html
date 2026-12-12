@@ -373,7 +373,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.12';
+const VERSION = '12.13';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2569,15 +2569,20 @@ let NXZ = { t: 0, K: null };
 // thirds): A = this window moved more than 1x its normal size, call the reverse: 52.4 / 53.8 / 53.7%. B = medium move (0.5-1x) reverses,
 // RSI extreme reverses or near a zone bounces: 50-54%, about 51% overall. C = anything else (this window's direction reverses): 47-51%.
 // Breakeven at the opening price is about 52-53.5%, so only A is above it; B and C are shown because Salim wants a call every window.
-function nxRead(nowS) { const w0 = Math.floor(nowS / 900) * 900, px = D.price, c15 = D.c15.filter(b => b.t + 900 <= w0), c60 = D.c60.filter(b => b.t + 3600 <= nowS), ob = D.c1.find(b => b.t === w0);
-  if (!px || !ob || c15.length < 40 || c60.length < 30) return null; const open = (K && K.strike && K.close === (w0 + 900) * 1000) ? K.strike : ob.o;
+// v12.13 (Salim, Dec 12: "what do you mean the app was closed? I want a call every window, no 'no call'"): nxRead(asOf) can also read the
+// market AS IT WAS at an earlier moment, from the saved candles only (price = the 1-min close at that moment). When the phone was closed at
+// 1:00 left, the call for this window is worked out from the prices at 1:00 left of the last window: the same reading, so the same call.
+function nxRead(nowS, asOf) { const past = asOf != null; if (past) nowS = asOf; const w0 = Math.floor(nowS / 900) * 900, pb = past ? D.c1.find(b => b.t === Math.floor(nowS / 60) * 60 - 60) : null, px = past ? (pb && pb.c) : D.price,
+    c15 = D.c15.filter(b => b.t + 900 <= w0), c60 = D.c60.filter(b => b.t + 3600 <= nowS), ob = D.c1.find(b => b.t === w0);
+  if (!px || !ob || c15.length < 40 || c60.length < 30) return null; const open = (!past && K && K.strike && K.close === (w0 + 900) * 1000) ? K.strike : ob.o;
   const tr = c15.slice(-15), a15 = tr.slice(1).reduce((s2, b, i) => s2 + Math.max(b.h - b.l, Math.abs(b.h - tr[i].c), Math.abs(b.l - tr[i].c)), 0) / 14 || 1;
   const mv = (px - open) / a15, st15 = E.supertrend(c15).dir.at(-1), st60 = E.supertrend(c60).dir.at(-1), cl = c15.map(b => b.c); let g = 0, l = 0; for (let i = cl.length - 14; i < cl.length; i++) { const d = cl[i] - cl[i - 1]; if (d > 0) g += d; else l -= d; }
   const rsi = l === 0 ? 100 : 100 - 100 / (1 + g / l), P = c15.slice(-60), H = [], Lo = []; for (let i = 3; i < P.length - 3; i++) { const b = P[i]; if ([1, 2, 3].every(k => b.h >= P[i - k].h && b.h >= P[i + k].h)) H.push(b.h); if ([1, 2, 3].every(k => b.l <= P[i - k].l && b.l <= P[i + k].l)) Lo.push(b.l); }
   const str = H.length >= 2 && Lo.length >= 2 ? (H.at(-1) > H.at(-2) && Lo.at(-1) > Lo.at(-2) ? 1 : H.at(-1) < H.at(-2) && Lo.at(-1) < Lo.at(-2) ? -1 : 0) : 0;
-  const m15 = D.c1.filter(b => b.t >= nowS - 900); let vu = 0, vd = 0; for (const b of m15) { if (b.c > b.o) vu += b.v || 0; else if (b.c < b.o) vd += b.v || 0; } const vp = vu + vd ? (vu - vd) / (vu + vd) : 0;
-  if (nowS - NXZ.t > 60) { try { NXZ = { t: nowS, K: E.keyZones(c15.slice(-120), c60.slice(-120), px, null, null) }; } catch (e) { NXZ = { t: nowS, K: null }; } }
-  const Z = NXZ.K, dm = Z && Z.dem && Z.dem.near, sp = Z && Z.sup && Z.sup.near, nearD = dm && (px - dm.top) / a15 < 0.5, nearS = sp && (sp.bot - px) / a15 < 0.5, zone = nearD && !nearS ? 1 : nearS && !nearD ? -1 : 0;
+  const m15 = D.c1.filter(b => b.t >= nowS - 900 && b.t < nowS); let vu = 0, vd = 0; for (const b of m15) { if (b.c > b.o) vu += b.v || 0; else if (b.c < b.o) vd += b.v || 0; } const vp = vu + vd ? (vu - vd) / (vu + vd) : 0;
+  let Z; if (past) { try { Z = E.keyZones(c15.slice(-120), c60.slice(-120), px, null, null); } catch (e) { Z = null; } }
+  else { if (nowS - NXZ.t > 60) { try { NXZ = { t: nowS, K: E.keyZones(c15.slice(-120), c60.slice(-120), px, null, null) }; } catch (e) { NXZ = { t: nowS, K: null }; } } Z = NXZ.K; }
+  const dm = Z && Z.dem && Z.dem.near, sp = Z && Z.sup && Z.sup.near, nearD = dm && (px - dm.top) / a15 < 0.5, nearS = sp && (sp.bot - px) / a15 < 0.5, zone = nearD && !nearS ? 1 : nearS && !nearD ? -1 : 0;
   let gr, d, why; if (Math.abs(mv) > 1) { gr = 'A'; d = -Math.sign(mv); why = `this window moved ${Math.abs(mv).toFixed(1)}x its normal size ${mv > 0 ? 'up' : 'down'}: after moves this big the next one went the other way 52-54%`; }
   else if (Math.abs(mv) > 0.5) { gr = 'B'; d = -Math.sign(mv); why = `medium move (${Math.abs(mv).toFixed(1)}x) ${mv > 0 ? 'up' : 'down'}, small pull back expected`; }
   else if (Math.abs(rsi - 50) > 20) { gr = 'B'; d = rsi > 50 ? -1 : 1; why = `RSI ${Math.round(rsi)} (${rsi > 50 ? 'stretched up' : 'stretched down'}), small pull back expected`; }
@@ -2593,10 +2598,11 @@ function renderNext() { const el = $('nextBox'); if (!el) return; const nowS = D
   try { localStorage.setItem(NXK, JSON.stringify(NX)); } catch (e) { }
   const rec = g => { const G = NX.filter(x => x.d && x.r && (x.g || 'A') === g); return G.length ? `${g}: ${G.filter(x => x.d === x.r).length}/${G.length}` : `${g}: –`; };
   const badge = (g, d, big) => `<div style="font-size:${big ? 32 : 24}px;font-weight:900;color:${col(d)};line-height:1.1">${d > 0 ? '▲ BET UP' : '▼ BET DOWN'} <span style="font-size:${big ? 22 : 18}px;border:2px solid ${GR[g].c};color:${GR[g].c};border-radius:8px;padding:0 8px">${g}</span></div><div class="sm">Grade ${g}: tested ${GR[g].r} right · ${GR[g].t}</div>`;
-  const cur = NX.find(x => x.w === w0), showCur = left > 300; let top;
+  let cur = NX.find(x => x.w === w0); const showCur = left > 300; let top;
+  if (!cur) { const B = nxRead(0, w0 - 60); if (B) { cur = { w: w0, d: B.d, g: B.gr, mv: +B.mv.toFixed(2), px: Math.round(B.px), why: B.why, r: null, late: 1 }; NX.push(cur); NX = NX.slice(-300); try { localStorage.setItem(NXK, JSON.stringify(NX)); } catch (e) { } } }
   if (showCur) { const line = (K && K.strike && K.close === (w0 + 900) * 1000) ? K.strike : R.open, now = R.px >= line ? 1 : -1;
-    top = cur ? `<div class="sm" style="font-size:11px;letter-spacing:.4px">THIS WINDOW'S CALL · locked at 1:00 left last window · ${new Date(w0 * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} bet</div>${badge(cur.g || 'A', cur.d, true)}<div class="sm" style="margin-top:3px">${esc(cur.why || '')}</div><div style="font-weight:800;margin-top:4px;color:${now === cur.d ? U : Dn}">${now === cur.d ? 'Winning right now' : 'Losing right now'} · BTC ${$f(R.px)} vs line ${$f(line)}</div><div class="sm">Reading for the next window starts at 5:00 left (${Math.floor((left - 300) / 60)}:${String(Math.floor((left - 300) % 60)).padStart(2, '0')}).</div>`
-      : `<div class="sm" style="font-size:11px">THIS WINDOW'S CALL</div><div style="font-size:18px;font-weight:900;color:#c8d3e0">No call was locked</div><div class="sm">The app was closed at 1:00 left of the last window. Reading for the next window starts at 5:00 left.</div>`; }
+    top = cur ? `<div class="sm" style="font-size:11px;letter-spacing:.4px">THIS WINDOW'S CALL · ${cur.late ? 'worked out from prices at' : 'locked at'} 1:00 left last window · ${new Date(w0 * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} bet</div>${badge(cur.g || 'A', cur.d, true)}<div class="sm" style="margin-top:3px">${esc(cur.why || '')}</div><div style="font-weight:800;margin-top:4px;color:${now === cur.d ? U : Dn}">${now === cur.d ? 'Winning right now' : 'Losing right now'} · BTC ${$f(R.px)} vs line ${$f(line)}</div><div class="sm">Reading for the next window starts at 5:00 left (${Math.floor((left - 300) / 60)}:${String(Math.floor((left - 300) % 60)).padStart(2, '0')}).</div>`
+      : `<div class="sm" style="font-size:11px">THIS WINDOW'S CALL</div><div style="font-size:18px;font-weight:900;color:#c8d3e0">Loading prices…</div><div class="sm">The call appears as soon as the last 15 minutes of 1-min prices are in.</div>`; }
   else { const locked = NX.find(x => x.w === key), g = locked ? locked.g : R.gr, d = locked ? locked.d : R.d;
     top = `<div class="sm" style="font-size:11px;letter-spacing:.4px">NEXT WINDOW CALL · ${new Date(key * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} bet · ${locked ? 'LOCKED' : 'locks at 1:00 left (' + Math.floor(Math.max(0, left - 60) / 60) + ':' + String(Math.floor(Math.max(0, left - 60) % 60)).padStart(2, '0') + '), can still change'}</div>${badge(g, d, true)}<div class="sm" style="margin-top:3px">${esc(locked ? locked.why : R.why)}</div><div class="sm" style="margin-top:3px">Next line will start near <b>${$f(R.px)}</b> · this window: ${R.mv >= 0 ? '+' : '-'}${$f(Math.abs(R.px - R.open))} from ${$f(R.open)}</div>`; }
   const dot = (v, t) => `<span style="color:${v > 0 ? U : v < 0 ? Dn : '#8a99ab'};font-weight:800">${v > 0 ? '▲' : v < 0 ? '▼' : '•'} ${t}</span>`;

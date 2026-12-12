@@ -1,6 +1,14 @@
 [
  {
   "date": "Dec 12",
+  "title": "Next-window call: never 'No call' (v12.13)",
+  "items": [
+   "If the app was closed when a call locks (1:00 left), the app now works out that call from the saved prices at that same moment, so every window shows BET UP or BET DOWN with a grade A, B or C.",
+   "Same timing as before: the last call stays on screen for the first 10 minutes; at 5:00 left the reading for the next window starts and its call locks at 1:00 left."
+  ]
+ },
+ {
+  "date": "Dec 12",
   "title": "Model chances: top picks of all games, by game (v12.12)",
   "items": [
    "Two lists in the same box: first the best chances of the whole night pulled from all games (the model's top lines, 80%+), shown game by game with up to 3 players each; below it the full list of every game, every team, every player at 80%+."
@@ -170,49 +178,6 @@
   "items": [
    "After v11.90, 12 more demo orders costing $0.42-$0.84 were still sent with $0.62 in the demo account and all were refused for 'insufficient balance'. The robot now treats a demo balance under $1 as empty and doesn't resend a shrunk order below $1.",
    "The Kalshi demo box now shows 'refused by Kalshi' and 'held back (empty demo account)' separately, so the counter shows whether the guard is working."
-  ]
- },
- {
-  "date": "Dec 10",
-  "title": "Kalshi demo: stop sending orders the empty account can't pay; clearer 429 label (v11.90)",
-  "items": [
-   "The Kalshi demo account has had $0.62 since Dec 8, so every demo order today was refused for 'insufficient balance'. When Kalshi briefly refuses the balance check (too many requests, 429), the robot now still uses the last good balance and doesn't send orders it can't pay.",
-   "The connection check said 'key rejected (429)'. 429 means too many requests, not a bad key; it now says so."
-  ]
- },
- {
-  "date": "Dec 10",
-  "title": "Rules signal is now WATCH ONLY; Zone back on (v11.89)",
-  "items": [
-   "Tested the Rules signal on 150 days of real 1-minute prices (the replay matched all 26 live trades): 1,184 trades, 41% won, lost money in every period and every session. Its good live week was luck, so the robot stops trading it. The card still shows it, marked WATCH ONLY.",
-   "Zone was auto-stopped after 10 live trades (-$64.93), but 3 of its 4 losses were the old 5% size from Dec 6. Re-tested on fresh data to Dec 10: 438 trades, 75% won, profit in all 3 periods. The robot trades Zone again with a fresh count.",
-   "Merged: Kalshi feed no longer freezes (v11.88) and the Kalshi boxes show time above / below the line (v11.87)."
-  ]
- },
- {
-  "date": "Dec 10",
-  "title": "Kalshi feed: no more freezing, clear warning when stuck (v11.88)",
-  "items": [
-   "The server's Kalshi feed froze at 3:00:39 AM (a request hung with no time limit), so the app kept showing the closed 2:45-3:00 window. Every request now gives up after 10 s and the loop has a watchdog, so it carries on by itself.",
-   "If the feed is ever more than 3 minutes old, the 15-min box shows a yellow 'Kalshi feed stuck' warning instead of quietly showing an old window."
-  ]
- },
- {
-  "date": "Dec 10",
-  "title": "Kalshi boxes: bar and timers now show time ABOVE / BELOW the line (v11.87)",
-  "items": [
-   "Salim asked: in the 15-min and 1-hour Kalshi price-check boxes, the green timer counts while BTC is ABOVE the line and the red timer while it is BELOW; the bar shows the share of time above (green) vs below (red), plus how far it is now and the highest / lowest it reached.",
-   "Replaces the crowd-money bar and timers on screen (their tested edge was about zero, +1.0c a bet on fresh windows). The 4:00 / 6:00 calls are unchanged.",
-   "Tested note: when the 3 late time checks agree, that side wins ~81% (120 days), but Kalshi's price already shows it: -3c a bet after the fee. A read, not a bet by itself."
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "NBA players · who to trust: every game, starters + bench, in groups (v11.86)",
-  "items": [
-   "Sports tab (NBA): tap a game to see both teams: the expected starting 5 (ESPN depth chart, marked confirmed once the lineup is posted) and the bench, with minutes, points/rebounds/assists, games played and the lines each player clears.",
-   "Groups from real box scores (last 10 team games, a missed game counts as a miss): STAR = top 2 scorers per team or 22+ (don't trust); STEADY = not a star, played 8+ of 10, 12+ minutes with a small swing, clears a line 8+ of 10 (bet these; a bench guy who gets 5+ almost every night counts); SHAKY = minutes swing, misses games, no 8/10 line, or questionable; OUT.",
-   "Shows 'minutes up/down' when his last 3 games are 4+ minutes off his average. Refreshed every hour by the sports robot (scripts/nba_players.mjs)."
   ]
  }
 ]
