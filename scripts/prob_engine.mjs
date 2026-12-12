@@ -37,6 +37,8 @@ for (const [d, D] of Object.entries(L.days)) { if (d >= today || !haveDay.has(d)
   const n = Math.min(20, Math.floor(legs.length / 3)); const top = key => legs.slice().sort((a, b) => b[key] - a[key] || (a.p + a.k < b.p + b.k ? -1 : 1)).slice(0, n);
   for (const x of top('pm')) { res.model[0]++; res.model[1] += x.hit; } for (const x of top('hb')) { res.board[0]++; res.board[1] += x.hit; } for (const x of legs) if (x.pm >= 0.8) { res.m80[0]++; res.m80[1] += x.hit; }
   res.all = [legs.length, legs.reduce((a, x) => a + x.hit, 0)];
+  // matchup list grade: did the pick beat the model's fair half line (the number FanDuel's line usually sits near)?
+  res.matchup = (D.matchup || []).map(m => { const y = val(m.p, m.k); return { ...m, got: y, hit: y == null ? null : (m.side === 'OVER' ? y > m.fair : y < m.fair) ? 1 : 0 }; });
   res.top = (D.top || []).map(t => { const y = val(t.p, t.k); return { ...t, got: y, hit: y == null ? null : y >= t.line ? 1 : 0 }; });
   L.done[d] = res; delete L.days[d]; console.log('prob engine: graded', d, 'model top', res.model.join('/'), 'board top', res.board.join('/')); }
 // running record over every graded day (all fresh: predicted before the games)
@@ -44,6 +46,7 @@ const doneDays = Object.keys(L.done).sort(); const sum = (f) => doneDays.reduce(
 const rec = { days: doneDays.length, from: doneDays[0] || null, to: doneDays[doneDays.length - 1] || null, model: sum(x => x.model), board: sum(x => x.board), m80: sum(x => x.m80), all: sum(x => x.all), cal: [], topPicks: [0, 0] };
 for (let b = 0; b < 10; b++) { const c = doneDays.reduce((a, d) => { const v = L.done[d].cal[b] || [0, 0, 0]; return [a[0] + v[0], a[1] + v[1], a[2] + v[2]]; }, [0, 0, 0]); if (c[0]) rec.cal.push({ b: `${b * 10}-${b * 10 + 10}%`, n: c[0], said: r3(c[1] / c[0]), hit: r3(c[2] / c[0]) }); }
 for (const d of doneDays) for (const t of L.done[d].top || []) if (t.hit != null) { rec.topPicks[0]++; rec.topPicks[1] += t.hit; }
+rec.matchup = [0, 0]; for (const d of doneDays) for (const t of L.done[d].matchup || []) if (t.hit != null) { rec.matchup[0]++; rec.matchup[1] += t.hit; }
 // halves of the fresh days: the engine only "passes" when it is ahead of the board rule in BOTH halves, on 10+ days and 150+ legs
 const half = doneDays.length >> 1, hs = ds => { const a = ds.reduce((s, d) => [s[0] + L.done[d].model[0], s[1] + L.done[d].model[1], s[2] + L.done[d].board[0], s[3] + L.done[d].board[1]], [0, 0, 0, 0]); return a[0] && a[2] ? a[1] / a[0] - a[3] / a[2] : 0; };
 rec.passed = doneDays.length >= 10 && rec.model[0] >= 150 && rec.model[1] / rec.model[0] - rec.board[1] / rec.board[0] >= 0.03 && hs(doneDays.slice(0, half)) > 0 && hs(doneDays.slice(half)) > 0;
@@ -57,7 +60,7 @@ const H = readJSON('data/sports/h2h.json', null); const out = { updated: new Dat
   test: (t => t && t.part2 ? { from: t.part2.from, to: t.part2.to, playerGames: t.part2.playerGames, calibration: t.part2.calibration, board: t.part2.periods.find(b => b.period === 'all'), periods: t.part2.periods.length - 1, aheadEveryPeriod: t.part2.aheadEveryPeriod } : null)(readJSON('research/nba_prob/history_results.json', null)),
   record: rec, top: [], games: [] };
 const plain = { 2: v => `opponent ${v > 0 ? 'gives up a lot' : 'is tough'} vs his position`, 3: v => v > 0 ? 'fast game' : 'slow game', 4: v => 'home', 5: v => 'back-to-back', 6: v => 'blowout risk', 7: v => v > 0 ? 'teammates out (more for him)' : 'teammates back (less for him)', 8: v => v > 0 ? 'out at his position' : 'back at his position', 9: v => v > 0 ? 'hot last 3' : 'cold last 3', 10: v => v > 0 ? 'minutes going up' : 'minutes going down', 11: v => 'starter role', 12: v => 'long rest', 13: v => v > 0 ? 'played well vs this team' : 'played badly vs this team' };
-if (H && H.date === today && (H.games || []).length) { const ledPlayers = [], ledLegs = [], cands = [];
+if (H && H.date === today && (H.games || []).length) { const ledPlayers = [], ledLegs = [], cands = [], mcands = [];
   for (const g of H.games) { const G = { id: g.id, name: g.name, time: g.time, odds: g.odds || null, teams: [] };
     for (const T of g.teams) { const O = g.teams.find(x => x !== T); const ok = new Set(T.players.filter(p => !/out|doubtful/i.test(p.status || '')).map(p => p.name));
       const miss = state.missing(T.abbr, n => !ok.has(n)); const side = { abbr: T.abbr, name: T.name, home: !!T.home, missing: miss.names, players: [] };
@@ -66,6 +69,14 @@ if (H && H.date === today && (H.games || []).length) { const ledPlayers = [], le
         // reasons: what moves tonight's number away from his usual level (PRA model), in plain words, biggest first
         const why = M.beta.pra.map((b, i) => [i, b * f.X.pra[i]]).filter(([i, e]) => i >= 2 && i !== 11 && Math.abs(e) >= 0.02).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([i, e]) => `${plain[i](i === 6 || i === 4 || i === 5 || i === 12 ? e : f.X.pra[i])} ${e > 0 ? '+' : ''}${Math.round(100 * (Math.exp(e) - 1))}%`);
         side.players.push({ name: p.name, pos: p.pos, status: p.status || null, min: Math.round(f.em), st, why });
+        // MATCHUP OVER/UNDER (v12.15, Salim Dec 12: "every day at the top, players with the best chance to go over or under, by what the opponent
+        // gives up or takes away at his position"): the model's own opponent-vs-position effect per stat (log-linear: x(1+eff)), and the
+        // FanDuel-style half lines where the over (or under) is a 58%+ chance. No FanDuel prices here: Salim compares with the app's line.
+        if (f.em >= 22 && !p.status) for (const k of ['pts', 'reb', 'ast', 'pra', 'tpm']) { const eff = Math.exp(M.beta[k][2] * f.X[k][2]) - 1, mu = pr[k].mu;
+          if (Math.abs(eff) < 0.04 || mu < MIN_AVG[k]) continue; const po = n => lineChance(M, f, k, n + 1); // chance of going OVER the half line n + 0.5
+          let fair = null, over = null, under = null; for (let n = 0; n <= Math.ceil(mu * 2.5) + 3; n++) { const c = po(n); if (c >= 0.58) over = n + 0.5; if (fair == null && c < 0.5) fair = n + 0.5; if (under == null && c <= 0.42) under = n + 0.5; }
+          const vals = f.l10.map(STAT[k]); mcands.push({ p: p.name, tm: T.abbr, vs: O.abbr, pos: p.pos, game: g.id, time: g.time, k, stat: NAMES[k], side: eff > 0 ? 'OVER' : 'UNDER', eff: r3(eff), exp: r1(mu), fair, over, under,
+            l10avg: vals.length ? r1(vals.reduce((a, b) => a + b, 0) / vals.length) : null, l10: vals }); }
         ledPlayers.push({ p: p.name, tm: T.abbr, mu: Object.fromEntries(KEYS.map(k => [k, r3(pr[k].mu)])) });
         const n = f.l10.length; for (const k of KEYS) { const vals = f.l10.map(STAT[k]);
           if (n >= 6) { const sv = vals.slice().sort((a, b) => a - b), av = sv.reduce((a, b) => a + b, 0) / n; if (av >= MIN_AVG[k]) { const tg = sv[Math.floor(0.3 * n)]; if (tg > 0) ledLegs.push([p.name, k, tg, r3(lineChance(M, f, k, tg)), r3(vals.filter(v => v >= tg).length / n)]); } }
@@ -77,10 +88,14 @@ if (H && H.date === today && (H.games || []).length) { const ledPlayers = [], le
   // GAME BY GAME (Salim, Dec 12: "this list is very good; put it out every day with as many players as you can, arranged game by game so I can
   // pick players in one game, then the next"): every player's 80%+ lines (at most 2 each), per team, best chance first.
   for (const G of out.games) for (const side of G.teams) { const sn = {}; side.likely = cands.filter(c => c.tm === side.abbr).slice().sort((a, b) => (a.status ? 1 : 0) - (b.status ? 1 : 0) || b.chance - a.chance).filter(c => (sn[c.p] = (sn[c.p] || 0) + 1) <= 2); }
+  // matchup list: per game the 3 biggest opponent effects (one stat per player), then all games by start time; 2+ overs and unders kept
+  { const per = {}, used = new Set(); out.matchup = mcands.sort((a, b) => Math.abs(b.eff) - Math.abs(a.eff)).filter(c => { if (used.has(c.p) || (per[c.game] || 0) >= 3) return false; used.add(c.p); per[c.game] = (per[c.game] || 0) + 1; return true; })
+      .sort((a, b) => (Date.parse(a.time) || 0) - (Date.parse(b.time) || 0) || a.game.localeCompare(b.game) || Math.abs(b.eff) - Math.abs(a.eff))
+      .map(c => ({ ...c, l10hit: c.side === 'OVER' ? c.l10.filter(v => v > c.fair).length : c.l10.filter(v => v < c.fair).length, l10: undefined })); }
   const seen = {}; out.top = cands.sort((a, b) => (a.status ? 1 : 0) - (b.status ? 1 : 0) || b.chance - a.chance).filter(c => (seen[c.p] = (seen[c.p] || 0) + 1) <= 2).slice(0, 30);
   // ledger: predictions are frozen once the first game of the day has started
   const first = Math.min(...H.games.map(g => Date.parse(g.time) || Infinity));
-  if (Date.now() < first || !L.days[today]) L.days[today] = { at: out.updated, k: M.k, cal: M.cal, players: ledPlayers, legs: ledLegs, top: out.top.slice(0, 20).map(t => ({ p: t.p, k: t.k, line: t.line, chance: t.chance })) };
+  if (Date.now() < first || !L.days[today]) L.days[today] = { at: out.updated, k: M.k, cal: M.cal, players: ledPlayers, legs: ledLegs, top: out.top.slice(0, 20).map(t => ({ p: t.p, k: t.k, line: t.line, chance: t.chance })), matchup: (out.matchup || []).map(m => ({ p: m.p, k: m.k, side: m.side, fair: m.fair, over: m.over, under: m.under })) };
   console.log('prob engine:', out.games.length, 'games,', ledPlayers.length, 'players,', out.top.length, 'top lines');
 } else { out.note = (H && H.date === today ? 'No NBA games today. ' : 'Tonight\'s games are not loaded yet. ') + out.note; console.log('prob engine: no slate for', today); }
 L.record = rec; writeJSON('data/sports/prob_ledger.json', L); writeJSON('data/sports/prob.json', out);

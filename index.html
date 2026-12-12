@@ -254,6 +254,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div class="hero"><div class="ic" data-i="sports"></div><div><b>Sports picks</b><span>Safest, Safe and Elevated players, parlay builder</span></div></div>
   <div class="chips" id="spChips"></div>
   <div class="sm" style="margin:-4px 2px 10px">Green = picks are ready today (number = how many). ★ = best-performing sport.</div>
+  <div id="nbaMatch"></div>
   <div id="bestTixBox"></div>
   <div id="ticketsBox"></div><div id="myTixBox"></div>
   <div id="resultsBox"></div>
@@ -373,7 +374,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.14';
+const VERSION = '12.15';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1594,7 +1595,22 @@ loadH2H(); setInterval(loadH2H, 10 * 60000);
 // risk). In test (shadow): it grades itself daily against the board rule; data/sports/prob.json + prob_ledger.json.
 let PROB, PROBG = 0, PROBP = null; async function loadProb() { try { PROB = await getJSON('data/sports/prob.json?t=' + Date.now()); } catch (e) { PROB = null; } renderProb(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-probg]'); if (b) { PROBG = +b.dataset.probg; PROBP = null; renderProb(); return; } const c = e.target.closest('[data-probp]'); if (c) { PROBP = PROBP === c.dataset.probp ? null : c.dataset.probp; renderProb(); } });
-function renderProb() { const el = $('nbaProb'); if (!el) return; const J = PROB; if (S.sport !== 'NBA' || !J || !(J.games || []).length) { el.innerHTML = ''; return; }
+// MATCHUP OVER/UNDER (v12.15, Salim Dec 12: "every day, at the top, players with the top chance of going over or under, according to what
+// the opponent gives up or takes away at his position - points, rebounds, assists, PRA"). From the player model (prob.json "matchup"): the
+// opponent-vs-position effect per stat, our number, and the half line where the over (or under) is a 58%+ chance. No FanDuel prices here.
+function renderMatch() { const el = $('nbaMatch'); if (!el) return; const J = PROB; if (S.sport !== 'NBA' || !J || !(J.matchup || []).length || J.date !== new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())) { el.innerHTML = ''; return; }
+  const posN = { G: 'guards', F: 'forwards', C: 'centers' }, byG = {}; for (const m of J.matchup) (byG[m.game] ||= []).push(m);
+  const gName = id => { const g = (J.games || []).find(x => x.id === id); return g ? g.name.replace(/ at /, ' @ ') : ''; };
+  const row = m => { const up = m.side === 'OVER', c = up ? '#1fd18b' : '#ff4d5e', good = up ? m.over : m.under, pct = Math.round(Math.abs(m.eff) * 100);
+    return `<div style="border-top:1px solid var(--line);padding:7px 0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>${esc(m.p)} <span class="sm">${esc(m.tm)} ${esc(m.pos || '')}</span></b><b style="color:${c};white-space:nowrap">${up ? '▲ OVER' : '▼ UNDER'} ${esc(m.stat)}</b></div>
+      <div style="font-size:13px;margin-top:2px">Our number <b>${m.exp}</b> · bet ${up ? 'OVER' : 'UNDER'} if FanDuel's line is <b style="color:${c}">${good != null ? good + (up ? ' or lower' : ' or higher') : '–'}</b></div>
+      <div class="sm">${esc(m.vs)} ${up ? 'gives up' : 'allows'} ${pct}% ${up ? 'more' : 'less'} ${esc(m.stat)} to ${posN[m.pos] || 'his position'} · last 10 avg ${m.l10avg ?? '–'} (${up ? 'over' : 'under'} ${m.fair}: ${m.l10hit}/10)</div></div>`; };
+  const r = J.record && J.record.matchup, recTxt = r && r[0] ? `${r[1]}/${r[0]} beat the middle line (${Math.round(r[1] / r[0] * 100)}%)` : 'first results after tonight\'s games';
+  el.innerHTML = `<div class="card" style="padding:10px 12px;border:2px solid #39c6f4"><h3 style="margin:0 0 2px">Matchup overs &amp; unders · today</h3>
+    <div class="sm" style="margin-bottom:4px">Players whose opponent gives up a lot (OVER) or shuts down (UNDER) this stat at their position. "Bet if" = the FanDuel line where our chance is 58% or more. Record: ${recTxt}.</div>
+    ${Object.values(byG).map(ms => `<div style="margin-top:6px;font-weight:800;color:#39c6f4">${esc(gName(ms[0].game))} <span class="sm">${new Date(ms[0].time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>${ms.map(row).join('')}`).join('')}
+    <div class="sm" style="font-size:10px;margin-top:6px">From the player model (this season + last, opponent vs position, pace, minutes, who's out). Opponent effects are small (4-8%), so the line matters: skip if FanDuel's line is past the "bet if" number. Paper record, graded every morning.</div></div>`; }
+function renderProb() { renderMatch(); const el = $('nbaProb'); if (!el) return; const J = PROB; if (S.sport !== 'NBA' || !J || !(J.games || []).length) { el.innerHTML = ''; return; }
   const SC = { pts: '#ff9f43', reb: '#3ea6ff', ast: '#b06cff', tpm: '#ffd23f', pra: '#1fd18b' }, SN = { pts: 'PTS', reb: 'REB', ast: 'AST', tpm: '3PM', pra: 'PRA' };
   const pc = v => Math.min(99, Math.round(100 * v)) + '%', col = v => v >= 0.8 ? '#1fd18b' : v >= 0.65 ? '#ffd23f' : v >= 0.45 ? 'inherit' : '#ff5c5c';
   const R = J.record || {}, T = J.test, rt = a => a && a[0] ? pc(a[1] / a[0]) + ' (' + a[1] + ' of ' + a[0] + ')' : 'no results yet';
