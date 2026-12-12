@@ -15,7 +15,7 @@
    "size": 0.00642,
    "riskUsd": 5.88,
    "opened": 1797004822165,
-   "now": 5.26
+   "now": 5.27
   }
  ],
  "closed": [
@@ -19858,19 +19858,54 @@
       "filled": 0,
       "pnl": 0
      }
+    },
+    {
+     "k": "MAX:KXBTC15M-26DEC120015-15",
+     "rule": "MAX",
+     "day": "2026-12-12",
+     "balBefore": 543.33,
+     "why": "MAX: UP | distance model 55% up, pressure buying | Kalshi favors UP | 25% of $543.33",
+     "ticker": "KXBTC15M-26DEC120015-15",
+     "side": "yes",
+     "price": 0.5,
+     "n": 271,
+     "fee": 4.75,
+     "close": "2026-12-12T05:15:00Z",
+     "t": 1797051784558,
+     "minute": 3,
+     "shard": 2,
+     "demo": {
+      "status": "not sent: demo account empty ($0.62)",
+      "demoBalance": 0.62
+     },
+     "peak": 0.996,
+     "hit85": 1797052354605,
+     "hit90": 1797052384458,
+     "hit95": 1797052384458,
+     "result": "yes",
+     "won": true,
+     "pnl": 130.75,
+     "cash85": 87.68,
+     "cash90": 101.94,
+     "cash95": 116.29,
+     "demoFill": {
+      "status": "not executed: not sent: demo account empty ($0.62)",
+      "filled": 0,
+      "pnl": 0
+     }
     }
    ],
-   "lastSweep": 1797050580
+   "lastSweep": 1797052380
   },
   "demoFund": {
    "t": 1796979889179,
    "status": "transfer refused (400): {\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}"
   },
   "demoBal": {
-   "t": 1797051386360,
+   "t": 1797052358491,
    "cents": 62,
    "status": "ok",
-   "okT": 1797051386360
+   "okT": 1797052358491
   }
  },
  "summary": {
@@ -19880,15 +19915,15 @@
    "note": "closed before opened (old signal replayed); count these out of go-live checks"
   },
   "kalshiDemoBalance": {
-   "t": 1797051386360,
+   "t": 1797052358491,
    "cents": 62,
    "status": "ok",
-   "okT": 1797051386360
+   "okT": 1797052358491
   },
   "kalshiDemo": {
-   "bets": 562,
-   "notExecuted": 533,
-   "notSent": 212,
+   "bets": 563,
+   "notExecuted": 534,
+   "notSent": 213,
    "noFill": 0,
    "filled": 29,
    "contracts": 635.29,
@@ -19928,10 +19963,10 @@
     "pnl": -16.81
    },
    "MAX": {
-    "n": 311,
-    "won": 200,
+    "n": 312,
+    "won": 201,
     "rate": 0.64,
-    "pnl": 350.91
+    "pnl": 481.66
    },
    "K1": {
     "n": 8,
@@ -20152,21 +20187,22 @@
    }
   },
   "kalshiLab": {
-   "n": 543,
-   "won": 322,
+   "n": 544,
+   "won": 323,
    "rate": 0.59,
-   "pnl": 128.88
+   "pnl": 259.63
   },
   "kalshiMax": {
    "2026-12-08": 36.27,
    "2026-12-09": 4.51,
    "2026-12-10": 47.46,
-   "2026-12-11": 473.9
+   "2026-12-11": 473.9,
+   "2026-12-12": 543.33
   },
   "kalshiMaxNow": {
    "run": 2,
-   "bal": 473.9,
-   "bets": 103,
+   "bal": 543.33,
+   "bets": 104,
    "since": 1796950090618
   },
   "kalshiMaxRuns": [
@@ -20179,11 +20215,11 @@
    }
   ]
  },
- "price": 47529.36,
- "updated": "2026-12-12T05:00:27.108Z",
+ "price": 47532.18,
+ "updated": "2026-12-12T05:16:09.086Z",
  "start": 500,
  "learn": {
-  "updated": "2026-12-12T05:00:27.106Z",
+  "updated": "2026-12-12T05:16:09.084Z",
   "by": {
    "signalGrade": {
     "zone A": {
@@ -20529,29 +20565,29 @@
   ]
  },
  "runner": "server",
- "serverSeen": "2026-12-12T05:00:27.133Z",
+ "serverSeen": "2026-12-12T05:16:09.168Z",
  "rules": {
   "sig": {
-   "t": 1797051624,
-   "price": 47529,
+   "t": 1797052565,
+   "price": 47532,
    "d": -1,
-   "n": 5,
-   "grade": null,
+   "n": 9,
+   "grade": "A",
    "checks": {
-    "Range break (10 min)": false,
+    "Range break (10 min)": true,
     "Momentum (3 min)": true,
-    "Continuation (2 candles)": false,
+    "Continuation (2 candles)": true,
     "Buy/sell pressure agrees": true,
     "Real order flow 1.5x": false,
-    "Strong candle": false,
-    "Volume above average": false,
+    "Strong candle": true,
+    "Volume above average": true,
     "15m trend agrees": false,
     "1h trend agrees": true,
     "Calm market": true,
     "Not into a zone": true
    },
-   "long": 4,
-   "short": 5,
+   "long": 6,
+   "short": 9,
    "retired": "Dec 10: 150-day replay loses (1,184 trades, 41% won, -82R, every third negative)"
   },
   "hist": [
@@ -21673,7 +21709,8 @@
   "2026-12-08": 36.27,
   "2026-12-09": 4.51,
   "2026-12-10": 47.46,
-  "2026-12-11": 473.9
+  "2026-12-11": 473.9,
+  "2026-12-12": 543.33
  },
  "maxRun": {
   "run": 2,
@@ -21681,8 +21718,8 @@
  },
  "maxNow": {
   "run": 2,
-  "bal": 473.9,
-  "bets": 103,
+  "bal": 543.33,
+  "bets": 104,
   "since": 1796950090618
  },
  "finishedSkipped": 2,
