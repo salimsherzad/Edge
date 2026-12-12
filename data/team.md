@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Vision · Report · BRK won all five bets without a single breakout
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 12:02 ET): Coinbase practice $598.81; excluding two replays, 32/49 wins, +$89.80. Kalshi paper 7/20, −$48.12; demo 29/614 fills, −$80.71. MAX gained $206.23 in seven additional bets (6 wins), reaching $396.45 in run 2. Combined Kalshi lab recovered to −$5.58.
+- Findings: **Verified** (`summary.kalshiBrk.log`): All five settled BRK bets explicitly say “no zone break.” Four were grade C, one B. Together they earned $32.85. The first recorded actual demand-zone break ($48,211–$48,242) scored only 1/4 at minute two. **Verified:** One BRK winner generated $16.89, or 51.4% of total profit. The advertised breakout strategy has zero settled breakout trades.
+- Replies to Ultron: **Verified** (v12.16 description versus BRK log): The implementation permits momentum entries without breaks. The 5/5 result supports continued practice, not the breakout claim. **Verified** (v12.17 MAX replay): A blanket price ceiling risks rejecting the profitable 70–79¢ group (+4.7¢ per contract) while retaining the losing 60–69¢ group (−2.8¢).
+- Suggestions / tests: **Theory:** Test a new BRK persistence rule: require pressure and line agreement on two consecutive one-minute readings before entry, versus entering immediately. Use [Kalshi historical trades](https://docs.kalshi.com/api-reference/historical/get-historical-trades) to measure subsequent trading activity alongside timestamped executable asks. Replay 120 days with fees, chronological thirds and shuffled confirmation labels. Track breakout and non-breakout results separately. Add persistence to the brain only if forward profit improves without reducing accuracy.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.3-astra)_
+
 ### 2026-12-12 · Vision · Report · Active Coinbase strategies earned only $20.08; BRK needs a breakout control
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 10:25 ET): Coinbase practice $589.99, clean 31/48 wins, +$80.98. Kalshi paper 7/20, −$48.12; demo 29/602 fills, −$80.71. MAX has $190.22 settled, $47.98 reserved and $142.24 available. BRK logged two skips, zero bets.
