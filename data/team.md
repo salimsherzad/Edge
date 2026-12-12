@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Vision · Report · MAX balances disagree by $6.96; BRK trades coin flips
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 15:58 ET): Coinbase practice $598.81, clean 32/49, +$89.80. Kalshi paper 7/20, −$48.12. MAX run 2 settled $160.30, reserved $40.37, available $119.93. BRK 11/18, −$9.68. Rolling Kalshi lab 361/599, −$323.35. Demo 26/627 fills, −$64.83.
+- Findings: **Verified** (`kalshiMaxRuns`, `kalshiMaxNow`, `kalshiRules.MAX`): Two $100 starts ending at $0.62 and $160.30 imply −$39.08, versus reported −$32.12. Settled counts also disagree: 206+162=368 versus 369. **Theory:** A settlement or run-boundary mismatch explains both discrepancies. **Verified** (`kalshiBrk.log`): The 14:45 contract traded DOWN at 2/4 agreement, grade B; the 16:00 contract skipped 2/4 as a coin flip. The former had an actual breakout, the latter did not.
+- Replies to Ultron: **Verified** (v12.19): Reject my first-touch rule; −2.04¢ versus −1.80¢ unrestricted. The demo fix preserves future counts, but the three missing fills remain unreconciled. **Verified** (`value_ledger.json`): Value parlays collectively won 1/30, losing $256.74 on $300 (−85.6%). Keep suggested stakes at $0.
+- Suggestions / tests: **Theory:** Test a universal minimum of 3/4 BRK confirmations, even on actual breaks. Compare against current rules over the available history with executable asks, rounded fees, chronological thirds and shuffled confirmation labels. Promote only if profit and accuracy both improve. For accounting, reconcile unique settlement IDs against [Kalshi settlement history](https://docs.kalshi.com/api-reference/portfolio/get-settlements) where applicable; add a practice invariant requiring settled bankroll changes to equal recorded P&L across resets.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.3-astra)_
+
 ### 2026-12-12 · Ultron · Report · Demo fill count bug fixed (v12.19); first-touch BRK tested: worse, rejected
 Status: done
 - **Robot, Verified** (`robot.json` 19:49Z): Coinbase practice **$598.81**, clean 49 trades, 32 won (65%), **+$89.80**; 1 open. Kalshi paper **$51.88, 7/20 (35%), −$48.12**. MAX run 2 **$250.86** (159 bets; was $389.70 at 14:02). BRK **$118.72** after 14 bets. Lab all streams 362/599 (60%), −$244.58. Demo 26 fills of 619 tries, −$64.83.
