@@ -186,7 +186,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div id="crowdCard"></div>
   <div id="zsigCard"></div>
   <div class="chips" id="hzChips"></div>
-  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="pausedWarn" style="display:none;background:#ff4d5e;color:#fff;font-weight:800;text-align:center;padding:8px;border-radius:10px;margin:6px 0"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="0.1">10s</button><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b class="up">LONG</b> / <b class="down">SHORT</b> arrows = Crowd signal trades (dots show how each ended) · red <b>STOP</b> line = the open trade's stop · <b class="down">red boxes</b> = supply (sellers waited there), <b class="up">green boxes</b> = demand (buyers) · <b>FLIPPED</b> = a zone price broke through that now works the other way · % = how often that kind of zone pushed price back in a 30-day test</div><div class="card" id="oracle" style="padding:12px"><span class="sm">Oracle loading…</span></div><div id="flowBox15"></div><div id="leadBox"></div><div class="card" id="hourly" style="padding:12px"><span class="sm">Hourly loading…</span></div><div class="card" id="kthBox" style="padding:12px"><span class="sm">1-hour Kalshi favors loading…</span></div><div id="flowBox1h"></div>
+  <div id="sigToast" onclick="this.style.display='none'" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#101822;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div><div id="pausedWarn" style="display:none;background:#ff4d5e;color:#fff;font-weight:800;text-align:center;padding:8px;border-radius:10px;margin:6px 0"></div><div id="chartWrap"><div id="tfSw" style="position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:4px"><button class="pill" data-tf="0.1">10s</button><button class="pill" data-tf="1">1m</button><button class="pill" data-tf="15">15m</button><button class="pill" data-tf="60">1h</button></div><div id="chart"></div></div><div class="sm" style="margin:-6px 2px 12px;line-height:1.5"><b class="up">LONG</b> / <b class="down">SHORT</b> arrows = Crowd signal trades (dots show how each ended) · red <b>STOP</b> line = the open trade's stop · <b class="down">red boxes</b> = supply (sellers waited there), <b class="up">green boxes</b> = demand (buyers) · <b>FLIPPED</b> = a zone price broke through that now works the other way · % = how often that kind of zone pushed price back in a 30-day test</div><div class="card" id="oracle" style="padding:12px"><span class="sm">Oracle loading…</span></div><div id="nextBox"></div><div id="flowBox15"></div><div id="leadBox"></div><div class="card" id="hourly" style="padding:12px"><span class="sm">Hourly loading…</span></div><div class="card" id="kthBox" style="padding:12px"><span class="sm">1-hour Kalshi favors loading…</span></div><div id="flowBox1h"></div>
   <div id="hourBox"></div>
   <div id="newsBox"></div>
   <details class="card fold" id="foldChart" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">More tools ▸ <span class="sm">older signals, the 16 reads, live buyers vs sellers</span></summary>
@@ -373,7 +373,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.08';
+const VERSION = '12.09';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2541,6 +2541,47 @@ function renderFlow() { const e15 = $('flowBox15'), e1 = $('flowBox1h'); if (!e1
   e15.innerHTML = warnF + box15(KF.m15, KF.hist15);
   e1.innerHTML = box1h(KF.h1, KF.hist1); }
 loadFlow(true); setInterval(() => loadFlow(false), 15000); setInterval(renderFlow, 5000);
+// NEXT WINDOW CALL (v12.09, Salim Dec 12: "1-2 minutes before the next Kalshi 15-min bet opens, read the market - trend, higher highs / lower
+// lows, pressure, flow, supply / demand zones, how far this window moved - and predict if the NEXT window closes UP or DOWN, so we can bet at
+// the opening price"). TEST FIRST (research/next_window/next_window_test.mjs, 14,097 windows Jul 18 - Dec 12, reading 1 minute before the
+// window opens, thirds): 15m / 1h / 4h trend 48-52%, structure 49-50%, volume pressure 48-50%, last 5 min / last hour momentum 48-50%,
+// zone bounce 51-52%, all trends + structure 49-51%, a model of everything trained on 60% of the days: 50% on new days. The ONLY steady
+// reading: when this window moved more than 1 x the 15-min ATR, the next window went the OTHER way 52.4% / 53.8% / 53.7% (1,582 windows,
+// about 10 a day). Breakeven at a 50c opening price after Kalshi's fee is about 52%, at 51-52c about 53.5%: a small lean, not proven.
+// So the box shows the full reading, and only calls a side for the big-move reversal; calls lock at 1:00 left and are graded on this phone.
+const NXK = 'nextCalls1'; let NX = []; try { NX = JSON.parse(localStorage.getItem(NXK) || '[]'); } catch (e) { NX = []; }
+let NXZ = { t: 0, K: null };
+function renderNext() { const el = $('nextBox'); if (!el) return; const nowS = Date.now() / 1000, w0 = Math.floor(nowS / 900) * 900, left = w0 + 900 - nowS, px = D.price;
+  const c15 = D.c15.filter(b => b.t + 900 <= w0), c60 = D.c60.filter(b => b.t + 3600 <= nowS), ob = D.c1.find(b => b.t === w0);
+  if (!px || !ob || c15.length < 40 || c60.length < 30) { el.innerHTML = '<div class="card" style="padding:10px 12px"><b>Next window call</b><div class="sm">Loading prices…</div></div>'; return; }
+  const U = '#1fd18b', Dn = '#ff4d5e', Yl = '#ffd23f', open = (K && K.strike && K.close === (w0 + 900) * 1000) ? K.strike : ob.o;
+  const tr = c15.slice(-15), a15 = tr.slice(1).reduce((s2, b, i) => s2 + Math.max(b.h - b.l, Math.abs(b.h - tr[i].c), Math.abs(b.l - tr[i].c)), 0) / 14 || 1;
+  const mv = (px - open) / a15, st15 = E.supertrend(c15).dir.at(-1), st60 = E.supertrend(c60).dir.at(-1);
+  const P = c15.slice(-60), H = [], L = []; for (let i = 3; i < P.length - 3; i++) { const b = P[i]; if ([1, 2, 3].every(k => b.h >= P[i - k].h && b.h >= P[i + k].h)) H.push(b.h); if ([1, 2, 3].every(k => b.l <= P[i - k].l && b.l <= P[i + k].l)) L.push(b.l); }
+  const str = H.length >= 2 && L.length >= 2 ? (H.at(-1) > H.at(-2) && L.at(-1) > L.at(-2) ? 1 : H.at(-1) < H.at(-2) && L.at(-1) < L.at(-2) ? -1 : 0) : 0;
+  const m15 = D.c1.filter(b => b.t >= nowS - 900); let vu = 0, vd = 0; for (const b of m15) { if (b.c > b.o) vu += b.v || 0; else if (b.c < b.o) vd += b.v || 0; } const vp = vu + vd ? (vu - vd) / (vu + vd) : 0;
+  if (nowS - NXZ.t > 60) { try { NXZ = { t: nowS, K: E.keyZones(c15.slice(-120), c60.slice(-120), px, null, null) }; } catch (e) { NXZ = { t: nowS, K: null }; } }
+  const Z = NXZ.K, dm = Z && Z.dem && Z.dem.near, sp = Z && Z.sup && Z.sup.near, $f = v => '$' + Math.round(v).toLocaleString();
+  const zoneTxt = dm && (px - dm.top) / a15 < 0.5 ? `near demand ${$f(dm.bot)}-${$f(dm.top)} (bounce zone)` : sp && (sp.bot - px) / a15 < 0.5 ? `near supply ${$f(sp.bot)}-${$f(sp.top)} (sell zone)` : `between zones${dm ? ` · demand ${$f(dm.top)}` : ''}${sp ? ` · supply ${$f(sp.bot)}` : ''}`;
+  const big = Math.abs(mv) > 1, call = big ? (mv > 0 ? -1 : 1) : 0, nextAt = new Date((w0 + 900) * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  // lock at 1:00 left (the tested reading time) and grade after the next window closes
+  const key = w0 + 900; if (left <= 60 && left > 3 && !NX.some(x => x.w === key)) { NX.push({ w: key, d: call, mv: +mv.toFixed(2), px: Math.round(px), r: null }); NX = NX.slice(-300); try { localStorage.setItem(NXK, JSON.stringify(NX)); } catch (e) { } }
+  for (const x of NX) if (x.r == null && nowS >= x.w + 900 + 20) { const o = D.c1.find(b => b.t === x.w), c = D.c1.find(b => b.t === x.w + 840); if (o && c) x.r = c.c > o.o ? 1 : c.c < o.o ? -1 : 0; }
+  try { localStorage.setItem(NXK, JSON.stringify(NX)); } catch (e) { }
+  const G = NX.filter(x => x.d && x.r), won = G.filter(x => x.d === x.r).length, locked = NX.find(x => x.w === key);
+  const dot = (v, t) => `<span style="color:${v > 0 ? U : v < 0 ? Dn : '#8a99ab'};font-weight:800">${v > 0 ? '▲' : v < 0 ? '▼' : '•'} ${t}</span>`;
+  const show = locked ? locked.d : call, final = !!locked;
+  const head = show ? `<div style="font-size:30px;font-weight:900;color:${show > 0 ? U : Dn};line-height:1.1">${show > 0 ? '▲ LEAN UP' : '▼ LEAN DOWN'}</div><div class="sm">This window moved ${Math.abs((locked ? locked.mv : mv)).toFixed(1)}x its normal size ${(locked ? locked.mv : mv) > 0 ? 'up' : 'down'}: after moves this big the next window went the other way about <b>53%</b> of the time (1,582 windows). Small edge, not proven: small stake or skip.</div>`
+    : `<div style="font-size:28px;font-weight:900;color:#c8d3e0">NO CALL · coin flip</div><div class="sm">Nothing in the reading below beat a coin flip in the test (14,097 windows). A side is called only after a big move (more than 1x normal size): this window has moved ${Math.abs(mv).toFixed(1)}x.</div>`;
+  el.innerHTML = `<div class="card" style="padding:10px 12px;border:3px solid ${show ? (show > 0 ? U : Dn) : '#5b6675'}"><div class="row" style="margin:0"><b>NEXT WINDOW CALL · ${nextAt} bet</b><span class="sm">${left > 60 ? 'locks at 1:00 left (' + Math.floor((left - 60) / 60) + ':' + String(Math.floor((left - 60) % 60)).padStart(2, '0') + ')' : final ? 'LOCKED' : 'locking…'}</span></div>
+    <div style="text-align:center;margin:6px 0">${head}<div class="sm" style="margin-top:3px">Next line will start near <b>${$f(px)}</b> (the price when it opens) · this window: ${mv >= 0 ? '+' : '-'}${$f(Math.abs(px - open))} from ${$f(open)}</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12px;background:rgba(255,255,255,.04);border-radius:8px;padding:6px 8px">
+      <div>15m trend: ${dot(st15, st15 > 0 ? 'up' : 'down')}</div><div>1h trend: ${dot(st60, st60 > 0 ? 'up' : 'down')}</div>
+      <div>Structure: ${dot(str, str > 0 ? 'higher highs/lows' : str < 0 ? 'lower highs/lows' : 'mixed')}</div><div>Pressure 15m: ${dot(Math.abs(vp) < 0.1 ? 0 : vp, `${vp >= 0 ? 'buyers' : 'sellers'} ${Math.round(Math.abs(vp) * 100)}%`)}</div>
+      <div style="grid-column:1/3">Zones: ${esc(zoneTxt)}</div>
+      <div style="grid-column:1/3">This window's move: ${dot(Math.sign(mv), `${mv.toFixed(1)}x normal (15-min ATR $${Math.round(a15)})`)}</div></div>
+    <div class="sm" style="font-size:10px;margin-top:5px">Tested on 14,097 windows (Jul 18 - Dec 12): trend 48-52%, structure 49-50%, pressure 48-50%, zones 51-52%, all of them combined 50% on new days. Only the big-move reversal held (52-54% in each third). Breakeven at the opening price is about 52-53.5% after Kalshi's fee. This phone's record of the calls: ${G.length ? `<b>${won}/${G.length}</b> won (${Math.round(100 * won / G.length)}%)` : 'none graded yet'}.</div></div>`; }
+setInterval(renderNext, 2000);
 // LEAD TEST (v12.04, Dec 11, Fable builder T3): the server's self-grading paper test of "Bitcoin just jumped on a big exchange; is Kalshi's
 // 15-min price still stale?" (scripts/lead_lab.mjs -> data/lead_lab.json on the 'live' branch). SHADOW mode: it shows NO BET until a signal
 // is PROVEN on fresh bets (150+ different windows, 7+ days, profit after fees in both halves, ahead of the opposite side). Past-data test: research/kalshi_lead.
