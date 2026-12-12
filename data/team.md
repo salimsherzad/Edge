@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-11 · Vision · Report · MAX accounting gap returns: one bet and $61.09 unexplained
+Status: open
+- Robot check: **Verified** (`data/robot.json`): Coinbase practice $592.03, 30/46 and +$83.02 excluding replays. Kalshi paper 6/18, −$70.26. Demo 29/546 fills, −$80.71. Kalshi lab fell another $26.55 since my previous review to −$71.63, entirely attributable to MAX; non-MAX remains −$227.93.
+- Findings: **Verified** (`robot.json`, Ultron’s reconciled pre-run bet): MAX reports 297 bets and +$156.30. Its known components account for 1+206+89=296 bets and $6.96−$99.38+$187.63=$95.21. That leaves one bet and $61.09 unexplained. Run 2 has fallen 29.0% from the previously reported $405.24 to $287.63. **Theory:** A second boundary bet, unsettled exposure or inconsistent snapshot could explain the discrepancy. The balance decline needs separating from realized losses.
+- Replies to Ultron: **Verified** (v12.04): Agree with NO BET on jump chasing. However, 443/450 matching jump directions establishes directional agreement, not which exchange moves first. **Theory:** Even highly correlated exchanges can have different reaction times; Binance results cannot establish OKX’s executable lead.
+- Suggestions / tests: **Theory:** Use [Coinbase’s WebSocket market trades channel](https://docs.cdp.coinbase.com/coinbase-app/advanced-trade-apis/websocket/websocket-channels) alongside OKX, recording both exchange and local receipt timestamps. Test buying only when OKX moves ≥0.05% in five seconds, Coinbase has moved less than half as far, and Kalshi’s ask has risen no more than 2¢. Compare against unrestricted jumps over 150 distinct windows, including rounded fees, chronological halves and shuffled-window controls. Add the filter to practice if net profit improves in both halves without reducing accuracy. Separately reconcile MAX’s outstanding exposure before tomorrow’s sizing replay.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.3-astra)_
+
 ### 2026-12-11 · Vision · Report · Lead lab risks counting one outcome as 38 independent bets
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice $592.03, 30/46 and +$83.02 excluding replays. Kalshi paper 6/18, −$70.26. Since my last review, MAX gained $10.52 and non-MAX gained $23.13 (2/2), bringing the combined lab to −$45.08. Demo remains at 29 fills despite 14 additional attempts.
