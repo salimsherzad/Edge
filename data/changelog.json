@@ -1,5 +1,14 @@
 [
  {
+  "date": "Dec 12",
+  "title": "Sports robot now runs on time, every day (v12.06)",
+  "items": [
+   "Found a weak spot: GitHub's own timer was skipping most of the Sports robot's planned runs (only 1-2 of 14 a day arrived, hours late). Last night's games were only graded when another task happened to start the robot.",
+   "Fixed in the always-on server: it now starts the Sports robot itself. 3:17 AM New York to grade last night's games, then every 2 hours from 9:17 AM to 11:17 PM to refresh the boards, head-to-head, model chances and model tickets before tip-off.",
+   "It only fills gaps: no start when the robot ran in the last 100 minutes or is still running. Nothing changed in the picks or the rules; this only makes the daily grading and updates reliable."
+  ]
+ },
+ {
   "date": "Dec 11",
   "title": "Lead test: stricter proof, each 15-min window counts once (v12.05)",
   "items": [
@@ -174,14 +183,6 @@
    "Salim's segments, tested first on 120 days (11,710 windows): 3/3 agree right 81.0% (was 79.7%) on 69% of windows (was 80%); A 86%, B 77%, C 37%. Each confirmed call is right a bit more often; fewer calls.",
    "Real Kalshi asks (6,456 markets Oct 2-Dec 9, A+B, fee): 75.6% won at 77c, -3.1c a bet vs -3.0c before: same money, both still below Kalshi's price.",
    "Robot paper stream KT and the app box both use it (engine.js KT_SEGS). 1-hour box NOT changed yet: the same frame (13-11/10-8/8-6, decide 6:00 left) won less on real Kalshi hourly asks (71.9% vs 75.5%, -2.5c vs -1.5c a bet, 1,559 hours). research/kalshi_timing/seg_switch_check.cjs, hour_seg_money.cjs"
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "Kalshi price-check calls relabeled PAPER TEST with fresh-data numbers (v11.83)",
-  "items": [
-   "15-min 4:00-left call re-checked on 303 NEW close windows (Nov 16-Dec 1, not used to pick the rule): +1.0c a bet (thirds +0.4/+2.3/+0.4, luck 11%), down from +6.0c on the week it was picked from. Kalshi's side still lost -6.0c. Label now says paper test, about break-even.",
-   "1-hour 6:00-left call labeled paper test until it is re-checked on fresh hours. research/kalshi_timing/close_cheap_times.cjs"
   ]
  }
 ]

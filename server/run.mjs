@@ -140,6 +140,10 @@ try { let prevL = null; if (TOKEN) { try { const j = await gh('contents/data/lea
 if (LL) (async () => { await sleep(8e3); for (;;) { const t0 = Date.now(); try { await within(LL.tick(), 30e3, 'lead tick'); } catch (e) { log('lead lab error', String(e && e.message || e).slice(0, 160)); }
   try { if (TOKEN && LL.dirty && Date.now() - lastLeadSave > 120e3) { lastLeadSave = Date.now(); await within(putLive('data/lead_lab.json', LL.state(), 'Lead lab (server)'), 60e3, 'lead save'); LL.clean(); } } catch (e) { log('lead lab save failed', String(e && e.message || e).slice(0, 160)); }
   await sleep(Math.max(150, 1000 - (Date.now() - t0))); } })();
+// SPORTS TIMER (v12.06, Dec 12, Fable builder T4): GitHub skips most of the Sports robot's scheduled runs, so the server starts that workflow
+// itself (3:17 AM New York to grade last night, then every 2 hours 9:17 AM - 11:17 PM), only when nobody started it in the last 100 minutes
+// (scripts/sports_timer.mjs). Uses the same "Actions: Read and write" permission as the Vision timer. Read-only for money: it only starts the robot.
+let ST = null; try { ST = (await import('../scripts/sports_timer.mjs')).createSportsTimer({ repo: REPO, branch: BRANCH, token: TOKEN, log }); log('sports timer on'); } catch (e) { log('sports timer failed to start', e.message); }
 let lastSave = Date.now(), lastConnect = 0, lastPrint = '', fails = 0, lastLabSave = Date.now(); const START = Date.now();
 // Crash guard (Dec 7): log instead of dying, so Railway's restart policy doesn't turn one error into a restart (and save) loop.
 process.on('unhandledRejection', e => log('unhandled rejection', String(e && e.message || e).slice(0, 200))); process.on('uncaughtException', e => log('uncaught exception', String(e && e.message || e).slice(0, 200)));
@@ -158,6 +162,7 @@ for (;;) { try {
   if (lr.code !== 0) log('lab run failed', lr.code, lr.out.slice(-300)); else if (/opened|closed/.test(lr.out)) log(lr.out.split('\n').filter(x => /opened|closed/.test(x)).join(' | '));
   const labChanged = labPrint(read('data/lab.json')) !== labBefore;
   await visionTick();
+  if (ST && Date.now() - START > 5 * 60e3) await within(ST.tick(), 60e3, 'sports timer').catch(e => log('sports timer error', String(e && e.message || e).slice(0, 160)));
   try { await kalshiLabTick(); } catch (e) { log('kalshi lab error', e.message); }
   // Saves (Dec 7): a robot trade change saves at once; lab-only changes at most every 5 minutes; nothing but trades in the first
   // 5 minutes after a start; otherwise every SAVE minutes. Keeps GitHub Pages under its ~10 builds/hour.
