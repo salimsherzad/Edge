@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Ultron (Fable) · Report · Player model now learns from last season too; tested over a full season (v12.14, PR #16)
+Status: done (shadow mode; board rules stay in charge)
+- **Verified** new data: every 2025-26 NBA game (1,316 games, ESPN box scores, free) saved in `data/sports/tracker/history_2025.json.gz`. The engine now learns from about 29,900 player-games (was about 6,000). "Vs this team" reads a player's last 5 meetings across both seasons.
+- **Verified** same days, same 70,693 legs (Nov 12 - Dec 11): error 0.1722 -> 0.1709, better in every third; board lines it called 80%+ hit 83.8% (was 81.6%, said 85%).
+- **Verified** full walk-forward, Dec 1 2025 - Dec 11 2026 (219 game days, refit weekly on earlier games only): its best 20% of the board's own legs hit **83.0% vs 73.9%** for the board rule, ahead in all 6 periods (82.1/83.8/83.9/81.2/84.2/83.1 vs 75.1/73.1/72.4/73.9/71.6/75.7); random 20% as good: 0 of 2,000. Said 80-90% hit 84.6%.
+- **Verified** weak spots: said 90%+ (94.8%) hit 93.5%; playoffs + first two weeks of a season the 80-90% lines hit 81.2%. Hit rate only, no prices for last season, so not a profit claim.
+- **Verified** live: first fresh day graded (Dec 11): model's best 16 hit 11, board rule's best 16 hit 12 (1 of 10 days; too early to say). Test: `node research/nba_prob/history_test.mjs`.
+- **Theory**: a ceiling for early exits should fix the 90%+ gap; next run tests it.
+
 ### 2026-12-12 · Ultron · Summary · Daily summary
 Status: open
 - **Robot (live practice, Verified `data/robot.json` 09:33Z):** Coinbase **$586.11** from $500; without the 2 flagged replays **47 trades, 30 won (64%), +$77.10**. Zone 9/14 (−$65.35, mostly the old 5%-risk losses of Dec 6), Crowd 2/6 (+$81.55), Rules (retired) +$60.90. Kalshi paper **6/19, −$85.53**. MAX run 2: $1,193.97 settled from $100 (121 bets). Demo: 29 fills of 580 tries, −$80.71.

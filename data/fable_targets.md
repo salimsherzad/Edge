@@ -9,13 +9,18 @@
   Output data/sports/prob.json (every player, every line, tonight) + data/sports/prob_ledger.json (self-grading; record.passed = ahead of
   the board rule on 10+ fresh days, both halves). Test: research/nba_prob/walkforward.mjs (80-90% legs hit 84.6%; best 20% of board legs
   81.2% vs 74.9% board rule, all thirds). App: Sports > NBA > "Model chances · tonight" (IN TEST).
+- DONE Dec 12 (v12.14, PR #16): last season's box scores (scripts/history_backfill.mjs -> data/sports/tracker/history_2025.json.gz, 1,316 games,
+  ESPN) and the engine learns from both seasons (scripts/prob_rows.mjs allRows; new-season handling in prob_model; "vs this team" = last 5
+  meetings across seasons). Test research/nba_prob/history_test.mjs: same legs, more accurate in every third (error 0.1722 -> 0.1709); full
+  walk-forward Dec 2025 -> Dec 2026 (219 days, 6 periods): best 20% of board legs 83.0% vs 73.9% board rule, ahead in all 6; said 80-90% hit 84.6%.
+  First graded day checked (Dec 11): grading ran after the tracker; model best 20: 11 of 16, board rule 12 of 16; 80-90% lines hit 87%.
 - NEXT (in order):
-  1. Check the first graded days in prob_ledger.json (did grading run after the tracker? calibration live vs test?). Fix anything off.
-  2. Add inputs and keep only what improves the walk-forward test: last-5 vs tonight's opponent across seasons (data/sports/h2h.json /
-     h2h_cache.json), the real game total and spread (ESPN pickcenter) instead of the team-strength stand-in, confirmed starters,
-     due-down / bounce-back after a big or bad game, reasons from data/sports/why.json, injury exits (very low minutes) as a separate risk.
-  3. The model is a little too sure above 90% (said 94.9%, hit 93.8%) and on hand-picked board lines (85.6% -> 81.6%): add a top-end correction.
-  4. More history: backfill last season's box scores (ESPN, free) so the test covers more than 7 weeks.
+  1. Top-end correction: said 90%+ (94.8%) hits 93.5% -> add a ceiling for early exits / odd games (fit on earlier games, check in history_test part 2).
+  2. Weak spot: playoffs + first two weeks of a season (80-90% lines hit 81.2%): shrink toward last season less/more, test; mark playoffs as an input.
+  3. More inputs, keep only what improves history_test: real game total and spread (ESPN pickcenter) instead of the team-strength stand-in,
+     confirmed starters, due-down / bounce-back after a big or bad game, reasons from data/sports/why.json, injury exits as a separate risk.
+  4. Re-run the ticket test (research/nba_prob/tickets_test.mjs) over the full season with allRows (it still uses this season only).
+  5. Keep checking prob_ledger.json fresh days (needs 10 days, both halves, before any switch-over).
 
 ## T2 Automatic best tickets from the engine
 - DONE Dec 11 (v12.03, PR #12): scripts/prob_tickets.mjs + prob_tickets_lib.mjs in the sports robot (after the Kalshi value step), SHADOW mode.
@@ -66,3 +71,5 @@
   (then do T1 NEXT 1 / T2 NEXT 1). If no run appears: read the server log line "SPORTS TIMER OFF" case (token permission) and fall back.
   Same weak timer likely hits learn.yml / news.yml: check their run lists and add them to the server timer if they miss runs.
 - Open PRs #2, #6, #7 (Dec 7, v11.16-11.21) are old and far behind main (now v12.02); left for Ultron's nightly review / Salim.
+- Dec 12 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:07 UTC, lead lab 11:11 UTC leader OKX, h2h + prob + tickets for Dec 12, 8 games).
+  Server sports timer CONFIRMED: workflow_dispatch run 08:51 UTC Dec 12 OK; prob_ledger + prob_tickets_ledger graded Dec 11. learn.yml / news.yml run daily (1 and 1-2 runs a day), no misses seen.
