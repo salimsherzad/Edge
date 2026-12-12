@@ -36,4 +36,18 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     // a day saved before v12.05 (no window split) counts as ONE window, however many bets it holds
     const old = L.verdict({ '2026-12-11': { n: 60, w: 40, p: 36, pnl: 3.2, q: 12, c: -6, cn: 60 } }); if (old.wnd !== 1 || old.old !== 1 || old.first.n !== 0 || old.status !== 'testing') throw new Error('old day ' + JSON.stringify(old));
     const buf = []; for (let i = 0; i <= 10; i++) buf.push([100 + i, 50000 * (1 + i * 1e-4)]); const r = L.retBps(buf, 110, 5); if (!(r > 4.9 && r < 5.1)) throw new Error('ret ' + r); if (L.retBps(buf, 120, 5) !== null) throw new Error('stale price used'); }); }
+// Sports timer (v12.06): the server starts the Sports robot only inside a slot, never twice within 100 minutes, never on top of a running one.
+{ const S = await import('./sports_timer.mjs'); const at = (iso) => Date.parse(iso); // December = New York is UTC-5
+  t('sports timer: slots, gaps, no double start', () => {
+    if (S.sportsSlot(at('2026-12-12T08:16:00Z')) !== null) throw new Error('3:16 AM should be closed'); if (S.sportsSlot(at('2026-12-12T08:17:00Z')) !== '2026-12-12 3') throw new Error('3:17 AM slot');
+    if (S.sportsSlot(at('2026-12-12T10:30:00Z')) !== null) throw new Error('5:30 AM should be closed'); if (S.sportsSlot(at('2026-12-12T14:20:00Z')) !== '2026-12-12 9') throw new Error('9:20 AM slot');
+    if (S.sportsSlot(at('2026-12-13T05:10:00Z')) !== '2026-12-12 23') throw new Error('12:10 AM belongs to the 11 PM slot: ' + S.sportsSlot(at('2026-12-13T05:10:00Z'))); if (S.sportsSlot(at('2026-12-13T06:17:00Z')) !== null) throw new Error('1:17 AM should be closed');
+    if (S.sportsSlot(at('2026-07-01T07:17:00Z')) !== '2026-07-01 3') throw new Error('summer time slot');
+    const now = at('2026-12-12T08:20:00Z'); if (!S.sportsDue(now, [{ created_at: '2026-12-12T01:26:01Z', status: 'completed' }], 0).due) throw new Error('should start');
+    if (S.sportsDue(now, [{ created_at: '2026-12-12T07:00:00Z', status: 'completed' }], 0).due) throw new Error('ran 80 min ago'); if (S.sportsDue(now, [{ created_at: '2026-12-12T03:00:00Z', status: 'in_progress' }], 0).due) throw new Error('one is running');
+    if (S.sportsDue(now, [], now - 30 * 60e3).due) throw new Error('server started one 30 min ago'); if (S.sportsDue(at('2026-12-12T10:30:00Z'), [], 0).due) throw new Error('no slot'); });
+  const calls = []; let runs = [{ created_at: '2026-12-12T01:26:01Z', status: 'completed' }]; const fake = async (u, o) => { calls.push((o && o.method) || 'GET'); return u.endsWith('/dispatches') ? { ok: true, status: 204, text: async () => '' } : { ok: true, status: 200, json: async () => ({ workflow_runs: runs }) }; };
+  const T = S.createSportsTimer({ repo: 'x/y', branch: 'main', token: 't', fetchFn: fake }); const n0 = Date.parse('2026-12-12T08:20:00Z');
+  const a = await T.tick(n0), b = await T.tick(n0 + 6 * 60e3), c = await T.tick(n0 + 30 * 60e3); runs = []; const d = await T.tick(n0 + 6 * 3600e3 + 60e3), e = await T.tick(n0 + 6 * 3600e3 + 7 * 60e3);
+  t('sports timer: one start per slot', () => { if (!a || !a.started || b || c) throw new Error('first slot ' + JSON.stringify([a, b, c])); if (!d || !d.started || e) throw new Error('next slot ' + JSON.stringify([d, e])); if (calls.filter(x => x === 'POST').length !== 2) throw new Error('posts ' + calls.join(',')); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
