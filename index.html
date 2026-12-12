@@ -373,7 +373,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.13';
+const VERSION = '12.14';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1618,7 +1618,7 @@ function renderProb() { const el = $('nbaProb'); if (!el) return; const J = PROB
   el.innerHTML = `<div class="card" style="padding:10px 12px"><div class="row" style="margin:0"><h3 style="margin:0">Model chances · tonight <span style="font-size:11px;color:#ffd23f;border:1px solid #ffd23f;border-radius:6px;padding:1px 5px">IN TEST</span></h3><span class="sm">${esc(J.date)}</span></div>
     <div class="sm">A model that learns again every day from every game this season. For each player it gives the chance he reaches each line in <b>tonight's</b> game: his minutes and form, the opponent's defense vs his position, pace, teammates out, rest and blowout risk. It does not pick tickets yet: it grades itself every day first.</div>
     <div style="margin:6px 0;padding:6px 8px;border-radius:8px;background:rgba(31,209,139,.07);font-size:12px"><b>Honest record</b><br>
-      ${T ? `Past games it never saw (${fdS(T.from)} - ${fdS(T.to)}, ${T.playerGames.toLocaleString()} player-games): lines it called 80-90% hit <b>${pc((T.calibration.find(c => c.bucket === '80-90%') || {}).hit || 0)}</b>, 70-80% hit <b>${pc((T.calibration.find(c => c.bucket === '70-80%') || {}).hit || 0)}</b>. Its best 20% of the board's own lines hit <b style="color:#1fd18b">${pc(T.board.model20)}</b> vs <b>${pc(T.board.board20)}</b> for the board rule.<br>` : ''}
+      ${T ? `Past games it never saw (${fdS(T.from)} - ${fdS(T.to)}, ${T.playerGames.toLocaleString()} player-games): lines it called 80-90% hit <b>${pc((T.calibration.find(c => c.bucket === '80-90%') || {}).hit || 0)}</b>, 70-80% hit <b>${pc((T.calibration.find(c => c.bucket === '70-80%') || {}).hit || 0)}</b>. Its best 20% of the board's own lines hit <b style="color:#1fd18b">${pc(T.board.model20)}</b> vs <b>${pc(T.board.board20)}</b> for the board rule${T.aheadEveryPeriod ? `, ahead in all ${T.periods} parts of the test` : ''}.<br>` : ''}
       Live since it started (${R.days || 0} day${R.days === 1 ? '' : 's'} graded): model's best 20 a day ${rt(R.model)} · board rule's best 20 a day ${rt(R.board)} · its top list ${rt(R.topPicks)}.<br><span class="sm">${esc(R.verdict || '')}</span></div>
     ${topByGame}
     ${byGame}

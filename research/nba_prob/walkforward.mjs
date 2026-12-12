@@ -4,7 +4,8 @@
 // the plain last-10 hit rate as a probability. Output: research/nba_prob/results.json
 import fs from 'node:fs';
 import { buildSamples, fit, predict, lineChance, KEYS, LINES, STAT } from '../../scripts/prob_model.mjs';
-const rows = JSON.parse(fs.readFileSync(new URL('../../data/sports/tracker/games.json', import.meta.url))).rows;
+import { allRows, seasonRows } from '../../scripts/prob_rows.mjs';
+const rows = process.env.SEASON_ONLY ? seasonRows() : allRows(); // Dec 12: the model also learns from last season (history_test.mjs shows it is better); SEASON_ONLY=1 = the old way
 const START = process.env.START || '2026-11-12', DROP = (process.env.DROP || '').split(',').filter(Boolean).map(Number);
 const { samples } = buildSamples(rows);
 if (DROP.length) for (const s of samples) for (const k of KEYS) for (const i of DROP) s.X[k][i] = 0; // ablation: switch features off

@@ -15,11 +15,15 @@ export const STAT = { pts: r => r.pts, reb: r => r.reb, ast: r => r.ast, tpm: r 
 export const KEYS = Object.keys(STAT);
 export const LINES = { pts: [5, 8, 10, 12, 15, 18, 20, 25, 30, 35], reb: [2, 3, 4, 5, 6, 8, 10, 12, 14], ast: [2, 3, 4, 5, 6, 8, 10], tpm: [1, 2, 3, 4, 5], pra: [10, 15, 20, 25, 30, 35, 40, 45, 50] };
 export const NAMES = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes', pra: 'pts+reb+ast' };
-export const FEATS = ['base', 'his level', 'opponent defense vs his position', 'game pace', 'home', 'back-to-back', 'blowout risk', 'teammates out', 'teammates out at his position', 'last-3 form', 'minutes trend', 'starter', 'long rest', 'vs this team this season'];
+export const FEATS = ['base', 'his level', 'opponent defense vs his position', 'game pace', 'home', 'back-to-back', 'blowout risk', 'teammates out', 'teammates out at his position', 'last-3 form', 'minutes trend', 'starter', 'long rest', 'vs this team (last 5 meetings)'];
 export const pg = p => /C/.test(p || '') ? 'C' : /F/.test(p || '') ? 'F' : 'G';
 const dayBefore = d => new Date(Date.parse(d + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
 const daysBetween = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+// Switches the walk-forward test can flip (research/nba_prob/history_test.mjs). The values here are the ones that passed the test.
+// vsN: "vs this team" looks at his last N meetings (any season, any team he was on; Salim's head-to-head spec = 5). vsFull: meetings needed
+// for full weight. defKeep: how much of last season's "defense vs position" record a team keeps when a new season starts.
+export const OPT = { vsN: 5, vsFull: 2, defKeep: 0.3 };
 
 // ---------- rolling state: everything known BEFORE a given day ----------
 export class State {
@@ -29,6 +33,9 @@ export class State {
   rate(p, k, pos) { const g = this.games(p), f = STAT[k]; let s = 0, m = 0; for (let i = g.length - 1, j = 0; i >= 0; i--, j++) { const w = 0.93 ** j; s += w * f(g[i]); m += w * g[i].min; }
     const L = this.lg.get(pos + '|' + k); const lr = L && L.m ? L.s / L.m : 0; return (s + lr * 60) / (m + 60); }
   defF(opp, pos, k) { const L = this.lg.get(pos + '|' + k), D = this.def.get(opp + '|' + pos + '|' + k); if (!L || !L.m) return 1; const lr = L.s / L.m; if (!lr) return 1; const s = D ? D.s : 0, m = D ? D.m : 0; return ((s + lr * 1500) / (m + 1500)) / lr; }
+  // a new season starts (60+ days without games): team records start again (pace, strength, who the regulars are), defense vs
+  // position keeps only a small part of last season; every player's own history stays (level, minutes, games vs each opponent).
+  newSeason(d) { this.ss = d; this.T = new Map(); for (const v of this.def.values()) { v.s *= OPT.defKeep; v.m *= OPT.defKeep; } }
   team(t) { return this.T.get(t) || []; }
   pace(t) { const g = this.team(t); const lt = this.lgTot.n ? this.lgTot.s / this.lgTot.n : 225; const s = g.reduce((a, x) => a + x.tot, 0); return ((s + lt * 6) / (g.length + 6)) / lt; }
   rating(t) { const g = this.team(t); return g.reduce((a, x) => a + x.mg, 0) / (g.length + 6); }
@@ -43,14 +50,14 @@ export class State {
     const tg = this.team(tm), b2b = tg.length && tg[tg.length - 1].d === dayBefore(day) ? 1 : 0, rest = tg.length ? daysBetween(tg[tg.length - 1].d, day) : 3;
     const expMg = this.rating(tm) - this.rating(opp) + (home ? 2.5 : -2.5);
     const pm = l5.reduce((a, x) => a + (x._miss || 0), 0) / l5.length, pmp = l5.reduce((a, x) => a + (x._missPos || 0), 0) / l5.length;
-    const vs = g.filter(x => x.opp === opp), pace = Math.log(this.pace(tm) * this.pace(opp));
-    const common = { em, pos, b2b, rest, expMg, missNames: miss.names, l10: g.slice(-10) }; const X = {}, base = {};
+    const vs = g.filter(x => x.opp === opp).slice(-OPT.vsN), pace = Math.log(this.pace(tm) * this.pace(opp));
+    const common = { em, pos, b2b, rest, expMg, missNames: miss.names, l10: g.slice(-10).filter(x => !this.ss || x.d >= this.ss) }; const X = {}, base = {};
     for (const k of KEYS) { const f = STAT[k], mb = em * this.rate(p, k, pos); base[k] = mb;
       X[k] = [1, Math.log(mb + 0.25), Math.log(this.defF(opp, pos, k)), pace, home ? 1 : 0, b2b, Math.abs(expMg) / 10,
         clamp((miss.all - pm) / 48, -1.5, 1.5), clamp((miss[pos] - pmp) / 48, -1.5, 1.5),
         Math.log((l3.reduce((a, x) => a + f(x), 0) / l3.length + 1) / (mb + 1)), clamp((l3.reduce((a, x) => a + x.min, 0) / l3.length - em) / Math.max(em, 10), -1, 1),
         l5.filter(x => x.st).length / l5.length, rest >= 3 ? 1 : 0,
-        vs.length ? Math.min(vs.length, 2) / 2 * Math.log((vs.reduce((a, x) => a + f(x), 0) / vs.length + 1) / (mb + 1)) : 0]; }
+        vs.length ? Math.min(vs.length, OPT.vsFull) / OPT.vsFull * Math.log((vs.reduce((a, x) => a + f(x), 0) / vs.length + 1) / (mb + 1)) : 0]; }
     return { X, base, ...common }; }
   // add one finished day (all rows of that date, DNP rows included). Call AFTER features for that day were taken.
   ingest(rows) { const byG = new Map(); for (const r of rows) { if (!byG.has(r.g)) byG.set(r.g, []); byG.get(r.g).push(r); }
@@ -65,11 +72,11 @@ export class State {
 }
 
 // ---------- walk through the season once: features for every player-game, using only earlier days ----------
-// Returns { samples, state }. Each sample: { d, p, tm, opp, pos, X{stat:[...]}, y{stat}, base{stat}, l10, row }.
+// Returns { samples, state }. Each sample: { d, p, tm, opp, pos, X{stat:[...]}, y{stat}, base{stat}, l10 (this season only, like the board rule) }.
 // "Teammates out" in past games = who actually did not play (in the live engine it is the injury report).
 export function buildSamples(rows) { const days = [...new Set(rows.map(r => r.d))].sort(); const byDay = new Map(); for (const r of rows) { if (!byDay.has(r.d)) byDay.set(r.d, []); byDay.get(r.d).push(r); }
-  const S = new State(), samples = [];
-  for (const d of days) { const dr = byDay.get(d); const byG = new Map(); for (const r of dr) { if (!byG.has(r.g)) byG.set(r.g, []); byG.get(r.g).push(r); }
+  const S = new State(), samples = []; let prev = null;
+  for (const d of days) { if (prev && daysBetween(prev, d) > 60) S.newSeason(d); prev = d; const dr = byDay.get(d); const byG = new Map(); for (const r of dr) { if (!byG.has(r.g)) byG.set(r.g, []); byG.get(r.g).push(r); }
     for (const [, gr] of byG) { const miss = {}; for (const t of new Set(gr.map(r => r.tm))) { const played = new Set(gr.filter(r => r.tm === t && !r.dnp && r.min > 0).map(r => r.p)); miss[t] = S.missing(t, n => !played.has(n)); }
       for (const r of gr) { if (r.dnp || !(r.min > 0)) continue; const f = S.features(r.p, r.tm, r.opp, r.ha === 'H', d, miss[r.tm], r.pos); if (!f) continue;
         const y = {}; for (const k of KEYS) y[k] = STAT[k](r); samples.push({ d, p: r.p, tm: r.tm, opp: r.opp, min: r.min, y, ...f }); } }
