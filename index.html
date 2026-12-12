@@ -222,6 +222,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div id="multiCard"></div>
   <div id="scalpCard"></div>
   <div id="robotCard"></div>
+  <div id="openScalpCard"></div>
   <div id="labCard"></div>
   <div id="crowdCard2"></div>
   <div id="zsigCard2"></div>
@@ -374,7 +375,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.19';
+const VERSION = '12.20';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2013,7 +2014,33 @@ function renderZoneSig() {
 let ROBOT = null, CONN = null, CONNS = null;
 // STRATEGY LAB + LIBRARY (Dec 5): every practice strategy with its own fake $500, and what the 6-month library test found.
 let LABJ = null, LIBJ = null;
-async function loadLab() { try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } renderLab(); }
+// SESSION-OPEN SCALPS CARD (v12.20, Dec 12, Salim: "trade the Asia, London and New York opens"): its own fake $500 (scripts/open_scalps.mjs on the
+// server -> data/open_scalps.json). The red/green box is the honest past test (research/sessions/open_scalps_test.mjs, unseen days only).
+let OSJ = null;
+async function loadOpenScalps() { try { OSJ = await getJSON('data/open_scalps.json?t=' + Date.now()); } catch (e) { OSJ = null; } renderOpenScalps(); }
+function renderOpenScalps() { const el = $('openScalpCard'); if (!el) return; const X = OSJ; if (!X) { el.innerHTML = ''; return; }
+  const sm = X.summary || {}, ch = (X.balance || 500) - (X.start || 500), T = X.test || {}, W = T.stream, usd = v => (v >= 0 ? '+' : '−') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
+  const when = t => new Date(t * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const side = d => `<b class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲ LONG' : '▼ SHORT'}</b>`;
+  const testBox = W ? `<div class="note" style="margin:8px 0;padding-left:8px;border-left:4px solid ${T.passed ? 'var(--up,#19c37d)' : W.usd > 0 ? '#e0a100' : 'var(--down,#ff5a5f)'}"><b class="${T.passed ? 'up' : W.usd > 0 ? '' : 'down'}">Past test: ${esc(T.passed ? 'PASSED' : W.usd > 0 ? 'slightly ahead, not proven' : 'NO EDGE YET')}</b><br>
+    On ${T.judged ? T.judged.weekdays : ''} weekdays the rules had never seen: ${W.trades} trades (${W.perDay} a day), won ${Math.round(W.win * 100)}%, ${W.usd >= 0 ? 'made' : 'lost'} about $${Math.abs(W.usd)} per Bitcoin a trade after costs. $500 would be ${fmt2(W.end500)}. The same trades at random times: ${usd(W.randomUsd)} — ${W.usd > W.randomUsd + 15 ? 'the opens helped a little' : 'the opens did not help'}.</div>` : '';
+  const open = (X.open || []).map(o => `<div class="row" style="margin:3px 0;gap:6px"><span style="flex:1">${side(o.d)} ${esc(o.open)}<br><span class="sm">in at ${fmt(o.e)} · stop ${fmt(o.stop)} · target ${fmt(o.tp)} · out by ${when(o.endT)}</span></span><b class="num ${o.now >= 0 ? 'up' : 'down'}">${usd(o.now)}</b></div>`).join('');
+  const last = (X.trades || []).slice(-6).reverse().map(t => `<div class="row sm" style="margin:2px 0"><span>${when(t.t)} · ${esc(({ asia: 'Asia', london: 'London', ny: 'New York' })[t.s] || t.s)} · ${side(t.d)} · ${t.why === 'target' ? 'target hit' : t.why === 'stop' ? 'stopped' : 'time up'}</span><b class="num ${t.usd >= 0 ? 'up' : 'down'}">${usd(t.usd)}</b></div>`).join('');
+  const by = sm.byOpen || {}, byRow = ['asia', 'london', 'ny'].filter(k => by[k]).map(k => `<div class="row sm" style="margin:1px 0"><span>${({ asia: 'Asia open', london: 'London open', ny: 'New York open' })[k]}</span><span>${by[k].n} trades, ${by[k].w} won · <b class="${by[k].usd >= 0 ? 'up' : 'down'}">${usd(by[k].usd)}</b></span></div>`).join('');
+  const rules = ((X.pick || {}).rules || []).map(r => `<div class="sm" style="margin:5px 0"><b>${esc(r.open)}</b>${r.qualified ? '' : ' <span class="pill">least-bad</span>'}: ${esc(r.text)}<br><span style="opacity:.75">Before: ${r.past.n} trades, won ${Math.round(r.past.win * 100)}%, ${usd(r.past.usd)} per Bitcoin a trade (this is the past it was picked on, not proof).</span></div>`).join('');
+  const nx = (X.next || [])[0];
+  el.innerHTML = `<div class="card" style="border:2px solid #3aa0ff"><h3>🌍 Session-open scalps <span class="pill">practice money</span></h3>
+    <div class="sm" style="margin:-4px 0 6px">Trades Bitcoin at the Asia, London and New York opens on weekdays with its own fake $${X.start || 500} (2% risk a trade, $30 per Bitcoin cost). Separate from the robot.</div>
+    <div class="row"><span><b class="num ${ch >= 0 ? 'up' : 'down'}" style="font-size:22px">${fmt2(X.balance)}</b><br><span class="sm">${sm.n || 0} trades${sm.n ? ', ' + sm.won + ' won (' + Math.round(sm.winRate * 100) + '%)' : ' so far'}</span></span><b class="num ${ch >= 0 ? 'up' : 'down'}">${usd(ch)}</b></div>
+    ${testBox}
+    ${open ? `<b class="sm">Open now</b>${open}` : `<div class="sm">No open trade. ${nx ? 'Next: <b>' + esc(nx.open) + '</b>, ' + when(nx.T) + '.' : ''}</div>`}
+    ${byRow ? `<div style="margin-top:6px">${byRow}</div>` : ''}
+    ${last ? `<div style="margin-top:6px"><b class="sm">Last trades</b>${last}</div>` : ''}
+    <details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">The rules it trades now ▸</summary>${rules}
+      <div class="note">Every night the robot re-tests ${T.data ? T.data.days + ' days' : '6 months'} of prices. Every 30 days it re-picks the best rule for each open using past trades only${(X.pick || {}).date ? ' (last pick ' + esc(X.pick.date) + ')' : ''}. A rule moves to the real robot only if it keeps winning on NEW trades here.</div></details>
+    <div class="note" style="margin-top:6px">Updated ${X.updated ? tStr(Date.parse(X.updated)) : '—'}.</div></div>`;
+}
+async function loadLab() { loadOpenScalps(); try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } renderLab(); }
 function renderLab() {
   const el = $('labCard'); if (!el || !LABJ) return; const L = LABJ, Ls = LIBJ;
   const rows = Object.entries(L.strats || {}).filter(([, a]) => !a.retired).map(([k, a]) => ({ k, a, s: a.summary || {} })).sort((x, y) => (y.a.balance - y.a.start) - (x.a.balance - x.a.start));

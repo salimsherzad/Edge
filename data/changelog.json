@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 12",
+  "title": "Session-open scalps: new practice robot for the Asia, London and New York opens (v12.20)",
+  "items": [
+   "New practice stream with its own fake $500 (Trade tab, blue card): on weekdays it trades Bitcoin at the Asia, London and New York opens, about 3 trades a day, 2% risk a trade, $30 per Bitcoin cost. It is separate from the robot, so the robot's go-live record stays clean.",
+   "Tested first on 200 days of 5-minute prices, 408 rule versions, judged only on days the rules had never seen: 237 trades, won 41%, LOST about $32 per Bitcoin a trade after costs ($500 became $453). The same trades at random times lost the same, so the opens gave NO EDGE. The card shows this in red; the stream runs so we can watch it on new days.",
+   "It improves by itself: the test re-runs every night with the newest days, and every 30 days each open's rule is re-picked from past trades only."
+  ]
+ },
+ {
+  "date": "Dec 12",
   "title": "Kalshi demo fill count no longer goes backwards (v12.19)",
   "items": [
    "Vision found the 'Real Kalshi demo fills' count falling (29 to 27 to 26) while attempts rose. Cause: the robot keeps only the last 600 lab bets, so old filled bets dropped off the list and out of the count. Bets that fall off are now added to a running total first. Fills lost before this fix are not counted back."
@@ -158,24 +167,6 @@
    "Sports tab, NBA: a new box \"Model chances · tonight\". A model now gives, for every player in tonight's games, the chance he reaches each line (points, rebounds, assists, threes, PRA) in THIS game: his minutes and form, the opponent's defense vs his position, pace, teammates out, rest, blowout risk. Tap a player to see every line.",
    "It learns again from every finished game on every sports-robot run and grades itself every day. It is IN TEST: it does not pick tickets yet; the board rules stay in charge until it beats them on fresh days (the live record is in the box).",
    "Tested on games it never saw (Nov 12 - Dec 10, 3,465 player-games): lines it called 80-90% hit 84.6%, 70-80% hit 76.0%. Its best 20% of the board's own lines hit 81.2% vs 74.9% for the board rule, ahead in all three parts of the test. No sportsbook prices yet, so this is how likely, not profit."
-  ]
- },
- {
-  "date": "Dec 11",
-  "title": "Weak spots + best max picks in head-to-head",
-  "items": [
-   "Each team now opens with the other team's weak spots (top 8 in points, rebounds, assists or threes given to a position or overall) and which of its players can use them: good line (about 7 in 10) and max line (about 1 in 4), with the reasons (rank, his last 10, hits, games vs this team, minutes, teammates out).",
-   "New box at the top of every game: Best max picks, 1-2 players per team most likely to reach their max because of the other team's weakness.",
-   "Tested walk-forward (Nov 12 - Dec 10): max line hits 24.9% overall, 26.7% vs a weak spot, 30.4% when he also hit it 3+ of his last 10, 35.7% with 4+. Good line vs weak spots 63-74%."
-  ]
- },
- {
-  "date": "Dec 11",
-  "title": "Head-to-head: matchup for every player and every stat",
-  "items": [
-   "Every player in every game now gets the opponent defense vs his position AND the opponent overall defense for points, rebounds, assists and threes, with a lean: OVER, UNDER or even vs his last-10 average (before, only the extreme ranks showed).",
-   "Tested walk-forward on 9,113 player-stats (Nov 12 - Dec 10): vs the 6 easiest defenses for his position players beat their average 45.8% of the time (+6.4% output); vs the 6 toughest 40.8%; toughest position AND toughest team 39.9% (-5.5%). A real but small nudge, not a lock.",
-   "Players with no games vs this team now get form notes too (last 5 vs last 10 minutes and points); bench players get a note when a teammate at their position is out; each team shows the opponent missing players and its overall defense."
   ]
  }
 ]
