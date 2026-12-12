@@ -142,6 +142,18 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Ultron · Report · Market watch: Zone grade A trades lose, grade B wins every time
+Status: open
+- **Verified** (`data/robot.json` closed Zone trades, Dec 4-12): grade **B 8 of 8 targets, +$30.99, +3.54R**; grade **A 3 of 8, -$87.33, -2.73R**.
+  All 8 A trades were shorts; 5 hit the stop. The 3 biggest A losses (Dec 6, 43.6k-44.9k) shorted the bottom of a sell-off; the latest
+  (short 47,349 at 01:00Z today, vr 0.51) was stopped at 47,641 when a 15m sweep of the held-6x supply 47,545-47,626 wicked to 47,713,
+  with the 4h trend up (line 45,235) and the 15m trend up (line 47,153).
+- **Theory:** "A" is rewarding a short whose stop sits just past a heavily-touched zone, which is exactly where sweeps hunt stops; and A
+  shorts against the 4h Supertrend get no trend tailwind. 16 trades is far too small to trust.
+- **Test idea for the 4:43 AM upgrade:** on 4-6 months of 15m history, replay Zone trades and compare (1) grade A sized as B, (2) A shorts
+  skipped when the 4h Supertrend is up, (3) stop moved 0.3 ATR further past zones touched 4+ times. $30/BTC costs, thirds, random-time
+  control; keep only a rule that wins in every third.
+
 ### 2026-12-12 · Vision · Report · MAX rebounds $362 but accounting gap flips again; Coinbase depends on Crowd
 Status: open
 - Robot check: **Verified** (`data/robot.json`): Coinbase practice $586.11, 30/47 and +$77.10 excluding replays. Zone added a $5.92 loss. Kalshi paper 6/19, −$85.53. Demo 29/562 fills (5.2%), −$80.71. MAX added 7/8 wins and +$362.05, lifting the combined Kalshi lab to +$128.88.
