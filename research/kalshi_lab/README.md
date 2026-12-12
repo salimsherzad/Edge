@@ -46,3 +46,15 @@ Idea: Kalshi/Polymarket close the market on the side that pays them least (the e
   earns the fee either way. Results follow an outside BTC price index, which matches the "no bias" numbers above.
 - Only pocket: 90-97c side at 10 min left, +1.1c/bet (rounded-up fees), 558 bets, 4 of 5 periods positive. Frozen as H1 for the
   forward test; likely luck (1 of ~45 cells).
+
+## Dec 12: BRK zone-break stream replayed (`brk_replay.mjs`, 6,869 windows, Oct 1 - Dec 12, 73 days; Kalshi history starts Sep 27)
+The robot's BRK rules (v12.16) at Kalshi's real 1-min ask, fee rounded up, one bet a window, held. Runs every night (learn.yml) -> data/brk_replay.json.
+- All: 6,166 bets (84.5 a day), won 64.2% at 64.5c = **-1.77c a contract**; thirds -0.71 / -2.47 / -2.11; day luck check t -2.96.
+  Random side -2.03c, opposite side -2.29c. $100 at 10% a bet -> $0.96. One minute late: -1.81c. **NO EDGE.**
+- Real zone break (A + B-break): 3,513 bets, -2.71c (thirds -0.54 / -3.03 / -4.46); the OPPOSITE side loses less (-1.42c).
+- No break (B 4/4 + C): 2,653 bets, -0.53c (thirds -0.93 / -1.71 / +0.92). Grade C alone: 722 bets, 74.0% at 71.7c, +0.92c, t 0.6 (not proven).
+- Vision's persistence rule (pressure + line two minutes running): 4,688 bets, -1.77c, all thirds negative. No help.
+- No session, price band or entry minute is positive in all three thirds.
+- Fidelity vs the live robot on Dec 12: same call in 9 of 11 windows, entry price within ~1-8c. History has no trade tape, so
+  "pressure" uses the 5-min candle pressure only.
+- Kalshi lists no 5-minute BTC series (series list, category Crypto: only KXBTC15M fifteen_min, KXBTCD / KXBTC hourly).
