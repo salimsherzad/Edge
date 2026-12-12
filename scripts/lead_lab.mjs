@@ -9,8 +9,12 @@
 //  - when one fires (1:00 to 13:00 left, once a minute per signal per window): read Kalshi's real order book that moment and
 //    paper-buy the jump's side at the real ask (only 10-90c). The other side's ask is stored too = the control bet.
 //  - after the close: grade from Kalshi's own result, fee rounded up per contract. Record per signal per day.
-//  - verdict per signal: PROVEN only with 150+ bets on 7+ days, +1c or more a bet after fees, up in both halves of the days,
-//    ahead of the control and clearly more than luck (t >= 2). Losing signals are marked DROPPED. Nothing proven = NO BET.
+//  - verdict per signal: PROVEN only with 150+ different 15-min windows on 7+ days, +1c or more a bet after fees, up in both halves
+//    of the days, ahead of the control and clearly more than luck (t >= 2). Losing signals are marked DROPPED. Nothing proven = NO BET.
+//  - v12.05 (Vision's Dec 11 finding): several bets inside ONE window share ONE result, so they are not separate proofs. The record now
+//    counts WINDOWS, the luck check treats each window as one unit (cluster t), and every signal also keeps a "first bet of the window
+//    only" record (one bet per window = truly separate bets). Days recorded before v12.05 carry no window split: each such day counts as
+//    ONE window (the strictest reading), never as many.
 // Used by server/run.mjs (1 s loop); state published to data/lead_lab.json on the 'live' branch for the app.
 // Past-data test: research/kalshi_lead (numbers copied into TEST below).
 const API = 'https://api.elections.kalshi.com/trade-api/v2';
@@ -28,7 +32,7 @@ for (const TH of [3, 5]) SIGNALS.push({ id: `G${TH}`, kind: 'gap', TH });
 const labelOf = (s, px) => { const usd = Math.round(s.TH * (px || 46500) / 1e4); return s.kind === 'jump' ? `Jump of $${usd}+ in ${s.W} seconds` : `Leader $${usd}+ ahead of Coinbase`; };
 // Result of the past-data test (research/kalshi_lead/test.mjs). Filled in by the builder, shown in the app next to the live record.
 export const TEST = { markets: 593, days: 12, from: '2026-11-13', to: '2026-12-10', signals: 12, above0: 0, best: -0.0, worst: -2.5, moved: [6, 12],
-  note: '593 windows on 12 days (Nov 13 - Dec 10): 0 of 12 jump signals made money after fees (0.0¢ to -2.5¢ a bet). One second after a jump, Kalshi\'s price had already moved 6-12¢. The signal that looked best on the early days lost 2.3¢ a bet on the later days.' };
+  note: '593 windows on 12 days (Nov 13 - Dec 10): 0 of 12 jump signals made money after fees (0.0¢ to -2.5¢ a bet). One second after a jump, Kalshi\'s price had already moved 6-12¢. The signal that looked best on the early days lost 2.3¢ a bet on the later days. Betting only the first jump of each window (568 windows re-fetched): 2 of 12 above zero, best +1.0¢, no better than luck.' };
 
 // Pure helpers (also used by the self-test).
 export function retBps(buf, now, W) { // buf = [[t, px], ...] oldest first; move over the last W seconds in 1/10000s
@@ -43,14 +47,28 @@ export function askFromBook(ob) { // Kalshi book holds bids only: the YES ask is
   const o = ob && (ob.orderbook_fp || ob.orderbook) || {}; const best = L => { let m = null; for (const x of L || []) { const p = +x[0], q = +x[1]; if (q > 0 && (m == null || p > m)) m = p; } return m; };
   const yb = best(o.yes_dollars), nb = best(o.no_dollars); return { yes: nb == null ? null : r4(1 - nb), no: yb == null ? null : r4(1 - yb) }; }
 export function grade(bet, res) { const win = (bet.d > 0) === (res === 'yes') ? 1 : 0; return { win, pnl: r4(win - bet.p - fee(bet.p)), ctl: bet.po == null ? null : r4((1 - win) - bet.po - fee(bet.po)) }; }
-// Record per signal from its day rows {n,w,p,pnl,q (sum of pnl squared),c (control pnl),cn}.
-export function verdict(days) { const ds = Object.keys(days || {}).sort(); const T = { n: 0, w: 0, p: 0, pnl: 0, q: 0, c: 0, cn: 0 }; for (const d of ds) for (const k in T) T[k] += days[d][k] || 0;
-  const half = ds.length >> 1, H = [[0, 0], [0, 0]]; ds.forEach((d, i) => { const h = i < half ? 0 : 1; H[h][0] += days[d].n; H[h][1] += days[d].pnl; });
-  const ev = T.n ? T.pnl / T.n : 0, sd = T.n > 1 ? Math.sqrt(Math.max(0, T.q / T.n - ev * ev)) : 0, t = sd > 0 ? ev / (sd / Math.sqrt(T.n)) : 0, ctl = T.cn ? T.c / T.cn : 0;
-  const h = H.map(x => x[0] ? x[1] / x[0] : null), enough = T.n >= 150 && ds.length >= 7;
-  const proven = enough && ev >= 0.01 && h[0] > 0 && h[1] > 0 && ev > ctl && t >= 2;
-  const status = proven ? 'proven' : enough && (ev <= 0 || ev <= ctl) ? 'dropped' : 'testing';
-  return { n: T.n, days: ds.length, won: T.n ? r4(T.w / T.n) : null, price: T.n ? r4(T.p / T.n) : null, ev: r4(ev), half: h.map(x => x == null ? null : r4(x)), ctl: r4(ctl), t: +t.toFixed(2), status }; }
+// Day row per signal: {n,w,p,pnl,q,c,cn} over every bet, plus the window split {wn = windows, gs2 = sum of (window pnl)^2,
+// gsn = sum of window pnl x window bets, gn2 = sum of (window bets)^2} and the first-bet-of-the-window record {fn,fw,fp,fpnl,fq,fc,fcn}.
+// A day saved before v12.05 has no window split: it is read as ONE window (strictest), and it has no first-bet record.
+export const MINWIN = 150, MINDAYS = 7;
+export function splitOf(r) { return r.wn != null ? r : { ...r, wn: r.n ? 1 : 0, gs2: r.pnl * r.pnl, gsn: r.pnl * r.n, gn2: r.n * r.n }; }
+// Add one graded window (all of one signal's bets in it, oldest first) to its day row.
+export function addWindow(r, graded) { if (r.wn == null) Object.assign(r, splitOf(r)); let S = 0;
+  graded.forEach((g, i) => { r.n++; r.w += g.win; r.p = r4(r.p + g.p); r.pnl = r4(r.pnl + g.pnl); r.q = r4(r.q + g.pnl * g.pnl); if (g.ctl != null) { r.c = r4(r.c + g.ctl); r.cn++; } S += g.pnl;
+    if (i === 0) { r.fn = (r.fn || 0) + 1; r.fw = (r.fw || 0) + g.win; r.fp = r4((r.fp || 0) + g.p); r.fpnl = r4((r.fpnl || 0) + g.pnl); r.fq = r4((r.fq || 0) + g.pnl * g.pnl); if (g.ctl != null) { r.fc = r4((r.fc || 0) + g.ctl); r.fcn = (r.fcn || 0) + 1; } } });
+  const k = graded.length; if (k) { r.wn++; r.gs2 = r4(r.gs2 + S * S); r.gsn = r4(r.gsn + S * k); r.gn2 += k * k; } return r; }
+const judge = (enough, ev, h, ctl, t) => enough && ev >= 0.01 && h[0] > 0 && h[1] > 0 && ev > ctl && t >= 2 ? 'proven' : enough && (ev <= 0 || ev <= ctl) ? 'dropped' : 'testing';
+export function verdict(days) { const ds = Object.keys(days || {}).sort(); const T = { n: 0, w: 0, p: 0, pnl: 0, q: 0, c: 0, cn: 0, wn: 0, gs2: 0, gsn: 0, gn2: 0, fn: 0, fw: 0, fp: 0, fpnl: 0, fq: 0, fc: 0, fcn: 0 }; let old = 0;
+  for (const d of ds) { const r = splitOf(days[d]); if (days[d].wn == null && days[d].n) old++; for (const k in T) T[k] += r[k] || 0; }
+  const half = ds.length >> 1, H = [[0, 0], [0, 0]], F = [[0, 0], [0, 0]]; ds.forEach((d, i) => { const h = i < half ? 0 : 1; H[h][0] += days[d].n; H[h][1] += days[d].pnl; F[h][0] += days[d].fn || 0; F[h][1] += days[d].fpnl || 0; });
+  // Luck check with the WINDOW as the unit: bets inside one window win or lose together, so they must not count as separate proofs.
+  const ev = T.n ? T.pnl / T.n : 0, res = Math.max(0, T.gs2 - 2 * ev * T.gsn + ev * ev * T.gn2), se = T.wn > 1 && T.n ? Math.sqrt(T.wn / (T.wn - 1) * res) / T.n : 0, t = se > 0 ? ev / se : 0, ctl = T.cn ? T.c / T.cn : 0;
+  const h = H.map(x => x[0] ? x[1] / x[0] : null), enough = T.wn >= MINWIN && ds.length >= MINDAYS;
+  // First bet of each window only: one bet per window, so the plain luck check is fair here.
+  const fev = T.fn ? T.fpnl / T.fn : 0, fsd = T.fn > 1 ? Math.sqrt(Math.max(0, T.fq / T.fn - fev * fev) * T.fn / (T.fn - 1)) : 0, ft = fsd > 0 ? fev / (fsd / Math.sqrt(T.fn)) : 0, fctl = T.fcn ? T.fc / T.fcn : 0, fh = F.map(x => x[0] ? x[1] / x[0] : null);
+  const fdays = ds.filter(d => days[d].fn).length;
+  return { n: T.n, wnd: T.wn, days: ds.length, won: T.n ? r4(T.w / T.n) : null, price: T.n ? r4(T.p / T.n) : null, ev: r4(ev), half: h.map(x => x == null ? null : r4(x)), ctl: r4(ctl), t: +t.toFixed(2), status: judge(enough, ev, h, ctl, t), old,
+    first: { n: T.fn, days: fdays, won: T.fn ? r4(T.fw / T.fn) : null, price: T.fn ? r4(T.fp / T.fn) : null, ev: r4(fev), half: fh.map(x => x == null ? null : r4(x)), ctl: r4(fctl), t: +ft.toFixed(2), status: judge(T.fn >= MINWIN && fdays >= MINDAYS, fev, fh, fctl, ft) } }; }
 
 export function createLead(prev) {
   const S = Object.assign({ started: new Date().toISOString(), stats: {}, pending: [], recent: [] }, prev && prev.stats ? { started: prev.started, stats: prev.stats, pending: prev.pending || [], recent: prev.recent || [] } : {});
@@ -68,9 +86,10 @@ export function createLead(prev) {
   async function gradePending(now) { lastGrade = now; const tks = [...new Set(S.pending.filter(b => b.close + 20 < now).map(b => b.tk))].slice(0, 3);
     for (const tk of tks) { const j = await gj(`${API}/markets/${tk}`, 8000); const res = j && j.market && j.market.result; const old = S.pending.find(b => b.tk === tk).close + 3600 < now;
       if (res !== 'yes' && res !== 'no') { if (old) { S.pending = S.pending.filter(b => b.tk !== tk); dirty = true; } continue; } // no result an hour later: dropped, not graded
-      for (const b of S.pending.filter(x => x.tk === tk)) { const g = grade(b, res), d = day(b.t), st = S.stats[b.v] || (S.stats[b.v] = {}), r = st[d] || (st[d] = { n: 0, w: 0, p: 0, pnl: 0, q: 0, c: 0, cn: 0 });
-        r.n++; r.w += g.win; r.p = r4(r.p + b.p); r.pnl = r4(r.pnl + g.pnl); r.q = r4(r.q + g.pnl * g.pnl); if (g.ctl != null) { r.c = r4(r.c + g.ctl); r.cn++; }
-        S.recent.unshift({ v: b.v, t: Math.round(b.t), left: b.left, d: b.d, p: b.p, win: g.win, pnl: g.pnl }); }
+      const mine = S.pending.filter(x => x.tk === tk).sort((x, y) => x.t - y.t), d = day(mine[0].close);
+      for (const v of [...new Set(mine.map(b => b.v))]) { const bets = mine.filter(b => b.v === v), st = S.stats[v] || (S.stats[v] = {}), r = st[d] || (st[d] = { n: 0, w: 0, p: 0, pnl: 0, q: 0, c: 0, cn: 0, wn: 0, gs2: 0, gsn: 0, gn2: 0 });
+        addWindow(r, bets.map(b => ({ ...grade(b, res), p: b.p }))); }
+      for (const b of mine) { const g = grade(b, res); S.recent.unshift({ v: b.v, t: Math.round(b.t), left: b.left, d: b.d, p: b.p, win: g.win, pnl: g.pnl }); }
       S.recent = S.recent.slice(0, 30); S.pending = S.pending.filter(b => b.tk !== tk); dirty = true; }
     for (const v in S.stats) { const ds = Object.keys(S.stats[v]).sort(); while (ds.length > 90) delete S.stats[v][ds.shift()]; } }
 
@@ -87,15 +106,20 @@ export function createLead(prev) {
     if (!fired.length) return;
     const ask = askFromBook(await gj(`${API}/markets/${M.ticker}/orderbook?depth=1`, 4000)); const t2 = Date.now() / 1000;
     for (const f of fired) { const p = f.d > 0 ? ask.yes : ask.no, po = f.d > 0 ? ask.no : ask.yes; if (p == null || p < 0.1 || p > 0.9) continue;
-      S.pending.push({ v: f.s.id, tk: M.ticker, close: M.close, t: +t2.toFixed(1), left: Math.round(M.close - t2), d: f.d, p, po }); lastFire = { v: f.s.id, d: f.d, p, t: t2 }; dirty = true; }
+      const first = !S.pending.some(b => b.tk === M.ticker && b.v === f.s.id); S.pending.push({ v: f.s.id, tk: M.ticker, close: M.close, t: +t2.toFixed(1), left: Math.round(M.close - t2), d: f.d, p, po }); lastFire = { v: f.s.id, d: f.d, p, t: t2, first }; dirty = true; }
     if (S.pending.length > 3000) S.pending = S.pending.slice(-3000); }
 
   function state() { const now = Date.now() / 1000; const px = lead.length ? lead[lead.length - 1][1] : 0; const rows = SIGNALS.map(s => ({ id: s.id, label: labelOf(s, px), ...verdict(S.stats[s.id]) })).sort((x, y) => (y.status === 'proven') - (x.status === 'proven') || y.n - x.n);
-    const proven = rows.filter(r => r.status === 'proven').sort((x, y) => y.ev - x.ev), all = rows.reduce((a, r) => (a.n += r.n, a.pnl += r.ev * r.n, a.c += r.ctl * r.n, a), { n: 0, pnl: 0, c: 0 });
-    const live = proven.length && lastFire && now - lastFire.t < 20 && proven.some(r => r.id === lastFire.v) ? lastFire : null;
-    return { updated: new Date().toISOString(), mode: 'shadow', started: S.started, leader: src, signals: rows, all: { n: all.n, ev: all.n ? r4(all.pnl / all.n) : 0, ctl: all.n ? r4(all.c / all.n) : 0 },
+    // A signal counts as proven when its every-bet record passes, or when only its first-bet-of-the-window record passes (then only first bets are called).
+    const provenAll = rows.filter(r => r.status === 'proven'), provenFirst = rows.filter(r => r.status !== 'proven' && r.first.status === 'proven');
+    const proven = [...provenAll.map(r => ({ id: r.id, label: r.label, ev: r.ev, n: r.n })), ...provenFirst.map(r => ({ id: r.id, label: r.label + ' (first bet of the window)', ev: r.first.ev, n: r.first.n }))].sort((x, y) => y.ev - x.ev);
+    const all = rows.reduce((a, r) => (a.n += r.n, a.pnl += r.ev * r.n, a.c += r.ctl * r.n, a), { n: 0, pnl: 0, c: 0 });
+    // Windows with at least one bet by any signal (a window is shared by all signals): the most windows any one signal has seen.
+    const wnd = rows.reduce((m, r) => Math.max(m, r.wnd), 0);
+    const live = lastFire && now - lastFire.t < 20 && (provenAll.some(r => r.id === lastFire.v) || (lastFire.first && provenFirst.some(r => r.id === lastFire.v))) ? lastFire : null;
+    return { updated: new Date().toISOString(), mode: 'shadow', started: S.started, leader: src, signals: rows, all: { n: all.n, wnd, ev: all.n ? r4(all.pnl / all.n) : 0, ctl: all.n ? r4(all.c / all.n) : 0 }, need: { wnd: MINWIN, days: MINDAYS },
       call: live ? { bet: live.d > 0 ? 'UP' : 'DOWN', p: live.p, v: live.v } : { bet: 'NO BET', why: proven.length ? 'No proven signal is firing right now.' : 'No signal has proven an edge yet.' },
-      verdict: proven.length ? `${proven.length} signal${proven.length > 1 ? 's' : ''} proven on fresh bets (best ${proven[0].label}: ${(proven[0].ev * 100).toFixed(1)}c a bet on ${proven[0].n}).` : all.n ? `No proven edge yet: ${all.n} paper bets, ${(all.pnl / all.n * 100).toFixed(1)}c a bet after fees.` : 'No graded paper bets yet.',
+      verdict: proven.length ? `${proven.length} signal${proven.length > 1 ? 's' : ''} proven on fresh bets (best ${proven[0].label}: ${(proven[0].ev * 100).toFixed(1)}c a bet on ${proven[0].n}).` : all.n ? `No proven edge yet: ${all.n} paper bets in ${wnd} windows, ${(all.pnl / all.n * 100).toFixed(1)}c a bet after fees. Bets in one window share one result, so windows are what count (${MINWIN}+ needed).` : 'No graded paper bets yet.',
       window: M ? { ticker: M.ticker, close: M.close } : null, waiting: S.pending.length, test: TEST, health: { leaderAgo: health.lead ? Math.round(now - health.lead) : null, coinbaseAgo: health.cb ? Math.round(now - health.cb) : null },
       stats: S.stats, pending: S.pending, recent: S.recent }; }
   return { tick, state, get dirty() { return dirty; }, clean() { dirty = false; } };

@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 11",
+  "title": "Lead test: stricter proof, each 15-min window counts once (v12.05)",
+  "items": [
+   "Vision found a weak spot in the new Lead test: when Bitcoin jumps several times in one 15-minute window, the robot makes several paper bets, but they all win or lose on the same result. Counting them as separate bets could call a signal PROVEN too early.",
+   "Fixed in the robot: the record now counts windows, not bets. A signal needs 150+ different windows on 7+ days, and the luck check counts each window once. The box shows a yellow bar: windows so far out of 150.",
+   "New column \"1st bet only\": the same signal if the robot only took the first jump of each window. The robot keeps both records by itself.",
+   "Checked on past data (568 windows, Nov 13 - Dec 10): taking only the first jump is not better. 2 of 12 signals above zero, best +1.0¢ a bet, no better than luck. Still NO BET; nothing changes in the robot's real or demo bets."
+  ]
+ },
+ {
+  "date": "Dec 11",
   "title": "New: Lead test for Kalshi 15-min (in test, NO BET for now) (v12.04)",
   "items": [
    "Right under the \"Kalshi price check · 15 MIN\" box: a new box \"Lead test · is Kalshi slow after a jump?\". When Bitcoin jumps on a big exchange, the robot buys that side on Kalshi on paper at the real price, then grades itself after the window. It checks every second, by itself, on the always-on server.",
@@ -172,15 +182,6 @@
   "items": [
    "15-min 4:00-left call re-checked on 303 NEW close windows (Nov 16-Dec 1, not used to pick the rule): +1.0c a bet (thirds +0.4/+2.3/+0.4, luck 11%), down from +6.0c on the week it was picked from. Kalshi's side still lost -6.0c. Label now says paper test, about break-even.",
    "1-hour 6:00-left call labeled paper test until it is re-checked on fresh hours. research/kalshi_timing/close_cheap_times.cjs"
-  ]
- },
- {
-  "date": "Dec 9",
-  "title": "New 1-hour Kalshi price check box + plain explanations in both (v11.82)",
-  "items": [
-   "Both boxes now say in plain words: Kalshi's side now, Kalshi WINS if it closes X / LOSES if it closes Y, and a 'What's going on' line (which side the market thinks is more likely, which side the crowd bought cheap, what that means). All live.",
-   "1 hour: big BET UP / BET DOWN / NO BET call locked at 6:00 left, plus 15:00 left (early) and 5:00 left (confirm) lines. Tested on 327 hours: on 1 hour it is the OPPOSITE of 15 min. In close hours Kalshi's side made +6.5c a bet at 15:00 left (75 hours) and +5.7c at 6:00 left (33 hours); the crowd's cheap side lost. Small samples: small stake only.",
-   "Server saves a 6:00-left hourly snapshot for the live record after its next update."
   ]
  }
 ]

@@ -24,9 +24,16 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
   t('lead lab: ask, fee, grading, verdict', () => { const a = L.askFromBook({ orderbook_fp: { yes_dollars: [['0.68', '10'], ['0.70', '5']], no_dollars: [['0.27', '9'], ['0.29', '3']] } });
     if (a.yes !== 0.71 || a.no !== 0.3) throw new Error('ask ' + JSON.stringify(a)); if (L.fee(0.5) !== 0.02) throw new Error('fee');
     const g = L.grade({ d: 1, p: 0.6, po: 0.41 }, 'yes'); if (g.win !== 1 || Math.abs(g.pnl - 0.38) > 1e-9 || Math.abs(g.ctl + 0.43) > 1e-9) throw new Error('grade ' + JSON.stringify(g));
-    const day = (n, ev) => ({ n, w: n / 2, p: n * 0.5, pnl: n * ev, q: n * 0.25, c: -n * 0.03, cn: n });
-    const few = L.verdict({ '2026-12-01': day(40, 0.2) }); if (few.status !== 'testing') throw new Error('proven too early');
-    const D = {}; for (let i = 1; i <= 8; i++) D['2026-12-0' + i] = day(30, 0.08); if (L.verdict(D).status !== 'proven') throw new Error('not proven');
-    const X = {}; for (let i = 1; i <= 8; i++) X['2026-12-0' + i] = day(30, -0.02); if (L.verdict(X).status !== 'dropped') throw new Error('not dropped');
+    // v12.05: bets inside one 15-min window share one result, so the record counts WINDOWS and the luck check uses the window as the unit.
+    const mk = (wins, per, ev, seed) => { const r = { n: 0, w: 0, p: 0, pnl: 0, q: 0, c: 0, cn: 0, wn: 0, gs2: 0, gsn: 0, gn2: 0 }; for (let i = 0; i < wins; i++) { const win = (i * 7 + seed) % 10 < (0.5 + ev + 0.02) * 10 ? 1 : 0; L.addWindow(r, Array.from({ length: per }, () => ({ win, p: 0.5, pnl: win - 0.52, ctl: (1 - win) - 0.55 }))); } return r; };
+    const few = L.verdict({ '2026-12-01': mk(40, 1, 0.2, 0) }); if (few.status !== 'testing') throw new Error('proven too early');
+    const D = {}; for (let i = 1; i <= 8; i++) D['2026-12-0' + i] = mk(30, 1, 0.18, i); const vD = L.verdict(D); if (vD.status !== 'proven' || vD.first.status !== 'proven' || vD.wnd !== 240) throw new Error('not proven ' + JSON.stringify(vD));
+    const X = {}; for (let i = 1; i <= 8; i++) X['2026-12-0' + i] = mk(30, 1, -0.12, i); if (L.verdict(X).status !== 'dropped') throw new Error('not dropped');
+    // 240 bets but only 8 windows (30 copies of the same result each): must NOT be proven, and the window luck check must be far below the naive one
+    const R = {}; for (let i = 1; i <= 8; i++) R['2026-12-0' + i] = mk(1, 30, i % 4 ? 0.48 : -0.52, 0); const vR = L.verdict(R); if (vR.status === 'proven' || vR.wnd !== 8 || vR.n !== 240 || vR.first.n !== 8) throw new Error('repeats counted as proof ' + JSON.stringify(vR));
+    // same windows with 1 bet or with 5 identical bets each: same luck check (copies add no evidence)
+    const one = L.verdict({ a: mk(60, 1, 0.1, 3), b: mk(60, 1, 0.1, 5) }), five = L.verdict({ a: mk(60, 5, 0.1, 3), b: mk(60, 5, 0.1, 5) }); if (Math.abs(one.t - five.t) > 0.02 || five.n !== 600 || five.wnd !== 120) throw new Error('cluster t ' + one.t + ' vs ' + five.t);
+    // a day saved before v12.05 (no window split) counts as ONE window, however many bets it holds
+    const old = L.verdict({ '2026-12-11': { n: 60, w: 40, p: 36, pnl: 3.2, q: 12, c: -6, cn: 60 } }); if (old.wnd !== 1 || old.old !== 1 || old.first.n !== 0 || old.status !== 'testing') throw new Error('old day ' + JSON.stringify(old));
     const buf = []; for (let i = 0; i <= 10; i++) buf.push([100 + i, 50000 * (1 + i * 1e-4)]); const r = L.retBps(buf, 110, 5); if (!(r > 4.9 && r < 5.1)) throw new Error('ret ' + r); if (L.retBps(buf, 120, 5) !== null) throw new Error('stale price used'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
