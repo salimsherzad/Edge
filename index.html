@@ -373,7 +373,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.04';
+const VERSION = '12.05';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2537,7 +2537,8 @@ function renderFlow() { const e15 = $('flowBox15'), e1 = $('flowBox1h'); if (!e1
 loadFlow(true); setInterval(() => loadFlow(false), 15000); setInterval(renderFlow, 5000);
 // LEAD TEST (v12.04, Dec 11, Fable builder T3): the server's self-grading paper test of "Bitcoin just jumped on a big exchange; is Kalshi's
 // 15-min price still stale?" (scripts/lead_lab.mjs -> data/lead_lab.json on the 'live' branch). SHADOW mode: it shows NO BET until a signal
-// is PROVEN on fresh bets (150+ bets, 7+ days, profit after fees in both halves, ahead of the opposite side). Past-data test: research/kalshi_lead.
+// is PROVEN on fresh bets (150+ different windows, 7+ days, profit after fees in both halves, ahead of the opposite side). Past-data test: research/kalshi_lead.
+// v12.05: bets inside one 15-min window share one result, so the box counts WINDOWS (not bets) and also shows each signal's "first bet of the window" record.
 let LLJ = null, LLT = 0;
 async function loadLead(force) { if (!force && (document.hidden || Date.now() - LLT < 120000)) return; LLT = Date.now();
   try { const j = await getJSONt('https://api.github.com/repos/salimsherzad/edge/contents/data/lead_lab.json?ref=live', 8000); LLJ = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0)))); }
@@ -2549,13 +2550,15 @@ function renderLead() { const el = $('leadBox'); if (!el) return; const J = LLJ,
   const big = bet ? `<div style="margin:6px 0;border:3px solid ${up ? U : D};border-radius:12px;padding:8px;text-align:center"><div class="sm" style="font-size:10px">PROVEN SIGNAL FIRING · PAPER</div><div style="font-size:28px;font-weight:900;color:${up ? U : D}">${up ? '▲ BET UP' : '▼ BET DOWN'}</div><div class="sm">at ${Math.round(call.p * 100)}¢</div></div>`
     : `<div style="margin:6px 0;border:2px solid #5b6675;border-radius:12px;padding:8px;text-align:center"><div style="font-size:22px;font-weight:900;color:${Yl}">NO BET</div><div class="sm">${esc(call.why || 'No signal has proven an edge yet.')}</div></div>`;
   const st = r => r.status === 'proven' ? `<b style="color:${U}">PROVEN</b>` : r.status === 'dropped' ? `<b style="color:${D}">DROPPED</b>` : `<span style="color:${Yl}">testing</span>`;
-  const rows = (J.signals || []).filter(r => r.n > 0).slice(0, 6).map(r => `<tr><td style="text-align:left">${esc(r.label)}</td><td>${r.n}</td><td>${Math.round(r.won * 100)}%</td><td>${Math.round(r.price * 100)}¢</td><td style="font-weight:800;color:${col(r.ev)}">${c(r.ev)}</td><td>${st(r)}</td></tr>`).join('');
-  const tbl = rows ? `<table style="width:100%;font-size:11px;border-collapse:collapse;text-align:right;margin-top:4px"><tr class="sm"><th style="text-align:left">Signal</th><th>Bets</th><th>Won</th><th>Paid</th><th>Per bet</th><th></th></tr>${rows}</table>` : '<div class="sm">No graded paper bets yet. The first ones arrive within the hour.</div>';
+  const need = (J.need && J.need.wnd) || 150, F = r => r.first && r.first.n ? `<span style="font-weight:800;color:${col(r.first.ev)}">${c(r.first.ev)}</span>${r.first.status === 'proven' ? ` <b style="color:${U}">✓</b>` : ''}` : '–';
+  const rows = (J.signals || []).filter(r => r.n > 0).slice(0, 6).map(r => `<tr><td style="text-align:left">${esc(r.label)}<div class="sm" style="font-size:10px">won ${Math.round(r.won * 100)}% · paid ${Math.round(r.price * 100)}¢</div></td><td>${r.wnd != null ? r.wnd : '–'}</td><td>${r.n}</td><td style="font-weight:800;color:${col(r.ev)}">${c(r.ev)}</td><td>${F(r)}</td><td>${st(r)}</td></tr>`).join('');
+  const tbl = rows ? `<table style="width:100%;font-size:11px;border-collapse:collapse;text-align:right;margin-top:4px"><tr class="sm"><th style="text-align:left">Signal</th><th>Windows</th><th>Bets</th><th>Per bet</th><th>1st bet only</th><th></th></tr>${rows}</table>` : '<div class="sm">No graded paper bets yet. The first ones arrive within the hour.</div>';
   const A = J.all || {}, T = J.test || {}, when = J.updated ? new Date(J.updated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   el.innerHTML = `<div class="card" style="padding:10px 12px">${head}<div class="sm">When Bitcoin jumps on a big exchange (${esc(J.leader || 'OKX')}), the robot buys that side on Kalshi <b>on paper</b> at the real price, then grades itself after the window. It checks every second, by itself.</div>${big}
-    <div class="sm"><b>Live record:</b> ${A.n ? `${A.n} paper bets, <b style="color:${col(A.ev)}">${c(A.ev)}</b> a bet after fees (the opposite side: ${c(A.ctl || 0)})` : 'starting'}${J.waiting ? ` · ${J.waiting} waiting for the close` : ''}</div>${tbl}
+    <div class="sm"><b>Live record:</b> ${A.n ? `${A.n} paper bets${A.wnd != null ? ` in <b>${A.wnd}</b> windows` : ''}, <b style="color:${col(A.ev)}">${c(A.ev)}</b> a bet after fees (the opposite side: ${c(A.ctl || 0)})` : 'starting'}${J.waiting ? ` · ${J.waiting} waiting for the close` : ''}</div>
+    ${A.wnd != null ? `<div style="margin:5px 0 2px;height:8px;border-radius:5px;background:#2a3340;overflow:hidden"><div style="height:100%;width:${Math.min(100, Math.round(100 * A.wnd / need))}%;background:${Yl}"></div></div><div class="sm" style="font-size:10px">${Math.min(A.wnd, need)} of ${need} windows needed before any signal can be PROVEN. Several bets in one 15-min window share one result, so each window counts once.</div>` : ''}${tbl}
     ${T.note ? `<div class="sm" style="margin-top:6px"><b>Test on past data:</b> ${esc(T.note)}</div>` : ''}
-    <div class="sm" style="font-size:10px;margin-top:4px">Paper only, no real bets. A signal counts as PROVEN only after 150+ bets on 7+ days with profit after fees in both halves. Until then: NO BET.${when ? ' Updated ' + when + '.' : ''}</div></div>`; }
+    <div class="sm" style="font-size:10px;margin-top:4px">Paper only, no real bets. A signal counts as PROVEN only after ${need}+ different windows on 7+ days with profit after fees in both halves and a luck check that counts each window once. "1st bet only" = only the first bet of each window. Until then: NO BET.${when ? ' Updated ' + when + '.' : ''}</div></div>`; }
 loadLead(true); setInterval(() => loadLead(false), 30000);
 function renderKTH() { const el = $('kthBox'); if (!el) return; let T = null; try { T = kTimeH(); } catch (e) { } if (!T) { el.innerHTML = '<div class="sm">KALSHI FAVORS · 1 HOUR: waiting for the hour\'s line…</div>'; return; }
   const X = T.dec, c = X ? (X.d > 0 ? '#1fd18b' : '#ff4d5e') : '#ffd23f', mmss = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;

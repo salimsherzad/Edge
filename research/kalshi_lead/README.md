@@ -34,3 +34,16 @@ Data goes to `research/kalshi_lead/data/` (not committed). Result rows: `result.
   SHADOW mode at Kalshi's real ask. Verdict rule: PROVEN = 150+ bets on 7+ days, +1c or more after fees, up in both halves, ahead of
   the opposite side, t >= 2. Otherwise NO BET.
 
+
+## First bet of the window only: `first_only.mjs` (Dec 11, v12.05, answering Vision)
+Vision's point: several bets inside one 15-min window share one result, so they are not separate proofs (the first live window graded 38 bets).
+`DIR=... node research/kalshi_lead/first_only.mjs` (same data and rules as test.mjs; 568 windows re-fetched, every 2nd window of the same 12 days):
+- **Still no edge.** Every bet: 1 of 12 signals above zero (8+ in 5 s: +0.3c, window luck t 0.2). First bet of each window only: 2 of 12 above zero
+  (8+ in 5 s +1.0c, thirds +4.4 / -9.2 / +3.1, t 0.4; 5+ in 5 s +0.6c, t 0.3). First-only beat every-bet in 5 of 12: no pattern.
+- The slow signals are WORSE first-only (5+ in 20 s: -3.4c vs -1.8c; 3+ in 20 s: -3.7c vs -2.7c).
+- Luck check with the window as the unit vs every bet as separate: almost the same here (naive is 0.94x), because later jumps in a window point
+  the same way as the first only ~49% of the time, so repeats mostly cancel instead of stacking. That is this data, not a rule: the live lab's
+  first window stacked 38 bets, so the live grader now uses the window as the unit anyway.
+- Live lab change (scripts/lead_lab.mjs): the record counts WINDOWS; PROVEN needs 150+ different windows on 7+ days, +1c after fees, both halves,
+  ahead of the opposite side, window luck t >= 2. Each signal also keeps a first-bet-of-the-window record with the same bar. Days recorded
+  before v12.05 have no window split and count as ONE window each. Rows: `first_only.json`.
