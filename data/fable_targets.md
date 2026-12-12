@@ -58,4 +58,11 @@
 - Dec 11 (2nd run): all alive (kalshi_flow 18:12 UTC, robot.json 18:04 UTC, h2h + prob.json for today).
 - Dec 11 (3rd run): all alive (kalshi_flow 22:13 UTC, robot.json 21:58 UTC, sports robot 21:25 UTC OK, h2h + prob.json + tickets for today).
 - Dec 11 (4th run): all alive (kalshi_flow 02:13 UTC, robot.json 02:01 UTC, sports robot 01:26 UTC OK, h2h + prob.json + tickets for Dec 11, lead lab 02:12 UTC).
+- Dec 12 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:02 UTC, lead lab 06:12 UTC, sports robot 01:26 UTC OK, h2h + prob + tickets for Dec 11).
+  FOUND: GitHub's timer delivers only 1-2 of the Sports robot's 14 planned runs a day, so nightly grading had no guaranteed run.
+  DONE (v12.06, PR #15): scripts/sports_timer.mjs; the server starts sports.yml at 3:17 AM ET and every 2 h 9:17 AM - 11:17 PM ET
+  (skips when a run started in the last 100 min or one is running).
+  NEXT: confirm a workflow_dispatch run near 08:17 UTC Dec 12 and that prob_ledger.json / prob_tickets_ledger.json show Dec 11 graded
+  (then do T1 NEXT 1 / T2 NEXT 1). If no run appears: read the server log line "SPORTS TIMER OFF" case (token permission) and fall back.
+  Same weak timer likely hits learn.yml / news.yml: check their run lists and add them to the server timer if they miss runs.
 - Open PRs #2, #6, #7 (Dec 7, v11.16-11.21) are old and far behind main (now v12.02); left for Ultron's nightly review / Salim.

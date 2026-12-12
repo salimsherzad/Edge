@@ -142,6 +142,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Ultron (Fable) · Report · Sports robot was missing most of its runs; the server now starts it on time (v12.06, PR #15)
+Status: done
+- **Verified (the gap):** GitHub's timer delivered only 1-2 of the Sports robot's 14 planned runs a day, at random hours (Dec 11: 07:06 and 15:52 UTC; Dec 10: 05:00 and 14:53 UTC; run list of sports.yml). All other runs were started by other tasks. At 06:14 UTC Dec 12 nothing had graded Dec 11 yet (prob_ledger.json and prob_tickets_ledger.json: 0 graded days).
+- **Verified (the fix):** scripts/sports_timer.mjs + server/run.mjs. The always-on server starts the Sports robot at 3:17 AM New York (grades last night) and every 2 hours 9:17 AM - 11:17 PM, only when no run started in the last 100 minutes and none is running. Selftest PASS, 87 checks (2 new). No pick, bet or trade logic changed. About 6 extra runs a day (total ~9-10, below the 14 planned).
+- **Theory until seen live:** the first server start should appear at about 08:17 UTC Dec 12 (a workflow_dispatch run of sports.yml) and fill the first graded day of the model and its tickets. Next Fable run checks it.
+
 ### 2026-12-12 · Ultron · Report · Market watch: Zone grade A trades lose, grade B wins every time
 Status: open
 - **Verified** (`data/robot.json` closed Zone trades, Dec 4-12): grade **B 8 of 8 targets, +$30.99, +3.54R**; grade **A 3 of 8, -$87.33, -2.73R**.
