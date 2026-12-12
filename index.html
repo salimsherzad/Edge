@@ -373,7 +373,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.10';
+const VERSION = '12.11';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2557,36 +2557,51 @@ loadFlow(true); setInterval(() => loadFlow(false), 15000); setInterval(renderFlo
 // So the box shows the full reading, and only calls a side for the big-move reversal; calls lock at 1:00 left and are graded on this phone.
 const NXK = 'nextCalls1'; let NX = []; try { NX = JSON.parse(localStorage.getItem(NXK) || '[]'); } catch (e) { NX = []; }
 let NXZ = { t: 0, K: null };
-function renderNext() { const el = $('nextBox'); if (!el) return; const nowS = Date.now() / 1000, w0 = Math.floor(nowS / 900) * 900, left = w0 + 900 - nowS, px = D.price;
-  const c15 = D.c15.filter(b => b.t + 900 <= w0), c60 = D.c60.filter(b => b.t + 3600 <= nowS), ob = D.c1.find(b => b.t === w0);
-  if (!px || !ob || c15.length < 40 || c60.length < 30) { el.innerHTML = '<div class="card" style="padding:10px 12px"><b>Next window call</b><div class="sm">Loading prices…</div></div>'; return; }
-  const U = '#1fd18b', Dn = '#ff4d5e', Yl = '#ffd23f', open = (K && K.strike && K.close === (w0 + 900) * 1000) ? K.strike : ob.o;
+// v12.11 (Salim, Dec 12: "always a call, UP or DOWN, with a grade A/B/C - no NO CALL. Keep the last call on screen for the first 10 minutes of
+// its window, then (5:00 left) start reading and calling the next one."). Grades from the same test (research/next_window, 14,097 windows,
+// thirds): A = this window moved more than 1x its normal size, call the reverse: 52.4 / 53.8 / 53.7%. B = medium move (0.5-1x) reverses,
+// RSI extreme reverses or near a zone bounces: 50-54%, about 51% overall. C = anything else (this window's direction reverses): 47-51%.
+// Breakeven at the opening price is about 52-53.5%, so only A is above it; B and C are shown because Salim wants a call every window.
+function nxRead(nowS) { const w0 = Math.floor(nowS / 900) * 900, px = D.price, c15 = D.c15.filter(b => b.t + 900 <= w0), c60 = D.c60.filter(b => b.t + 3600 <= nowS), ob = D.c1.find(b => b.t === w0);
+  if (!px || !ob || c15.length < 40 || c60.length < 30) return null; const open = (K && K.strike && K.close === (w0 + 900) * 1000) ? K.strike : ob.o;
   const tr = c15.slice(-15), a15 = tr.slice(1).reduce((s2, b, i) => s2 + Math.max(b.h - b.l, Math.abs(b.h - tr[i].c), Math.abs(b.l - tr[i].c)), 0) / 14 || 1;
-  const mv = (px - open) / a15, st15 = E.supertrend(c15).dir.at(-1), st60 = E.supertrend(c60).dir.at(-1);
-  const P = c15.slice(-60), H = [], L = []; for (let i = 3; i < P.length - 3; i++) { const b = P[i]; if ([1, 2, 3].every(k => b.h >= P[i - k].h && b.h >= P[i + k].h)) H.push(b.h); if ([1, 2, 3].every(k => b.l <= P[i - k].l && b.l <= P[i + k].l)) L.push(b.l); }
-  const str = H.length >= 2 && L.length >= 2 ? (H.at(-1) > H.at(-2) && L.at(-1) > L.at(-2) ? 1 : H.at(-1) < H.at(-2) && L.at(-1) < L.at(-2) ? -1 : 0) : 0;
+  const mv = (px - open) / a15, st15 = E.supertrend(c15).dir.at(-1), st60 = E.supertrend(c60).dir.at(-1), cl = c15.map(b => b.c); let g = 0, l = 0; for (let i = cl.length - 14; i < cl.length; i++) { const d = cl[i] - cl[i - 1]; if (d > 0) g += d; else l -= d; }
+  const rsi = l === 0 ? 100 : 100 - 100 / (1 + g / l), P = c15.slice(-60), H = [], Lo = []; for (let i = 3; i < P.length - 3; i++) { const b = P[i]; if ([1, 2, 3].every(k => b.h >= P[i - k].h && b.h >= P[i + k].h)) H.push(b.h); if ([1, 2, 3].every(k => b.l <= P[i - k].l && b.l <= P[i + k].l)) Lo.push(b.l); }
+  const str = H.length >= 2 && Lo.length >= 2 ? (H.at(-1) > H.at(-2) && Lo.at(-1) > Lo.at(-2) ? 1 : H.at(-1) < H.at(-2) && Lo.at(-1) < Lo.at(-2) ? -1 : 0) : 0;
   const m15 = D.c1.filter(b => b.t >= nowS - 900); let vu = 0, vd = 0; for (const b of m15) { if (b.c > b.o) vu += b.v || 0; else if (b.c < b.o) vd += b.v || 0; } const vp = vu + vd ? (vu - vd) / (vu + vd) : 0;
   if (nowS - NXZ.t > 60) { try { NXZ = { t: nowS, K: E.keyZones(c15.slice(-120), c60.slice(-120), px, null, null) }; } catch (e) { NXZ = { t: nowS, K: null }; } }
-  const Z = NXZ.K, dm = Z && Z.dem && Z.dem.near, sp = Z && Z.sup && Z.sup.near, $f = v => '$' + Math.round(v).toLocaleString();
-  const zoneTxt = dm && (px - dm.top) / a15 < 0.5 ? `near demand ${$f(dm.bot)}-${$f(dm.top)} (bounce zone)` : sp && (sp.bot - px) / a15 < 0.5 ? `near supply ${$f(sp.bot)}-${$f(sp.top)} (sell zone)` : `between zones${dm ? ` · demand ${$f(dm.top)}` : ''}${sp ? ` · supply ${$f(sp.bot)}` : ''}`;
-  const big = Math.abs(mv) > 1, call = big ? (mv > 0 ? -1 : 1) : 0, nextAt = new Date((w0 + 900) * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  // lock at 1:00 left (the tested reading time) and grade after the next window closes
-  const key = w0 + 900; if (left <= 60 && left > 3 && !NX.some(x => x.w === key)) { NX.push({ w: key, d: call, mv: +mv.toFixed(2), px: Math.round(px), r: null }); NX = NX.slice(-300); try { localStorage.setItem(NXK, JSON.stringify(NX)); } catch (e) { } }
+  const Z = NXZ.K, dm = Z && Z.dem && Z.dem.near, sp = Z && Z.sup && Z.sup.near, nearD = dm && (px - dm.top) / a15 < 0.5, nearS = sp && (sp.bot - px) / a15 < 0.5, zone = nearD && !nearS ? 1 : nearS && !nearD ? -1 : 0;
+  let gr, d, why; if (Math.abs(mv) > 1) { gr = 'A'; d = -Math.sign(mv); why = `this window moved ${Math.abs(mv).toFixed(1)}x its normal size ${mv > 0 ? 'up' : 'down'}: after moves this big the next one went the other way 52-54%`; }
+  else if (Math.abs(mv) > 0.5) { gr = 'B'; d = -Math.sign(mv); why = `medium move (${Math.abs(mv).toFixed(1)}x) ${mv > 0 ? 'up' : 'down'}, small pull back expected`; }
+  else if (Math.abs(rsi - 50) > 20) { gr = 'B'; d = rsi > 50 ? -1 : 1; why = `RSI ${Math.round(rsi)} (${rsi > 50 ? 'stretched up' : 'stretched down'}), small pull back expected`; }
+  else if (zone) { gr = 'B'; d = zone; why = zone > 0 ? `sitting on demand ${'$' + Math.round(dm.bot).toLocaleString()}-${'$' + Math.round(dm.top).toLocaleString()} (bounce)` : `sitting under supply ${'$' + Math.round(sp.bot).toLocaleString()}-${'$' + Math.round(sp.top).toLocaleString()} (rejection)`; }
+  else { gr = 'C'; d = -Math.sign(mv) || st15; why = 'nothing strong: the small move this window reverses'; }
+  return { w0, px, open, a15, mv, st15, st60, str, vp, rsi, dm, sp, zone, gr, d, why }; }
+function renderNext() { const el = $('nextBox'); if (!el) return; const nowS = Date.now() / 1000, w0 = Math.floor(nowS / 900) * 900, left = w0 + 900 - nowS, R = nxRead(nowS);
+  const U = '#1fd18b', Dn = '#ff4d5e', $f = v => '$' + Math.round(v).toLocaleString(), col = d => d > 0 ? U : Dn, GR = { A: { r: '53%', c: '#1fd18b', t: 'above breakeven: the only tested edge' }, B: { r: '51%', c: '#ffd23f', t: 'below breakeven (52-53.5%): small lean' }, C: { r: '49-51%', c: '#8a99ab', t: 'coin flip' } };
+  if (!R) { el.innerHTML = '<div class="card" style="padding:10px 12px"><b>Next window call</b><div class="sm">Loading prices…</div></div>'; return; }
+  // lock the next window's call at 1:00 left, grade old calls from the 1-min candles
+  const key = w0 + 900; if (left <= 60 && left > 3 && !NX.some(x => x.w === key)) { NX.push({ w: key, d: R.d, g: R.gr, mv: +R.mv.toFixed(2), px: Math.round(R.px), why: R.why, r: null }); NX = NX.slice(-300); }
   for (const x of NX) if (x.r == null && nowS >= x.w + 900 + 20) { const o = D.c1.find(b => b.t === x.w), c = D.c1.find(b => b.t === x.w + 840); if (o && c) x.r = c.c > o.o ? 1 : c.c < o.o ? -1 : 0; }
   try { localStorage.setItem(NXK, JSON.stringify(NX)); } catch (e) { }
-  const G = NX.filter(x => x.d && x.r), won = G.filter(x => x.d === x.r).length, locked = NX.find(x => x.w === key);
+  const rec = g => { const G = NX.filter(x => x.d && x.r && (x.g || 'A') === g); return G.length ? `${g}: ${G.filter(x => x.d === x.r).length}/${G.length}` : `${g}: –`; };
+  const badge = (g, d, big) => `<div style="font-size:${big ? 32 : 24}px;font-weight:900;color:${col(d)};line-height:1.1">${d > 0 ? '▲ BET UP' : '▼ BET DOWN'} <span style="font-size:${big ? 22 : 18}px;border:2px solid ${GR[g].c};color:${GR[g].c};border-radius:8px;padding:0 8px">${g}</span></div><div class="sm">Grade ${g}: tested ${GR[g].r} right · ${GR[g].t}</div>`;
+  const cur = NX.find(x => x.w === w0), showCur = left > 300; let top;
+  if (showCur) { const line = (K && K.strike && K.close === (w0 + 900) * 1000) ? K.strike : R.open, now = R.px >= line ? 1 : -1;
+    top = cur ? `<div class="sm" style="font-size:11px;letter-spacing:.4px">THIS WINDOW'S CALL · locked at 1:00 left last window · ${new Date(w0 * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} bet</div>${badge(cur.g || 'A', cur.d, true)}<div class="sm" style="margin-top:3px">${esc(cur.why || '')}</div><div style="font-weight:800;margin-top:4px;color:${now === cur.d ? U : Dn}">${now === cur.d ? 'Winning right now' : 'Losing right now'} · BTC ${$f(R.px)} vs line ${$f(line)}</div><div class="sm">Reading for the next window starts at 5:00 left (${Math.floor((left - 300) / 60)}:${String(Math.floor((left - 300) % 60)).padStart(2, '0')}).</div>`
+      : `<div class="sm" style="font-size:11px">THIS WINDOW'S CALL</div><div style="font-size:18px;font-weight:900;color:#c8d3e0">No call was locked</div><div class="sm">The app was closed at 1:00 left of the last window. Reading for the next window starts at 5:00 left.</div>`; }
+  else { const locked = NX.find(x => x.w === key), g = locked ? locked.g : R.gr, d = locked ? locked.d : R.d;
+    top = `<div class="sm" style="font-size:11px;letter-spacing:.4px">NEXT WINDOW CALL · ${new Date(key * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} bet · ${locked ? 'LOCKED' : 'locks at 1:00 left (' + Math.floor(Math.max(0, left - 60) / 60) + ':' + String(Math.floor(Math.max(0, left - 60) % 60)).padStart(2, '0') + '), can still change'}</div>${badge(g, d, true)}<div class="sm" style="margin-top:3px">${esc(locked ? locked.why : R.why)}</div><div class="sm" style="margin-top:3px">Next line will start near <b>${$f(R.px)}</b> · this window: ${R.mv >= 0 ? '+' : '-'}${$f(Math.abs(R.px - R.open))} from ${$f(R.open)}</div>`; }
   const dot = (v, t) => `<span style="color:${v > 0 ? U : v < 0 ? Dn : '#8a99ab'};font-weight:800">${v > 0 ? '▲' : v < 0 ? '▼' : '•'} ${t}</span>`;
-  const show = locked ? locked.d : call, final = !!locked;
-  const head = show ? `<div style="font-size:30px;font-weight:900;color:${show > 0 ? U : Dn};line-height:1.1">${show > 0 ? '▲ LEAN UP' : '▼ LEAN DOWN'}</div><div class="sm">This window moved ${Math.abs((locked ? locked.mv : mv)).toFixed(1)}x its normal size ${(locked ? locked.mv : mv) > 0 ? 'up' : 'down'}: after moves this big the next window went the other way about <b>53%</b> of the time (1,582 windows). Small edge, not proven: small stake or skip.</div>`
-    : `<div style="font-size:28px;font-weight:900;color:#c8d3e0">NO CALL · coin flip</div><div class="sm">Nothing in the reading below beat a coin flip in the test (14,097 windows). A side is called only after a big move (more than 1x normal size): this window has moved ${Math.abs(mv).toFixed(1)}x.</div>`;
-  el.innerHTML = `<div class="card" style="padding:10px 12px;border:3px solid ${show ? (show > 0 ? U : Dn) : '#5b6675'}"><div class="row" style="margin:0"><b>NEXT WINDOW CALL · ${nextAt} bet</b><span class="sm">${left > 60 ? 'locks at 1:00 left (' + Math.floor((left - 60) / 60) + ':' + String(Math.floor((left - 60) % 60)).padStart(2, '0') + ')' : final ? 'LOCKED' : 'locking…'}</span></div>
-    <div style="text-align:center;margin:6px 0">${head}<div class="sm" style="margin-top:3px">Next line will start near <b>${$f(px)}</b> (the price when it opens) · this window: ${mv >= 0 ? '+' : '-'}${$f(Math.abs(px - open))} from ${$f(open)}</div></div>
+  const zoneTxt = R.zone > 0 ? `on demand ${$f(R.dm.bot)}-${$f(R.dm.top)}` : R.zone < 0 ? `under supply ${$f(R.sp.bot)}-${$f(R.sp.top)}` : `between zones${R.dm ? ` · demand ${$f(R.dm.top)}` : ''}${R.sp ? ` · supply ${$f(R.sp.bot)}` : ''}`;
+  const shown = showCur ? (cur ? cur.d : 0) : (NX.find(x => x.w === key) || R).d;
+  el.innerHTML = `<div class="card" style="padding:10px 12px;border:3px solid ${shown ? col(shown) : '#5b6675'}"><div style="text-align:center;margin:2px 0 6px">${top}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12px;background:rgba(255,255,255,.04);border-radius:8px;padding:6px 8px">
-      <div>15m trend: ${dot(st15, st15 > 0 ? 'up' : 'down')}</div><div>1h trend: ${dot(st60, st60 > 0 ? 'up' : 'down')}</div>
-      <div>Structure: ${dot(str, str > 0 ? 'higher highs/lows' : str < 0 ? 'lower highs/lows' : 'mixed')}</div><div>Pressure 15m: ${dot(Math.abs(vp) < 0.1 ? 0 : vp, `${vp >= 0 ? 'buyers' : 'sellers'} ${Math.round(Math.abs(vp) * 100)}%`)}</div>
-      <div style="grid-column:1/3">Zones: ${esc(zoneTxt)}</div>
-      <div style="grid-column:1/3">This window's move: ${dot(Math.sign(mv), `${mv.toFixed(1)}x normal (15-min ATR $${Math.round(a15)})`)}</div></div>
-    <div class="sm" style="font-size:10px;margin-top:5px">Tested on 14,097 windows (Jul 18 - Dec 12): trend 48-52%, structure 49-50%, pressure 48-50%, zones 51-52%, all of them combined 50% on new days. Only the big-move reversal held (52-54% in each third). Breakeven at the opening price is about 52-53.5% after Kalshi's fee. This phone's record of the calls: ${G.length ? `<b>${won}/${G.length}</b> won (${Math.round(100 * won / G.length)}%)` : 'none graded yet'}.</div></div>`; }
+      <div>15m trend: ${dot(R.st15, R.st15 > 0 ? 'up' : 'down')}</div><div>1h trend: ${dot(R.st60, R.st60 > 0 ? 'up' : 'down')}</div>
+      <div>Structure: ${dot(R.str, R.str > 0 ? 'higher highs/lows' : R.str < 0 ? 'lower highs/lows' : 'mixed')}</div><div>Pressure 15m: ${dot(Math.abs(R.vp) < 0.1 ? 0 : R.vp, `${R.vp >= 0 ? 'buyers' : 'sellers'} ${Math.round(Math.abs(R.vp) * 100)}%`)}</div>
+      <div>RSI 15m: ${dot(Math.abs(R.rsi - 50) > 20 ? (R.rsi > 50 ? -1 : 1) : 0, Math.round(R.rsi))}</div><div>Move now: ${dot(Math.sign(R.mv), `${R.mv.toFixed(1)}x normal`)}</div>
+      <div style="grid-column:1/3">Zones: ${esc(zoneTxt)}</div></div>
+    <div class="sm" style="font-size:10px;margin-top:5px">Grades tested on 14,097 windows (Jul 18 - Dec 12, each third): <b style="color:#1fd18b">A</b> 52-54% (big move reverses) · <b style="color:#ffd23f">B</b> 50-54%, about 51% (medium move, RSI stretch or zone) · <b>C</b> 47-51% (coin flip). Breakeven at the opening price after Kalshi's fee: about 52-53.5%, so only A has paid; B and C are leans. Trend, structure and pressure alone were 48-52%. This phone's record: ${['A', 'B', 'C'].map(rec).join(' · ')}.</div></div>`; }
 setInterval(renderNext, 2000);
 // LEAD TEST (v12.04, Dec 11, Fable builder T3): the server's self-grading paper test of "Bitcoin just jumped on a big exchange; is Kalshi's
 // 15-min price still stale?" (scripts/lead_lab.mjs -> data/lead_lab.json on the 'live' branch). SHADOW mode: it shows NO BET until a signal

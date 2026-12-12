@@ -61,3 +61,10 @@ const half = te[Math.floor(te.length / 2)].t; const evalM = (set, th) => { const
 out.model = { trainedOn: `${tr.length} windows before ${new Date(cut * 86400000).toISOString().slice(0, 10)}`, weights: Object.fromEntries(names.map((n, i) => [n, +w[i].toFixed(3)])),
   test: [0, 0.02, 0.04, 0.06].map(th => ({ minEdge: th, firstHalf: evalM(te.filter(r => r.t < half), th), secondHalf: evalM(te.filter(r => r.t >= half), th) })) };
 fs.writeFileSync('research/next_window/next_window_results.json', JSON.stringify(out, null, 1)); console.log(JSON.stringify(out, null, 1));
+// FORCED CALL WITH GRADES (Salim, Dec 12: "always a call, UP or DOWN, with grade A, B, C"). Order: big move (>1x ATR) reverses = A;
+// medium move (0.5-1x) reverses = B1; RSI extreme reverses = B2; near zone bounces = B3; otherwise this window's direction reverses = C.
+{ const grade = r => { const f = r.f; if (Math.abs(f.cur) > 1) return ['A', -Math.sign(f.cur)]; if (Math.abs(f.cur) > 0.5) return ['B1', -Math.sign(f.cur)];
+    if (Math.abs(f.rsi) > 0.4) return ['B2', -Math.sign(f.rsi)]; if (f.zone) return ['B3', f.zone]; return ['C', -Math.sign(f.cur) || f.st15]; };
+  const G = {}; for (const r of R) { const [g, d] = grade(r); if (!d) continue; const k = r.t < thirds[1] ? 0 : r.t < thirds[2] ? 1 : 2; (G[g] ||= [[0, 0], [0, 0], [0, 0]])[k][0]++; if ((d > 0) === (r.up === 1)) G[g][k][1]++; }
+  const rep = Object.fromEntries(Object.entries(G).sort().map(([g, a]) => [g, a.map(([n, w]) => `${(100 * w / n).toFixed(1)}% of ${n}`)])); out.grades = rep;
+  fs.writeFileSync('research/next_window/next_window_results.json', JSON.stringify(out, null, 1)); console.log('GRADES', JSON.stringify(rep, null, 1)); }
