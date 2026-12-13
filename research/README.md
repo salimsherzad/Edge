@@ -156,3 +156,10 @@ Walk-forward Dec 1 2025 -> Dec 11 2026 (219 days, 546,872 lines, refit every 7 d
   is mixed (-$30 / +$34 a trade). AFTER expiry, Fri 08-16 UTC: 26 trades 88% +$144 (thirds +97/+135/+189) and out of sample 28 trades 82% +$113
   (+83/+151/+94), best window in all 6 periods; random times lose. Shipped v12.24: those Zone trades get 1.5x size (E.expiryWin, robot + app),
   tagged `xp:1` on live trades for the forward test.
+
+## Player model, more inputs: `nba_prob/inputs_test.mjs` (Dec 13)
+`node research/nba_prob/inputs_test.mjs` (about 6 minutes): six new inputs (games he just missed, opponent players out, blowout risk for
+a starter, favorite, last game vs his level, early-season form), each alone against the model as it runs, same days and lines, 6 periods,
+refit every 7 days on earlier games only. Rule: kept only if both error measures are lower in every period. Dec 13 (220 days, 550,256
+lines): none kept; "games he just missed" and "last game vs his level" better in 5 of 6. Runs every night in learn.yml and writes
+`data/sports/prob_inputs.json`; `scripts/prob_engine.mjs` switches an input on only when that file says the rule passed.

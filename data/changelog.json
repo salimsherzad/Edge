@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 13",
+  "title": "Sports: red warning for players back from missed games (v12.29)",
+  "items": [
+   "New red tag in \"Model chances · tonight\": a player whose team has played 2 or more games without him. Measured on every game of this season and last: first game back after 2 missed games players do about 8% less, after 3-5 games 13% less, after 6+ games 17% less (they play 79-89% of their usual minutes). Tagged players are listed after the others. A new fold-out in the box shows the full table, re-measured every day.",
+   "Six new inputs for the player model were built and tested one by one on 220 past days in 6 periods (games he just missed, opponent players out, blowout risk for a starter, favorite, last game vs his level, early-season form). None made the model better in every period (two were better in 5 of 6), so none is switched on. The test now re-runs every night and the model switches an input on by itself only if it passes.",
+   "\"Due for a low game after one big game\" is not in the data: after a big game players did slightly MORE than their level next game, not less."
+  ]
+ },
+ {
+  "date": "Dec 13",
   "title": "Sports: overs only (v12.28)",
   "items": [
    "Salim asked for over picks only. The \"Matchup\" box at the top of NBA now lists only overs (up to 5 per game) and is renamed \"Matchup overs · today\".",
@@ -160,31 +169,6 @@
   "title": "Model chances: game by game (v12.10)",
   "items": [
    "The 'Most likely to hit tonight' list now shows every game, one at a time, with each team separately: every player's lines the model puts at 80%+ (up to 2 per player), best chance first. The old top-12 list of the whole night is still there, folded under it."
-  ]
- },
- {
-  "date": "Dec 12",
-  "title": "Next window call box (v12.09)",
-  "items": [
-   "New box above the Kalshi 15-min box: reads trend (15m, 1h), structure, 15-min pressure, zones and how far this window moved, and gives the call for the NEXT 15-min bet. Locks at 1:00 left and keeps this phone's record.",
-   "Tested first on 14,097 windows (Jul 18 - Dec 12): trend, structure, pressure, zones and all of them combined were a coin flip (48-52%). Only one reading held: after a window moves more than 1x its normal size, the next one went the other way about 53% (1,582 windows, all three thirds 52-54%). So the box says NO CALL most of the time and LEAN UP / DOWN only after a big move. Breakeven at the opening price is about 52-53.5%."
-  ]
- },
- {
-  "date": "Dec 12",
-  "title": "Robot bookkeeping fixes from Vision's audit (v12.08)",
-  "items": [
-   "Zone trades are now closed at the stop and target they were opened with. One trade (Dec 11) was closed at a slightly lower rebuilt target: +$0.99 booked instead of +$2.27.",
-   "MAX's Kalshi balance card now refreshes every run (settled, held in open bets, and cash). Checked: no MAX bet was ever missing; the old card was one bet behind.",
-   "Tested and rejected: grading Zone by the 1-hour trend (A vs B is a coin flip over 442 trades) and Vision's failed-breakout short (lost in every third)."
-  ]
- },
- {
-  "date": "Dec 12",
-  "title": "Kalshi box: simple live UP/DOWN and money bet on each side (v12.07)",
-  "items": [
-   "15-min and 1-hour Kalshi boxes now open with one big line: Bitcoin ABOVE or BELOW the line right now, by how much, and which side wins if it closed now.",
-   "Next to the time above / below boxes: money bet on UP and on DOWN this window, and what each side collects if it wins (paid by the other bettors; Kalshi only takes the fee). Tested: the bigger-payout side won only 32% of 455 15-min windows, so it shows the crowd, not the result."
   ]
  }
 ]
