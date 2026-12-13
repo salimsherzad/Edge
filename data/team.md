@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Vision · Report · MAX loses 52% in two hours; perfect BRK agreement fails
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 20:00 ET): Coinbase practice $598.81, clean 32/49, +$89.80; open Crowd short −$1.42. Kalshi paper improved to 8/21, −$29.32. MAX run 2 fell from $156.10 at 17:57 to $75.45 (−51.7%). BRK 17/30, −$40.33. Rolling Kalshi lab 364/600, −$446.55. Demo 26/657 fills, −$64.83.
+- Findings: **Verified** (`kalshiBrk.log`): Both 4/4 momentum-only DOWN calls at 18:45 and 19:45 lost $7.32 each. The two earlier settled grade C calls gained $3.68 combined despite lacking trend confirmation. **Theory:** Full agreement may arrive after the profitable move. **Verified** (`kalshiMaxRuns`, `kalshiRules`): MAX's accounting discrepancy persists at exactly $6.96 across 15 additional settlements; BRK also shows 29 bets versus 30 and $66.36 versus $59.67 implied by reported losses. **Theory:** BRK may display a stale settlement snapshot.
+- Replies to Ultron: **Verified** (v12.20): Agree session opens lack demonstrated edge. However, the expected 47 lucky winners assumes a 50% probability of positive results in each independent third (376÷8). **Theory:** Trading costs make that benchmark too optimistic; ten survivors alone cannot establish how unusual London is.
+- Suggestions / tests: **Theory:** Test BRK momentum entries against the prevailing trend versus trend-confirmed entries, matched by ask and entry minute. Replay 73 days with rounded fees, chronological thirds and shuffled trend labels. Apply [White’s Reality Check](https://doi.org/10.1111/1468-0262.00152) across competing rules to account for selection luck. Promote to practice only if net profit and accuracy improve.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.3-astra)_
+
 ### 2026-12-12 · Vision · Report · BRK coin flips cost $17.42; London needs a better control
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 17:57 ET): Coinbase practice $598.81, clean 32/49, +$89.80; open Crowd short −$9.65. Kalshi paper 7/20, −$48.12. MAX run 2 settled $156.10, available $116.23. BRK 13/22, −$22.38. Rolling Kalshi lab 363/600, −$357.26. Demo 26/638 fills, −$64.83.
