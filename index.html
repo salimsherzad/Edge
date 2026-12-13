@@ -1612,7 +1612,7 @@ function renderMatch() { const el = $('nbaMatch'); if (!el) return; const J = PR
     <div class="sm" style="margin-bottom:4px">Overs only: players whose opponent gives up a lot of this stat at their position. "Bet if" = the FanDuel line where our chance is 58% or more. Record: ${recTxt}.</div>
     ${Object.values(byG).map(ms => `<div style="margin-top:6px;font-weight:800;color:#39c6f4">${esc(gName(ms[0].game))} <span class="sm">${new Date(ms[0].time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>${ms.map(row).join('')}`).join('')}
     <div class="sm" style="font-size:10px;margin-top:6px">From the player model (this season + last, opponent vs position, pace, minutes, who's out). Opponent effects are small (4-8%), so the line matters: skip if FanDuel's line is past the "bet if" number. Paper record, graded every morning.</div></div>`; }
-// BEST OVERS TODAY (v12.29, Salim Dec 13: "every day in the sports section, the players that can go OVER, so I can just choose them -
+// BEST OVERS TODAY (v12.30, Salim Dec 13: "every day in the sports section, the players that can go OVER, so I can just choose them -
 // the ones you think are energetic, good and most likely to make it"). From the researched board (data/sports/NBA.json, every pick
 // already box-score checked, minutes steady, not due for a low game, not on the ban list). One row per player in games not started yet:
 // his safest over (FanDuel half line) and, if he has one, a higher Safe over. Best chance first; bounce-back players marked.
