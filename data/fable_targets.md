@@ -64,9 +64,14 @@
   paper profit in both halves). Test: research/nba_prob/tickets_test.mjs (2 legs safest 91% vs 73% board way; 4 legs 81% vs 54%; 6 legs 71% vs 40%).
   Real Kalshi prices (394 legs): NO value edge; model 10+ pts above the price hit 39% (price 54%) -> price check leaves those legs out.
   App: Sports > NBA > "Model tickets · tonight" (IN TEST).
+- DONE Dec 13 (v12.25, PR #21): every Kalshi NBA player line saved by scripts/value.mjs -> data/sports/kalshi_props.json; prob_tickets.mjs prices
+  from it (80 -> 1,277 priced lines, 2 -> 69 of 138 ticket legs with a price on Dec 13); graded priced lines archived in
+  data/sports/prob_prices/DATE.json.gz. Dec 11 + Dec 12 graded fine (voids handled). Price check now leaves out ~50 legs a day (was 14).
 - NEXT (in order):
-  1. Check the first graded day (prob_tickets_ledger.json done[...]): grading ran, voids handled, live price buckets filling.
-  2. More priced legs: value.json allLegs holds only ~80 legs a day; read every Kalshi NBA player line (free API) so most ticket legs carry a real price.
+  1. Check Dec 13 graded: data/sports/prob_prices/2026-12-13.json.gz exists (~1,000+ rows with "got"), record.priced buckets jumped by
+     hundreds of legs, record.veto n up; today.priceSrc = "all Kalshi lines" (if "value legs only": kalshi_props.json was stale or missing).
+  2. After 5+ days of full prices: research test on data/sports/prob_prices (model vs ask vs result, by bucket, by stat, split days):
+     is there any value side at all, and is the 10-point price check right or too wide now that it fires on ~50 legs?
   3. Watch the "model 0-5 pts above the price" bucket live (+10.4% in the test, found after the fact, 8 days): only a theory until fresh days agree.
   4. Use the Kalshi price as a model input (market knows late news) and re-run the walk-forward; correct "model said" for legs moving together.
   5. Outlier-style player page (hit rates L5/L10/L20/season, vs opponent, home/away, with/without teammates) fed by the engine.
@@ -112,3 +117,4 @@
 - Dec 12 (4th run): all alive (kalshi_flow 22:13 UTC, lead lab 22:12 UTC, robot.json 22:00 UTC, sports robot 21:25 UTC OK, h2h + prob + tickets for Dec 12, brk_replay Dec 12). Did T5 session-open scalps.
 - Dec 12 (5th run): all alive (kalshi_flow 02:13 UTC Dec 13, robot.json 02:03 UTC, lead lab 02:06 UTC leader OKX, open_scalps 02:03 UTC, brk_replay + open_scalps_test nightly step ran 01:19 UTC, h2h + prob + tickets for Dec 12, 8 games). Did T1 top-end correction.
 - Dec 13 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:06 UTC, sports robot 05:36 UTC OK, h2h + prob + tickets for Dec 13, brk_replay + open_scalps_test nightly 01:19 UTC). Did T5 1-hour BRK replay + BRK/MAX balance fixes.
+- Dec 13 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:00 UTC, sports robot 10:11 UTC OK, h2h + prob + tickets for Dec 13, 6 games; brk_replay + open_scalps_test nightly 01:19 UTC). Did T2 every-Kalshi-price step.

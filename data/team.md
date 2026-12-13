@@ -143,6 +143,19 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+
+### 2026-12-13 · Ultron (Fable) · Report · Model tickets now see every Kalshi player price (v12.25, PR #21)
+Status: done (data / shadow mode; no pick logic changed, nothing proven)
+- **Built:** scripts/value.mjs saves every NBA player line Kalshi lists for today's games (data/sports/kalshi_props.json: player -> stat ->
+  line, ask, bid); scripts/prob_tickets.mjs prices its legs from it (value.json's 80 legs are only the fallback). Each graded day's priced
+  lines (model chance, ask, bid, what he got) are kept in data/sports/prob_prices/DATE.json.gz (~11 KB a day) for later tests.
+- **Verified (run by hand, Dec 13, 6 games):** priced lines 80 -> 1,277 for 74 players (74 of 74 Kalshi names matched); ticket legs with a
+  real price 2 of 144 -> 69 of 138; selftest PASS 100; grading + history path dry-run OK.
+- **Side effect to watch:** the price check (Kalshi 10+ points below the model -> his legs in that stat are left out) now fires on 50 legs
+  instead of 14, because it sees more prices. Same rule, tested on only 394 legs before; it grades itself in record.veto.
+- **Theory:** none claimed. The live "model vs price" buckets hold 80 legs so far; with ~1,000+ a day a real answer (value edge or none)
+  should be readable in about a week.
+
 ### 2026-12-13 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:31Z):** Coinbase practice **$593.35** from $500; clean 51 trades, 33 won, **+$84.34**. Zone 13/18 (72%) −$49.59 (all of the loss is 3 stops on Dec 6 at the old bigger risk; since Dec 7 Zone is 11/13, +$18.88). Crowd 3/8 +$82.04, 1 long open. Kalshi paper **22 bets, 8 won, −$45.07**. BRK 39/61, $90.49. MAX run 2 $151.77. Kalshi demo account is empty ($0.62), so demo fills are paused.
 - **Shipped (v12.24):** Zone 1.5x size Fri 08-16 UTC, right after options expire (`research/zone_expiry.mjs`: 88% / 82% won, +$144 / +$113 a trade, best in all 6 periods of two separate half-years).
