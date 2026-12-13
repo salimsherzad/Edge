@@ -31,6 +31,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: node research/kalshi_lab/fetch.mjs && node research/kalshi_lab/brk_replay.mjs
+      - name: BRK on the 1-hour Kalshi market (replay, newest hours added)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: HMINUTES=5 node research/kalshi_lab/fetch_hour.mjs && node research/kalshi_lab/brk_hour_replay.mjs
       - name: Session-open scalps test (200 days of 5-min candles, walk-forward; re-picks the practice stream's rules every 30 days)
         continue-on-error: true
         timeout-minutes: 10

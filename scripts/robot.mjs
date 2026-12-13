@@ -415,7 +415,7 @@ try {
       // NOT TESTED on past data yet (Fable asked on the team board); every window's decision is logged in L.brkLog.
       if (mm >= 2 && mm <= 10 && !LB.open.concat(LB.closed).some(b => b.k === 'BRK:' + m.ticker)) { try {
         const BR = (L.brkRun ||= { since: now }), mine = LB.open.concat(LB.closed).filter(b => b.rule === 'BRK' && b.t >= BR.since), opB = LB.open.filter(b => b.rule === 'BRK');
-        const bal = 100 + mine.filter(b => b.pnl != null).reduce((a, b) => a + b.pnl, 0) - opB.reduce((a, b) => a + b.n * b.price + b.fee, 0);
+        const bal = 100 + (BR.gonePnl || 0) + mine.filter(b => b.pnl != null).reduce((a, b) => a + b.pnl, 0) - opB.reduce((a, b) => a + b.n * b.price + b.fee, 0); // v12.22: gonePnl = settled bets already trimmed off the list
         const aZ = atrMean(Tn) || a15 || 1, strike = +m.floor_strike, zs = [];
         if (ZK) zs.push(ZK.dem.near, ZK.dem.strong, ZK.sup.near, ZK.sup.strong);
         { const t2 = Tn - 7200, j15 = lb(c15, t2, 900), j60 = lb(c60, t2, 3600); if (j15 >= 119 && j60 >= 119) { try { const K2 = E.keyZones(c15.slice(j15 - 119, j15 + 1), c60.slice(j60 - 119, j60 + 1), c60[j60].c, null, null); zs.push(K2.dem.near, K2.dem.strong, K2.sup.near, K2.sup.strong); } catch (e) { } } }
@@ -432,7 +432,7 @@ try {
           LB.open.push({ k: 'BRK:' + m.ticker, rule: 'BRK', grade: gr, brk, checks: ck, balBefore: +bal.toFixed(2), why, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 });
           if (lg) Object.assign(lg, { bet: side, grade: gr, why }); else LOG.push({ ticker: m.ticker, t: now, bet: side, grade: gr, why }); console.log('kalshi BRK bet', side, ask, gr); }
         else if (mm === 10) { const reason = !gr ? 'coin flip (' + nOk + '/4' + (brk ? ', break' : '') + ')' : ask < 0.1 || ask > 0.88 ? 'price ' + Math.round(ask * 100) + 'c' : bal < 1 ? 'balance under $1' : 'clock can\'t make it'; if (!lg) LOG.push({ ticker: m.ticker, t: now, bet: null, skip: reason, why }); }
-        L.brkLog = LOG.slice(-200); L.brkNow = { bal: +bal.toFixed(2), bets: mine.length, since: BR.since, last: { ticker: m.ticker, minute: mm, grade: gr, ask, why } };
+        L.brkLog = LOG.slice(-200); L.brkNow = { bal: +bal.toFixed(2), bets: mine.length + (BR.goneN || 0), since: BR.since, last: { ticker: m.ticker, minute: mm, grade: gr, ask, why } };
       } catch (e) { console.log('kalshi BRK error', e.message); } }
       // MAX (v11.39, Salim Dec 8: "why is the balance stuck? I want it to go to 0 or 100 within a day, just keep betting"): an all-out
       // PAPER/DEMO stream with NO stop rule and NO caps. Every 15-min window, between 12:00 and 8:00 left, it bets ONE side: where price
@@ -443,14 +443,14 @@ try {
         // is logged in L.maxRuns and a new $100 run starts at once. L.maxDays only logs each day's balance.
         const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(now)), MR = (L.maxRun ||= { run: 1, since: now });
         let mine = LB.open.concat(LB.closed).filter(b => b.rule === 'MAX' && b.t >= MR.since), openM = LB.open.filter(b => b.rule === 'MAX' && b.t >= MR.since);
-        let bal = 100 + mine.filter(b => b.pnl != null).reduce((a, b) => a + b.pnl, 0) - openM.reduce((a, b) => a + b.n * b.price + b.fee, 0);
-        if (bal < 1 && !openM.length) { (L.maxRuns ||= []).push({ run: MR.run, from: MR.since, to: now, bets: mine.length, end: +bal.toFixed(2) }); MR.run++; MR.since = now; mine = []; bal = 100; }
+        let bal = 100 + (MR.gonePnl || 0) + mine.filter(b => b.pnl != null).reduce((a, b) => a + b.pnl, 0) - openM.reduce((a, b) => a + b.n * b.price + b.fee, 0);
+        if (bal < 1 && !openM.length) { (L.maxRuns ||= []).push({ run: MR.run, from: MR.since, to: now, bets: mine.length + (MR.goneN || 0), end: +bal.toFixed(2) }); MR.run++; MR.since = now; MR.goneN = 0; MR.goneWon = 0; MR.gonePnl = 0; mine = []; bal = 100; }
         const lean = (snap.pUp - 0.5) + 0.1 * Math.sign(snap.press || 0), d = lean >= 0 ? 1 : -1, side = d > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2);
         // v11.46: 15-92c (was 25-85c) so it bets nearly every window. v11.52 FIX: that comment had swallowed the stake line (no MAX bet since 5:30 AM Dec 8).
         if (bal >= 1 && ask >= 0.15 && ask <= 0.92 && !flipped(side)) { const n = Math.max(1, Math.floor(0.25 * bal / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
           const bet = { k: 'MAX:' + m.ticker, rule: 'MAX', day, balBefore: +bal.toFixed(2), why: `MAX: ${d > 0 ? 'UP' : 'DOWN'} | distance model ${Math.round(snap.pUp * 100)}% up, pressure ${snap.press > 0 ? 'buying' : 'selling'} | Kalshi favors ${ya >= 0.5 ? 'UP' : 'DOWN'} | 25% of $${bal.toFixed(2)}`, ticker: m.ticker, side, price: ask, n, fee, close: m.close_time, t: now, minute: mm, shard: m.exchange_index ?? 2 };
           bet.demo = await demoOrder(bet); LB.open.push(bet); console.log('kalshi MAX bet', side, ask, n); }
-        const days = (L.maxDays ||= {}); days[day] = +bal.toFixed(2); L.maxNow = { run: MR.run, bal: +bal.toFixed(2), bets: mine.length, since: MR.since }; } catch (e) { console.log('kalshi MAX error', e.message); } }
+        const days = (L.maxDays ||= {}); days[day] = +bal.toFixed(2); L.maxNow = { run: MR.run, bal: +bal.toFixed(2), bets: mine.length + (MR.goneN || 0), since: MR.since }; } catch (e) { console.log('kalshi MAX error', e.message); } }
       if ([5, 7, 9, 10].includes(mm) && j >= 22) for (const [id, N, kk, cont, needVol, win] of [['G1', 10, 0.3, 1, 0, 'eve'], ['G2', 5, 0.6, 1, 0, 'eve'], ['G3', 5, 0.6, 0, 1, 'nonmorn'], ['G4', 5, 0.6, 1, 1, 'nonmorn']]) {
         if (capHit(id)) continue; if (win === 'eve' ? h < 16 : !(h >= 16 || h < 3)) continue; const k = id + ':' + m.ticker; if (LB.open.concat(LB.closed).some(b => b.k === k)) continue;
         let hi = -1e9, lo = 1e9; for (let q = j - N; q < j; q++) { hi = Math.max(hi, m1[q].h); lo = Math.min(lo, m1[q].l); } let ar = 0, va = 0; for (let q = j - 14; q < j; q++) { ar += (m1[q].h - m1[q].l) / 14; va += (m1[q].v || 0) / 14; }
@@ -483,6 +483,10 @@ try {
   // v12.19: settled bets that fall off the end of the list are added to a running demo tally first, so the demo fill count never goes backwards
   { const gone = [...LB.closed.slice(0, Math.max(0, LB.closed.length - 600)), ...K.closed.slice(0, Math.max(0, K.closed.length - 400))], g = demoAgg(gone), T = (K.demoGone ||= { bets: 0, notExecuted: 0, notSent: 0, noFill: 0, filled: 0, contracts: 0, pnl: 0, since: new Date(now).toISOString() });
     for (const k of ['bets', 'notExecuted', 'notSent', 'noFill', 'filled', 'contracts', 'pnl']) T[k] = +(T[k] + g[k]).toFixed(2); }
+  // v12.22: MAX and BRK work out their balance from their bets on this list, so a settled bet that falls off the end (only the last 600
+  // are kept, about 6 days) would silently change the balance and the next stake. Its result is added to that run's running total first.
+  for (const b of LB.closed.slice(0, Math.max(0, LB.closed.length - 600))) { const R = b.rule === 'MAX' ? L.maxRun : b.rule === 'BRK' ? L.brkRun : null;
+    if (R && b.t >= R.since && b.pnl != null) { R.goneN = (R.goneN || 0) + 1; R.goneWon = (R.goneWon || 0) + (b.pnl > 0 ? 1 : 0); R.gonePnl = +((R.gonePnl || 0) + b.pnl).toFixed(2); } }
   LB.closed = LB.closed.slice(-600);
   K.closed = K.closed.slice(-400);
 } catch (e) { console.log('kalshi practice error', e.message); }
@@ -506,8 +510,14 @@ try { if (DKEY && DPEM) await demoBalance(); } catch (e) { }
 // $1,142.77 = the last bet's balance before, which then won +$51.20). Verified no bet is missing: 1 + 206 + 121 = 328 bets and
 // $6.96 - $99.38 + $1,093.97 = $1,001.55. Now refreshed at the end of every run with settled, reserved (open stakes) and cash together.
 if (L.maxRun && K.lab) { const MR = L.maxRun, mine = [...K.lab.open, ...K.lab.closed].filter(b => b.rule === 'MAX' && b.t >= MR.since), op = K.lab.open.filter(b => b.rule === 'MAX' && b.t >= MR.since);
-  const settled = 100 + mine.filter(b => b.pnl != null).reduce((a, b) => a + b.pnl, 0), reserved = op.reduce((a, b) => a + b.n * b.price + b.fee, 0);
-  L.maxNow = { run: MR.run, bal: +(settled - reserved).toFixed(2), settled: +settled.toFixed(2), reserved: +reserved.toFixed(2), bets: mine.length, settledBets: mine.length - op.length, since: MR.since, at: new Date(now).toISOString() }; }
+  const settled = 100 + (MR.gonePnl || 0) + mine.filter(b => b.pnl != null).reduce((a, b) => a + b.pnl, 0), reserved = op.reduce((a, b) => a + b.n * b.price + b.fee, 0);
+  L.maxNow = { run: MR.run, bal: +(settled - reserved).toFixed(2), settled: +settled.toFixed(2), reserved: +reserved.toFixed(2), bets: mine.length + (MR.goneN || 0), settledBets: mine.length - op.length + (MR.goneN || 0), since: MR.since, at: new Date(now).toISOString() }; }
+// BRK SNAPSHOT EVERY RUN (v12.22, Dec 13; Vision: "BRK shows $78 after 45 bets, results say $86.36 after 46"): L.brkNow was written only
+// while a window was still waiting for a bet (minutes 2-10) and before that bet settled, so the card lagged by one bet (the gap was exactly
+// the last bet's payout, no money missing). Same fix as MAX: settled, reserved (open stake) and cash refreshed at the end of every run.
+if (L.brkRun && K.lab) { const BR = L.brkRun, mine = [...K.lab.open, ...K.lab.closed].filter(b => b.rule === 'BRK' && b.t >= BR.since), op = K.lab.open.filter(b => b.rule === 'BRK' && b.t >= BR.since), done = mine.filter(b => b.pnl != null);
+  const settled = 100 + (BR.gonePnl || 0) + done.reduce((a, b) => a + b.pnl, 0), reserved = op.reduce((a, b) => a + b.n * b.price + b.fee, 0);
+  L.brkNow = { ...(L.brkNow || {}), bal: +(settled - reserved).toFixed(2), settled: +settled.toFixed(2), reserved: +reserved.toFixed(2), bets: mine.length + (BR.goneN || 0), settledBets: done.length + (BR.goneN || 0), won: done.filter(b => b.pnl > 0).length + (BR.goneWon || 0), since: BR.since, at: new Date(now).toISOString() }; }
 L.summary = { backfilled: (() => { const b = L.closed.filter(x => x.exitT && x.exitT * 1000 < x.opened); return { n: b.length, pnl: +b.reduce((s, x) => s + (x.pnl || 0), 0).toFixed(2), note: 'closed before opened (old signal replayed); count these out of go-live checks' }; })(), kalshiDemoBalance: L.kalshi.demoBal || null, kalshiDemo: (() => { const a = demoAgg([...K.closed, ...((K.lab || {}).closed || [])]), G = K.demoGone; if (G) for (const k of ['bets', 'notExecuted', 'notSent', 'noFill', 'filled', 'contracts', 'pnl']) a[k] = +(a[k] + G[k]).toFixed(2); a.countedSince = G ? G.since : null; return a; })(), kalshiPaperNote: 'Kalshi balances and win counts are a PAPER simulation at the quoted ask; kalshiDemo counts only confirmed demo fills', zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: (() => { const LC = ((K.lab || {}).closed || []).filter(x => x.pnl != null), ids = ['KT', 'MAX', 'K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+', 'KA', 'ZB', 'CALLS', 'FADE5', 'KTH']; for (const x of LC) { const id = x.rule || 'zone bounce (old)'; if (!ids.includes(id)) ids.push(id); } return Object.fromEntries(ids.map(id => [id, st(LC.filter(x => (x.rule || 'zone bounce (old)') === id))])); })(), kalshiLive: ['KT', 'K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+', 'CALLS', 'FADE5', 'KTH'].filter(id => !(L.kalshiStopped || {})[id]), kalshiStopped: L.kalshiStopped || {}, kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)), kalshiMax: L.maxDays || {}, kalshiMaxNow: L.maxNow || null, kalshiMaxRuns: L.maxRuns || [] };
 L.price = live; L.updated = new Date().toISOString();
 // v11.70 (Dec 9): keep WHY a signal was not opened ('skipped', 'late (not opened)', 'finished before open', ...). Before, every value was
