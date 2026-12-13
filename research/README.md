@@ -145,3 +145,14 @@ Walk-forward Dec 1 2025 -> Dec 11 2026 (219 days, 546,872 lines, refit every 7 d
   (May-Nov: playoffs + season start); 90%+ closer in 6 of 6; best 20% of board legs 83.0% -> 82.9% (board rule 73.9%), ahead in all 6.
 - Honest limit: the strict "lower error in every period on both measures" check did NOT pass (see `pass` in short_results.json); this is a
   calibration step on a shadow engine, not a pick-rule change. Playoffs + season start are still the weak spot (90%+ said 94.4, hit 93.2).
+
+## Dec 13 tests (Ultron)
+- `zone_reward_risk.mjs` (Vision: only take Zone when net target reward >= stop risk). Jun 11-Dec 13 live rule 449 trades, 73%, +$18,671/BTC.
+  Net reward/risk cut 1.0: 16 trades, -$19,123 vs current (worse 3/3 thirds); 0.6: -$10,430; 0.4: -$2,478; 0.3: -$649; 0.2: -$228. Out of sample
+  (Dec 2025-Jun 2026, `DATA=data_old.json`): every cut also loses or is flat. Zone's edge IS the high win rate on a small target. Rejected.
+- `kalshi_lab/brk_cooldown.mjs` (Vision: after a losing momentum-only BRK bet skip the next two same-side windows unless a real zone break).
+  5,465 bets -1.80c/contract -> 5,031 bets -1.84c; skipped bets won 67.5% (better than kept); beats only 38% of equal random skips. Rejected.
+- `zone_expiry.mjs` (world idea: Deribit Friday 08:00 UTC expiry pins then releases price). Theory backwards: the pin window (Thu 20 - Fri 08 UTC)
+  is mixed (-$30 / +$34 a trade). AFTER expiry, Fri 08-16 UTC: 26 trades 88% +$144 (thirds +97/+135/+189) and out of sample 28 trades 82% +$113
+  (+83/+151/+94), best window in all 6 periods; random times lose. Shipped v12.24: those Zone trades get 1.5x size (E.expiryWin, robot + app),
+  tagged `xp:1` on live trades for the forward test.

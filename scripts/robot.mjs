@@ -111,7 +111,9 @@ for (const T of [...crowd, ...zoneT].sort((a, b) => a.t - b.t)) { if (T.t * 1000
   // robot missed were skipped only because a Crowd + Rules trade already filled the 2 slots. The tested Zone rule (75% won, 437 trades) has
   // no such cap, only one Zone trade at a time (the gate above). So Zone ignores the Crowd/Rules cap; at most 3 open (1% risk each).
   if (stale || (T.sig === 'zone' ? L.open.length >= MAX_OPEN + 1 : openAt(T.t, true) >= MAX_OPEN)) { L.seen[key(T)] = 'skipped'; L.skipped = (L.skipped || 0) + 1; continue; } L.seen[key(T)] = 1;
-  const size = (L.balance * RISK) / (Math.abs(T.e - T.stop) + COST); L.open.push({ ...T, k: key(T), size: +size.toFixed(5), riskUsd: +(L.balance * RISK).toFixed(2), opened: now, ...(T.sig === 'zone' ? { vr: approachVol(T.t) } : {}) }); }
+  // v12.24: Zone fills in the Friday after-expiry window (E.expiryWin, Fri 08-16 UTC) get 1.5x risk; tagged xp:1 for the forward test.
+  const xp = T.sig === 'zone' && E.expiryWin(T.t), rk = L.balance * RISK * (xp ? E.EXPIRY_SIZE : 1);
+  const size = rk / (Math.abs(T.e - T.stop) + COST); L.open.push({ ...T, k: key(T), size: +size.toFixed(5), riskUsd: +rk.toFixed(2), opened: now, ...(T.sig === 'zone' ? { vr: approachVol(T.t), ...(xp ? { xp: 1 } : {}) } : {}) }); }
 // OWN LEVELS (v12.08, Dec 12; Vision's audit of zone:1:1796958000): a live Zone fill records its stop/target from the hourly move at
 // fill time; the closed-candle rebuild can compute slightly different levels (the newest hourly candle was not in Coinbase's data yet),
 // and the trade was then closed at the REBUILT target ($46,638) instead of its own ($46,775): +$0.99 instead of +$2.27. Now a Zone

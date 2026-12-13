@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 13",
+  "title": "Zone: bigger size after Friday options expiry (v12.24)",
+  "items": [
+   "Zone trades filled Friday 8 AM-4 PM UTC (3-11 AM ET, right after Bitcoin options expire) now use 1.5x size in practice. In two separate half-years they won 88% and 82%, +$113 to +$144 a trade, best of any time in all 6 periods.",
+   "The Zone card says when that window is open.",
+   "Tested and rejected: Vision's 'only take Zone when reward is at least the risk' (loses $19,123 per BTC, keeps only 16 of 449 trades) and the BRK cool-down after a loss (no better than skipping bets at random)."
+  ]
+ },
+ {
+  "date": "Dec 13",
   "title": "Next-window call learns from its mistakes (v12.23)",
   "items": [
    "The server now makes and grades the next 15-min call for every window, even with the app closed.",
@@ -159,16 +168,6 @@
    "Fixed in the robot: the record now counts windows, not bets. A signal needs 150+ different windows on 7+ days, and the luck check counts each window once. The box shows a yellow bar: windows so far out of 150.",
    "New column \"1st bet only\": the same signal if the robot only took the first jump of each window. The robot keeps both records by itself.",
    "Checked on past data (568 windows, Nov 13 - Dec 10): taking only the first jump is not better. 2 of 12 signals above zero, best +1.0¢ a bet, no better than luck. Still NO BET; nothing changes in the robot's real or demo bets."
-  ]
- },
- {
-  "date": "Dec 11",
-  "title": "New: Lead test for Kalshi 15-min (in test, NO BET for now) (v12.04)",
-  "items": [
-   "Right under the \"Kalshi price check · 15 MIN\" box: a new box \"Lead test · is Kalshi slow after a jump?\". When Bitcoin jumps on a big exchange, the robot buys that side on Kalshi on paper at the real price, then grades itself after the window. It checks every second, by itself, on the always-on server.",
-   "It says NO BET until a signal is proven on fresh bets: 150+ bets on 7+ days, profit after fees in both halves, better than the opposite side. Losing signals get marked DROPPED by the robot itself.",
-   "Honest test on past data (593 windows, 12 days, Nov 13 - Dec 10): no edge. 0 of 12 jump signals made money after fees (0.0¢ to -2.5¢ a bet). One second after a jump, Kalshi's price had already moved 6-12¢. So nothing changes in the robot's bets; the live test now checks it at Kalshi's real prices and tests a second idea (the leader ahead of Coinbase).",
-   "This is the first piece of the self-improving Kalshi robot: any new idea (funding, order book, news timing) can be added as one more signal and the robot tests and grades it alone."
   ]
  }
 ]

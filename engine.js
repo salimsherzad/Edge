@@ -618,7 +618,12 @@ const E = (() => {
     // the same way as the 15m trend / structure into no-bet B. Those spots miss more for B and C calls, but for A it cut A from 53.3% right
     // (52.2 / 53.4 / 54.2 by thirds) to 51.7% (50.0 / 55.0 / 49.7). A stays as it is.
     return { w0, px, open, a15, mv, st15, st60, str, vp, rsi, dm, sp, zone, gr, d, why }; }
-  return { nextCall, KT_SEGS, KT_RATES, KTH_RATES, ktSeg, ktCall, minuteShare, turnAt, zoneEvents, trackZones, checks11, multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  // ZONE AFTER FRIDAY OPTIONS EXPIRY (v12.24, Dec 13; research/zone_expiry.mjs): Deribit BTC options expire Fridays 08:00 UTC.
+  // Zone fills Fri 08:00-16:00 UTC won 88% (+$144/BTC, 26 trades, Jun-Dec 2026) and 82% (+$113, 28 trades, Dec 2025-Jun 2026), best of
+  // all times in all 6 periods. App and robot size these Zone trades 1.5x (practice). Shared here so both use the same window.
+  const expiryWin = tSec => { const d = new Date(tSec * 1000); return d.getUTCDay() === 5 && d.getUTCHours() >= 8 && d.getUTCHours() < 16; };
+  const EXPIRY_SIZE = 1.5;
+  return { expiryWin, EXPIRY_SIZE, nextCall, KT_SEGS, KT_RATES, KTH_RATES, ktSeg, ktCall, minuteShare, turnAt, zoneEvents, trackZones, checks11, multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
