@@ -36,6 +36,26 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     // a day saved before v12.05 (no window split) counts as ONE window, however many bets it holds
     const old = L.verdict({ '2026-12-11': { n: 60, w: 40, p: 36, pnl: 3.2, q: 12, c: -6, cn: 60 } }); if (old.wnd !== 1 || old.old !== 1 || old.first.n !== 0 || old.status !== 'testing') throw new Error('old day ' + JSON.stringify(old));
     const buf = []; for (let i = 0; i <= 10; i++) buf.push([100 + i, 50000 * (1 + i * 1e-4)]); const r = L.retBps(buf, 110, 5); if (!(r > 4.9 && r < 5.1)) throw new Error('ret ' + r); if (L.retBps(buf, 120, 5) !== null) throw new Error('stale price used'); }); }
+// Rest lab (v12.26): a resting paper order fills only when real trades would have filled it; no fill = no bet; restarts never invent fills.
+{ const Rl = await import('./rest_lab.mjs');
+  t('rest lab: book bid, fill rules, grading, verdict', () => { const b = Rl.bidFromBook({ orderbook_fp: { yes_dollars: [['0.68', '10'], ['0.70', '55.5']], no_dollars: [['0.27', '9'], ['0.29', '3']] } });
+    if (b.yes.p !== 0.7 || b.yes.q !== 55.5 || b.no.p !== 0.29) throw new Error('bid ' + JSON.stringify(b));
+    const O = (side, p, q0) => ({ side, p, q0, t: 100, until: 160, cum: 0, s: 0, e: 0 });
+    let o = Rl.applyTrade(O('yes', 0.7, 50), { t: 110, taker: 'yes', yp: 0.71, n: 999 }); if (o.s || o.e) throw new Error('a buyer of YES cannot fill a YES bid');
+    o = Rl.applyTrade(O('yes', 0.7, 50), { t: 100.2, taker: 'no', yp: 0.6, n: 999 }); if (o.s || o.e) throw new Error('filled before the order could be in the queue');
+    o = Rl.applyTrade(O('yes', 0.7, 50), { t: 161, taker: 'no', yp: 0.6, n: 999 }); if (o.s || o.e) throw new Error('filled after the order ended');
+    o = Rl.applyTrade(O('yes', 0.7, 50), { t: 110, taker: 'no', yp: 0.7, n: 30 }); if (o.s || !o.e) throw new Error('queue ahead ignored'); Rl.applyTrade(o, { t: 111, taker: 'no', yp: 0.7, n: 21 }); if (!o.s) throw new Error('not filled after the queue cleared');
+    o = Rl.applyTrade(O('yes', 0.7, 1e9), { t: 110, taker: 'no', yp: 0.69, n: 1 }); if (!o.s) throw new Error('trade through the price must fill');
+    o = Rl.applyTrade(O('no', 0.3, 1e9), { t: 110, taker: 'yes', yp: 0.71, n: 1 }); if (!o.s) throw new Error('NO bid: YES bought at 71c = NO sold at 29c, below our 30c');
+    o = Rl.applyTrade(O('no', 0.3, 1e9), { t: 110, taker: 'yes', yp: 0.69, n: 1 }); if (o.s || o.e) throw new Error('NO bid filled by a better-priced sale');
+    const g = Rl.gradeFill({ side: 'no', p: 0.3 }, 'no', Rl.makerFee('quadratic')); if (g.win !== 1 || Math.abs(g.pnl - 0.7) > 1e-9) throw new Error('grade'); if (Rl.makerFee('quadratic_with_maker_fees')(0.5) !== 0.01) throw new Error('maker fee');
+    const r = Rl.addOrders(Rl.newRow(), [{ ...O('yes', 0.6, 40), s: 1, e: 1 }, { ...O('yes', 0.6, 40), s: 0, e: 1 }, O('yes', 0.6, 40)], 'yes', Rl.makerFee('quadratic'));
+    if (r.o !== 3 || r.n !== 1 || r.ln !== 2 || r.wn !== 1 || Math.abs(r.pnl - 0.4) > 1e-9 || Math.abs(r.lpnl - 0.8) > 1e-9) throw new Error('row ' + JSON.stringify(r));
+    const v = Rl.restVerdict({ MC: { '2026-12-13': r } }); if (v[0].posted !== 3 || v[0].n !== 1 || v[0].status !== 'testing' || v[0].easy.n !== 2 || v[1].posted !== 0) throw new Error('verdict ' + JSON.stringify(v[0]));
+    // 240 windows of fills on 8 days: with-the-jump wins, against loses -> MJ proven, MJx dropped
+    const day = (ev, i) => { const x = Rl.newRow(); for (let k = 0; k < 30; k++) { const win = (k * 7 + i) % 10 < (0.5 + ev) * 10 ? 'yes' : 'no'; Rl.addOrders(x, [{ ...O('yes', 0.5, 0), s: 1, e: 1 }, O('yes', 0.5, 0)], win, () => 0); } return x; };
+    const W = {}, X = {}; for (let i = 1; i <= 8; i++) { W['2026-12-0' + i] = day(0.2, i); X['2026-12-0' + i] = day(-0.2, i); } const vv = Rl.restVerdict({ MJ: W, MJx: X });
+    if (vv[1].status !== 'proven' || vv[2].status !== 'dropped' || vv[1].fill !== 0.5) throw new Error('proven/dropped ' + JSON.stringify(vv.slice(1, 3))); }); }
 // Session-open scalps (v12.20): open times follow daylight saving, same-candle stop+target = stop, cost charged, and the live stream
 // gives the same trade no matter how often it runs (no double counting).
 { const O = await import('./open_scalps_lib.mjs'), St = await import('./open_scalps.mjs');

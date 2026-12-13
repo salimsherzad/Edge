@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 13",
+  "title": "Kalshi test: waiting at the bid instead of paying the ask (v12.26)",
+  "items": [
+   "Every Kalshi 15-minute idea so far lost about 3¢ a bet, which is the cost of getting in: the 1¢ gap between buy and sell prices plus Kalshi's fee. An order that waits at the lower price pays neither. The robot server now tests that by itself, on paper, every minute.",
+   "It leaves a paper order for 60 seconds and counts it only when real Kalshi trades would have filled it, then grades it after the window. New part in the \"Lead test\" box: \"Waiting at the bid instead of paying the ask\".",
+   "Test on past data (190 windows, 3,128 orders, 6 days): waiting lost 0.6¢ to 1.1¢ a fill in all three date blocks, against 2.8¢ when paying the ask. Better by about 2¢, still not a profit: the orders that get filled are more often the losers.",
+   "One lead only (not proven): waiting on the side the price just moved toward. The live test now checks it on fresh windows. Until something is PROVEN the answer stays NO BET."
+  ]
+ },
+ {
+  "date": "Dec 13",
   "title": "Model tickets now see every Kalshi player price (v12.25)",
   "items": [
    "The robot now saves every NBA player line Kalshi lists for tonight (about 1,280 lines for 74 players today) instead of only the 80 best-looking ones. Today the model tickets went from 2 legs with a real price to 69 of 138.",
@@ -159,15 +169,6 @@
   "items": [
    "15-min and 1-hour Kalshi boxes now open with one big line: Bitcoin ABOVE or BELOW the line right now, by how much, and which side wins if it closed now.",
    "Next to the time above / below boxes: money bet on UP and on DOWN this window, and what each side collects if it wins (paid by the other bettors; Kalshi only takes the fee). Tested: the bigger-payout side won only 32% of 455 15-min windows, so it shows the crowd, not the result."
-  ]
- },
- {
-  "date": "Dec 12",
-  "title": "Sports robot now runs on time, every day (v12.06)",
-  "items": [
-   "Found a weak spot: GitHub's own timer was skipping most of the Sports robot's planned runs (only 1-2 of 14 a day arrived, hours late). Last night's games were only graded when another task happened to start the robot.",
-   "Fixed in the always-on server: it now starts the Sports robot itself. 3:17 AM New York to grade last night's games, then every 2 hours from 9:17 AM to 11:17 PM to refresh the boards, head-to-head, model chances and model tickets before tip-off.",
-   "It only fills gaps: no start when the robot ran in the last 100 minutes or is still running. Nothing changed in the picks or the rules; this only makes the daily grading and updates reliable."
   ]
  }
 ]

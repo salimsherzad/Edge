@@ -47,3 +47,21 @@ Vision's point: several bets inside one 15-min window share one result, so they 
 - Live lab change (scripts/lead_lab.mjs): the record counts WINDOWS; PROVEN needs 150+ different windows on 7+ days, +1c after fees, both halves,
   ahead of the opposite side, window luck t >= 2. Each signal also keeps a first-bet-of-the-window record with the same bar. Days recorded
   before v12.05 have no window split and count as ONE window each. Rows: `first_only.json`.
+
+## Resting orders: wait at the bid instead of paying the ask: `maker_test.mjs` (Dec 13, v12.26)
+Every taker test above lost about the cost of getting in (1c gap + ~2c fee). A resting order pays neither on KXBTC15M (series fee type
+"quadratic", no maker fee; the live lab re-checks it). The catch is "only the losers fill". Rules: `scripts/rest_lab.mjs` (shared with the live lab).
+- Data: `BLOCKS=2026-11-18,2026-11-19,2026-12-01,2026-12-02,2026-12-11,2026-12-12 STRIDE=3 OUT=dir node research/kalshi_lead/fetch_ticks.mjs`
+  (every trade of every 3rd window, 190 windows), then `DIR=dir node research/kalshi_lead/maker_test.mjs maker_result.json`.
+- Every minute (2:00 in to 2:00 left) one YES order at the bid and one NO order at the bid, 60 seconds each, 10-90c: 3,128 orders.
+  Our bid = the lowest price sellers got in the last second (never above the real bid). Fill versions: THROUGH (a trade below our price),
+  QUEUE (through, or 400+ contracts sold at our price), TOUCH (any trade at our price). Held to the close, no fee.
+- **Result: no edge, but 2c better than paying.** Filled 85-91%. A fill made -0.57c (touch) / -0.89c (queue) / -1.14c (through); luck t -2.1 to -3.2
+  (window = unit). Three date blocks touch/through: -0.41/-0.81, -0.23/-1.38, -0.99/-1.22 (all negative). Queue 100 / 2,000 / 4,500 instead of 400: -0.72c / -0.97c / -1.07c (the live book showed about 4,500 contracts ahead at the best bid).
+  Paying the ask at the same moments: -2.76c. "Every order filled at the bid": +0.95c, so the fill selection costs about 1.5-2c.
+- By price: 10-35c -0.6 to -0.8c, 35-65c -0.3 to -1.0c, 65-90c -0.7 to -1.9c. No band above zero.
+- Lead, found after the fact, NOT proven: resting only on the side Kalshi's price moved toward in the last minute (3c+): +1.36c touch / +0.67c through
+  (t 1.5 / 0.7); by block through +0.76 / -1.27 / +2.05. Against the move: -2.2 to -2.5c. The live lab's "With the jump" stream tests the forward version.
+- Limits: 6 sample days; the real queue ahead is unknown on past data (the live lab reads it from the book); one contract, no market impact.
+- Live lab (scripts/lead_lab.mjs, `rest` in data/lead_lab.json): streams MC (every minute, both sides), MJ / MJx (with / against a jump),
+  MG / MGx (with / against the leader gap). Queue ahead read from the real book; fills from the real trade list every ~5 s; same PROVEN bar.
