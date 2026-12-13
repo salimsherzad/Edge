@@ -29,7 +29,15 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // nights (under shortCut of his expected minutes), 'full' averages over 8 typical "share of his minutes" nights. Alone it moved the
 // top end only from 95.0 -> 93.4 to 94.5 -> 93.5, and with iso on it adds almost nothing. (If it is ever switched on, the engine and
 // ticket ledgers must also store each player's expected minutes and M.short, and call pLine.)
-export const OPT = { vsN: 5, vsFull: 2, defKeep: 0.3, short: false, shortCut: 0.5, iso: true };
+// x: extra inputs, each one switchable so research/nba_prob/inputs_test.mjs can test it alone against the model without it (same days, same
+// legs, 6 periods). Only the ones that lowered the error in every period are ON here (XTRA lists all of them, in a fixed order):
+//   layoff = team games he just missed (back from injury: fewer minutes) | oppOut = the opponent's regulars out tonight vs its last 5 games |
+//   blowSt = blowout risk for a starter (starters sit early) | fav = how big a favorite his team is (stand-in for the team total) |
+//   last1 = his last game vs his level (due-down / bounce-back) | early = hot/cold last 3 in the first 10 games of a season.
+export const XTRA = ['layoff', 'oppOut', 'blowSt', 'fav', 'last1', 'early'];
+export const XNAME = { layoff: 'games he just missed', oppOut: 'opponent players out', blowSt: 'blowout risk for a starter', fav: 'his team is the favorite', last1: 'last game vs his level', early: 'early-season form' };
+export const OPT = { vsN: 5, vsFull: 2, defKeep: 0.3, short: false, shortCut: 0.5, iso: true, x: {} };
+export const xOn = () => XTRA.filter(n => OPT.x[n]);
 
 // ---------- rolling state: everything known BEFORE a given day ----------
 export class State {
@@ -51,19 +59,26 @@ export class State {
   // minutes of regulars missing tonight: total and by position group. isOut(name) says who is not playing.
   missing(t, isOut) { const m = { all: 0, G: 0, F: 0, C: 0, names: [] }; for (const r of this.regulars(t)) if (isOut(r.p)) { m.all += r.em; m[r.pos] += r.em; m.names.push(r.p); } return m; }
   // features for one player in one game. Returns null when there is not enough history (5+ games, 10+ expected minutes).
-  features(p, tm, opp, home, day, miss, posNow) { const g = this.games(p); if (g.length < 5) return null; const em = this.expMin(p); if (em < 10) return null;
+  features(p, tm, opp, home, day, miss, posNow, oppMiss) { const g = this.games(p); if (g.length < 5) return null; const em = this.expMin(p); if (em < 10) return null;
     const last = g[g.length - 1], pos = pg(posNow || last.pos), l3 = g.slice(-3), l5 = g.slice(-5);
     const tg = this.team(tm), b2b = tg.length && tg[tg.length - 1].d === dayBefore(day) ? 1 : 0, rest = tg.length ? daysBetween(tg[tg.length - 1].d, day) : 3;
     const expMg = this.rating(tm) - this.rating(opp) + (home ? 2.5 : -2.5);
     const pm = l5.reduce((a, x) => a + (x._miss || 0), 0) / l5.length, pmp = l5.reduce((a, x) => a + (x._missPos || 0), 0) / l5.length;
     const vs = g.filter(x => x.opp === opp).slice(-OPT.vsN), pace = Math.log(this.pace(tm) * this.pace(opp));
-    const common = { em, pos, b2b, rest, expMg, missNames: miss.names, l10: g.slice(-10).filter(x => !this.ss || x.d >= this.ss) }; const X = {}, base = {};
+    const missed = last.tm === tm ? tg.filter(x => x.d > last.d).length : 0; // team games he just missed (0 = played the last one)
+    const common = { em, pos, b2b, rest, expMg, missed, missNames: miss.names, l10: g.slice(-10).filter(x => !this.ss || x.d >= this.ss) }; const X = {}, base = {};
     for (const k of KEYS) { const f = STAT[k], mb = em * this.rate(p, k, pos); base[k] = mb;
       X[k] = [1, Math.log(mb + 0.25), Math.log(this.defF(opp, pos, k)), pace, home ? 1 : 0, b2b, Math.abs(expMg) / 10,
         clamp((miss.all - pm) / 48, -1.5, 1.5), clamp((miss[pos] - pmp) / 48, -1.5, 1.5),
         Math.log((l3.reduce((a, x) => a + f(x), 0) / l3.length + 1) / (mb + 1)), clamp((l3.reduce((a, x) => a + x.min, 0) / l3.length - em) / Math.max(em, 10), -1, 1),
         l5.filter(x => x.st).length / l5.length, rest >= 3 ? 1 : 0,
         vs.length ? Math.min(vs.length, OPT.vsFull) / OPT.vsFull * Math.log((vs.reduce((a, x) => a + f(x), 0) / vs.length + 1) / (mb + 1)) : 0]; }
+    // extra inputs (OPT.x), appended in XTRA order
+    const on = xOn(); if (on.length) { const stSh = l5.filter(x => x.st).length / l5.length, og = this.team(opp).slice(-5), om = og.length ? og.reduce((a, x) => a + (x.miss || 0), 0) / og.length : 0;
+      const tgS = this.ss ? tg.length : 99;
+      for (const k of KEYS) { const f = STAT[k], mb = base[k]; for (const n of on) X[k].push(
+        n === 'layoff' ? Math.min(missed, 6) / 6 : n === 'oppOut' ? clamp(((oppMiss ? oppMiss.all : om) - om) / 48, -1.5, 1.5) : n === 'blowSt' ? Math.abs(expMg) / 10 * stSh : n === 'fav' ? clamp(expMg / 10, -2.5, 2.5)
+        : n === 'last1' ? Math.log((f(last) + 1) / (mb + 1)) : Math.max(0, 1 - tgS / 10) * Math.log((l3.reduce((a, x) => a + f(x), 0) / l3.length + 1) / (mb + 1))); } }
     return { X, base, ...common }; }
   // add one finished day (all rows of that date, DNP rows included). Call AFTER features for that day were taken.
   ingest(rows) { const byG = new Map(); for (const r of rows) { if (!byG.has(r.g)) byG.set(r.g, []); byG.get(r.g).push(r); }
@@ -73,7 +88,7 @@ export class State {
       for (const r of gr) { if (r.dnp || !(r.min > 0)) continue; const P = pg(r.pos); r._miss = missT[r.tm].all; r._missPos = missT[r.tm][P];
         if (!this.P.has(r.p)) this.P.set(r.p, []); this.P.get(r.p).push(r); if (!this.onTeam.has(r.tm)) this.onTeam.set(r.tm, new Map()); this.onTeam.get(r.tm).set(r.p, r);
         for (const k of KEYS) { const v = STAT[k](r); const a = this.lg.get(P + '|' + k) || { s: 0, m: 0 }; a.s += v; a.m += r.min; this.lg.set(P + '|' + k, a); const key = r.opp + '|' + P + '|' + k; const b = this.def.get(key) || { s: 0, m: 0 }; b.s += v; b.m += r.min; this.def.set(key, b); } }
-      for (const t of teams) { const any = gr.find(r => r.tm === t); if (!this.T.has(t)) this.T.set(t, []); this.T.get(t).push({ d: any.d, g: any.g, opp: any.opp, mg: any.mg, tot }); }
+      for (const t of teams) { const any = gr.find(r => r.tm === t); if (!this.T.has(t)) this.T.set(t, []); this.T.get(t).push({ d: any.d, g: any.g, opp: any.opp, mg: any.mg, tot, miss: missT[t].all }); }
       if (teams.length === 2) { this.lgTot.s += tot; this.lgTot.n++; } } }
 }
 
@@ -84,7 +99,7 @@ export function buildSamples(rows) { const days = [...new Set(rows.map(r => r.d)
   const S = new State(), samples = []; let prev = null;
   for (const d of days) { if (prev && daysBetween(prev, d) > 60) S.newSeason(d); prev = d; const dr = byDay.get(d); const byG = new Map(); for (const r of dr) { if (!byG.has(r.g)) byG.set(r.g, []); byG.get(r.g).push(r); }
     for (const [, gr] of byG) { const miss = {}; for (const t of new Set(gr.map(r => r.tm))) { const played = new Set(gr.filter(r => r.tm === t && !r.dnp && r.min > 0).map(r => r.p)); miss[t] = S.missing(t, n => !played.has(n)); }
-      for (const r of gr) { if (r.dnp || !(r.min > 0)) continue; const f = S.features(r.p, r.tm, r.opp, r.ha === 'H', d, miss[r.tm], r.pos); if (!f) continue;
+      for (const r of gr) { if (r.dnp || !(r.min > 0)) continue; const f = S.features(r.p, r.tm, r.opp, r.ha === 'H', d, miss[r.tm], r.pos, miss[r.opp]); if (!f) continue;
         const y = {}; for (const k of KEYS) y[k] = STAT[k](r); samples.push({ d, p: r.p, tm: r.tm, opp: r.opp, min: r.min, y, ...f }); } }
     S.ingest(dr); }
   return { samples, state: S }; }
