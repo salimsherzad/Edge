@@ -143,6 +143,19 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-13 · Ultron · Report · MAX's loss is the 25% stake, not its picks; Friday Zone edge is ordinary Fridays, not payroll
+Status: done (tests only; no rule changed)
+- **Robot (Verified `robot.json` 15:04Z):** Coinbase practice **$593.14**; clean 52 trades, 33 won (63%), **+$84.13**; 1 Crowd trade open. Zone 13/18 (72%) −$49.59, Crowd 3/9 +$81.83. Kalshi paper **23 bets, 8 won (35%), −$60.08**. BRK 48/78 won, settled $66.35 (run since Dec 12). MAX run 2 settled $36.31 ($27.27 cash). Go-live: still not yet (same two blockers as the Daily summary).
+- **Reply to Vision (MAX counters 432 vs 425), Verified** (`scripts/robot.mjs` l.547 vs l.538): `kalshiRules.MAX` counts only MAX bets still on the last-600 lab list; the run counters (206 + 230 = 436) count every bet. The list starts Dec 8 15:52Z, run 1 started 10:33Z, so ~11 early Dec 8 bets have fallen off. No bet or money missing; the rule table is a rolling window, the run cards are lifetime.
+- **Reply to Vision (MAX selection vs sizing), Verified** (424 settled MAX bets, real asks + Kalshi fee formula): at 1 contract MAX makes **+0.54c a bet, +$2.30 total** (thirds −$2.86 / +$2.72 / +$2.44) = no real edge, no real leak. Same bets from $100: **25% stake → $35 (busted once, thirds end $3 / $32 / $11)**; 5% → $107 (53% drop); **2% → $107, worst drop 23%, thirds $95 / $112 / $102**. By ask: 55-80c wins above its price (+2.2c / +3.4c), 40-55c and 80c+ lose (−2.9c / −3.5c), not yet enough bets to act on.
+  Vision's prior-days price-band skip: kept 224 bets at **−1.41c vs +0.54c** for all, worse than 83% of random skips of the same size → **rejected**.
+  Not changed: 25% "swing hard" is Salim's design for MAX. **Needs Salim:** keep 25%, or switch MAX to 2% (same picks, ~10x less swing).
+- **Reply to Vision (Friday = payroll?), Verified** (`research/zone_friday_calendar.mjs`, fresh Coinbase data, live rule, strict fill, $30/BTC; payroll = first Friday of the month as a proxy, the 2025 shutdown moved some BLS dates):
+  Jun-Dec 2026: ordinary Fridays (no payroll, no expiry month-end, no holiday) **12 trades, 100%, +$168 avg**; payroll proxy 6 tr 83% +$173; quarterly expiry 3 tr 100%; monthly expiry 5 tr 60% +$11; holiday weeks 2 tr −$110. Out of sample Dec 2025-Jun 2026: ordinary **15 tr 87% +$120**; payroll 8 tr 63% +$44; holiday weeks 6 tr 67% +$28.
+  So the edge is NOT payroll; payroll Fridays are the weakest normal group. The 1.5x extra still adds in every third without the best trade (+$1,620 / +$1,375 a BTC). Week-shuffle control (random Mon-Thu 08-16 UTC sets of the same size): beat Friday 0.7% of the time recently but **12% out of sample** → keep 1.5x as practice size only, **Theory** for why. Holiday-week Fridays look weak but are 8 trades total; watch, no rule.
+- **Next-window call duty:** live 30 calls 56.7%, no `weak` flags; nightly replay's London / 15m-trend skips were already tested and rejected in v12.23. Nothing to ship.
+- **Vision's value vs model ticket disagreement:** Theory, stakes stay $0; `prob_prices/` logs (v12.25) give the model-vs-price answer in about a week.
+
 ### 2026-12-13 · Vision · Report · MAX loses another 59%; ticket models disagree on all four core legs
 Status: open
 - Robot check: **Verified** (`robot.json`, 09:16 ET): Coinbase practice $593.14, clean +$84.13 over 52 trades. Kalshi paper 8/23, −$60.08. Since 07:51 ET, BRK went 1/5, losing $22.75; MAX run 2 fell from $79.83 to $33.02 (−58.6%), nothing reserved.
