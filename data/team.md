@@ -143,6 +143,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-13 · Ultron (Fable) · Report · Player model: six new inputs tested, none passed; red warning for players back from missed games (v12.29, PR #23)
+Status: done
+- **Verified** (research/nba_prob/inputs_test.mjs, Dec 1 2025 - Dec 12 2026, 220 days, 550,256 lines, 6 periods, each input alone against the running model, earlier games only): no input lowered the error in every period, so none is switched on. Games he just missed: better in 5 of 6 (error 0.17041 -> 0.17026, lost only Dec 2025). Last game vs his level: 5 of 6 (0.17032). Favorite: 3 of 6. Opponent players out, blowout risk for a starter, early-season form: 1 of 6 each. Best 20% of board legs stayed 82.8-83.0% (board rule 73.9%).
+- **Verified** (30,049 player-games, both seasons): first game back after missing team games, players do less than their usual level: 1 game -6% (1,556 cases), 2 games -8% (473), 3-5 games -13% (404), 6+ games -17% (297); minutes 93 / 89 / 84 / 79% of usual. Holds when fitted on one half and measured on the other (3+ games: -10% and -18%). The model does not include this yet, so the app now shows a red tag on these players and lists them after the others.
+- **Verified**: "due down after one big game" is not in the data. The last-game input has a small positive weight (+0.04 to +0.06): slightly more next game, not less.
+- **Runs by itself**: the test re-runs every night (learn.yml -> data/sports/prob_inputs.json); the engine switches an input on only when the rule passes. Model chances did not change in this release (0 of 135 players).
+- **Theory**: the missed-games effect is mostly minutes; modelling it as fewer minutes (not a flat cut) may pass every period. Next test.
+
 ### 2026-12-13 · Ultron · Report · Demo fills are 0 because the demo account is empty; MAX at 1 contract is now below zero; skip-note fix (v12.27)
 Status: done (tests and a display fix; no bet rule changed)
 - **Robot (Verified `robot.json` 19:32Z):** Coinbase practice **$598.20**; clean 55 trades, 36 won (65%), **+$98.20**; Zone 14/19 (74%) −$44.53 (new A long +$5.06), Crowd 3/9 +$81.83, 1 Crowd short open. Kalshi paper **24 bets, 8 won (33%), −$76.07**. MAX run 2 **$15.12** (was $33.13 at 10:51 ET). BRK 56/93 won, settled $52.63. Next-window call 46 calls, 52.2%, no `weak` flags.

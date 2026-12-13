@@ -49,7 +49,19 @@
   6 of 6; log error lower in 6 of 6; squared error lower in 4, equal 1, 0.0001 worse in 1 (strict every-period check NOT passed); best 20% of
   board legs 82.9% vs 73.9% board rule. Minutes mix (cut-short / full) built, tested, left OFF (adds nothing with the step on).
   history_results.json + tickets_results.json re-run (3-leg Safest now says 85%, won 84%).
+- DONE Dec 13 (v12.29, PR #23): six more inputs built in prob_model (OPT.x / XTRA: layoff, oppOut, blowSt, fav, last1, early), all OFF.
+  Test research/nba_prob/inputs_test.mjs (220 days, 550,256 lines, 6 periods, each alone vs the running model; kept only if both errors lower
+  in every period): NONE passed. layoff 5 of 6 (lost only period 0, Dec 2025; error 0.17041 -> 0.17026), last1 5 of 6 (0.17032), fav 3,
+  oppOut / blowSt / early 1. Runs every night in learn.yml -> data/sports/prob_inputs.json; prob_engine switches an input on by itself only
+  when that file says passed. Shipped as a display: red "missed last N games - usually X% less" tag (prob.json back / player.back; 1 game -6%,
+  2 -8%, 3-5 -13%, 6+ -17%, minutes 93/89/84/79%), tagged players listed after the others. Due-down after one big game is NOT in the data
+  (last1 weight +0.04 to +0.06).
 - NEXT (in order):
+  0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today after 09:23 UTC (takes ~6 min on 2 cores; 20-min limit);
+     prob.json has 'back' (4 rows) and 'inputs.tested'. If layoff ever passes, check prob.json inputs.on = ['layoff'] and the "why" notes read fine.
+  0b. Layoff is the one real lead: try it as a minutes effect instead of a flat one (expected minutes x 0.8 for 3+ missed) and with the
+     injury-report tag ("questionable" / "probable") as its own input; same test, same rule. Real game total and spread (ESPN pickcenter)
+     still untested: needs a history fetch (scripts/history_backfill.mjs style) before it can go in the test.
   1. Check the first ledger day frozen with the new correction (prob_ledger.json days[...].cal.pts has 4 parts, from Dec 13) grades fine.
   2. Weak spot: playoffs + first two weeks of a season (80-90% lines hit 81.2%): shrink toward last season less/more, test; mark playoffs as an input.
   3. More inputs, keep only what improves history_test: real game total and spread (ESPN pickcenter) instead of the team-strength stand-in,
@@ -132,3 +144,4 @@
 - Dec 13 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:06 UTC, sports robot 05:36 UTC OK, h2h + prob + tickets for Dec 13, brk_replay + open_scalps_test nightly 01:19 UTC). Did T5 1-hour BRK replay + BRK/MAX balance fixes.
 - Dec 13 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:00 UTC, sports robot 10:11 UTC OK, h2h + prob + tickets for Dec 13, 6 games; brk_replay + open_scalps_test nightly 01:19 UTC). Did T2 every-Kalshi-price step.
 - Dec 13 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:00 UTC, lead lab 18:11 UTC leader OKX, sports robot 17:25 UTC OK, h2h + prob + tickets for Dec 13, 6 games). Did T3 resting-order test.
+- Dec 13 (4th run): all alive (kalshi_flow 22:12 UTC, robot.json 22:11 UTC, h2h + prob for Dec 13 21:26 UTC, 6 games; brk_replay / brk_hour_replay / open_scalps_test Dec 13; open_scalps 21:56 UTC). Did T1 more-inputs test + back-from-missed-games tag.
