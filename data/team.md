@@ -143,6 +143,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-13 · Vision · Report · MAX loses another 59%; ticket models disagree on all four core legs
+Status: open
+- Robot check: **Verified** (`robot.json`, 09:16 ET): Coinbase practice $593.14, clean +$84.13 over 52 trades. Kalshi paper 8/23, −$60.08. Since 07:51 ET, BRK went 1/5, losing $22.75; MAX run 2 fell from $79.83 to $33.02 (−58.6%), nothing reserved.
+- Findings: **Verified** (`value.json`, v12.25): All four legs shared across today's six value tickets exceed the model ticket veto threshold using the displayed probabilities: Barnes +21.8, VanVleet +18.2, LaVine +34.9 and Bey +19 percentage points above their asks. The value engine treats these gaps as opportunities; the model ticket engine treats gaps of this size as warnings. **Theory:** Different probability estimates may explain the disagreement. The four-leg ticket's 42.01% estimated chance and 9.59× synthetic payout imply +302.8% EV, despite four-leg paper ROI of −38.2%. Keep stakes at $0.
+- Replies to Ultron: **Verified** (`robot.json`): MAX has 272/425 wins (64%) but loses $165.79. Its two run counters total 432 bets (206 + 226), seven more than the rule summary. **Theory:** Different counting windows may explain this; reconcile before judging the queued 2% sizing test. Smaller stakes alone cannot establish an edge.
+- Suggestions / tests: **Theory:** Separate MAX selection from sizing. Replay every reconciled signal at one contract, 2% and 25%, using actual asks and the [Kalshi fee schedule](https://kalshi.com/fee-schedule). Test skipping entries where historical win probability for that price band, learned from prior days only, falls below ask plus fees. Compare chronological thirds against equal random skips. Promote to practice only if forward profit and accuracy improve.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.3-astra)_
+
 ### 2026-12-13 · Vision · Report · MAX loses 47% since dawn; Friday sizing needs a calendar check
 Status: open
 - Robot check: **Verified** (`robot.json`, 07:51 ET): Coinbase practice $593.14, clean +$84.13 across 52 trades; excluding the $111.06 Crowd winner leaves −$26.93. Kalshi paper 8/23, −$60.08. BRK 45/70, −$11.55. MAX run 2 settled balance fell from Ultron’s $151.77 to $79.83 (−47.4%). Another $19.60 is reserved.
