@@ -17,6 +17,9 @@
 //    ONE window (the strictest reading), never as many.
 // Used by server/run.mjs (1 s loop); state published to data/lead_lab.json on the 'live' branch for the app.
 // Past-data test: research/kalshi_lead (numbers copied into TEST below).
+// v12.26: RESTING ORDERS. The same moments are also tested as orders that WAIT at the bid (no 1c gap, no taker fee) and count only when
+// real trades would have filled them: scripts/rest_lab.mjs (rules), streams MC / MJ / MJx / MG / MGx, same PROVEN bar, same SHADOW mode.
+import { bidFromBook, applyTrade, addOrders, newRow, restVerdict, makerFee, LIVE } from './rest_lab.mjs';
 const API = 'https://api.elections.kalshi.com/trade-api/v2';
 export const fee = p => Math.ceil(0.07 * p * (1 - p) * 100) / 100;
 const r4 = v => +(+v).toFixed(4);
@@ -57,7 +60,7 @@ export function addWindow(r, graded) { if (r.wn == null) Object.assign(r, splitO
   graded.forEach((g, i) => { r.n++; r.w += g.win; r.p = r4(r.p + g.p); r.pnl = r4(r.pnl + g.pnl); r.q = r4(r.q + g.pnl * g.pnl); if (g.ctl != null) { r.c = r4(r.c + g.ctl); r.cn++; } S += g.pnl;
     if (i === 0) { r.fn = (r.fn || 0) + 1; r.fw = (r.fw || 0) + g.win; r.fp = r4((r.fp || 0) + g.p); r.fpnl = r4((r.fpnl || 0) + g.pnl); r.fq = r4((r.fq || 0) + g.pnl * g.pnl); if (g.ctl != null) { r.fc = r4((r.fc || 0) + g.ctl); r.fcn = (r.fcn || 0) + 1; } } });
   const k = graded.length; if (k) { r.wn++; r.gs2 = r4(r.gs2 + S * S); r.gsn = r4(r.gsn + S * k); r.gn2 += k * k; } return r; }
-const judge = (enough, ev, h, ctl, t) => enough && ev >= 0.01 && h[0] > 0 && h[1] > 0 && ev > ctl && t >= 2 ? 'proven' : enough && (ev <= 0 || ev <= ctl) ? 'dropped' : 'testing';
+export const judge = (enough, ev, h, ctl, t) => enough && ev >= 0.01 && h[0] > 0 && h[1] > 0 && ev > ctl && t >= 2 ? 'proven' : enough && (ev <= 0 || ev <= ctl) ? 'dropped' : 'testing';
 export function verdict(days) { const ds = Object.keys(days || {}).sort(); const T = { n: 0, w: 0, p: 0, pnl: 0, q: 0, c: 0, cn: 0, wn: 0, gs2: 0, gsn: 0, gn2: 0, fn: 0, fw: 0, fp: 0, fpnl: 0, fq: 0, fc: 0, fcn: 0 }; let old = 0;
   for (const d of ds) { const r = splitOf(days[d]); if (days[d].wn == null && days[d].n) old++; for (const k in T) T[k] += r[k] || 0; }
   const half = ds.length >> 1, H = [[0, 0], [0, 0]], F = [[0, 0], [0, 0]]; ds.forEach((d, i) => { const h = i < half ? 0 : 1; H[h][0] += days[d].n; H[h][1] += days[d].pnl; F[h][0] += days[d].fn || 0; F[h][1] += days[d].fpnl || 0; });
@@ -70,8 +73,15 @@ export function verdict(days) { const ds = Object.keys(days || {}).sort(); const
   return { n: T.n, wnd: T.wn, days: ds.length, won: T.n ? r4(T.w / T.n) : null, price: T.n ? r4(T.p / T.n) : null, ev: r4(ev), half: h.map(x => x == null ? null : r4(x)), ctl: r4(ctl), t: +t.toFixed(2), status: judge(enough, ev, h, ctl, t), old,
     first: { n: T.fn, days: fdays, won: T.fn ? r4(T.fw / T.fn) : null, price: T.fn ? r4(T.fp / T.fn) : null, ev: r4(fev), half: fh.map(x => x == null ? null : r4(x)), ctl: r4(fctl), t: +ft.toFixed(2), status: judge(T.fn >= MINWIN && fdays >= MINDAYS, fev, fh, fctl, ft) } }; }
 
+// Result of the past-data resting-order test (research/kalshi_lead/maker_test.mjs). Filled in by the builder, shown next to the live record.
+export const REST_TEST = { windows: 190, days: 6, orders: 3128, taker: -2.76, bid: 0.95, fills: [-0.57, -1.14], fillRate: [0.85, 0.91], blocks: [[-0.41, -0.81], [-0.23, -1.38], [-0.99, -1.22]],
+  note: '190 windows on 6 days (Nov 18 - Dec 12), an order on each side every minute (3,128 orders): 85-91% were filled within the minute and lost 0.6¢ to 1.1¢ a fill, in all three date blocks. Paying the ask at the same moments lost 2.8¢. The bid would be worth +1.0¢ if every order filled, but the ones that fill are more often the losers. So waiting saves about 2¢ a bet and is still not a profit. One lead, found after the fact and not proven: resting only on the side the Kalshi price moved toward in the last minute, +0.7¢ to +1.4¢ a fill, but it lost in one of the three blocks.' };
 export function createLead(prev) {
-  const S = Object.assign({ started: new Date().toISOString(), stats: {}, pending: [], recent: [] }, prev && prev.stats ? { started: prev.started, stats: prev.stats, pending: prev.pending || [], recent: prev.recent || [] } : {});
+  const S = Object.assign({ started: new Date().toISOString(), stats: {}, pending: [], recent: [], mstats: {}, mpend: [], mstarted: null }, prev && prev.stats ? { started: prev.started, stats: prev.stats, pending: prev.pending || [], recent: prev.recent || [], mstats: prev.mstats || {}, mpend: prev.mpend || [], mstarted: prev.mstarted || null } : {});
+  if (!S.mstarted) S.mstarted = new Date().toISOString();
+  // Resting orders left over from before a restart could not be watched while the server was down: they are dropped, never graded.
+  S.mpend = S.mpend.filter(o => o.done);
+  const mcool = {}; let lastTr = 0, trSeen = 0, feeType = null, feeAt = 0, lastClock = null, mvoid = 0;
   const lead = [], cb = [], cool = {}; let lastSrc = 'OKX', M = null, lastMk = 0, lastGrade = 0, dirty = true, src = 'OKX', okxFails = 0, health = { lead: 0, cb: 0, kalshi: 0, err: '' }, lastFire = null;
   const leaderPx = async () => {
     if (okxFails < 30 || Math.random() < 0.02) { const j = await gj('https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT'); const p = j && j.data && j.data[0] && +j.data[0].last; if (p > 0) { okxFails = 0; src = 'OKX'; return p; } okxFails++; if (okxFails < 30) return null; }
@@ -81,7 +91,26 @@ export function createLead(prev) {
 
   async function market(now) { lastMk = now; const j = await gj(`${API}/markets?series_ticker=KXBTC15M&status=open&limit=5`, 8000); if (!j) return;
     const m = (j.markets || []).filter(x => Date.parse(x.close_time) / 1000 > now).sort((a, b) => Date.parse(a.close_time) - Date.parse(b.close_time))[0]; if (!m) return;
-    if (!M || M.ticker !== m.ticker) { M = { ticker: m.ticker, open: Date.parse(m.open_time) / 1000, close: Date.parse(m.close_time) / 1000 }; for (const k in cool) delete cool[k]; } health.kalshi = now; }
+    if (!M || M.ticker !== m.ticker) { M = { ticker: m.ticker, open: Date.parse(m.open_time) / 1000, close: Date.parse(m.close_time) / 1000 }; for (const k in cool) delete cool[k]; for (const k in mcool) delete mcool[k]; lastClock = null; } health.kalshi = now;
+    if (feeType == null || now - feeAt > 6 * 3600) { const sj = await gj(`${API}/series/KXBTC15M`, 8000); if (sj && sj.series && sj.series.fee_type) { feeType = sj.series.fee_type; feeAt = now; } } }
+
+  // Resting orders: read the real trades since the last look and mark which orders they would have filled (rules in rest_lab.mjs).
+  async function watchTrades(now) { lastTr = now; const live = S.mpend.filter(o => !o.done); if (!live.length) return;
+    const tk = live[0].tk, from = Math.min(...live.map(o => o.seen || o.t)), rows = []; let c = '', ok = true;
+    for (let p = 0; p < 6; p++) { const j = await gj(`${API}/markets/trades?ticker=${tk}&min_ts=${Math.floor(from)}&limit=1000${c ? '&cursor=' + c : ''}`, 5000); if (!j) { ok = false; break; }
+      for (const x of j.trades || []) rows.push({ t: Date.parse(x.created_time) / 1000, taker: x.taker_side, yp: +x.yes_price_dollars, n: +x.count_fp }); c = j.cursor; if (!c || !(j.trades || []).length) break; if (p === 5) ok = false; }
+    if (!ok) { // the trade list could not be read in full: an order we cannot watch is dropped (never guessed), once it has been unwatched too long
+      for (const o of live) if (now - (o.seen || o.t) > 30) { o.done = 1; o.bad = 1; mvoid++; dirty = true; } S.mpend = S.mpend.filter(o => !o.bad); return; }
+    rows.sort((a, b) => a.t - b.t); trSeen = now;
+    for (const o of live) { if (o.tk !== tk) { o.bad = 1; mvoid++; continue; } const since = o.seen || o.t; for (const tr of rows) if (tr.t > since) applyTrade(o, tr);
+      o.seen = rows.length ? Math.max(since, rows[rows.length - 1].t) : since; if (now > o.until + 4) o.done = 1; } S.mpend = S.mpend.filter(o => !o.bad); }
+  async function gradeMaker(now) { const tks = [...new Set(S.mpend.filter(o => o.close + 20 < now).map(o => o.tk))].slice(0, 3);
+    for (const tk of tks) { const j = await gj(`${API}/markets/${tk}`, 8000); const res = j && j.market && j.market.result; const mine = S.mpend.filter(o => o.tk === tk);
+      if (res !== 'yes' && res !== 'no') { if (mine[0].close + 3600 < now) { S.mpend = S.mpend.filter(o => o.tk !== tk); dirty = true; } continue; }
+      const d = day(mine[0].close), mf = makerFee(feeType);
+      for (const v of [...new Set(mine.map(o => o.v))]) { const st = S.mstats[v] || (S.mstats[v] = {}); addOrders(st[d] || (st[d] = newRow()), mine.filter(o => o.v === v && o.done).sort((x, y) => x.t - y.t), res, mf); }
+      S.mpend = S.mpend.filter(o => o.tk !== tk); dirty = true; }
+    for (const v in S.mstats) { const ds = Object.keys(S.mstats[v]).sort(); while (ds.length > 90) delete S.mstats[v][ds.shift()]; } }
 
   async function gradePending(now) { lastGrade = now; const tks = [...new Set(S.pending.filter(b => b.close + 20 < now).map(b => b.tk))].slice(0, 3);
     for (const tk of tks) { const j = await gj(`${API}/markets/${tk}`, 8000); const res = j && j.market && j.market.result; const old = S.pending.find(b => b.tk === tk).close + 3600 < now;
@@ -99,16 +128,26 @@ export function createLead(prev) {
     if (a) { lead.push([t, a]); health.lead = t; } if (b) { cb.push([t, b]); health.cb = t; }
     while (lead.length && lead[0][0] < t - 90) lead.shift(); while (cb.length && cb[0][0] < t - 90) cb.shift();
     if (!M || now >= M.close || now - lastMk > 45) await market(now);
-    if (S.pending.length && now - lastGrade > 20) await gradePending(now);
+    if ((S.pending.length || S.mpend.length) && now - lastGrade > 20) { await gradePending(now); await gradeMaker(now); }
+    if (S.mpend.some(o => !o.done) && now - lastTr > 4) await watchTrades(now);
     if (!M || !a) return; const left = M.close - t; if (left < 60 || left > 780) return;
     const fired = []; const g = gapBps(lead, cb, t);
     for (const s of SIGNALS) { if (cool[s.id] && t - cool[s.id] < 60) continue; const x = s.kind === 'jump' ? retBps(lead, t, s.W) : g; if (x == null || Math.abs(x) < s.TH) continue; cool[s.id] = t; fired.push({ s, d: x > 0 ? 1 : -1 }); }
-    if (!fired.length) return;
-    const ask = askFromBook(await gj(`${API}/markets/${M.ticker}/orderbook?depth=1`, 4000)); const t2 = Date.now() / 1000;
+    // Resting-order clock: once every minute of the window (2:00 or more left, so the order's 60 seconds end before the last minute).
+    const canRest = left >= 60 + LIVE, minute = Math.floor(left / 60), clock = canRest && minute !== lastClock;
+    if (!fired.length && !clock) return;
+    const book = await gj(`${API}/markets/${M.ticker}/orderbook?depth=1`, 4000), ask = askFromBook(book), bid = bidFromBook(book); const t2 = Date.now() / 1000;
+    if (canRest && book) { const post = (v, side) => { const b = bid[side]; if (!b || b.p < 0.1 || b.p > 0.9) return; S.mpend.push({ v, tk: M.ticker, close: M.close, t: +t2.toFixed(2), until: +(t2 + LIVE).toFixed(2), side, p: b.p, q0: Math.round(b.q), cum: 0, s: 0, e: 0 }); dirty = true; };
+      if (clock) { lastClock = minute; post('MC', 'yes'); post('MC', 'no'); }
+      for (const [kind, id] of [['jump', 'MJ'], ['gap', 'MG']]) { const f = fired.find(x => x.s.kind === kind); if (!f || (mcool[id] && t - mcool[id] < 60)) continue; mcool[id] = t; post(id, f.d > 0 ? 'yes' : 'no'); post(id + 'x', f.d > 0 ? 'no' : 'yes'); }
+      if (S.mpend.length > 1500) S.mpend = S.mpend.slice(-1500); }
     for (const f of fired) { const p = f.d > 0 ? ask.yes : ask.no, po = f.d > 0 ? ask.no : ask.yes; if (p == null || p < 0.1 || p > 0.9) continue;
       const first = !S.pending.some(b => b.tk === M.ticker && b.v === f.s.id); S.pending.push({ v: f.s.id, tk: M.ticker, close: M.close, t: +t2.toFixed(1), left: Math.round(M.close - t2), d: f.d, p, po }); lastFire = { v: f.s.id, d: f.d, p, t: t2, first }; dirty = true; }
     if (S.pending.length > 3000) S.pending = S.pending.slice(-3000); }
 
+  function restState(now) { const rows = restVerdict(S.mstats), proven = rows.filter(r => r.status === 'proven'), mc = rows[0], posted = rows.reduce((a, r) => a + r.posted, 0);
+    return { started: S.mstarted, rows, feeType, makerFee: /maker/i.test(feeType || '') ? 'yes' : 'none', live: LIVE, waiting: S.mpend.length, dropped: mvoid, tradesAgo: trSeen ? Math.round(now - trSeen) : null, test: REST_TEST,
+      verdict: proven.length ? `${proven.length} resting stream${proven.length > 1 ? 's' : ''} proven on fresh fills (best ${proven.sort((x, y) => y.ev - x.ev)[0].label}: ${(proven[0].ev * 100).toFixed(1)}c a fill).` : mc.n ? `No proven edge yet: ${posted} orders rested, the every-minute stream filled ${Math.round(mc.fill * 100)}% and made ${(mc.ev * 100).toFixed(1)}c a fill (${mc.wnd} windows).` : 'No graded resting orders yet.' }; }
   function state() { const now = Date.now() / 1000; const px = lead.length ? lead[lead.length - 1][1] : 0; const rows = SIGNALS.map(s => ({ id: s.id, label: labelOf(s, px), ...verdict(S.stats[s.id]) })).sort((x, y) => (y.status === 'proven') - (x.status === 'proven') || y.n - x.n);
     // A signal counts as proven when its every-bet record passes, or when only its first-bet-of-the-window record passes (then only first bets are called).
     const provenAll = rows.filter(r => r.status === 'proven'), provenFirst = rows.filter(r => r.status !== 'proven' && r.first.status === 'proven');
@@ -120,7 +159,7 @@ export function createLead(prev) {
     return { updated: new Date().toISOString(), mode: 'shadow', started: S.started, leader: src, signals: rows, all: { n: all.n, wnd, ev: all.n ? r4(all.pnl / all.n) : 0, ctl: all.n ? r4(all.c / all.n) : 0 }, need: { wnd: MINWIN, days: MINDAYS },
       call: live ? { bet: live.d > 0 ? 'UP' : 'DOWN', p: live.p, v: live.v } : { bet: 'NO BET', why: proven.length ? 'No proven signal is firing right now.' : 'No signal has proven an edge yet.' },
       verdict: proven.length ? `${proven.length} signal${proven.length > 1 ? 's' : ''} proven on fresh bets (best ${proven[0].label}: ${(proven[0].ev * 100).toFixed(1)}c a bet on ${proven[0].n}).` : all.n ? `No proven edge yet: ${all.n} paper bets in ${wnd} windows, ${(all.pnl / all.n * 100).toFixed(1)}c a bet after fees. Bets in one window share one result, so windows are what count (${MINWIN}+ needed).` : 'No graded paper bets yet.',
-      window: M ? { ticker: M.ticker, close: M.close } : null, waiting: S.pending.length, test: TEST, health: { leaderAgo: health.lead ? Math.round(now - health.lead) : null, coinbaseAgo: health.cb ? Math.round(now - health.cb) : null },
+      window: M ? { ticker: M.ticker, close: M.close } : null, waiting: S.pending.length, test: TEST, rest: restState(now), mstats: S.mstats, mpend: S.mpend, mstarted: S.mstarted, health: { leaderAgo: health.lead ? Math.round(now - health.lead) : null, coinbaseAgo: health.cb ? Math.round(now - health.cb) : null },
       stats: S.stats, pending: S.pending, recent: S.recent }; }
   return { tick, state, get dirty() { return dirty; }, clean() { dirty = false; } };
 }
@@ -128,5 +167,5 @@ export function createLead(prev) {
 // Run by hand: node scripts/lead_lab.mjs [seconds]  (watches for that long, prints what fired; saves nothing)
 if (process.argv[1] && process.argv[1].endsWith('lead_lab.mjs')) { const secs = +(process.argv[2] || 60), L = createLead(null), end = Date.now() + secs * 1000;
   while (Date.now() < end) { const t0 = Date.now(); await L.tick(); await new Promise(r => setTimeout(r, Math.max(100, 1000 - (Date.now() - t0)))); }
-  const st = L.state(); console.log(JSON.stringify({ leader: st.leader, window: st.window, call: st.call, verdict: st.verdict, waiting: st.waiting, graded: st.signals.filter(r => r.n), recent: st.recent.slice(0, 5), pending: st.pending.slice(-5), health: st.health }, null, 1));
+  const st = L.state(); console.log(JSON.stringify({ leader: st.leader, window: st.window, call: st.call, verdict: st.verdict, waiting: st.waiting, graded: st.signals.filter(r => r.n), recent: st.recent.slice(0, 5), pending: st.pending.slice(-5), health: st.health, rest: { ...st.rest, rows: st.rest.rows.filter(r => r.posted), test: undefined }, resting: st.mpend.slice(-8) }, null, 1));
   if (process.argv[3]) (await import('node:fs')).writeFileSync(process.argv[3], JSON.stringify(st)); }
