@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-13T21:26:25.005Z",
+ "updated": "2026-12-13T23:07:26.027Z",
  "date": "2026-12-13",
  "mode": "shadow",
  "note": "Model chance that each player reaches each line TONIGHT. Learned again every run from every finished game of this season and last season (ESPN box scores). In test (shadow): it grades itself every day; the board rules stay in charge until it beats them on fresh days.",
@@ -124,6 +124,134 @@
   "periods": 6,
   "aheadEveryPeriod": true
  },
+ "inputs": {
+  "on": [],
+  "tested": {
+   "ran": "2026-12-13",
+   "days": 220,
+   "passed": false,
+   "rows": [
+    {
+     "name": "layoff",
+     "label": "games he just missed",
+     "betterPeriods": 5,
+     "of": 6,
+     "errBase": 0.17041,
+     "err": 0.17026,
+     "best20Base": 0.829,
+     "best20": 0.83,
+     "effectPra": -0.198,
+     "kept": false
+    },
+    {
+     "name": "oppOut",
+     "label": "opponent players out",
+     "betterPeriods": 1,
+     "of": 6,
+     "errBase": 0.17041,
+     "err": 0.17043,
+     "best20Base": 0.829,
+     "best20": 0.828,
+     "effectPra": 0.011,
+     "kept": false
+    },
+    {
+     "name": "blowSt",
+     "label": "blowout risk for a starter",
+     "betterPeriods": 1,
+     "of": 6,
+     "errBase": 0.17041,
+     "err": 0.17042,
+     "best20Base": 0.829,
+     "best20": 0.828,
+     "effectPra": -0.023,
+     "kept": false
+    },
+    {
+     "name": "fav",
+     "label": "his team is the favorite",
+     "betterPeriods": 3,
+     "of": 6,
+     "errBase": 0.17041,
+     "err": 0.17041,
+     "best20Base": 0.829,
+     "best20": 0.828,
+     "effectPra": 0,
+     "kept": false
+    },
+    {
+     "name": "last1",
+     "label": "last game vs his level",
+     "betterPeriods": 5,
+     "of": 6,
+     "errBase": 0.17041,
+     "err": 0.17032,
+     "best20Base": 0.829,
+     "best20": 0.829,
+     "effectPra": 0.061,
+     "kept": false
+    },
+    {
+     "name": "early",
+     "label": "early-season form",
+     "betterPeriods": 1,
+     "of": 6,
+     "errBase": 0.17041,
+     "err": 0.17042,
+     "best20Base": 0.829,
+     "best20": 0.829,
+     "effectPra": 0.157,
+     "kept": false
+    },
+    {
+     "name": "all",
+     "label": "all six together",
+     "betterPeriods": 5,
+     "of": 6,
+     "errBase": 0.17041,
+     "err": 0.17023,
+     "best20Base": 0.829,
+     "best20": 0.828,
+     "effectPra": null,
+     "kept": false
+    }
+   ]
+  }
+ },
+ "back": [
+  {
+   "lo": 1,
+   "hi": 1,
+   "label": "1 game",
+   "n": 1556,
+   "less": 0.058,
+   "min": 0.931
+  },
+  {
+   "lo": 2,
+   "hi": 2,
+   "label": "2 games",
+   "n": 473,
+   "less": 0.084,
+   "min": 0.885
+  },
+  {
+   "lo": 3,
+   "hi": 5,
+   "label": "3-5 games",
+   "n": 404,
+   "less": 0.129,
+   "min": 0.843
+  },
+  {
+   "lo": 6,
+   "hi": 999,
+   "label": "6+ games",
+   "n": 297,
+   "less": 0.165,
+   "min": 0.792
+  }
+ ],
  "record": {
   "days": 2,
   "from": "2026-12-11",
@@ -364,21 +492,21 @@
    ]
   },
   {
-   "p": "Zach LaVine",
+   "p": "De'Andre Hunter",
    "tm": "SAC",
    "vs": "NO",
-   "pos": "G",
+   "pos": "F",
    "status": null,
    "k": "pra",
    "stat": "pts+reb+ast",
    "line": 15,
-   "chance": 0.909,
-   "exp": 25.8,
-   "l10": 10,
+   "chance": 0.91,
+   "exp": 25.9,
+   "l10": 6,
    "of": 10,
    "why": [
-    "opponent gives up a lot vs his position +4%",
-    "teammates back (less for him) -2%"
+    "out at his position +5%",
+    "played badly vs this team -2%"
    ]
   },
   {
@@ -418,6 +546,25 @@
    ]
   },
   {
+   "p": "Maxime Raynaud",
+   "tm": "SAC",
+   "vs": "NO",
+   "pos": "C",
+   "status": null,
+   "k": "pra",
+   "stat": "pts+reb+ast",
+   "line": 10,
+   "chance": 0.905,
+   "exp": 19.7,
+   "l10": 3,
+   "of": 3,
+   "why": [
+    "minutes going down -8%",
+    "opponent gives up a lot vs his position +4%",
+    "cold last 3 -3%"
+   ]
+  },
+  {
    "p": "Jared McCain",
    "tm": "OKC",
    "vs": "TOR",
@@ -436,6 +583,42 @@
    ]
   },
   {
+   "p": "Domantas Sabonis",
+   "tm": "SAC",
+   "vs": "NO",
+   "pos": "F",
+   "status": null,
+   "k": "pra",
+   "stat": "pts+reb+ast",
+   "line": 20,
+   "chance": 0.901,
+   "exp": 31.1,
+   "l10": 8,
+   "of": 10,
+   "why": [
+    "out at his position +5%"
+   ]
+  },
+  {
+   "p": "Darius Acuff Jr.",
+   "tm": "SAC",
+   "vs": "NO",
+   "pos": "G",
+   "status": null,
+   "k": "pra",
+   "stat": "pts+reb+ast",
+   "line": 25,
+   "chance": 0.899,
+   "exp": 36.6,
+   "l10": 9,
+   "of": 10,
+   "why": [
+    "opponent gives up a lot vs his position +4%",
+    "back at his position -4%",
+    "played well vs this team +2%"
+   ]
+  },
+  {
    "p": "Stephon Castle",
    "tm": "SA",
    "vs": "LAC",
@@ -451,6 +634,23 @@
    "why": [
     "teammates out (more for him) +8%",
     "out at his position +4%"
+   ]
+  },
+  {
+   "p": "Domantas Sabonis",
+   "tm": "SAC",
+   "vs": "NO",
+   "pos": "F",
+   "status": null,
+   "k": "reb",
+   "stat": "rebounds",
+   "line": 8,
+   "chance": 0.894,
+   "exp": 12.7,
+   "l10": 9,
+   "of": 10,
+   "why": [
+    "out at his position +5%"
    ]
   },
   {
@@ -628,6 +828,25 @@
    ]
   },
   {
+   "p": "Darius Acuff Jr.",
+   "tm": "SAC",
+   "vs": "NO",
+   "pos": "G",
+   "status": null,
+   "k": "ast",
+   "stat": "assists",
+   "line": 4,
+   "chance": 0.885,
+   "exp": 7,
+   "l10": 10,
+   "of": 10,
+   "why": [
+    "opponent gives up a lot vs his position +4%",
+    "back at his position -4%",
+    "played well vs this team +2%"
+   ]
+  },
+  {
    "p": "Julian Champagnie",
    "tm": "SA",
    "vs": "LAC",
@@ -658,96 +877,6 @@
    "chance": 0.884,
    "exp": 35.9,
    "l10": 7,
-   "of": 10,
-   "why": [
-    "teammates out (more for him) +6%",
-    "out at his position +5%"
-   ]
-  },
-  {
-   "p": "Aday Mara",
-   "tm": "OKC",
-   "vs": "TOR",
-   "pos": "C",
-   "status": null,
-   "k": "pra",
-   "stat": "pts+reb+ast",
-   "line": 15,
-   "chance": 0.883,
-   "exp": 24.6,
-   "l10": 9,
-   "of": 10,
-   "why": [
-    "teammates out (more for him) +6%",
-    "out at his position +4%"
-   ]
-  },
-  {
-   "p": "Scottie Barnes",
-   "tm": "TOR",
-   "vs": "OKC",
-   "pos": "F",
-   "status": null,
-   "k": "pra",
-   "stat": "pts+reb+ast",
-   "line": 30,
-   "chance": 0.882,
-   "exp": 41.3,
-   "l10": 8,
-   "of": 10,
-   "why": [
-    "played badly vs this team -3%",
-    "teammates out (more for him) +2%"
-   ]
-  },
-  {
-   "p": "Andrew Nembhard",
-   "tm": "IND",
-   "vs": "DET",
-   "pos": "G",
-   "status": null,
-   "k": "ast",
-   "stat": "assists",
-   "line": 4,
-   "chance": 0.882,
-   "exp": 6.9,
-   "l10": 9,
-   "of": 10,
-   "why": [
-    "opponent is tough vs his position -6%",
-    "teammates out (more for him) +5%",
-    "out at his position +3%"
-   ]
-  },
-  {
-   "p": "Brook Lopez",
-   "tm": "LAC",
-   "vs": "SA",
-   "pos": "C",
-   "status": null,
-   "k": "pra",
-   "stat": "pts+reb+ast",
-   "line": 10,
-   "chance": 0.882,
-   "exp": 18.8,
-   "l10": 8,
-   "of": 10,
-   "why": [
-    "teammates back (less for him) -3%"
-   ]
-  },
-  {
-   "p": "Michael Porter Jr.",
-   "tm": "NO",
-   "vs": "SAC",
-   "pos": "F",
-   "status": null,
-   "k": "tpm",
-   "stat": "threes",
-   "line": 2,
-   "chance": 0.882,
-   "exp": 4,
-   "l10": 8,
    "of": 10,
    "why": [
     "teammates out (more for him) +6%",
@@ -1315,7 +1444,13 @@
         "teammates back (less for him) -12%",
         "minutes going down -8%",
         "opponent is tough vs his position -5%"
-       ]
+       ],
+       "back": {
+        "missed": 5,
+        "less": 0.129,
+        "min": 0.843,
+        "n": 404
+       }
       },
       {
        "name": "Egor Demin",
@@ -1484,7 +1619,13 @@
         "minutes going down -11%",
         "opponent is tough vs his position -5%",
         "back at his position -4%"
-       ]
+       ],
+       "back": {
+        "missed": 11,
+        "less": 0.165,
+        "min": 0.792,
+        "n": 297
+       }
       },
       {
        "name": "Chaney Johnson",
@@ -1538,7 +1679,13 @@
         "minutes going down -9%",
         "out at his position +4%",
         "opponent is tough vs his position -4%"
-       ]
+       ],
+       "back": {
+        "missed": 5,
+        "less": 0.129,
+        "min": 0.843,
+        "n": 404
+       }
       }
      ],
      "likely": [
@@ -1965,7 +2112,13 @@
         "teammates out (more for him) +11%",
         "minutes going down -5%",
         "cold last 3 -4%"
-       ]
+       ],
+       "back": {
+        "missed": 9,
+        "less": 0.165,
+        "min": 0.792,
+        "n": 297
+       }
       },
       {
        "name": "Mitchell Robinson",
@@ -2327,7 +2480,13 @@
         "teammates out (more for him) +17%",
         "minutes going down -9%",
         "cold last 3 -7%"
-       ]
+       ],
+       "back": {
+        "missed": 2,
+        "less": 0.084,
+        "min": 0.885,
+        "n": 473
+       }
       },
       {
        "name": "Mike Conley",
@@ -2385,7 +2544,13 @@
         "teammates out (more for him) +12%",
         "minutes going down -5%",
         "played well vs this team +3%"
-       ]
+       ],
+       "back": {
+        "missed": 3,
+        "less": 0.129,
+        "min": 0.843,
+        "n": 404
+       }
       }
      ],
      "likely": [
@@ -2444,25 +2609,6 @@
        ]
       },
       {
-       "p": "Devin Carter",
-       "tm": "BOS",
-       "vs": "BKN",
-       "pos": "G",
-       "status": null,
-       "k": "pra",
-       "stat": "pts+reb+ast",
-       "line": 10,
-       "chance": 0.855,
-       "exp": 17.9,
-       "l10": 0,
-       "of": 2,
-       "why": [
-        "teammates out (more for him) +11%",
-        "minutes going down -5%",
-        "cold last 3 -4%"
-       ]
-      },
-      {
        "p": "Mitchell Robinson",
        "tm": "BOS",
        "vs": "BKN",
@@ -2517,6 +2663,31 @@
         "out at his position +4%",
         "minutes going up +3%"
        ]
+      },
+      {
+       "p": "Devin Carter",
+       "tm": "BOS",
+       "vs": "BKN",
+       "pos": "G",
+       "status": null,
+       "k": "pra",
+       "stat": "pts+reb+ast",
+       "line": 10,
+       "chance": 0.855,
+       "exp": 17.9,
+       "l10": 0,
+       "of": 2,
+       "why": [
+        "teammates out (more for him) +11%",
+        "minutes going down -5%",
+        "cold last 3 -4%"
+       ],
+       "back": {
+        "missed": 9,
+        "less": 0.165,
+        "min": 0.792,
+        "n": 297
+       }
       }
      ]
     }
@@ -3062,7 +3233,13 @@
        "why": [
         "back at his position -3%",
         "teammates back (less for him) -3%"
-       ]
+       ],
+       "back": {
+        "missed": 4,
+        "less": 0.129,
+        "min": 0.843,
+        "n": 404
+       }
       },
       {
        "name": "Jaylin Williams",
@@ -3120,7 +3297,13 @@
         "teammates back (less for him) -8%",
         "opponent is tough vs his position -4%",
         "cold last 3 -3%"
-       ]
+       ],
+       "back": {
+        "missed": 8,
+        "less": 0.165,
+        "min": 0.792,
+        "n": 297
+       }
       },
       {
        "name": "Micah Peavy",
@@ -4047,7 +4230,13 @@
         "teammates back (less for him) -10%",
         "played badly vs this team -9%",
         "minutes going down -8%"
-       ]
+       ],
+       "back": {
+        "missed": 2,
+        "less": 0.084,
+        "min": 0.885,
+        "n": 473
+       }
       },
       {
        "name": "Alijah Martin",
@@ -4343,7 +4532,7 @@
    "time": "2026-12-13T22:00Z",
    "odds": {
     "line": "DET -1.5",
-    "total": 216.5,
+    "total": 215.5,
     "spread": 1.5,
     "fav": "away"
    },
@@ -5051,7 +5240,13 @@
         "minutes going down -13%",
         "cold last 3 -8%",
         "opponent is tough vs his position -6%"
-       ]
+       ],
+       "back": {
+        "missed": 6,
+        "less": 0.165,
+        "min": 0.792,
+        "n": 297
+       }
       },
       {
        "name": "Larry Nance Jr.",
@@ -8433,7 +8628,13 @@
        "why": [
         "teammates out (more for him) +8%",
         "played well vs this team +3%"
-       ]
+       ],
+       "back": {
+        "missed": 2,
+        "less": 0.084,
+        "min": 0.885,
+        "n": 473
+       }
       },
       {
        "name": "Harrison Barnes",
@@ -9397,7 +9598,13 @@
         "played badly vs this team -7%",
         "minutes going down -4%",
         "teammates back (less for him) -3%"
-       ]
+       ],
+       "back": {
+        "missed": 2,
+        "less": 0.084,
+        "min": 0.885,
+        "n": 473
+       }
       },
       {
        "name": "Kobe Sanders",
@@ -9664,7 +9871,7 @@
    "time": "2026-12-14T02:00Z",
    "odds": {
     "line": "NO -4.5",
-    "total": 229.5,
+    "total": 230.5,
     "spread": 4.5,
     "fav": "away"
    },
@@ -9673,7 +9880,9 @@
      "abbr": "SAC",
      "name": "Sacramento Kings",
      "home": true,
-     "missing": [],
+     "missing": [
+      "Keegan Murray"
+     ],
      "players": [
       {
        "name": "Darius Acuff Jr.",
@@ -9682,70 +9891,70 @@
        "min": 38,
        "st": {
         "pts": {
-         "exp": 23.9,
+         "exp": 26.1,
          "lines": {
-          "8": 0.976,
-          "10": 0.959,
-          "12": 0.936,
-          "15": 0.881,
-          "18": 0.787,
-          "20": 0.718,
-          "25": 0.476,
-          "30": 0.244,
-          "35": 0.098
+          "8": 0.99,
+          "10": 0.973,
+          "12": 0.955,
+          "15": 0.919,
+          "18": 0.854,
+          "20": 0.785,
+          "25": 0.586,
+          "30": 0.343,
+          "35": 0.15
          }
         },
         "reb": {
-         "exp": 3.5,
+         "exp": 3.8,
          "lines": {
-          "2": 0.813,
-          "3": 0.636,
-          "4": 0.44,
-          "5": 0.284,
-          "6": 0.17,
-          "8": 0.059
+          "2": 0.84,
+          "3": 0.674,
+          "4": 0.493,
+          "5": 0.331,
+          "6": 0.208,
+          "8": 0.071
          }
         },
         "ast": {
-         "exp": 6.5,
+         "exp": 7,
          "lines": {
-          "2": 0.969,
-          "3": 0.932,
-          "4": 0.859,
-          "5": 0.746,
-          "6": 0.606,
-          "8": 0.341,
-          "10": 0.154
+          "2": 0.977,
+          "3": 0.946,
+          "4": 0.885,
+          "5": 0.789,
+          "6": 0.685,
+          "8": 0.408,
+          "10": 0.198
          }
         },
         "tpm": {
-         "exp": 2.8,
+         "exp": 3,
          "lines": {
-          "1": 0.896,
-          "2": 0.728,
-          "3": 0.524,
-          "4": 0.315,
-          "5": 0.159
+          "1": 0.905,
+          "2": 0.758,
+          "3": 0.564,
+          "4": 0.357,
+          "5": 0.199
          }
         },
         "pra": {
-         "exp": 33.8,
+         "exp": 36.6,
          "lines": {
-          "15": 0.977,
-          "20": 0.937,
-          "25": 0.836,
-          "30": 0.684,
-          "35": 0.474,
-          "40": 0.27,
-          "45": 0.122,
-          "50": 0.047
+          "15": 0.988,
+          "20": 0.961,
+          "25": 0.899,
+          "30": 0.778,
+          "35": 0.584,
+          "40": 0.376,
+          "45": 0.201,
+          "50": 0.086
          }
         }
        },
        "why": [
-        "teammates back (less for him) -6%",
         "opponent gives up a lot vs his position +4%",
-        "back at his position -4%"
+        "back at his position -4%",
+        "played well vs this team +2%"
        ]
       },
       {
@@ -9755,133 +9964,68 @@
        "min": 36,
        "st": {
         "pts": {
-         "exp": 15.2,
+         "exp": 17.4,
          "lines": {
-          "5": 0.946,
-          "8": 0.874,
-          "10": 0.79,
-          "12": 0.7,
-          "15": 0.528,
-          "18": 0.355,
-          "20": 0.255,
-          "25": 0.094,
-          "30": 0.03
+          "5": 0.967,
+          "8": 0.921,
+          "10": 0.87,
+          "12": 0.788,
+          "15": 0.65,
+          "18": 0.485,
+          "20": 0.376,
+          "25": 0.155,
+          "30": 0.058
          }
         },
         "reb": {
-         "exp": 4.9,
+         "exp": 5.5,
          "lines": {
-          "2": 0.923,
-          "3": 0.822,
-          "4": 0.681,
-          "5": 0.528,
-          "6": 0.387,
-          "8": 0.161,
-          "10": 0.063
+          "2": 0.945,
+          "3": 0.868,
+          "4": 0.751,
+          "5": 0.61,
+          "6": 0.46,
+          "8": 0.227,
+          "10": 0.09,
+          "12": 0.037
          }
         },
         "ast": {
-         "exp": 2.3,
+         "exp": 2.7,
          "lines": {
-          "2": 0.647,
-          "3": 0.407,
-          "4": 0.223,
-          "5": 0.114,
-          "6": 0.052
+          "2": 0.722,
+          "3": 0.481,
+          "4": 0.291,
+          "5": 0.164,
+          "6": 0.078
          }
         },
         "tpm": {
-         "exp": 1.8,
+         "exp": 2,
          "lines": {
-          "1": 0.791,
-          "2": 0.528,
-          "3": 0.285,
-          "4": 0.123,
-          "5": 0.052
+          "1": 0.836,
+          "2": 0.578,
+          "3": 0.336,
+          "4": 0.159,
+          "5": 0.072
          }
         },
         "pra": {
-         "exp": 22.7,
+         "exp": 25.9,
          "lines": {
-          "10": 0.948,
-          "15": 0.832,
-          "20": 0.641,
-          "25": 0.398,
-          "30": 0.203,
-          "35": 0.082,
-          "40": 0.03
+          "10": 0.972,
+          "15": 0.91,
+          "20": 0.772,
+          "25": 0.567,
+          "30": 0.331,
+          "35": 0.151,
+          "40": 0.059
          }
         }
        },
        "why": [
-        "teammates back (less for him) -6%",
+        "out at his position +5%",
         "played badly vs this team -2%"
-       ]
-      },
-      {
-       "name": "Keegan Murray",
-       "pos": "F",
-       "status": "Day-To-Day",
-       "min": 35,
-       "st": {
-        "pts": {
-         "exp": 12.2,
-         "lines": {
-          "5": 0.893,
-          "8": 0.759,
-          "10": 0.646,
-          "12": 0.522,
-          "15": 0.338,
-          "18": 0.189,
-          "20": 0.125,
-          "25": 0.042
-         }
-        },
-        "reb": {
-         "exp": 5.7,
-         "lines": {
-          "2": 0.948,
-          "3": 0.879,
-          "4": 0.771,
-          "5": 0.637,
-          "6": 0.488,
-          "8": 0.244,
-          "10": 0.101,
-          "12": 0.043
-         }
-        },
-        "ast": {
-         "exp": 1.8,
-         "lines": {
-          "2": 0.525,
-          "3": 0.278,
-          "4": 0.137,
-          "5": 0.058
-         }
-        },
-        "tpm": {
-         "exp": 1.3,
-         "lines": {
-          "1": 0.695,
-          "2": 0.365,
-          "3": 0.153,
-          "4": 0.061
-         }
-        },
-        "pra": {
-         "exp": 20,
-         "lines": {
-          "10": 0.91,
-          "15": 0.751,
-          "20": 0.515,
-          "25": 0.277,
-          "30": 0.119,
-          "35": 0.044
-         }
-        }
-       },
-       "why": [
-        "teammates back (less for him) -6%"
        ]
       },
       {
@@ -9891,68 +10035,75 @@
        "min": 32,
        "st": {
         "pts": {
-         "exp": 19.5,
+         "exp": 21.3,
          "lines": {
-          "5": 0.981,
-          "8": 0.946,
-          "10": 0.913,
-          "12": 0.865,
-          "15": 0.75,
-          "18": 0.609,
-          "20": 0.5,
-          "25": 0.251,
-          "30": 0.097,
-          "35": 0.033
+          "5": 0.991,
+          "8": 0.961,
+          "10": 0.935,
+          "12": 0.896,
+          "15": 0.811,
+          "18": 0.693,
+          "20": 0.596,
+          "25": 0.337,
+          "30": 0.14,
+          "35": 0.053
          }
         },
         "reb": {
-         "exp": 3.5,
+         "exp": 3.7,
          "lines": {
-          "2": 0.809,
-          "3": 0.63,
-          "4": 0.432,
-          "5": 0.277,
-          "6": 0.166,
-          "8": 0.058
+          "2": 0.836,
+          "3": 0.669,
+          "4": 0.486,
+          "5": 0.323,
+          "6": 0.202,
+          "8": 0.069
          }
         },
         "ast": {
-         "exp": 2.7,
+         "exp": 2.9,
          "lines": {
-          "2": 0.727,
-          "3": 0.491,
-          "4": 0.298,
-          "5": 0.168,
-          "6": 0.081
+          "2": 0.752,
+          "3": 0.548,
+          "4": 0.342,
+          "5": 0.197,
+          "6": 0.103
          }
         },
         "tpm": {
-         "exp": 2.6,
+         "exp": 2.8,
          "lines": {
-          "1": 0.888,
-          "2": 0.704,
-          "3": 0.476,
-          "4": 0.279,
-          "5": 0.133
+          "1": 0.896,
+          "2": 0.728,
+          "3": 0.525,
+          "4": 0.315,
+          "5": 0.159
          }
         },
         "pra": {
-         "exp": 25.8,
+         "exp": 28,
          "lines": {
-          "10": 0.972,
-          "15": 0.909,
-          "20": 0.77,
-          "25": 0.566,
-          "30": 0.329,
-          "35": 0.15,
-          "40": 0.058
+          "10": 0.98,
+          "15": 0.938,
+          "20": 0.827,
+          "25": 0.653,
+          "30": 0.424,
+          "35": 0.232,
+          "40": 0.096,
+          "45": 0.036
          }
         }
        },
        "why": [
-        "opponent gives up a lot vs his position +4%",
-        "teammates back (less for him) -2%"
-       ]
+        "teammates out (more for him) +6%",
+        "opponent gives up a lot vs his position +4%"
+       ],
+       "back": {
+        "missed": 6,
+        "less": 0.165,
+        "min": 0.792,
+        "n": 297
+       }
       },
       {
        "name": "Domantas Sabonis",
@@ -9961,64 +10112,65 @@
        "min": 30,
        "st": {
         "pts": {
-         "exp": 12.2,
+         "exp": 13.9,
          "lines": {
-          "5": 0.892,
-          "8": 0.758,
-          "10": 0.645,
-          "12": 0.521,
-          "15": 0.338,
-          "18": 0.188,
-          "20": 0.125,
-          "25": 0.042
+          "5": 0.931,
+          "8": 0.837,
+          "10": 0.743,
+          "12": 0.63,
+          "15": 0.45,
+          "18": 0.287,
+          "20": 0.192,
+          "25": 0.069
          }
         },
         "reb": {
-         "exp": 11.4,
+         "exp": 12.7,
          "lines": {
-          "4": 0.985,
-          "5": 0.965,
-          "6": 0.941,
-          "8": 0.835,
-          "10": 0.666,
-          "12": 0.464,
-          "14": 0.282
+          "4": 0.993,
+          "5": 0.982,
+          "6": 0.962,
+          "8": 0.894,
+          "10": 0.772,
+          "12": 0.593,
+          "14": 0.405
          }
         },
         "ast": {
-         "exp": 4,
+         "exp": 4.6,
          "lines": {
-          "2": 0.879,
-          "3": 0.736,
-          "4": 0.553,
-          "5": 0.376,
-          "6": 0.233,
-          "8": 0.073
+          "2": 0.907,
+          "3": 0.8,
+          "4": 0.651,
+          "5": 0.469,
+          "6": 0.327,
+          "8": 0.124,
+          "10": 0.036
          }
         },
         "tpm": {
-         "exp": 0.3,
+         "exp": 0.4,
          "lines": {
-          "1": 0.261,
-          "2": 0.069
+          "1": 0.29,
+          "2": 0.079
          }
         },
         "pra": {
-         "exp": 27.3,
+         "exp": 31.1,
          "lines": {
-          "10": 0.978,
-          "15": 0.93,
-          "20": 0.808,
-          "25": 0.616,
-          "30": 0.388,
-          "35": 0.201,
-          "40": 0.082,
-          "45": 0.031
+          "10": 0.994,
+          "15": 0.965,
+          "20": 0.901,
+          "25": 0.77,
+          "30": 0.573,
+          "35": 0.349,
+          "40": 0.169,
+          "45": 0.07
          }
         }
        },
        "why": [
-        "teammates back (less for him) -6%"
+        "out at his position +5%"
        ]
       },
       {
@@ -10028,61 +10180,63 @@
        "min": 24,
        "st": {
         "pts": {
-         "exp": 10.6,
+         "exp": 11.5,
          "lines": {
-          "5": 0.85,
-          "8": 0.677,
-          "10": 0.546,
-          "12": 0.41,
-          "15": 0.241,
-          "18": 0.126,
-          "20": 0.083
+          "5": 0.879,
+          "8": 0.732,
+          "10": 0.607,
+          "12": 0.475,
+          "15": 0.299,
+          "18": 0.159,
+          "20": 0.106,
+          "25": 0.034
          }
         },
         "reb": {
-         "exp": 6,
+         "exp": 6.4,
          "lines": {
-          "2": 0.955,
-          "3": 0.894,
-          "4": 0.801,
-          "5": 0.671,
-          "6": 0.534,
-          "8": 0.274,
-          "10": 0.121,
-          "12": 0.052
+          "2": 0.966,
+          "3": 0.918,
+          "4": 0.837,
+          "5": 0.721,
+          "6": 0.59,
+          "8": 0.335,
+          "10": 0.153,
+          "12": 0.065
          }
         },
         "ast": {
-         "exp": 1.5,
+         "exp": 1.7,
          "lines": {
-          "2": 0.437,
-          "3": 0.216,
-          "4": 0.095,
-          "5": 0.038
+          "2": 0.465,
+          "3": 0.243,
+          "4": 0.114,
+          "5": 0.046
          }
         },
         "tpm": {
          "exp": 0.4,
          "lines": {
-          "1": 0.281,
-          "2": 0.075
+          "1": 0.297,
+          "2": 0.082
          }
         },
         "pra": {
-         "exp": 18.2,
+         "exp": 19.7,
          "lines": {
-          "10": 0.863,
-          "15": 0.667,
-          "20": 0.408,
-          "25": 0.204,
-          "30": 0.08
+          "10": 0.905,
+          "15": 0.741,
+          "20": 0.499,
+          "25": 0.267,
+          "30": 0.113,
+          "35": 0.042
          }
         }
        },
        "why": [
         "minutes going down -8%",
-        "teammates back (less for him) -7%",
-        "opponent gives up a lot vs his position +4%"
+        "opponent gives up a lot vs his position +4%",
+        "cold last 3 -3%"
        ]
       },
       {
@@ -10092,57 +10246,58 @@
        "min": 20,
        "st": {
         "pts": {
-         "exp": 8.1,
+         "exp": 9.3,
          "lines": {
-          "5": 0.722,
-          "8": 0.491,
-          "10": 0.354,
-          "12": 0.238,
-          "15": 0.121,
-          "18": 0.063,
-          "20": 0.039
+          "5": 0.782,
+          "8": 0.587,
+          "10": 0.443,
+          "12": 0.318,
+          "15": 0.167,
+          "18": 0.089,
+          "20": 0.057
          }
         },
         "reb": {
-         "exp": 5,
+         "exp": 5.6,
          "lines": {
-          "2": 0.927,
-          "3": 0.828,
-          "4": 0.689,
-          "5": 0.538,
-          "6": 0.393,
-          "8": 0.167,
-          "10": 0.066
+          "2": 0.946,
+          "3": 0.873,
+          "4": 0.76,
+          "5": 0.622,
+          "6": 0.472,
+          "8": 0.234,
+          "10": 0.095,
+          "12": 0.04
          }
         },
         "ast": {
-         "exp": 1.2,
+         "exp": 1.4,
          "lines": {
-          "2": 0.328,
-          "3": 0.142,
-          "4": 0.052
+          "2": 0.386,
+          "3": 0.182,
+          "4": 0.071
          }
         },
         "tpm": {
-         "exp": 0.3,
+         "exp": 0.4,
          "lines": {
-          "1": 0.265,
-          "2": 0.07
+          "1": 0.293,
+          "2": 0.08
          }
         },
         "pra": {
-         "exp": 14.4,
+         "exp": 16.4,
          "lines": {
-          "10": 0.735,
-          "15": 0.46,
-          "20": 0.233,
-          "25": 0.092,
-          "30": 0.034
+          "10": 0.808,
+          "15": 0.574,
+          "20": 0.321,
+          "25": 0.139,
+          "30": 0.052
          }
         }
        },
        "why": [
-        "teammates back (less for him) -6%",
+        "out at his position +5%",
         "played well vs this team +4%"
        ]
       },
@@ -10153,53 +10308,55 @@
        "min": 17,
        "st": {
         "pts": {
-         "exp": 5.7,
+         "exp": 6.2,
          "lines": {
-          "5": 0.522,
-          "8": 0.294,
-          "10": 0.182,
-          "12": 0.115,
-          "15": 0.059
+          "5": 0.572,
+          "8": 0.334,
+          "10": 0.213,
+          "12": 0.134,
+          "15": 0.069,
+          "18": 0.034
          }
         },
         "reb": {
-         "exp": 1.3,
+         "exp": 1.4,
          "lines": {
-          "2": 0.372,
-          "3": 0.17,
-          "4": 0.077,
-          "5": 0.039
+          "2": 0.398,
+          "3": 0.194,
+          "4": 0.089,
+          "5": 0.047
          }
         },
         "ast": {
-         "exp": 0.9,
+         "exp": 1,
          "lines": {
-          "2": 0.234,
-          "3": 0.086
+          "2": 0.258,
+          "3": 0.1,
+          "4": 0.035
          }
         },
         "tpm": {
-         "exp": 1.1,
+         "exp": 1.2,
          "lines": {
-          "1": 0.618,
-          "2": 0.298,
-          "3": 0.112,
-          "4": 0.041
+          "1": 0.65,
+          "2": 0.321,
+          "3": 0.127,
+          "4": 0.048
          }
         },
         "pra": {
-         "exp": 7.9,
+         "exp": 8.6,
          "lines": {
-          "10": 0.33,
-          "15": 0.138,
-          "20": 0.054
+          "10": 0.369,
+          "15": 0.158,
+          "20": 0.063
          }
         }
        },
        "why": [
-        "teammates back (less for him) -6%",
         "played badly vs this team -6%",
-        "opponent gives up a lot vs his position +4%"
+        "opponent gives up a lot vs his position +4%",
+        "back at his position -4%"
        ]
       },
       {
@@ -10209,53 +10366,53 @@
        "min": 16,
        "st": {
         "pts": {
-         "exp": 4,
+         "exp": 4.6,
          "lines": {
-          "5": 0.343,
-          "8": 0.16,
-          "10": 0.101,
-          "12": 0.065,
-          "15": 0.031
+          "5": 0.406,
+          "8": 0.202,
+          "10": 0.125,
+          "12": 0.08,
+          "15": 0.04
          }
         },
         "reb": {
-         "exp": 2.9,
+         "exp": 3.2,
          "lines": {
-          "2": 0.722,
-          "3": 0.515,
-          "4": 0.325,
-          "5": 0.19,
-          "6": 0.105,
-          "8": 0.033
+          "2": 0.777,
+          "3": 0.575,
+          "4": 0.394,
+          "5": 0.241,
+          "6": 0.138,
+          "8": 0.048
          }
         },
         "ast": {
-         "exp": 1.1,
+         "exp": 1.2,
          "lines": {
-          "2": 0.286,
-          "3": 0.117,
-          "4": 0.041
+          "2": 0.341,
+          "3": 0.151,
+          "4": 0.056
          }
         },
         "tpm": {
-         "exp": 0.7,
+         "exp": 0.8,
          "lines": {
-          "1": 0.455,
-          "2": 0.156,
-          "3": 0.052
+          "1": 0.502,
+          "2": 0.187,
+          "3": 0.064
          }
         },
         "pra": {
-         "exp": 7.9,
+         "exp": 9,
          "lines": {
-          "10": 0.328,
-          "15": 0.137,
-          "20": 0.053
+          "10": 0.395,
+          "15": 0.176,
+          "20": 0.07
          }
         }
        },
        "why": [
-        "teammates back (less for him) -6%",
+        "out at his position +5%",
         "minutes going up +3%"
        ]
       },
@@ -10266,58 +10423,58 @@
        "min": 16,
        "st": {
         "pts": {
-         "exp": 8.2,
+         "exp": 8.9,
          "lines": {
-          "5": 0.728,
-          "8": 0.499,
-          "10": 0.361,
-          "12": 0.244,
-          "15": 0.124,
-          "18": 0.065,
-          "20": 0.04
+          "5": 0.763,
+          "8": 0.561,
+          "10": 0.415,
+          "12": 0.294,
+          "15": 0.151,
+          "18": 0.08,
+          "20": 0.051
          }
         },
         "reb": {
-         "exp": 1.4,
+         "exp": 1.5,
          "lines": {
-          "2": 0.392,
-          "3": 0.187,
-          "4": 0.086,
-          "5": 0.044
+          "2": 0.413,
+          "3": 0.214,
+          "4": 0.099,
+          "5": 0.051
          }
         },
         "ast": {
-         "exp": 2.6,
+         "exp": 2.8,
          "lines": {
-          "2": 0.703,
-          "3": 0.454,
-          "4": 0.268,
-          "5": 0.147,
-          "6": 0.069
+          "2": 0.736,
+          "3": 0.511,
+          "4": 0.311,
+          "5": 0.177,
+          "6": 0.087
          }
         },
         "tpm": {
-         "exp": 1.2,
+         "exp": 1.3,
          "lines": {
-          "1": 0.66,
-          "2": 0.329,
-          "3": 0.131,
-          "4": 0.05
+          "1": 0.692,
+          "2": 0.358,
+          "3": 0.149,
+          "4": 0.059
          }
         },
         "pra": {
-         "exp": 12.2,
+         "exp": 13.2,
          "lines": {
-          "10": 0.603,
-          "15": 0.335,
-          "20": 0.144,
-          "25": 0.055
+          "10": 0.671,
+          "15": 0.387,
+          "20": 0.179,
+          "25": 0.07
          }
         }
        },
        "why": [
-        "opponent gives up a lot vs his position +4%",
-        "teammates back (less for him) -3%"
+        "teammates out (more for him) +5%",
+        "opponent gives up a lot vs his position +4%"
        ]
       },
       {
@@ -10327,54 +10484,54 @@
        "min": 14,
        "st": {
         "pts": {
-         "exp": 4.8,
+         "exp": 5.2,
          "lines": {
-          "5": 0.43,
-          "8": 0.219,
-          "10": 0.135,
-          "12": 0.086,
-          "15": 0.043
+          "5": 0.474,
+          "8": 0.256,
+          "10": 0.155,
+          "12": 0.099,
+          "15": 0.05
          }
         },
         "reb": {
-         "exp": 1,
+         "exp": 1.1,
          "lines": {
-          "2": 0.258,
-          "3": 0.109,
-          "4": 0.05
+          "2": 0.281,
+          "3": 0.123,
+          "4": 0.056
          }
         },
         "ast": {
-         "exp": 1.5,
+         "exp": 1.6,
          "lines": {
-          "2": 0.415,
-          "3": 0.2,
-          "4": 0.083,
-          "5": 0.033
+          "2": 0.445,
+          "3": 0.222,
+          "4": 0.1,
+          "5": 0.04
          }
         },
         "tpm": {
-         "exp": 1,
+         "exp": 1.1,
          "lines": {
-          "1": 0.59,
-          "2": 0.276,
-          "3": 0.099,
-          "4": 0.035
+          "1": 0.62,
+          "2": 0.299,
+          "3": 0.112,
+          "4": 0.041
          }
         },
         "pra": {
-         "exp": 7.4,
+         "exp": 8,
          "lines": {
-          "10": 0.295,
-          "15": 0.121,
-          "20": 0.047
+          "10": 0.332,
+          "15": 0.139,
+          "20": 0.054
          }
         }
        },
        "why": [
-        "teammates back (less for him) -6%",
         "opponent gives up a lot vs his position +4%",
-        "back at his position -4%"
+        "back at his position -4%",
+        "played well vs this team +3%"
        ]
       },
       {
@@ -10384,52 +10541,53 @@
        "min": 12,
        "st": {
         "pts": {
-         "exp": 3.4,
+         "exp": 3.7,
          "lines": {
-          "5": 0.272,
-          "8": 0.124,
-          "10": 0.078,
-          "12": 0.05
+          "5": 0.304,
+          "8": 0.139,
+          "10": 0.088,
+          "12": 0.056
          }
         },
         "reb": {
-         "exp": 4.1,
+         "exp": 4.4,
          "lines": {
-          "2": 0.874,
-          "3": 0.728,
-          "4": 0.559,
-          "5": 0.398,
-          "6": 0.257,
-          "8": 0.095,
-          "10": 0.035
+          "2": 0.893,
+          "3": 0.771,
+          "4": 0.611,
+          "5": 0.441,
+          "6": 0.301,
+          "8": 0.119,
+          "10": 0.047
          }
         },
         "ast": {
          "exp": 0.7,
          "lines": {
-          "2": 0.171,
-          "3": 0.052
+          "2": 0.187,
+          "3": 0.06
          }
         },
         "tpm": {
          "exp": 0.2,
          "lines": {
-          "1": 0.134
+          "1": 0.141,
+          "2": 0.032
          }
         },
         "pra": {
-         "exp": 8.2,
+         "exp": 8.9,
          "lines": {
-          "10": 0.345,
-          "15": 0.145,
-          "20": 0.056
+          "10": 0.386,
+          "15": 0.17,
+          "20": 0.067
          }
         }
        },
        "why": [
-        "teammates back (less for him) -7%",
         "played well vs this team +5%",
-        "opponent gives up a lot vs his position +4%"
+        "opponent gives up a lot vs his position +4%",
+        "minutes going up +2%"
        ]
       },
       {
@@ -10439,52 +10597,58 @@
        "min": 11,
        "st": {
         "pts": {
-         "exp": 3.2,
+         "exp": 3.6,
          "lines": {
-          "5": 0.248,
-          "8": 0.114,
-          "10": 0.072,
-          "12": 0.046
+          "5": 0.301,
+          "8": 0.138,
+          "10": 0.087,
+          "12": 0.056
          }
         },
         "reb": {
-         "exp": 2.4,
+         "exp": 2.7,
          "lines": {
-          "2": 0.643,
-          "3": 0.41,
-          "4": 0.241,
-          "5": 0.129,
-          "6": 0.068
+          "2": 0.693,
+          "3": 0.474,
+          "4": 0.288,
+          "5": 0.163,
+          "6": 0.089
          }
         },
         "ast": {
-         "exp": 0.9,
+         "exp": 1.1,
          "lines": {
-          "2": 0.235,
-          "3": 0.087
+          "2": 0.281,
+          "3": 0.114,
+          "4": 0.04
          }
         },
         "tpm": {
          "exp": 0.3,
          "lines": {
-          "1": 0.22,
-          "2": 0.057
+          "1": 0.249,
+          "2": 0.065
          }
         },
         "pra": {
-         "exp": 6.3,
+         "exp": 7.1,
          "lines": {
-          "10": 0.234,
-          "15": 0.093,
-          "20": 0.038
+          "10": 0.282,
+          "15": 0.116,
+          "20": 0.045
          }
         }
        },
        "why": [
-        "teammates back (less for him) -7%",
         "minutes going up +7%",
-        "back at his position -4%"
-       ]
+        "played badly vs this team -4%"
+       ],
+       "back": {
+        "missed": 13,
+        "less": 0.165,
+        "min": 0.792,
+        "n": 297
+       }
       },
       {
        "name": "Daeqwon Plowden",
@@ -10493,144 +10657,72 @@
        "min": 11,
        "st": {
         "pts": {
-         "exp": 4.4,
+         "exp": 4.8,
          "lines": {
-          "5": 0.39,
-          "8": 0.191,
-          "10": 0.118,
-          "12": 0.076,
-          "15": 0.037
+          "5": 0.432,
+          "8": 0.221,
+          "10": 0.136,
+          "12": 0.087,
+          "15": 0.043
          }
         },
         "reb": {
-         "exp": 1.3,
+         "exp": 1.4,
          "lines": {
-          "2": 0.355,
-          "3": 0.161,
-          "4": 0.073,
-          "5": 0.036
+          "2": 0.388,
+          "3": 0.182,
+          "4": 0.083,
+          "5": 0.043
          }
         },
         "ast": {
-         "exp": 0.7,
+         "exp": 0.8,
          "lines": {
-          "2": 0.183,
-          "3": 0.058
+          "2": 0.199,
+          "3": 0.066
          }
         },
         "tpm": {
-         "exp": 0.8,
+         "exp": 0.9,
          "lines": {
-          "1": 0.528,
-          "2": 0.209,
-          "3": 0.071
+          "1": 0.551,
+          "2": 0.233,
+          "3": 0.08
          }
         },
         "pra": {
-         "exp": 6.4,
+         "exp": 6.9,
          "lines": {
-          "10": 0.241,
-          "15": 0.096,
-          "20": 0.039
+          "10": 0.271,
+          "15": 0.111,
+          "20": 0.043
          }
         }
        },
        "why": [
         "minutes going up +9%",
-        "teammates back (less for him) -4%",
-        "opponent gives up a lot vs his position +4%"
+        "opponent gives up a lot vs his position +4%",
+        "played well vs this team +4%"
        ]
       }
      ],
      "likely": [
-      {
-       "p": "Zach LaVine",
-       "tm": "SAC",
-       "vs": "NO",
-       "pos": "G",
-       "status": null,
-       "k": "pra",
-       "stat": "pts+reb+ast",
-       "line": 15,
-       "chance": 0.909,
-       "exp": 25.8,
-       "l10": 10,
-       "of": 10,
-       "why": [
-        "opponent gives up a lot vs his position +4%",
-        "teammates back (less for him) -2%"
-       ]
-      },
-      {
-       "p": "Darius Acuff Jr.",
-       "tm": "SAC",
-       "vs": "NO",
-       "pos": "G",
-       "status": null,
-       "k": "pts",
-       "stat": "points",
-       "line": 15,
-       "chance": 0.881,
-       "exp": 23.9,
-       "l10": 9,
-       "of": 10,
-       "why": [
-        "teammates back (less for him) -6%",
-        "opponent gives up a lot vs his position +4%",
-        "back at his position -4%"
-       ]
-      },
-      {
-       "p": "Domantas Sabonis",
-       "tm": "SAC",
-       "vs": "NO",
-       "pos": "F",
-       "status": null,
-       "k": "ast",
-       "stat": "assists",
-       "line": 2,
-       "chance": 0.879,
-       "exp": 4,
-       "l10": 8,
-       "of": 10,
-       "why": [
-        "teammates back (less for him) -6%"
-       ]
-      },
       {
        "p": "De'Andre Hunter",
        "tm": "SAC",
        "vs": "NO",
        "pos": "F",
        "status": null,
-       "k": "pts",
-       "stat": "points",
-       "line": 8,
-       "chance": 0.874,
-       "exp": 15.2,
-       "l10": 7,
+       "k": "pra",
+       "stat": "pts+reb+ast",
+       "line": 15,
+       "chance": 0.91,
+       "exp": 25.9,
+       "l10": 6,
        "of": 10,
        "why": [
-        "teammates back (less for him) -6%",
+        "out at his position +5%",
         "played badly vs this team -2%"
-       ]
-      },
-      {
-       "p": "Zach LaVine",
-       "tm": "SAC",
-       "vs": "NO",
-       "pos": "G",
-       "status": null,
-       "k": "pts",
-       "stat": "points",
-       "line": 12,
-       "chance": 0.865,
-       "exp": 19.5,
-       "l10": 10,
-       "of": 10,
-       "why": [
-        "opponent gives up a lot vs his position +4%",
-        "teammates back (less for him) -2%"
        ]
       },
       {
@@ -10642,14 +10734,31 @@
        "k": "pra",
        "stat": "pts+reb+ast",
        "line": 10,
-       "chance": 0.863,
-       "exp": 18.2,
+       "chance": 0.905,
+       "exp": 19.7,
        "l10": 3,
        "of": 3,
        "why": [
         "minutes going down -8%",
-        "teammates back (less for him) -7%",
-        "opponent gives up a lot vs his position +4%"
+        "opponent gives up a lot vs his position +4%",
+        "cold last 3 -3%"
+       ]
+      },
+      {
+       "p": "Domantas Sabonis",
+       "tm": "SAC",
+       "vs": "NO",
+       "pos": "F",
+       "status": null,
+       "k": "pra",
+       "stat": "pts+reb+ast",
+       "line": 20,
+       "chance": 0.901,
+       "exp": 31.1,
+       "l10": 8,
+       "of": 10,
+       "why": [
+        "out at his position +5%"
        ]
       },
       {
@@ -10658,17 +10767,17 @@
        "vs": "NO",
        "pos": "G",
        "status": null,
-       "k": "ast",
-       "stat": "assists",
-       "line": 4,
-       "chance": 0.859,
-       "exp": 6.5,
-       "l10": 10,
+       "k": "pra",
+       "stat": "pts+reb+ast",
+       "line": 25,
+       "chance": 0.899,
+       "exp": 36.6,
+       "l10": 9,
        "of": 10,
        "why": [
-        "teammates back (less for him) -6%",
         "opponent gives up a lot vs his position +4%",
-        "back at his position -4%"
+        "back at his position -4%",
+        "played well vs this team +2%"
        ]
       },
       {
@@ -10680,30 +10789,31 @@
        "k": "reb",
        "stat": "rebounds",
        "line": 8,
-       "chance": 0.835,
-       "exp": 11.4,
+       "chance": 0.894,
+       "exp": 12.7,
        "l10": 9,
        "of": 10,
        "why": [
-        "teammates back (less for him) -6%"
+        "out at his position +5%"
        ]
       },
       {
-       "p": "De'Andre Hunter",
+       "p": "Darius Acuff Jr.",
        "tm": "SAC",
        "vs": "NO",
-       "pos": "F",
+       "pos": "G",
        "status": null,
-       "k": "pra",
-       "stat": "pts+reb+ast",
-       "line": 15,
-       "chance": 0.832,
-       "exp": 22.7,
-       "l10": 6,
+       "k": "ast",
+       "stat": "assists",
+       "line": 4,
+       "chance": 0.885,
+       "exp": 7,
+       "l10": 10,
        "of": 10,
        "why": [
-        "teammates back (less for him) -6%",
-        "played badly vs this team -2%"
+        "opponent gives up a lot vs his position +4%",
+        "back at his position -4%",
+        "played well vs this team +2%"
        ]
       },
       {
@@ -10715,13 +10825,31 @@
        "k": "reb",
        "stat": "rebounds",
        "line": 3,
-       "chance": 0.828,
-       "exp": 5,
+       "chance": 0.873,
+       "exp": 5.6,
        "l10": 8,
        "of": 10,
        "why": [
-        "teammates back (less for him) -6%",
+        "out at his position +5%",
         "played well vs this team +4%"
+       ]
+      },
+      {
+       "p": "De'Andre Hunter",
+       "tm": "SAC",
+       "vs": "NO",
+       "pos": "F",
+       "status": null,
+       "k": "pts",
+       "stat": "points",
+       "line": 10,
+       "chance": 0.87,
+       "exp": 17.4,
+       "l10": 6,
+       "of": 10,
+       "why": [
+        "out at his position +5%",
+        "played badly vs this team -2%"
        ]
       },
       {
@@ -10733,49 +10861,81 @@
        "k": "reb",
        "stat": "rebounds",
        "line": 4,
-       "chance": 0.801,
-       "exp": 6,
+       "chance": 0.837,
+       "exp": 6.4,
        "l10": 0,
        "of": 3,
        "why": [
         "minutes going down -8%",
-        "teammates back (less for him) -7%",
-        "opponent gives up a lot vs his position +4%"
+        "opponent gives up a lot vs his position +4%",
+        "cold last 3 -3%"
        ]
       },
       {
-       "p": "Keegan Murray",
+       "p": "Precious Achiuwa",
        "tm": "SAC",
        "vs": "NO",
        "pos": "F",
-       "status": "Day-To-Day",
+       "status": null,
        "k": "pra",
        "stat": "pts+reb+ast",
        "line": 10,
-       "chance": 0.91,
-       "exp": 20,
-       "l10": 9,
-       "of": 10,
-       "why": [
-        "teammates back (less for him) -6%"
-       ]
-      },
-      {
-       "p": "Keegan Murray",
-       "tm": "SAC",
-       "vs": "NO",
-       "pos": "F",
-       "status": "Day-To-Day",
-       "k": "reb",
-       "stat": "rebounds",
-       "line": 3,
-       "chance": 0.879,
-       "exp": 5.7,
+       "chance": 0.808,
+       "exp": 16.4,
        "l10": 8,
        "of": 10,
        "why": [
-        "teammates back (less for him) -6%"
+        "out at his position +5%",
+        "played well vs this team +4%"
        ]
+      },
+      {
+       "p": "Zach LaVine",
+       "tm": "SAC",
+       "vs": "NO",
+       "pos": "G",
+       "status": null,
+       "k": "reb",
+       "stat": "rebounds",
+       "line": 2,
+       "chance": 0.836,
+       "exp": 3.7,
+       "l10": 10,
+       "of": 10,
+       "why": [
+        "teammates out (more for him) +6%",
+        "opponent gives up a lot vs his position +4%"
+       ],
+       "back": {
+        "missed": 6,
+        "less": 0.165,
+        "min": 0.792,
+        "n": 297
+       }
+      },
+      {
+       "p": "Zach LaVine",
+       "tm": "SAC",
+       "vs": "NO",
+       "pos": "G",
+       "status": null,
+       "k": "pra",
+       "stat": "pts+reb+ast",
+       "line": 20,
+       "chance": 0.827,
+       "exp": 28,
+       "l10": 9,
+       "of": 10,
+       "why": [
+        "teammates out (more for him) +6%",
+        "opponent gives up a lot vs his position +4%"
+       ],
+       "back": {
+        "missed": 6,
+        "less": 0.165,
+        "min": 0.792,
+        "n": 297
+       }
       }
      ]
     },
@@ -11518,7 +11678,13 @@
        },
        "why": [
         "opponent gives up a lot vs his position +2%"
-       ]
+       ],
+       "back": {
+        "missed": 3,
+        "less": 0.129,
+        "min": 0.843,
+        "n": 404
+       }
       },
       {
        "name": "Jaron Pierre Jr.",
@@ -11575,7 +11741,13 @@
        },
        "why": [
         "opponent gives up a lot vs his position +4%"
-       ]
+       ],
+       "back": {
+        "missed": 7,
+        "less": 0.165,
+        "min": 0.792,
+        "n": 297
+       }
       },
       {
        "name": "Julian Reese",
@@ -11630,7 +11802,13 @@
         "minutes going down -10%",
         "cold last 3 -6%",
         "teammates out (more for him) +2%"
-       ]
+       ],
+       "back": {
+        "missed": 10,
+        "less": 0.165,
+        "min": 0.792,
+        "n": 297
+       }
       }
      ],
      "likely": [
@@ -12069,10 +12247,10 @@
    "stat": "rebounds",
    "side": "OVER",
    "eff": 0.06,
-   "exp": 4.9,
+   "exp": 5.5,
    "fair": 5.5,
-   "over": 3.5,
-   "under": 5.5,
+   "over": 4.5,
+   "under": 6.5,
    "l10avg": 4.7,
    "l10hit": 5
   },
@@ -12087,12 +12265,12 @@
    "stat": "rebounds",
    "side": "OVER",
    "eff": 0.06,
-   "exp": 11.4,
-   "fair": 11.5,
-   "over": 9.5,
-   "under": 12.5,
+   "exp": 12.7,
+   "fair": 12.5,
+   "over": 11.5,
+   "under": 13.5,
    "l10avg": 13.1,
-   "l10hit": 7
+   "l10hit": 6
   },
   {
    "p": "Darius Acuff Jr.",
@@ -12105,10 +12283,10 @@
    "stat": "points",
    "side": "OVER",
    "eff": 0.056,
-   "exp": 23.9,
-   "fair": 24.5,
-   "over": 22.5,
-   "under": 26.5,
+   "exp": 26.1,
+   "fair": 26.5,
+   "over": 24.5,
+   "under": 28.5,
    "l10avg": 24.6,
    "l10hit": 4
   },
@@ -12123,12 +12301,12 @@
    "stat": "points",
    "side": "OVER",
    "eff": 0.056,
-   "exp": 19.5,
-   "fair": 19.5,
-   "over": 17.5,
-   "under": 21.5,
+   "exp": 21.3,
+   "fair": 21.5,
+   "over": 19.5,
+   "under": 23.5,
    "l10avg": 18.4,
-   "l10hit": 3
+   "l10hit": 2
   },
   {
    "p": "Jalen Green",
