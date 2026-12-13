@@ -135,3 +135,13 @@ Walk-forward: pick per open every 30 days from past trades only (25+ trades, pro
   30-day blocks -$10 / -$67 / +$117 / -$239; $500 at 2% -> $453. Same trades at random weekday times: -$33/BTC. NO EDGE.
 - In-sample scale: 376 versions with 40+ trades, 81 above zero, 10 positive in all thirds (luck alone would give ~47).
 - The nightly Learning robot re-runs this and writes `data/open_scalps_test.json` (result + the stream's pick, re-picked every 30 days).
+
+## Player model top end: `nba_prob/short_test.mjs` (Dec 12)
+`node research/nba_prob/short_test.mjs` (about 5 min; other pairs: `A=plain B=cut+iso NOSAVE=1 node research/nba_prob/short_test.mjs`).
+Walk-forward Dec 1 2025 -> Dec 11 2026 (219 days, 546,872 lines, refit every 7 days on earlier games only, 6 periods), same legs for both.
+- 90%+ lines, said -> hit: plain 95.0 -> 93.4 | cut-short minutes mix 94.5 -> 93.5 | full minutes mix 94.7 -> 93.6 | plain + step correction
+  94.4 -> 94.2 | cut + step 94.3 -> 94.2 | full + step 94.4 -> 94.2. Shipped: plain + step correction (`OPT.iso`); the minutes mix stays off.
+- plain vs plain + step: log error lower in 6 of 6 periods (0.5125 -> 0.5119); squared error lower in 4, equal in 1, 0.0001 higher in 1
+  (May-Nov: playoffs + season start); 90%+ closer in 6 of 6; best 20% of board legs 83.0% -> 82.9% (board rule 73.9%), ahead in all 6.
+- Honest limit: the strict "lower error in every period on both measures" check did NOT pass (see `pass` in short_results.json); this is a
+  calibration step on a shadow engine, not a pick-rule change. Playoffs + season start are still the weak spot (90%+ said 94.4, hit 93.2).
