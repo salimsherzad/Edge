@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 12",
+  "title": "Player model: its \"90%+\" lines are now honest (v12.21)",
+  "items": [
+   "The model's safest lines were a little too sure: when it said about 95%, they really hit 93.4% (546,872 lines over a full season it never saw). That matters most on long tickets, where a small gap on every leg adds up.",
+   "Fix: a final correction step, learned again every run from earlier games only. In the same test its 90%+ lines now say 94.4% and hit 94.2%, closer in all 6 parts of the season. Picking power is unchanged: its best 20% of the board's lines hit 82.9% vs 73.9% for the board rule, ahead in all 6 parts.",
+   "Also tried and NOT kept: modelling nights when a player's minutes are cut short. It helped only a little (95.0% -> 94.5% said, 93.5% hit) and added nothing once the correction step was there.",
+   "Model tickets test re-run with it: a 3-leg Safest ticket now says 85% and won 84% (before: said 87%, won 80%). Still IN TEST (shadow): the board rules stay in charge. Sports > NBA > Model chances shows the 90%+ result."
+  ]
+ },
+ {
+  "date": "Dec 12",
   "title": "Session-open scalps: new practice robot for the Asia, London and New York opens (v12.20)",
   "items": [
    "New practice stream with its own fake $500 (Trade tab, blue card): on weekdays it trades Bitcoin at the Asia, London and New York opens, about 3 trades a day, 2% risk a trade, $30 per Bitcoin cost. It is separate from the robot, so the robot's go-live record stays clean.",
@@ -158,15 +168,6 @@
    "Top of every game: 1-2 picks per team scored on three things together: the other team defense vs HIS position (and overall), his last 5 and 10 games, and his last 5 games vs this team. Good and max lines with the reasons for each part.",
    "Each team now shows who stood out vs tonight opponent: players clearly above their normal level in their last meetings (the typical game, not one big night), with good/max lines and cautions (old games, other team, fewer minutes now).",
    "Best max picks need real volume; Tough tonight is now Harder tonight (props lean under). The defense part is tested; the three-way mix is new and not tested yet."
-  ]
- },
- {
-  "date": "Dec 11",
-  "title": "New: Model chances tonight (in test) (v12.02)",
-  "items": [
-   "Sports tab, NBA: a new box \"Model chances · tonight\". A model now gives, for every player in tonight's games, the chance he reaches each line (points, rebounds, assists, threes, PRA) in THIS game: his minutes and form, the opponent's defense vs his position, pace, teammates out, rest, blowout risk. Tap a player to see every line.",
-   "It learns again from every finished game on every sports-robot run and grades itself every day. It is IN TEST: it does not pick tickets yet; the board rules stay in charge until it beats them on fresh days (the live record is in the box).",
-   "Tested on games it never saw (Nov 12 - Dec 10, 3,465 player-games): lines it called 80-90% hit 84.6%, 70-80% hit 76.0%. Its best 20% of the board's own lines hit 81.2% vs 74.9% for the board rule, ahead in all three parts of the test. No sportsbook prices yet, so this is how likely, not profit."
   ]
  }
 ]

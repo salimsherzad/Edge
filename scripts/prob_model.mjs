@@ -23,7 +23,13 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // Switches the walk-forward test can flip (research/nba_prob/history_test.mjs). The values here are the ones that passed the test.
 // vsN: "vs this team" looks at his last N meetings (any season, any team he was on; Salim's head-to-head spec = 5). vsFull: meetings needed
 // for full weight. defKeep: how much of last season's "defense vs position" record a team keeps when a new season starts.
-export const OPT = { vsN: 5, vsFull: 2, defKeep: 0.3 };
+// iso: step-by-step final correction (see recal). ON since Dec 12: "90%+" lines said 95.0% and hit 93.4%; with it 94.4% -> 94.2%
+// (research/nba_prob/short_test.mjs, 219 days, closer in all 6 periods).
+// short: minutes mix, tested Dec 12 and left OFF (false): the plain count curve treats his minutes as known; 'cut' adds cut-short
+// nights (under shortCut of his expected minutes), 'full' averages over 8 typical "share of his minutes" nights. Alone it moved the
+// top end only from 95.0 -> 93.4 to 94.5 -> 93.5, and with iso on it adds almost nothing. (If it is ever switched on, the engine and
+// ticket ledgers must also store each player's expected minutes and M.short, and call pLine.)
+export const OPT = { vsN: 5, vsFull: 2, defKeep: 0.3, short: false, shortCut: 0.5, iso: true };
 
 // ---------- rolling state: everything known BEFORE a given day ----------
 export class State {
@@ -102,8 +108,22 @@ export function chance(mu, k, line) { const pr = pmf(mu, k, Math.max(0, line - 1
 // spread: how wide the curve is around the expected number. Measured on the season: the variance grows about in line with the
 // expected number (points: about 3x it for a 20-point scorer, 4x for a 6-point one), so k = c * mu^e (c and e fitted on earlier games).
 export const kOf = (K, mu) => Math.max(0.5, K.c * Math.pow(Math.max(mu, 0.2), K.e));
-const CG = [0.15, 0.25, 0.4, 0.6, 0.9, 1.3, 2, 3, 4.5, 7, 10, 15, 25], EG = [0, 0.5, 0.75, 1, 1.25, 1.5];
-function fitK(mus, ys) { let best = { c: 4, e: 0 }, bl = -Infinity; for (const e of EG) for (const c of CG) { let ll = 0; for (let i = 0; i < mus.length; i++) { const y = ys[i]; ll += Math.log(Math.max(pmf(mus[i], kOf({ c, e }, mus[i]), y)[y], 1e-300)); } if (ll > bl) { bl = ll; best = { c, e }; } } return best; }
+// minutes mix: S = one list per minutes group (under 18 / 18-26 / 26+ expected minutes) of [weight, share of his expected minutes].
+// 'cut' = normal night + 3 typical cut-short nights (under shortCut of his minutes); 'full' = 8 equally likely nights from the whole
+// spread of "minutes played / minutes expected" seen in earlier games (so a 60%-minutes night has its real weight too).
+const EMB = [18, 26], NAT = 8;
+const sGroup = em => em < EMB[0] ? 0 : em < EMB[1] ? 1 : 2;
+function fitShort(samples) { const R = [[], [], []]; for (const x of samples) R[sGroup(x.em)].push(x.min / x.em); if (samples.length < 1500) return null; const all = [].concat(...R).sort((a, b) => a - b);
+  const qs = (a, lo, hi, n) => Array.from({ length: n }, (_, j) => a[Math.min(hi - 1, lo + Math.floor((j + 0.5) / n * (hi - lo)))]);
+  if (OPT.short === 'cut') { const cutAll = all.filter(r => r < OPT.shortCut); if (cutAll.length < 60) return null; const base = cutAll.length / all.length, r3 = qs(cutAll, 0, cutAll.length, 3);
+    return R.map(a => { const e = (a.filter(r => r < OPT.shortCut).length + 40 * base) / (a.length + 40); return [[1 - e, 1], ...r3.map(r => [e / 3, r])]; }); }
+  return R.map(a => { const v = (a.length >= 400 ? a : all).slice().sort((x, y) => x - y); return qs(v, 0, v.length, NAT).map(r => [1 / NAT, Math.max(r, 0.03)]); }); }
+const atoms = (S, em, mu) => { const A = S[sGroup(em)]; let m = 0; for (const [w, r] of A) m += w * r; return [A, mu / m]; };
+// chance of reaching a line with the minutes mix (S null = plain curve). mu stays his overall expected number.
+export function chanceS(mu, K, line, S, em) { if (!S) return chance(mu, kOf(K, mu), line); const [A, mn] = atoms(S, em, mu); let p = 0; for (const [w, r] of A) p += w * chance(mn * r, kOf(K, mn * r), line); return clamp(p, 0, 1); }
+function likeS(mu, K, y, S, em) { if (!S) return pmf(mu, kOf(K, mu), y)[y]; const [A, mn] = atoms(S, em, mu); let p = 0; for (const [w, r] of A) p += w * pmf(mn * r, kOf(K, mn * r), y)[y]; return p; }
+const CG = [0.04, 0.07, 0.1, 0.15, 0.25, 0.4, 0.6, 0.9, 1.3, 2, 3, 4.5, 7, 10, 15, 25, 40], EG = [0, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+function fitK(mus, ys, S, ems) { let best = { c: 4, e: 0 }, bl = -Infinity; for (const e of EG) for (const c of CG) { let ll = 0; for (let i = 0; i < mus.length; i++) { ll += Math.log(Math.max(likeS(mus[i], { c, e }, ys[i], S, ems[i]), 1e-300)); } if (ll > bl) { bl = ll; best = { c, e }; } } return best; }
 // recalibration per stat: p' = sigmoid(a + b * logit(p)), fitted on the same earlier games (the count curve alone is a bit too wide
 // for points and PRA: "85%" legs really hit about 90%). Lines far from his level (under 0.35x or over 1.9x) are left out of the fit.
 const logit = p => Math.log(clamp(p, 1e-4, 1 - 1e-4) / (1 - clamp(p, 1e-4, 1 - 1e-4))), sig = z => 1 / (1 + Math.exp(-z));
@@ -111,13 +131,24 @@ function platt(ps, ys) { let a = 0, b = 1; const z = ps.map(logit);
   for (let it = 0; it < 30; it++) { let ga = 0, gb = 0, haa = 1e-6, hab = 0, hbb = 1e-6; for (let i = 0; i < z.length; i++) { const q = sig(a + b * z[i]), e = q - ys[i], w = q * (1 - q); ga += e; gb += e * z[i]; haa += w; hab += w * z[i]; hbb += w * z[i] * z[i]; }
     const det = haa * hbb - hab * hab; if (!det) break; const da = (hbb * ga - hab * gb) / det, db = (haa * gb - hab * ga) / det; a -= da; b -= db; if (Math.abs(da) + Math.abs(db) < 1e-7) break; }
   return [a, b]; }
-export const recal = (c, p) => c ? sig(c[0] + c[1] * logit(p)) : p;
+// final step (OPT.iso): the two-number correction above cannot bend the top end on its own (said 95% -> hit 94% even on the games
+// it was fitted on), so a step-by-step correction follows: earlier legs are grouped by the chance the model gave (finer groups at
+// both ends), each group's real hit rate is read off, kept in rising order, and joined by straight lines.
+const IB = [0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.925, 0.95, 0.975, 0.99, 1.001];
+function fitIso(ps, ys) { const B = IB.slice(1).map(() => [0, 0, 0]); for (let i = 0; i < ps.length; i++) { let j = 0; while (ps[i] >= IB[j + 1]) j++; B[j][0]++; B[j][1] += ps[i]; B[j][2] += ys[i]; }
+  let pts = B.filter(b => b[0] >= 300).map(b => ({ n: b[0], x: b[1] / b[0], y: b[2] / b[0] })); if (pts.length < 5) return null;
+  for (let i = 0; i < pts.length - 1;) { if (pts[i].y > pts[i + 1].y) { const a = pts[i], b = pts[i + 1], n = a.n + b.n; pts.splice(i, 2, { n, x: (a.x * a.n + b.x * b.n) / n, y: (a.y * a.n + b.y * b.n) / n }); if (i) i--; } else i++; }
+  return [pts.map(p => +p.x.toFixed(5)), pts.map(p => +clamp(p.y, 1e-4, 1 - 1e-4).toFixed(5))]; }
+function iso(xs, ys, p) { const n = xs.length; if (p <= xs[0]) return p * ys[0] / xs[0]; if (p >= xs[n - 1]) return 1 - (1 - p) * (1 - ys[n - 1]) / (1 - xs[n - 1]); let j = 1; while (xs[j] < p) j++; return ys[j - 1] + (ys[j] - ys[j - 1]) * (p - xs[j - 1]) / ((xs[j] - xs[j - 1]) || 1e-9); }
+export const recal = (c, p) => { if (!c) return p; const q = sig(c[0] + c[1] * logit(p)); return c.length > 2 ? iso(c[2], c[3], q) : q; };
 // fit on a list of samples (all earlier than whatever will be predicted). Returns { beta{stat}, k{stat}, cal{stat}, n }.
-export function fit(samples) { const M = { beta: {}, k: {}, cal: {}, n: samples.length };
-  for (const s of KEYS) { const X = samples.map(x => x.X[s]), y = samples.map(x => x.y[s]); const beta = poisson(X, y); M.beta[s] = beta; const mus = X.map(x => mean(beta, x)); M.k[s] = fitK(mus, y);
-    const ps = [], ys = []; samples.forEach((x, i) => { for (const L of LINES[s]) { if (L < 0.35 * x.base[s] || L > 1.9 * x.base[s]) continue; ps.push(chance(mus[i], kOf(M.k[s], mus[i]), L)); ys.push(y[i] >= L ? 1 : 0); } }); M.cal[s] = ps.length > 200 ? platt(ps, ys) : null; }
+export function fit(samples) { const M = { beta: {}, k: {}, cal: {}, n: samples.length, short: OPT.short ? fitShort(samples) : null }; const ems = samples.map(x => x.em);
+  for (const s of KEYS) { const X = samples.map(x => x.X[s]), y = samples.map(x => x.y[s]); const beta = poisson(X, y); M.beta[s] = beta; const mus = X.map(x => mean(beta, x)); M.k[s] = fitK(mus, y, M.short, ems);
+    const ps = [], ys = []; samples.forEach((x, i) => { for (const L of LINES[s]) { if (L < 0.35 * x.base[s] || L > 1.9 * x.base[s]) continue; ps.push(chanceS(mus[i], M.k[s], L, M.short, x.em)); ys.push(y[i] >= L ? 1 : 0); } }); M.cal[s] = ps.length > 200 ? platt(ps, ys) : null; if (M.cal[s] && OPT.iso) { const c = M.cal[s], f = fitIso(ps.map(p => recal(c, p)), ys); if (f) M.cal[s] = [c[0], c[1], f[0], f[1]]; } }
   return M; }
+// chance of one line when his expected number (mu) and expected minutes (em) are known: the ONE place every script gets a chance from
+export const pLine = (M, s, mu, em, L) => recal(M.cal[s], chanceS(mu, M.k[s], L, M.short, em));
 // chance of one line for one sample (any whole-number line)
-export const lineChance = (M, f, s, L) => { const mu = mean(M.beta[s], f.X[s]); return recal(M.cal[s], chance(mu, kOf(M.k[s], mu), L)); };
+export const lineChance = (M, f, s, L) => pLine(M, s, mean(M.beta[s], f.X[s]), f.em, L);
 // chances for one sample: { stat: { mu, lines: { line: chance } } }
-export function predict(M, f) { const out = {}; for (const s of KEYS) { const mu = mean(M.beta[s], f.X[s]); const lines = {}; for (const L of LINES[s]) lines[L] = recal(M.cal[s], chance(mu, kOf(M.k[s], mu), L)); out[s] = { mu, lines }; } return out; }
+export function predict(M, f) { const out = {}; for (const s of KEYS) { const mu = mean(M.beta[s], f.X[s]); const lines = {}; for (const L of LINES[s]) lines[L] = pLine(M, s, mu, f.em, L); out[s] = { mu, lines }; } return out; }
