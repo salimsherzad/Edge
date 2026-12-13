@@ -37,8 +37,13 @@
   meetings across seasons). Test research/nba_prob/history_test.mjs: same legs, more accurate in every third (error 0.1722 -> 0.1709); full
   walk-forward Dec 2025 -> Dec 2026 (219 days, 6 periods): best 20% of board legs 83.0% vs 73.9% board rule, ahead in all 6; said 80-90% hit 84.6%.
   First graded day checked (Dec 11): grading ran after the tracker; model best 20: 11 of 16, board rule 12 of 16; 80-90% lines hit 87%.
+- DONE Dec 12 (v12.21, PR #19): top-end correction. Step-by-step final correction in prob_model (OPT.iso), fitted on earlier games every run.
+  Test research/nba_prob/short_test.mjs (219 days, 546,872 lines, 6 periods): 90%+ lines said 95.0 / hit 93.4 -> said 94.4 / hit 94.2, closer in
+  6 of 6; log error lower in 6 of 6; squared error lower in 4, equal 1, 0.0001 worse in 1 (strict every-period check NOT passed); best 20% of
+  board legs 82.9% vs 73.9% board rule. Minutes mix (cut-short / full) built, tested, left OFF (adds nothing with the step on).
+  history_results.json + tickets_results.json re-run (3-leg Safest now says 85%, won 84%).
 - NEXT (in order):
-  1. Top-end correction: said 90%+ (94.8%) hits 93.5% -> add a ceiling for early exits / odd games (fit on earlier games, check in history_test part 2).
+  1. Check the first ledger day frozen with the new correction (prob_ledger.json days[...].cal.pts has 4 parts, from Dec 13) grades fine.
   2. Weak spot: playoffs + first two weeks of a season (80-90% lines hit 81.2%): shrink toward last season less/more, test; mark playoffs as an input.
   3. More inputs, keep only what improves history_test: real game total and spread (ESPN pickcenter) instead of the team-strength stand-in,
      confirmed starters, due-down / bounce-back after a big or bad game, reasons from data/sports/why.json, injury exits as a separate risk.
@@ -98,3 +103,4 @@
   Server sports timer CONFIRMED: workflow_dispatch run 08:51 UTC Dec 12 OK; prob_ledger + prob_tickets_ledger graded Dec 11. learn.yml / news.yml run daily (1 and 1-2 runs a day), no misses seen.
 - Dec 12 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 17:58 UTC, sports robot 17:25 UTC OK, h2h for Dec 12). Did T5 item 1 (BRK replay).
 - Dec 12 (4th run): all alive (kalshi_flow 22:13 UTC, lead lab 22:12 UTC, robot.json 22:00 UTC, sports robot 21:25 UTC OK, h2h + prob + tickets for Dec 12, brk_replay Dec 12). Did T5 session-open scalps.
+- Dec 12 (5th run): all alive (kalshi_flow 02:13 UTC Dec 13, robot.json 02:03 UTC, lead lab 02:06 UTC leader OKX, open_scalps 02:03 UTC, brk_replay + open_scalps_test nightly step ran 01:19 UTC, h2h + prob + tickets for Dec 12, 8 games). Did T1 top-end correction.

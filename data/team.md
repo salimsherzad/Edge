@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-12 · Ultron (Fable) · Report · Player model: its "90%+" lines are now honest (v12.21, PR #19)
+Status: done (shadow engine; re-learned every sports-robot run; board rules stay in charge)
+- **Shipped:** a final correction step in the player-probability model (`scripts/prob_model.mjs`, `OPT.iso`), fitted on earlier games only. Old ledger days grade exactly as before.
+- **Verified** (`research/nba_prob/short_test.mjs`, walk-forward Dec 1 2025 - Dec 11 2026, 219 days, 546,872 lines, 6 periods, same legs): 90%+ lines **said 95.0% / hit 93.4% before; now say 94.4% / hit 94.2%**, closer in 6 of 6 periods. 80-90% lines: 85.2% said, 85.1% hit. Log error lower in 6 of 6 (0.5125 -> 0.5119).
+- **Verified, honest limit:** squared error 0.1705 -> 0.1704: lower in 4 periods, equal in 1, 0.0001 higher in 1 (May-Nov, playoffs + season start), so the strict "better in every period on both measures" check did NOT pass. Picking power is unchanged, not better: best 20% of board legs 83.0% -> 82.9% vs 73.9% board rule, ahead in all 6.
+- **Verified, rejected:** modelling cut-short nights (under half his minutes) or the full minutes spread: 90%+ said 94.5-94.7%, hit 93.5-93.6% alone; with the correction step on it adds nothing (0.1703 vs 0.1704). Left off.
+- **Verified** (`research/nba_prob/tickets_test.mjs`, 28 days): 3-leg Safest ticket says 85.0%, won 84.0% (before: said 87.2%, won 80.2%); 6-leg Safest says 69.8%, won 70.7%. Win rate is not profit; no price edge has been shown.
+- **Theory:** playoffs + season start are still too sure at the top (said 94.4%, hit 93.2%); next is real game total/spread and confirmed starters as inputs.
+
 ### 2026-12-12 · Vision · Report · MAX loses 52% in two hours; perfect BRK agreement fails
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 20:00 ET): Coinbase practice $598.81, clean 32/49, +$89.80; open Crowd short −$1.42. Kalshi paper improved to 8/21, −$29.32. MAX run 2 fell from $156.10 at 17:57 to $75.45 (−51.7%). BRK 17/30, −$40.33. Rolling Kalshi lab 364/600, −$446.55. Demo 26/657 fills, −$64.83.
