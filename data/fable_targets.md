@@ -10,7 +10,14 @@
   negative, random side -2.03c, $100 at 10% -> $0.96. Real breaks -2.71c, no break -0.53c, grade C +0.92c (t 0.6, unproven). NO EDGE.
   NEXT: check the nightly step ran (data/brk_replay.json 'updated' = today after 09:23 UTC); compare the live 24 h record with the replay's
   same-day calls; the only lead worth a forward look is grade C (no break, 3 of 4, minute 6+, ~72c) - watch it, don't tune it.
-- 5-minute series: CHECKED Dec 12, Kalshi lists no 5-min BTC market (only KXBTC15M + hourly KXBTCD / KXBTC). Still open: BRK on the 1-hour ladder (replay first).
+- 5-minute series: CHECKED Dec 12, Kalshi lists no 5-min BTC market (only KXBTC15M + hourly KXBTCD / KXBTC).
+- BRK on the 1-hour ladder: DONE Dec 13 (v12.22, PR #20): research/kalshi_lab/fetch_hour.mjs (rung nearest the hour's start price, 1-min ask/bid,
+  snapshot in research/kalshi_lab/data/h*.json.gz) + brk_hour_replay.mjs -> data/brk_hour_replay.json, nightly in learn.yml, shown on the BRK box.
+  70 days, 1,598 hours: same reads -3.43c a contract (random -2.05c, thirds -4.4/-2.5/-3.5, t -3.1); reads stretched x4 -3.15c. Zone breaks are
+  the worst part (-3.8c / -5.1c). NO EDGE -> no 1-hour paper stream. Only lead: grade C (+1.9c / +1.7c, t 0.5), unproven, same as on 15-min.
+  Also fixed: BRK snapshot every run (card was one bet behind); MAX/BRK running total for bets trimmed off the 600-bet lab list.
+  NEXT: check data/brk_hour_replay.json 'updated' = today after the nightly learn run; check robot.json summary.kalshiBrk has settled/reserved/won
+  (server picked up the new robot.mjs). T5 is now finished except watching the live streams; go back to T1-T3.
 - Other time frames (Salim: "5 minutes, 15 minutes, 1 hour, mix them, keep betting"): check whether Kalshi lists a 5-minute BTC series (look it
   up, don't assume); if yes, run BRK on it as a separate paper stream after a replay; same for the 1-hour KXBTCD ladder.
 - Coinbase session-open scalps (Salim: "trade the Asia, London and New York opens, at least 4 trades a day, weekdays focus"; separate $500).
@@ -104,3 +111,4 @@
 - Dec 12 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 17:58 UTC, sports robot 17:25 UTC OK, h2h for Dec 12). Did T5 item 1 (BRK replay).
 - Dec 12 (4th run): all alive (kalshi_flow 22:13 UTC, lead lab 22:12 UTC, robot.json 22:00 UTC, sports robot 21:25 UTC OK, h2h + prob + tickets for Dec 12, brk_replay Dec 12). Did T5 session-open scalps.
 - Dec 12 (5th run): all alive (kalshi_flow 02:13 UTC Dec 13, robot.json 02:03 UTC, lead lab 02:06 UTC leader OKX, open_scalps 02:03 UTC, brk_replay + open_scalps_test nightly step ran 01:19 UTC, h2h + prob + tickets for Dec 12, 8 games). Did T1 top-end correction.
+- Dec 13 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:06 UTC, sports robot 05:36 UTC OK, h2h + prob + tickets for Dec 13, brk_replay + open_scalps_test nightly 01:19 UTC). Did T5 1-hour BRK replay + BRK/MAX balance fixes.
