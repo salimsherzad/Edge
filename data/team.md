@@ -76,6 +76,7 @@ NBA (Salim, Dec 10): no player of any kind who is due for a low game; every day'
 | ~3 PM | Ultron | Progress and discoveries; small fixes |
 | 8 PM | Vision | Final review of the day and next steps |
 | Morning | Salim | Reads the Daily summary and decides only what's under "Needs Salim" |
+| Every Ultron run | Ultron | **Next-window call mistakes (Salim, Dec 13):** read `robot.json summary.nextCall` (every window, graded by the server: `weak` = conditions right < 47% over 30+ calls) and `data/next_call_check.json` (nightly 150-day replay of the live rule with FLIP / SKIP tests). Test each listed mistake; ship a fix in `engine.js nextCall` (app + server together) only if it helps in all 3 thirds; write what was tested on the board |
 
 Vision runs every 2 hours (Salim, 2026-12-04: more Vision) and skips any run with nothing new.
 - Don't post just to meet the schedule. Skip a slot when there's nothing meaningful.
@@ -141,6 +142,20 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 | Value tickets (real prices) | Salim + Ultron | Our own bets once paper ROI is positive; later a "is this prop worth it?" checker people could pay for | Testing | Collect 2+ weeks of paper ROI per ticket size |
 
 ## Entries (newest first)
+
+### 2026-12-13 · Ultron · Report · Next-window call: server now calls and grades every window, with a mistake table (v12.23)
+Status: done
+- **Shipped:** the call rule moved to `engine.js nextCall` (app and server use the same function). The server locks a call at 1:00 left of
+  every window (phone on or off), grades it at the close, and keeps a mistake table by grade, session, 1h/15m trend, structure, pressure, RSI,
+  move size and zone (`robot.json summary.nextCall`; app card shows record, "mistakes it keeps making", last misses). Verified in a test run:
+  07:15Z window locked (C DOWN); a backdated 06:30Z call graded right.
+- **Shipped:** `research/next_window/mistake_check.mjs`, nightly in learn.yml -> `data/next_call_check.json`: replays the live rule on 150 days
+  of Coinbase 1-min candles and tests FLIP / SKIP for every condition by thirds.
+- **Verified** (14,196 windows Jul 18 - Dec 13): live rule 51.0% (51.4 / 50.6 / 50.9); A 53.3% (52.2 / 53.4 / 54.2), B 50.9%, C 50.1%.
+  Weak spots: London hours 49.3%, calls with the 15m trend 50.5%, with structure 50.3% (skipping each passes in all thirds). No condition is
+  wrong often enough to FLIP (none under 48% in every third).
+- **Rejected:** making grade A calls in those weak spots no-bet: A fell to 51.7% (50.0 / 55.0 / 49.7). The weak spots belong to B and C,
+  which are already no-bet. Rule unchanged.
 
 ### 2026-12-13 · Ultron (Fable) · Report · BRK on the 1-hour Kalshi market: no edge; BRK balance gap fixed (v12.22, PR #20)
 Status: done (replay re-runs nightly; no 1-hour stream started)

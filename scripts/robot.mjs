@@ -505,6 +505,30 @@ for (const P of L.closed) if (!P.tag) P.tag = { sig: P.sig, grade: P.grade || '-
 // ---- summary ----
 const st = xs => { const n = xs.length, w = xs.filter(x => x.pnl > 0).length; return { n, won: w, rate: n ? +(w / n).toFixed(2) : null, pnl: +xs.reduce((a, x) => a + x.pnl, 0).toFixed(2) }; };
 try { if (DKEY && DPEM) await demoBalance(); } catch (e) { }
+// NEXT-WINDOW CALL, SERVER COPY (v12.23, Salim Dec 13: "keep improving the next 15-min window call; whenever it's wrong, find out why and
+// avoid it"). The app's call only existed on the phone when it was open at 1:00 left. Now the server makes the SAME call (engine.js
+// E.nextCall) at 1:00 left of every window, grades it when the window closes (1-min close at 0:01 left vs the window's open, as the app does),
+// and keeps a MISTAKE TABLE: hit rate by condition (grade, session, 1h trend / structure / pressure for or against the call, RSI, move size).
+// Conditions that miss more than they hit over 30+ calls are listed in summary.nextCall.weak; the daily upgrade tests each one on the
+// 14,097-window history (research/next_window/next_window_test.mjs) and only changes the rule (app + server together) if it passes there.
+try { const left = 900 - (Tn % 900), NXL = (L.nxLog ||= []);
+  const need = (left <= 75 && left >= 5 && !NXL.some(x => x.w === Math.floor(Tn / 900) * 900 + 900)) || NXL.some(x => x.r == null && Tn >= x.w + 960);
+  if (need) { const c1 = (await cb(60, 150)).filter(b => b.t + 60 <= Tn), w0 = Math.floor(Tn / 900) * 900, ob = c1.find(b => b.t === w0);
+    if (left <= 75 && left >= 5 && ob && !NXL.some(x => x.w === w0 + 900)) { const R = E.nextCall(c15, c60, c1, live, ob.o, Tn);
+      if (R) { const h = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date(Tn * 1000));
+        NXL.push({ w: w0 + 900, d: R.d, g: R.gr, mv: +R.mv.toFixed(2), rsi: Math.round(R.rsi), st15: R.st15, st60: R.st60, str: R.str, vp: +R.vp.toFixed(2), zone: R.zone, px: Math.round(live), sess: h < 3 || h >= 20 ? 'Asia' : h < 8 ? 'London' : h < 16 ? 'NY' : 'Evening', why: R.why, r: null }); } }
+    for (const x of NXL) if (x.r == null && Tn >= x.w + 960) { const o = c1.find(b => b.t === x.w), c = c1.find(b => b.t === x.w + 840); if (o && c) x.r = c.c > o.o ? 1 : c.c < o.o ? -1 : 0; else if (Tn > x.w + 7200) x.r = 0; }
+    L.nxLog = NXL.slice(-1500); }
+  const G = L.nxLog.filter(x => x.r), hit = x => x.r === x.d ? 1 : 0, rate = xs => xs.length ? +(xs.reduce((a, x) => a + hit(x), 0) / xs.length).toFixed(3) : null;
+  const conds = {
+    ['grade']: x => x.g, ['session']: x => x.sess, ['1h trend']: x => x.st60 === x.d ? 'with call' : 'against call', ['15m trend']: x => x.st15 === x.d ? 'with call' : 'against call',
+    ['structure']: x => !x.str ? 'mixed' : x.str === x.d ? 'with call' : 'against call', ['pressure']: x => Math.abs(x.vp) < 0.1 ? 'even' : Math.sign(x.vp) === x.d ? 'with call' : 'against call',
+    ['RSI']: x => x.rsi > 70 ? 'over 70' : x.rsi < 30 ? 'under 30' : '30-70', ['move']: x => Math.abs(x.mv) > 1 ? 'big' : Math.abs(x.mv) > 0.5 ? 'medium' : 'small', ['zone']: x => x.zone ? (x.zone === x.d ? 'with call' : 'against call') : 'none' };
+  const table = []; for (const [nm, f] of Object.entries(conds)) { const by = {}; for (const x of G) (by[f(x)] ||= []).push(x); for (const [v, xs] of Object.entries(by)) table.push({ cond: nm + ': ' + v, n: xs.length, rate: rate(xs) }); }
+  const byG = g => { const xs = G.filter(x => x.g === g); return { n: xs.length, won: xs.reduce((a, x) => a + hit(x), 0) }; };
+  L.nextCallSum = { n: G.length, rate: rate(G), last50: rate(G.slice(-50)), A: byG('A'), B: byG('B'), C: byG('C'), weak: table.filter(t => t.n >= 30 && t.rate < 0.47).sort((a, b) => a.rate - b.rate).slice(0, 5), strong: table.filter(t => t.n >= 30 && t.rate > 0.55).sort((a, b) => b.rate - a.rate).slice(0, 5), table,
+    misses: L.nxLog.filter(x => x.r && x.r !== x.d).slice(-6).map(x => ({ w: x.w, call: x.d > 0 ? 'UP' : 'DOWN', g: x.g, why: x.why, sess: x.sess })) };
+} catch (e) { console.log('next call error', e.message); }
 // MAX SNAPSHOT EVERY RUN (v12.08, Dec 12; Vision's "MAX accounting gap" reports): L.maxNow was written only when a new MAX bet was
 // considered (minutes 3-7) and BEFORE that bet was placed or settled, so it lagged the summary by one bet (Dec 12: 120 vs 121 bets,
 // $1,142.77 = the last bet's balance before, which then won +$51.20). Verified no bet is missing: 1 + 206 + 121 = 328 bets and
@@ -523,6 +547,7 @@ L.price = live; L.updated = new Date().toISOString();
 // v11.70 (Dec 9): keep WHY a signal was not opened ('skipped', 'late (not opened)', 'finished before open', ...). Before, every value was
 // reset to 1 here, so a skipped Zone fill looked "opened" to the one-at-a-time gate above and the record lost the reason.
 const seenKeep = Object.keys(L.seen).slice(-2000); L.seen = Object.fromEntries(seenKeep.map(k => [k, L.seen[k]]));
+if (L.nextCallSum && L.summary) L.summary.nextCall = L.nextCallSum;
 if (L.brkNow && L.summary) L.summary.kalshiBrk = { ...L.brkNow, log: (L.brkLog || []).slice(-8) };
 writeJSON(FILE, L);
 console.log('robot: balance', L.balance, 'open', L.open.length, 'closed', L.closed.length, '| kalshi', K.balance, 'open', K.open.length, '| signals in history: zone', zoneT.length, 'crowd', crowd.length);

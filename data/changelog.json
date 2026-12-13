@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 13",
+  "title": "Next-window call learns from its mistakes (v12.23)",
+  "items": [
+   "The server now makes and grades the next 15-min call for every window, even with the app closed.",
+   "The call card shows the server's record, the mistakes it keeps making (conditions where it is right under 47%), and its last misses.",
+   "Every night it re-tests the call on 150 days of prices and checks a fix for each mistake; a fix ships only if it works in every period. First check: London hours and following the 15m trend are weak spots for B and C calls (already no-bet); applying them to A made A worse, so A is unchanged."
+  ]
+ },
+ {
+  "date": "Dec 13",
   "title": "BRK checked on the 1-hour Kalshi market: no edge; BRK balance fixed (v12.22)",
   "items": [
    "You asked to try the zone-break bets on other time frames. Before starting a 1-hour stream, the BRK rules were replayed on Kalshi's 1-hour Bitcoin market: 70 past days, 1,598 hours, real Kalshi prices, fees included. Result: 1,531 bets (22 a day), won 61.4% but paid 63.3c on average = LOST 3.4c a contract, in all 3 periods. A random side lost 2.0c, so the rules did worse than a coin. $100 at 10% a bet ended at $0.98.",
@@ -160,15 +169,6 @@
    "It says NO BET until a signal is proven on fresh bets: 150+ bets on 7+ days, profit after fees in both halves, better than the opposite side. Losing signals get marked DROPPED by the robot itself.",
    "Honest test on past data (593 windows, 12 days, Nov 13 - Dec 10): no edge. 0 of 12 jump signals made money after fees (0.0¢ to -2.5¢ a bet). One second after a jump, Kalshi's price had already moved 6-12¢. So nothing changes in the robot's bets; the live test now checks it at Kalshi's real prices and tests a second idea (the leader ahead of Coinbase).",
    "This is the first piece of the self-improving Kalshi robot: any new idea (funding, order book, news timing) can be added as one more signal and the robot tests and grades it alone."
-  ]
- },
- {
-  "date": "Dec 11",
-  "title": "New: Model tickets tonight (in test) (v12.03)",
-  "items": [
-   "Sports tab, NBA: a new box \"Model tickets · tonight\". The robot now builds paper tickets by itself, only from the legs the model gives the highest chance: singles, 2, 3, 4 and 6 legs, in three groups (Safest 90%+, Safe 80-90%, Strong 70-80%). It grades every ticket after the games and keeps a record per style. It names a leading style only after a real paper profit on 7+ days.",
-   "Tested on 27 days it never saw (Nov 12 - Dec 10): Safest tickets won 91% with 2 legs, 81% with 4, 71% with 6. The board way of ranking won 73% / 54% / 40% with the same builder.",
-   "Honest part: winning often is not profit. Against 394 real Kalshi prices the model found no value edge: legs it liked 5+ points more than the price lost 16%. Where Kalshi was far below the model, Kalshi was right, so those legs are now left out of the tickets. In test only: your tickets and the board are unchanged."
   ]
  }
 ]

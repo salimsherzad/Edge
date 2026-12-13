@@ -39,6 +39,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: FETCH=1 DAYS=200 node research/sessions/open_scalps_test.mjs
+      - name: Next-window call mistake check (replays the live rule on 150 days; tests FLIP / SKIP fixes for each condition)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: node research/fetch_1m.mjs 150 /tmp/btc1m.json.gz && node research/next_window/mistake_check.mjs /tmp/btc1m.json.gz
       - name: Save results
         run: |
           git config user.name "edge-robot"

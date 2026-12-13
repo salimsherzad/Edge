@@ -591,7 +591,34 @@ const E = (() => {
       '15m trend agrees': d * stc > 0, '1h trend agrees': d * st6 > 0, 'Calm market': !wild, 'Not into a zone': !into };
     const n = Object.values(ck).filter(Boolean).length, core = ck['Range break (10 min)'] && ck['Momentum (3 min)'] && ck['Continuation (2 candles)']; ev[d] = { d, n, ck, grade: core && n >= 9 ? 'A' : core && n >= 7 ? 'B' : null }; }
   return ev; }
-  return { KT_SEGS, KT_RATES, KTH_RATES, ktSeg, ktCall, minuteShare, turnAt, zoneEvents, trackZones, checks11, multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
+  // NEXT 15-MIN WINDOW CALL (v12.23, moved here from the app so the app AND the server use the exact same rule; Salim Dec 13: "keep
+  // improving the next-window call; find every mistake and avoid it"). Reads the market at nowS (normally 1:00 left) for the window
+  // starting at w0 + 900: this window's move vs its normal size, RSI, near a zone, 15m/1h trend, structure, 15-min volume pressure.
+  // Grades from research/next_window (14,097 windows): A = moved > 1x normal, call the reverse (52-54%); B = 0.5-1x reverse, RSI stretch
+  // or zone (~51%); C = the rest (47-51%). Z = keyZones result (optional; computed here if missing). Returns null when data is short.
+  function nextCall(c15all, c60all, c1, px, open, nowS, Z) {
+    const w0 = Math.floor(nowS / 900) * 900, c15 = c15all.filter(b => b.t + 900 <= w0), c60 = c60all.filter(b => b.t + 3600 <= nowS);
+    if (!px || !open || c15.length < 40 || c60.length < 30) return null;
+    const tr = c15.slice(-15), a15 = tr.slice(1).reduce((s2, b, i) => s2 + Math.max(b.h - b.l, Math.abs(b.h - tr[i].c), Math.abs(b.l - tr[i].c)), 0) / 14 || 1;
+    const mv = (px - open) / a15, st15 = supertrend(c15).dir.at(-1), st60 = supertrend(c60).dir.at(-1), cl = c15.map(b => b.c); let g = 0, l = 0;
+    for (let i = cl.length - 14; i < cl.length; i++) { const d = cl[i] - cl[i - 1]; if (d > 0) g += d; else l -= d; }
+    const rsi = l === 0 ? 100 : 100 - 100 / (1 + g / l), P = c15.slice(-60), H = [], Lo = [];
+    for (let i = 3; i < P.length - 3; i++) { const b = P[i]; if ([1, 2, 3].every(k => b.h >= P[i - k].h && b.h >= P[i + k].h)) H.push(b.h); if ([1, 2, 3].every(k => b.l <= P[i - k].l && b.l <= P[i + k].l)) Lo.push(b.l); }
+    const str = H.length >= 2 && Lo.length >= 2 ? (H.at(-1) > H.at(-2) && Lo.at(-1) > Lo.at(-2) ? 1 : H.at(-1) < H.at(-2) && Lo.at(-1) < Lo.at(-2) ? -1 : 0) : 0;
+    let vu = 0, vd = 0; for (const b of c1) { if (b.t < nowS - 900 || b.t >= nowS) continue; if (b.c > b.o) vu += b.v || 0; else if (b.c < b.o) vd += b.v || 0; } const vp = vu + vd ? (vu - vd) / (vu + vd) : 0;
+    if (Z === undefined) { try { Z = keyZones(c15.slice(-120), c60.slice(-120), px, null, null); } catch (e) { Z = null; } }
+    const dm = Z && Z.dem && Z.dem.near, sp = Z && Z.sup && Z.sup.near, nearD = dm && (px - dm.top) / a15 < 0.5, nearS = sp && (sp.bot - px) / a15 < 0.5, zone = nearD && !nearS ? 1 : nearS && !nearD ? -1 : 0;
+    const $ = v => '$' + Math.round(v).toLocaleString();
+    let gr, d, why; if (Math.abs(mv) > 1) { gr = 'A'; d = -Math.sign(mv); why = `this window moved ${Math.abs(mv).toFixed(1)}x its normal size ${mv > 0 ? 'up' : 'down'}: after moves this big the next one went the other way 52-54%`; }
+    else if (Math.abs(mv) > 0.5) { gr = 'B'; d = -Math.sign(mv); why = `medium move (${Math.abs(mv).toFixed(1)}x) ${mv > 0 ? 'up' : 'down'}, small pull back expected`; }
+    else if (Math.abs(rsi - 50) > 20) { gr = 'B'; d = rsi > 50 ? -1 : 1; why = `RSI ${Math.round(rsi)} (${rsi > 50 ? 'stretched up' : 'stretched down'}), small pull back expected`; }
+    else if (zone) { gr = 'B'; d = zone; why = zone > 0 ? `sitting on demand ${$(dm.bot)}-${$(dm.top)} (bounce)` : `sitting under supply ${$(sp.bot)}-${$(sp.top)} (rejection)`; }
+    else { gr = 'C'; d = -Math.sign(mv) || st15 || 1; why = 'nothing strong: the small move this window reverses'; }
+    // Tested and REJECTED (v12.23, research/next_window/mistake_check.mjs, 14,196 windows): turning grade A calls made in London hours or going
+    // the same way as the 15m trend / structure into no-bet B. Those spots miss more for B and C calls, but for A it cut A from 53.3% right
+    // (52.2 / 53.4 / 54.2 by thirds) to 51.7% (50.0 / 55.0 / 49.7). A stays as it is.
+    return { w0, px, open, a15, mv, st15, st60, str, vp, rsi, dm, sp, zone, gr, d, why }; }
+  return { nextCall, KT_SEGS, KT_RATES, KTH_RATES, ktSeg, ktCall, minuteShare, turnAt, zoneEvents, trackZones, checks11, multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
