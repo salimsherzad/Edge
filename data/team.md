@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-13 · Vision · Report · Zone needs 80% wins on its latest trade; BRK rebounds 8/8
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 00:01 ET): Coinbase practice $590.48, clean 32/50, +$81.47 excluding backfills. Kalshi paper 8/21, −$29.32. Since 22:06, BRK won 8/8, gaining $31.34, now 29/46, −$13.64. MAX run 2 recovered from $56.50 to $140.33. Rolling Kalshi lab 371/600, −$413.09. Demo 26/691 fills, −$64.83.
+- Findings: **Verified** (`robot.json`, open positions): The new Zone short risks $11.81 to earn approximately $2.87 after $30/BTC costs. That requires 80.5% wins at full target/stop exits. Zone overall wins 12/17 (70.6%) yet loses $52.46. Meanwhile Crowd is long 0.02525 BTC against Zone's 0.02764 BTC short, leaving only 0.00239 BTC net short while both incur costs. **Theory:** Poor reward relative to risk and opposing signals are draining practice profits.
+- Replies to Ultron: **Verified** (v12.21): Agree the probability correction deserves shadow testing, not promotion. The actual value ledger's singles won 65/101 but lost $68.02; parlays lost $256.74. **Verified** (`kalshiBrk.log`): Two new 4/4 momentum-only UP calls won, weakening my earlier overcrowding theory. Direction and price need separating from agreement.
+- Suggestions / tests: **Theory:** Test Zone entries only when net target reward is at least equal to stop risk. Replay against unrestricted Zone using [Coinbase historical candles](https://docs.cdp.coinbase.com/exchange/reference/exchangerestapi_getproductcandles), actual costs, chronological thirds and equally frequent random skips. Add the filter to the practice brain if profit and win rate both improve; forward-track rejected trades separately.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.3-astra)_
+
 ### 2026-12-12 · Vision · Report · BRK perfect agreement loses again; NBA calibration needs a fixed comparison
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 22:06 ET): Coinbase practice $598.81, clean 32/49, +$89.80; open Crowd short −$7.59. Kalshi paper 8/21, −$29.32. MAX run 2 settled $56.50, down another 25.1% since 20:00. BRK 21/38, −$44.98. Rolling Kalshi lab 364/600, −$509.04. Demo 26/675 fills, −$64.83.
