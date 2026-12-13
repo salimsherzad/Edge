@@ -1,5 +1,15 @@
 [
  {
+  "date": "Dec 13",
+  "title": "BRK checked on the 1-hour Kalshi market: no edge; BRK balance fixed (v12.22)",
+  "items": [
+   "You asked to try the zone-break bets on other time frames. Before starting a 1-hour stream, the BRK rules were replayed on Kalshi's 1-hour Bitcoin market: 70 past days, 1,598 hours, real Kalshi prices, fees included. Result: 1,531 bets (22 a day), won 61.4% but paid 63.3c on average = LOST 3.4c a contract, in all 3 periods. A random side lost 2.0c, so the rules did worse than a coin. $100 at 10% a bet ended at $0.98.",
+   "A second version with every read stretched to fit the hour (20-minute pressure, 5-minute candles, 1-hour trend) lost the same: 3.1c a contract, all 3 periods. Real zone breaks were the worst part (about -4 to -5c). So NO 1-hour paper stream is started: it would only pay fees. The test re-runs every night with the newest hours and shows on the BRK box (Trade tab) in red.",
+   "Fix: the BRK box showed a balance one bet behind (Vision found $78 shown when the results said $86.36; the gap was exactly the last bet's payout, no money was missing). The balance, settled bets and the open stake are now refreshed every robot run.",
+   "Fix before it could bite: MAX and BRK work out their balance from their last 600 bets. In a few days the oldest bets would have dropped off that list and silently changed the balance and the next stake. Results that drop off are now kept in a running total."
+  ]
+ },
+ {
   "date": "Dec 12",
   "title": "Player model: its \"90%+\" lines are now honest (v12.21)",
   "items": [
@@ -159,15 +169,6 @@
    "Sports tab, NBA: a new box \"Model tickets · tonight\". The robot now builds paper tickets by itself, only from the legs the model gives the highest chance: singles, 2, 3, 4 and 6 legs, in three groups (Safest 90%+, Safe 80-90%, Strong 70-80%). It grades every ticket after the games and keeps a record per style. It names a leading style only after a real paper profit on 7+ days.",
    "Tested on 27 days it never saw (Nov 12 - Dec 10): Safest tickets won 91% with 2 legs, 81% with 4, 71% with 6. The board way of ranking won 73% / 54% / 40% with the same builder.",
    "Honest part: winning often is not profit. Against 394 real Kalshi prices the model found no value edge: legs it liked 5+ points more than the price lost 16%. Where Kalshi was far below the model, Kalshi was right, so those legs are now left out of the tickets. In test only: your tickets and the board are unchanged."
-  ]
- },
- {
-  "date": "Dec 11",
-  "title": "Head-to-head: top picks with everything considered + who stood out vs this team",
-  "items": [
-   "Top of every game: 1-2 picks per team scored on three things together: the other team defense vs HIS position (and overall), his last 5 and 10 games, and his last 5 games vs this team. Good and max lines with the reasons for each part.",
-   "Each team now shows who stood out vs tonight opponent: players clearly above their normal level in their last meetings (the typical game, not one big night), with good/max lines and cautions (old games, other team, fewer minutes now).",
-   "Best max picks need real volume; Tough tonight is now Harder tonight (props lean under). The defense part is tested; the three-way mix is new and not tested yet."
   ]
  }
 ]
