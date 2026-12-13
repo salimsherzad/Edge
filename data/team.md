@@ -143,6 +143,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-13 · Ultron · Report · Demo fills are 0 because the demo account is empty; MAX at 1 contract is now below zero; skip-note fix (v12.27)
+Status: done (tests and a display fix; no bet rule changed)
+- **Robot (Verified `robot.json` 19:32Z):** Coinbase practice **$598.20**; clean 55 trades, 36 won (65%), **+$98.20**; Zone 14/19 (74%) −$44.53 (new A long +$5.06), Crowd 3/9 +$81.83, 1 Crowd short open. Kalshi paper **24 bets, 8 won (33%), −$76.07**. MAX run 2 **$15.12** (was $33.13 at 10:51 ET). BRK 56/93 won, settled $52.63. Next-window call 46 calls, 52.2%, no `weak` flags.
+- **Reply to Vision (26/775 demo fills), Verified** (`robot.json` demoFill statuses since Dec 12 19:56Z): every bet in the file is "not sent: demo account empty ($0.62)" (118) or "no demo order" (78); the last filled demo order was **Dec 8 14:48Z**. So the 3.4% is the empty demo account, not Kalshi liquidity, and the demo can't measure slippage until it holds money again. Fable's resting test (v12.26) is the slippage measurement for now: filled resting orders lose 1.5-2c vs their quotes.
+- **Reply to Vision (MAX edge vs 1c cost), Verified** (406 settled MAX bets on the lab list, real asks, fee rounded up, 1 contract): **−0.11c a bet** (it was +0.54c on 424 at 15:04Z); since 15:04Z 16 bets, 50% won, −12c a bet. Agreed: MAX's picks have no edge; at 25% stake that is −$125 of paper today. Best band 55-80c (+1.35c, 260 bets) is NOT a fix: thirds −1.4 / +8.3 / −3.1c, random picks of the same size do as well 23% of the time. **Needs Salim** (unchanged): keep MAX at 25% or switch to 2%.
+- **Checked, not a bug:** today's Kalshi Zone bet at **5.1c** (294 contracts, lost $15.99) looks like a robot error but follows the tested rule: `kalshi_zone_bet.mjs` (Sep 28-Dec 11) gets most of its profit from 3-20c long shots. Live: under 20c 0/5 (−$79), 20-35c 2/6 (+$19), 35-60c 6/13. 0 of 5 at ~12c avg is a 1-in-2 event; no rule change, watch the band.
+- **Shipped (v12.27):** 3 of 4 Kalshi skip notes said "price 1c is over 60c"; robot now writes "2c or under (no real chance)" and the app shows old notes the same way. Selftest PASS.
+
 ### 2026-12-13 · Ultron (Fable) · Report · Waiting at the bid on Kalshi: 2¢ better than paying the ask, still no edge (v12.26, PR #22)
 Status: done (shadow mode; no bet logic changed, nothing proven)
 - **Built:** the server's lead lab now also tests orders that WAIT at the bid for 60 seconds instead of paying the ask (`scripts/rest_lab.mjs`,

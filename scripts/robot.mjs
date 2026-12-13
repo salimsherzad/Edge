@@ -229,7 +229,7 @@ try {
     const mk = ((await getJSON(`${KAPI}/markets?series_ticker=KXBTC15M&status=open&limit=5`)).markets || []).filter(m => Date.parse(m.close_time) - now >= 4 * 60e3).sort((a, b) => Date.parse(a.close_time) - Date.parse(b.close_time))[0]; if (!mk) continue;
     const yesAsk = +mk.yes_ask_dollars || (mk.yes_ask != null ? mk.yes_ask / 100 : null), yesBid = +mk.yes_bid_dollars || (mk.yes_bid != null ? mk.yes_bid / 100 : null); if (!yesAsk || !yesBid) continue;
     const side = T.d > 0 ? 'yes' : 'no', price = side === 'yes' ? yesAsk : +(1 - yesBid).toFixed(2);
-    if (price > 0.6 || price <= 0.02) { K.closed.push({ k: key(T), ticker: mk.ticker, side, price, skipped: 'price ' + Math.round(price * 100) + 'c is over 60c', t: now }); continue; }
+    if (price > 0.6 || price <= 0.02) { K.closed.push({ k: key(T), ticker: mk.ticker, side, price, skipped: 'price ' + Math.round(price * 100) + 'c is ' + (price > 0.6 ? 'over 60c' : '2c or under (no real chance)'), t: now }); continue; }
     const n = Math.floor(KSTAKE / price), fee = +(0.07 * n * price * (1 - price)).toFixed(2); K.balance = +(K.balance - n * price - fee).toFixed(2);
     const bet = { k: key(T), ticker: mk.ticker, side, price, n, fee, strike: mk.floor_strike, close: mk.close_time, grade: T.grade, t: now, shard: mk.exchange_index ?? 2 };
     bet.demo = await demoOrder(bet); K.open.push(bet); }

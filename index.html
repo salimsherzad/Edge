@@ -375,7 +375,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.26';
+const VERSION = '12.27';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2132,7 +2132,7 @@ function renderRobot() {
       <div class="note" style="margin-top:6px">Runs every 5 minutes, 24/7, with fake money. Risks 1% of its balance per trade (Dec 7, from Salim's trading lessons). Running ${days.toFixed(1)} days · updated ${upd}.</div></details></div>`;
   // ---- Kalshi window ----
   const kop = (K.open || []).map(b => `<div class="sm">${b.side.toUpperCase()} at ${Math.round(b.price * 100)}¢ · ${b.n} contracts · closes ${tStr(Date.parse(b.close))}${b.demo ? ' · demo: ' + esc(b.demo.status) : ''}</div>`).join('');
-  const klast = (K.closed || []).slice(-6).reverse().map(b => b.skipped ? `<div class="sm" style="opacity:.6">skipped: ${esc(b.skipped)}</div>` : `<div class="sm">${b.side.toUpperCase()} at ${Math.round(b.price * 100)}¢ · ${b.won ? '<b class="up">won</b>' : '<b class="down">lost</b>'} · ${b.pnl >= 0 ? '+' : ''}${fmt2(b.pnl)}</div>`).join('');
+  const klast = (K.closed || []).slice(-6).reverse().map(b => b.skipped ? `<div class="sm" style="opacity:.6">skipped: ${esc(b.price <= 0.02 ? String(b.skipped).replace('is over 60c', 'is 2c or under (no real chance)') : b.skipped)}</div>` : `<div class="sm">${b.side.toUpperCase()} at ${Math.round(b.price * 100)}¢ · ${b.won ? '<b class="up">won</b>' : '<b class="down">lost</b>'} · ${b.pnl >= 0 ? '+' : ''}${fmt2(b.pnl)}</div>`).join('');
   const ks = `<div class="card" style="border:2px solid #1fd18b"><h3>🟩 Kalshi robot <span class="pill">practice money</span></h3>
     <div class="sm">Bitcoin up/down in 15 minutes · started $100 · <b>paper ledger</b>: every bet counted at the quoted price, even when the demo order was refused</div>${big(K.balance || 100, kch)}
     ${line('15-min bets', sm.kalshi)}
