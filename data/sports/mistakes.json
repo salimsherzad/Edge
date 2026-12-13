@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-12",
+ "updated": "2026-12-13",
  "rules": [
   "SEASON AVERAGE RULE (tracker, 17,497 graded targets, DNPs void): lines under 60% of the player's SEASON average hit 85%, 60-70% hit 76%, 80-90% hit 66%, above his average 51%. Safest must be at or under ~65% of season average, Safe under ~85% (publish_board caps this). Each facts line has season.avg; use it, not only the last 10.",
   "CUSHION (code + you): verifyPicks lowers Solid lines above 80% of the 10-game avg and Safe above 90%; on top of that set Safest picks below the listed solid line (pts -2/-3, reb -1, ast -1, PRA -3/-4). Dec 2: Solid under 80% of avg hit 23/27, at 80%+ hit 4/11.",
@@ -7,7 +7,7 @@
   "STARS (Salim, Dec 9 - top priority): each team's top 2 scorers are AVOIDED by default (their points/PRA lines sank 66% of lost tickets; star points hit 65% vs 69% for the 3rd-4th options). Use a star only on a stat where he is DUE UP (bad last game / BOUNCE-BACK) or VERY CONSISTENT (9/10+ at the line, swing <= 25%); never a due-down star. publish_board, parlays and value.mjs enforce it (lib.mjs playerRule).",
   "MINUTES (Salim, Dec 9): players whose minutes jump around are avoided COMPLETELY: under 28 min a night (last 5), a minutes drop last game, or 2+ drops in the last 10 (code enforces). Role-player misses were 58% minute collapses (Jalen Smith 18, Klay 19, Buzelis 21, Missi 13). Target steady middle-of-the-list players (3rd-7th option, 28+ min). Bench guards with a recent injury history (Dylan Harper Dec 8: hurt in 1st qtr, 8 min) sank 8 of 9 tickets: no bench players on tickets.",
   "PATTERN RULE (Salim, Dec 7 - top priority): follow each player's pattern. DUE DOWN = HOT tag on the stat or any part of a combo, last game 15%+ above his 10-game avg, or last 3 games all above it -> no pick on that stat (publish_board and value.mjs drop it). DUE UP = BOUNCE-BACK or last game 15%+ below avg on normal minutes -> look for these first (tickets rank them first).",
-  "ASSISTS + THREES: assists only for true point guards on lines UNDER their normal level (assists were 3 of 4 misses Dec 8). Threes only for high-volume shooters (2.5+ threes a game, 6+ tries): 1+ threes on scorers/low-volume players went 0 four times Dec 10 (Reaves, Kyrie, Barnes, McDaniels) and sank all 9 Best tickets. Prefer rebounds/PRA legs on big men and steady starters.",
+  "ASSISTS, THREES + GUARD REBOUNDS: assists only for true point guards on lines UNDER their normal level (Maxey 3+ ast got 2 Dec 12 and sank 4 tickets; White 2 Dec 11). Threes only for high-volume shooters (2.5+ a game, 6+ tries). Rebounds on guards/wings only on Safest lines well under average, never Safe/Elevated (Daniels 8+/6+, McDaniels 5+, Edgecombe 5+ all missed Dec 10-12; Daniels' 8+ sank all 5 value tickets). Prefer rebounds/PRA legs on big men and steady starters.",
   "MATCHUP + GAME SCRIPT (Salim, Dec 9): check every opponent: size and physicality (bigs vs small lineups for rebounds), who is out or back on both teams, pace and game total (low total = lower points lines), back-to-backs and late news before tip. Tracker study (Oct 20-Dec 8): players lose most when their team gets BLOWN OUT (stars' points 48%, role players 58% when losing by 15+). Stars hit more when their team is clearly better than the opponent (70%) than in even games (60%); middle players do best when their team wins big (74-76%). So: skip players on big underdogs, prefer middle players on favored teams vs weak opponents.",
   "TEAMMATES RETURNING (Salim, Dec 4: Maxey 24+ pts missed with 15 when Embiid and LeBron came back): when 1+ high-usage teammates return from injury/rest, a player's recent numbers were inflated by their absence. No Elevated/Safe points or PRA on him that night; Safest only with a lower line. Also lower lines for a player coming off 3+ big games (due for a low game).",
   "TRACKER: a player's past hit record does NOT predict his next game (90%+ record -> 61% next game; hot streaks cool off). Don't pick someone just for a good record; pick a low line vs season average. Check each game's unexplainedDrops: a player with 2+ in two weeks gets a news/Reddit/X look before any pick.",
@@ -821,6 +821,86 @@
    "actual": null,
    "min": null,
    "reason": "one-game night (NBA Cup): bounce-back lines on Paul George and Tatum, PRA and low rebounds all hit; all 3 misses were assists/threes on non-PG or low-volume players. All 3 Safest+Safe tier tickets (6 legs) won; value 4-leg won +33, 5/7-leg lost on White",
+   "game": "all"
+  },
+  {
+   "date": "2026-12-12",
+   "player": "Jalen Johnson",
+   "pick": "6+/7+/9+ rebounds, 23+/30+ PRA (+12+ pts on ticket)",
+   "tier": "solid+safe+elevated",
+   "actual": 1,
+   "min": 9,
+   "reason": "hurt his left ankle early and left (9 min); injury during the game, nothing to see pre-game",
+   "game": "ATL @ POR"
+  },
+  {
+   "date": "2026-12-12",
+   "player": "Franz Wagner",
+   "pick": "4+ rebounds / 33+ PRA",
+   "tier": "solid+safe",
+   "actual": 2,
+   "min": 18,
+   "reason": "sprained left ankle mid-game (18 min, had 18 pts); injury during the game",
+   "game": "ORL @ PHI"
+  },
+  {
+   "date": "2026-12-12",
+   "player": "Nikola Jokic",
+   "pick": "7+/8+ rebounds, 36+/41+ PRA",
+   "tier": "solid+safe+elevated",
+   "actual": 5,
+   "min": 30,
+   "reason": "only 30 min in a 137-123 win (coach Adelman ejected); star rebounds/PRA on a BOUNCE-BACK tag still fell short; star stacks on one player sank several legs at once",
+   "game": "DEN @ UTAH"
+  },
+  {
+   "date": "2026-12-12",
+   "player": "Dyson Daniels",
+   "pick": "5+/6+/8+ rebounds, 4+/5+ assists",
+   "tier": "solid+safe+elevated",
+   "actual": 4,
+   "min": 27,
+   "reason": "guard rebounds stretch lines (8+ Elevated) and assists at his level; 27 min in a comeback game; also sank all 5 value tickets",
+   "game": "ATL @ POR"
+  },
+  {
+   "date": "2026-12-12",
+   "player": "AJ Dybantsa",
+   "pick": "14+/16+ points, 27+ PRA",
+   "tier": "safe+elevated",
+   "actual": 12,
+   "min": 35,
+   "reason": "low-scoring 96-90 game (WSH blew a 23-pt lead); points near his normal level; his 10+ points Safest hit",
+   "game": "CHA @ WSH"
+  },
+  {
+   "date": "2026-12-12",
+   "player": "Jaden McDaniels",
+   "pick": "5+ rebounds",
+   "tier": "safe",
+   "actual": 4,
+   "min": 30,
+   "reason": "wing rebounds line at his level missed by 1",
+   "game": "MIN @ PHX"
+  },
+  {
+   "date": "2026-12-12",
+   "player": "Tyrese Maxey",
+   "pick": "3+ assists (ticket leg)",
+   "tier": "solid",
+   "actual": 2,
+   "min": null,
+   "reason": "assists on a scoring guard again; sank Safest+Safe A and the 8/12/20-leg Best tickets",
+   "game": "ORL @ PHI"
+  },
+  {
+   "date": "2026-12-12",
+   "player": "(hits)",
+   "pick": "Solid 25/30, Safe 23/32, Elevated 5/11",
+   "tier": "all",
+   "actual": null,
+   "min": null,
+   "reason": "8 of 20 misses were two in-game ankle injuries (J. Johnson 9 min, F. Wagner 18 min); the rest were guard/wing rebounds (Daniels, McDaniels) and Jokic's 30-min night. MEM, NY@MIA, MIN@PHX legs went 21/22 (middle players, low lines). Safest+Safe C won (12 legs); Best 3/4/5/6 won; value singles 11/15 (+$11) but all value tickets lost on Daniels 8+ reb and Markkanen 6+ reb",
    "game": "all"
   }
  ],
