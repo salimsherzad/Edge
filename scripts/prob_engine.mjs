@@ -89,7 +89,9 @@ if (H && H.date === today && (H.games || []).length) { const ledPlayers = [], le
   // pick players in one game, then the next"): every player's 80%+ lines (at most 2 each), per team, best chance first.
   for (const G of out.games) for (const side of G.teams) { const sn = {}; side.likely = cands.filter(c => c.tm === side.abbr).slice().sort((a, b) => (a.status ? 1 : 0) - (b.status ? 1 : 0) || b.chance - a.chance).filter(c => (sn[c.p] = (sn[c.p] || 0) + 1) <= 2); }
   // matchup list: per game the 3 biggest opponent effects (one stat per player), then all games by start time; 2+ overs and unders kept
-  { const per = {}, used = new Set(); out.matchup = mcands.sort((a, b) => Math.abs(b.eff) - Math.abs(a.eff)).filter(c => { if (used.has(c.p) || (per[c.game] || 0) >= 3) return false; used.add(c.p); per[c.game] = (per[c.game] || 0) + 1; return true; })
+  // OVERS ONLY (Salim, Dec 13: "give me only the over options so I can choose"): unders are dropped; up to 5 overs per game.
+  // Graded Dec 11-12: overs 6/10, unders 7/10 (too few to matter), so dropping unders costs nothing measurable.
+  { const per = {}, used = new Set(); out.matchup = mcands.filter(c => c.side === 'OVER').sort((a, b) => Math.abs(b.eff) - Math.abs(a.eff)).filter(c => { if (used.has(c.p) || (per[c.game] || 0) >= 5) return false; used.add(c.p); per[c.game] = (per[c.game] || 0) + 1; return true; })
       .sort((a, b) => (Date.parse(a.time) || 0) - (Date.parse(b.time) || 0) || a.game.localeCompare(b.game) || Math.abs(b.eff) - Math.abs(a.eff))
       .map(c => ({ ...c, l10hit: c.side === 'OVER' ? c.l10.filter(v => v > c.fair).length : c.l10.filter(v => v < c.fair).length, l10: undefined })); }
   const seen = {}; out.top = cands.sort((a, b) => (a.status ? 1 : 0) - (b.status ? 1 : 0) || b.chance - a.chance).filter(c => (seen[c.p] = (seen[c.p] || 0) + 1) <= 2).slice(0, 30);
