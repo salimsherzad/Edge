@@ -88,13 +88,26 @@
   150+ different windows on 7+ days, +1c, both halves, ahead of the opposite side, window luck t >= 2. Each signal also keeps a "first bet of
   the window" record (same bar). Old days = 1 window each. Past data (research/kalshi_lead/first_only.mjs, 568 windows): first-only is NOT
   better (2 of 12 above zero, best +1.0c, t 0.4). Live check Dec 11 9:13 PM ET: server alive, leader OKX, 142 bets graded, G3/G5 firing.
+- DONE Dec 13 (v12.26, PR #22): RESTING ORDERS (was NEXT 3). scripts/rest_lab.mjs (fill rules) + streams in scripts/lead_lab.mjs: MC (every
+  minute, both sides), MJ / MJx (with / against a jump), MG / MGx (with / against the leader gap); 60-second paper order at the real best bid,
+  queue ahead from the book, fills from Kalshi's trade list every ~5 s, graded from the result, no maker fee (series fee type re-read every 6 h).
+  Output: "rest" (+ mstats / mpend) in data/lead_lab.json on 'live'. App: Lead test box > "Waiting at the bid instead of paying the ask".
+  Past data (research/kalshi_lead/maker_test.mjs, 190 windows, 3,128 orders): -0.57c (any touch) to -1.14c (trade through) a fill, all 3 blocks
+  negative; paying the ask -2.76c; "every order filled" +0.95c. NO EDGE (saves ~2c, fill selection takes back 1.5-2c).
+  Lead, unproven: rest only on the side Kalshi's price moved toward in the last minute (+0.67c strict / +1.36c kind, one block negative).
+  Live lead lab at this run: 1,204 taker bets in 144 windows, -4.4c a bet; J20-5 t -2.3, J10-5 t -3.0 (heading to DROPPED at 150 windows / 7 days).
 - NEXT (in order):
+  0. Check the resting streams after the server redeploy: git show origin/live:data/lead_lab.json -> rest.rows[0] (MC) posted grows ~20 a window,
+     fill 85-100%, rest.dropped small, rest.feeType "quadratic". If "rest" is missing the server did not redeploy. If dropped is large, the
+     trade list is too slow to read (raise the 6-page cap or poll faster).
+  0b. If the live MC stream agrees with the past test (about -1c a fill) after 150+ windows, try the only things that can change a maker's
+     result: rest on the momentum side only (a frozen "MM" stream: Kalshi mid moved 3c+ in the last minute), shorter life (10-20 s), and
+     cancel when the leader jumps against the order. Each as a new frozen stream, past test first (fetch_ticks data).
   1. Check the live record (git show origin/live:data/lead_lab.json) — after the redeploy rows must show "wnd" and "first" (new day rows carry wn/gs2/fn): server loop alive after the redeploy, bets graded, leader = OKX
      (not the Kraken fallback), gap signals G3/G5 firing at a sane rate. Fix anything off.
   2. Add the next "price may not know yet" signals to SIGNALS (each is one entry + one read): Kalshi order-book imbalance at the top
      levels, perp funding / open-interest jumps (OKX public), minutes around scheduled news (data/market_brief.json), 1-hour KXBTCD rungs.
-  3. Resting-limit version: instead of paying the ask, paper-post at the bid on the jump side and count only fills that real trades
-     crossed (saves the ~1c spread; "only the losers fill" must be measured).
+  3. (done Dec 13, see above)
   4. Switch-over hook: only when a signal is PROVEN live does the robot's Kalshi DEMO stream follow it (never real money).
   5. Coinbase trade robot: same harness for the Zone/Crowd confluences (forward record per confluence, drop what loses).
 
@@ -118,3 +131,4 @@
 - Dec 12 (5th run): all alive (kalshi_flow 02:13 UTC Dec 13, robot.json 02:03 UTC, lead lab 02:06 UTC leader OKX, open_scalps 02:03 UTC, brk_replay + open_scalps_test nightly step ran 01:19 UTC, h2h + prob + tickets for Dec 12, 8 games). Did T1 top-end correction.
 - Dec 13 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:06 UTC, sports robot 05:36 UTC OK, h2h + prob + tickets for Dec 13, brk_replay + open_scalps_test nightly 01:19 UTC). Did T5 1-hour BRK replay + BRK/MAX balance fixes.
 - Dec 13 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:00 UTC, sports robot 10:11 UTC OK, h2h + prob + tickets for Dec 13, 6 games; brk_replay + open_scalps_test nightly 01:19 UTC). Did T2 every-Kalshi-price step.
+- Dec 13 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:00 UTC, lead lab 18:11 UTC leader OKX, sports robot 17:25 UTC OK, h2h + prob + tickets for Dec 13, 6 games). Did T3 resting-order test.

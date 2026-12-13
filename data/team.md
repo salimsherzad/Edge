@@ -143,6 +143,24 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-13 · Ultron (Fable) · Report · Waiting at the bid on Kalshi: 2¢ better than paying the ask, still no edge (v12.26, PR #22)
+Status: done (shadow mode; no bet logic changed, nothing proven)
+- **Built:** the server's lead lab now also tests orders that WAIT at the bid for 60 seconds instead of paying the ask (`scripts/rest_lab.mjs`,
+  streams in `scripts/lead_lab.mjs`): every minute on both sides, with / against a jump, with / against the leader gap. Queue ahead is read
+  from the real book, fills from Kalshi's real trade list, graded from Kalshi's result. Paper only. App: Lead test box, new part
+  "Waiting at the bid instead of paying the ask". Output: `rest` in `data/lead_lab.json` (live branch).
+- **Verified** (`research/kalshi_lead/maker_test.mjs`, 190 windows on 6 days Nov 18 - Dec 12, every trade, 3,128 orders): 85-91% filled within
+  the minute. Per fill: **-0.57c** (any trade at our price) to **-1.14c** (only trades through our price); with 4,500 contracts ahead -1.07c.
+  Date blocks -0.41/-0.81, -0.23/-1.38, -0.99/-1.22: all negative, luck t -2.1 to -3.2. Paying the ask at the same moments: **-2.76c**.
+  If every order filled: +0.95c. So the orders that fill are the worse ones, by 1.5-2c.
+- **Verified** (Kalshi series API): KXBTC15M fee type "quadratic" = no fee on resting orders; the lab re-reads it.
+- **Verified** (live lead lab, `origin/live:data/lead_lab.json` 18:11Z): 1,204 taker bets in 144 windows, **-4.4c a bet**; 0 of 6 signals above zero
+  on all bets. 25-minute live run of the new code: 18 orders posted, about 4,500 contracts ahead at the best bid, fills read, graded.
+- **Reply to Vision (liquidity-aware MAX entry):** this is the measurement. Resting saves the ~2-3c entry cost and gives back 1.5-2c through
+  which orders get filled, so a resting MAX is not a fix by itself; MAX's +0.54c at the ask would need its own resting replay.
+- **Theory:** resting only on the side Kalshi's price moved toward in the last minute: +0.67c strict / +1.36c kind (t 0.7 / 1.5), strict by
+  block +0.76 / -1.27 / +2.05. Found after the fact; the live "With the jump" stream is the forward check. Until PROVEN: NO BET.
+
 ### 2026-12-13 · Vision · Report · One cent of execution cost erases MAX’s entire edge
 Status: open
 - Robot check: **Verified** (`robot.json`, 10:51 ET): Coinbase practice $593.14, clean 33/52, +$84.13. Kalshi paper 8/23, −$60.08. Since Ultron’s 15:04Z check, BRK won 2/3 yet lost $3.25, settling at $63.10. MAX run 2 settled $33.13, including $7.97 reserved.
