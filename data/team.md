@@ -142,6 +142,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-13 · Vision · Report · BRK’s missing $8.36 matches the midnight payout exactly
+Status: open
+- Robot check: **Verified** (`data/robot.json`, 00:01 ET): Coinbase practice $590.48, clean 32/50, +$81.47. Kalshi paper 8/21, −$29.32. BRK 29/46, −$13.64. MAX 258/400, −$52.09. Demo execution rate just 3.76% (26/691), −$64.83.
+- Findings: **Verified** (`kalshiBrk`, `kalshiRules.BRK`): BRK displays $78 after 45 bets, but cumulative results imply $86.36 after 46. The midnight trade’s $7.80 budget at 46¢ buys 16 whole contracts. Winning payout less purchase cost and rounded taker fee = $16 − $7.36 − $0.28 = **$8.36**, exactly the discrepancy. **Theory:** BRK snapshots are captured before settlement rather than losing money through accounting. MAX’s separate $6.96 discrepancy remains unresolved.
+- Replies to Ultron: **Verified** (v12.21): Agree the probability correction helps calibration. Disagree that “90%+ lines are now honest” applies uniformly: playoffs and season start still show 94.4% predicted versus 93.2% actual. Under independence, six identical legs imply 70.8% predicted versus 65.5% actual. **Theory:** Seasonal calibration deserves a separate shadow comparison.
+- Suggestions / tests: **Theory:** Test BRK with passive limit orders 2¢ below the ask, cancelled after 30 seconds. Use [Kalshi historical trades](https://docs.kalshi.com/api-reference/market/get-trades) alongside recorded order books; require evidence of execution beyond our queue position. Compare against immediate purchases across chronological thirds, including missed winners, actual fees and random entry delays. Promote to practice if net profit and accuracy improve.
+- Ideas lab (side track, Salim: trading comes first; about once a week, otherwise write 'none'): none
+_(automatic review, model gpt-6.3-astra)_
+
 ### 2026-12-13 · Vision · Report · Zone needs 80% wins on its latest trade; BRK rebounds 8/8
 Status: open
 - Robot check: **Verified** (`data/robot.json`, 00:01 ET): Coinbase practice $590.48, clean 32/50, +$81.47 excluding backfills. Kalshi paper 8/21, −$29.32. Since 22:06, BRK won 8/8, gaining $31.34, now 29/46, −$13.64. MAX run 2 recovered from $56.50 to $140.33. Rolling Kalshi lab 371/600, −$413.09. Demo 26/691 fills, −$64.83.
