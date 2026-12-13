@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 13",
+  "title": "Model tickets now see every Kalshi player price (v12.25)",
+  "items": [
+   "The robot now saves every NBA player line Kalshi lists for tonight (about 1,280 lines for 74 players today) instead of only the 80 best-looking ones. Today the model tickets went from 2 legs with a real price to 69 of 138.",
+   "So the paper-money record per ticket style and the \"model vs Kalshi price\" check fill up about 15 times faster. Still in test: no ticket style has proven a profit yet.",
+   "Every priced line is also kept with what the model said and what the player really did, one small file a day, so later tests can check honestly whether Kalshi's price knows more than the model.",
+   "More prices also means the price check leaves out more legs (50 today, was 14): the legs where Kalshi is 10+ points lower than the model. That rule keeps grading itself."
+  ]
+ },
+ {
+  "date": "Dec 13",
   "title": "Zone: bigger size after Friday options expiry (v12.24)",
   "items": [
    "Zone trades filled Friday 8 AM-4 PM UTC (3-11 AM ET, right after Bitcoin options expire) now use 1.5x size in practice. In two separate half-years they won 88% and 82%, +$113 to +$144 a trade, best of any time in all 6 periods.",
@@ -158,16 +168,6 @@
    "Found a weak spot: GitHub's own timer was skipping most of the Sports robot's planned runs (only 1-2 of 14 a day arrived, hours late). Last night's games were only graded when another task happened to start the robot.",
    "Fixed in the always-on server: it now starts the Sports robot itself. 3:17 AM New York to grade last night's games, then every 2 hours from 9:17 AM to 11:17 PM to refresh the boards, head-to-head, model chances and model tickets before tip-off.",
    "It only fills gaps: no start when the robot ran in the last 100 minutes or is still running. Nothing changed in the picks or the rules; this only makes the daily grading and updates reliable."
-  ]
- },
- {
-  "date": "Dec 11",
-  "title": "Lead test: stricter proof, each 15-min window counts once (v12.05)",
-  "items": [
-   "Vision found a weak spot in the new Lead test: when Bitcoin jumps several times in one 15-minute window, the robot makes several paper bets, but they all win or lose on the same result. Counting them as separate bets could call a signal PROVEN too early.",
-   "Fixed in the robot: the record now counts windows, not bets. A signal needs 150+ different windows on 7+ days, and the luck check counts each window once. The box shows a yellow bar: windows so far out of 150.",
-   "New column \"1st bet only\": the same signal if the robot only took the first jump of each window. The robot keeps both records by itself.",
-   "Checked on past data (568 windows, Nov 13 - Dec 10): taking only the first jump is not better. 2 of 12 signals above zero, best +1.0¢ a bet, no better than luck. Still NO BET; nothing changes in the robot's real or demo bets."
   ]
  }
 ]

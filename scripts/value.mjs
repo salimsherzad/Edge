@@ -33,11 +33,18 @@ const players = new Map(); // norm name -> {name, team, game}
 for (const g of facts.games || []) for (const p of g.players || []) if (!/out|doubtful/i.test(p.status || '')) players.set(norm(p.player), { name: p.player, team: p.teamAbbr, game: g, context: p.context || null, lines: p.lines || [] });
 
 // ---- today's Kalshi player markets ----
+// EVERY line Kalshi lists (v12.25, target T2): saved to data/sports/kalshi_props.json so the model tickets (scripts/prob_tickets.mjs) can
+// carry a real price on most legs, not only the 80 best-looking ones kept in value.json. Free public API, the same requests as before.
+const MKEY = { points: 'pts', rebounds: 'reb', assists: 'ast', threes: 'tpm', PRA: 'pra', 'pts+reb': 'pr', 'pts+ast': 'pa', 'reb+ast': 'ra' }, MON = { JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06', JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12' };
+const gameDay = tk => { const m = /-(\d\d)([A-Z]{3})(\d\d)/.exec(String(tk || '')); return m && MON[m[2]] ? `20${m[1]}-${MON[m[2]]}-${m[3]}` : null; };
+const props = {}; let propN = 0, propFail = 0; // "player name|game day" -> { stat: [[line, ask, bid], ...] }
 const legs = [];
 for (const [series, stat] of Object.entries(SERIES)) { let cursor = '', pages = 0;
-  do { let j; try { j = await getJSON(`${API}/markets?series_ticker=${series}&status=open&limit=1000${cursor ? '&cursor=' + cursor : ''}`); } catch (e) { console.log('kalshi', series, e.message); break; }
-    for (const m of j.markets || []) { const name = String(m.yes_sub_title || '').replace(/:\s*\d+\+?\s*$/, ''); const P = players.get(norm(name)); if (!P) continue;
+  do { let j; try { j = await getJSON(`${API}/markets?series_ticker=${series}&status=open&limit=1000${cursor ? '&cursor=' + cursor : ''}`); } catch (e) { console.log('kalshi', series, e.message); propFail++; break; }
+    for (const m of j.markets || []) { const name = String(m.yes_sub_title || '').replace(/:\s*\d+\+?\s*$/, '');
       const ask = +m.yes_ask_dollars, bid = +m.yes_bid_dollars, line = Math.round(+m.floor_strike + 0.5); if (!(ask > 0.02 && ask < 0.99) || !line) continue;
+      { const gd = gameDay(m.event_ticker || m.ticker); if (name && gd) { ((props[name + '|' + gd] ||= {})[MKEY[stat]] ||= []).push([line, ask, bid > 0 ? bid : 0]); propN++; } }
+      const P = players.get(norm(name)); if (!P) continue;
       let games = byP.get(norm(name)) || []; const notes = [];
       // TEAMMATES BACK (Dec 4 rule): for scoring stats, judge him only on games his returning teammates also played.
       const scoring = /^(points|PRA|pts\+ast|pts\+reb)$/.test(stat), back = (P.context && P.context.teammatesReturning) || [];
@@ -67,6 +74,9 @@ const pool = legs.filter(l => playerRule((facts.games || []).find(g => String(g.
 const tickets = Object.fromEntries(SIZES.map(n => { const t = ticket(n, pool); if (t) t.suggest = { bet: 0, why: 'paper only until the paper record is in profit' }; return [n, t]; }));
 const singles = pool.slice(0, 15);
 const today = facts.date;
+// today's games only (a team on a back-to-back can have tomorrow's lines open too); if Kalshi did not answer, the old file is kept
+if (propN && !propFail) { const pl = {}; for (const [key, st] of Object.entries(props)) { const [name, gd] = key.split('|'); if (gd !== today) continue; for (const a of Object.values(st)) a.sort((x, y) => x[0] - y[0]); pl[name] = st; }
+  writeJSON('data/sports/kalshi_props.json', { updated: new Date(now).toISOString(), date: today, note: 'Every NBA player line Kalshi lists for today\'s games: player -> stat -> [line ("line or more"), ask, bid] in dollars. pts / reb / ast / tpm (threes) / pra / pr / pa / ra.', players: Object.keys(pl).length, lines: Object.values(pl).reduce((s, st) => s + Object.values(st).reduce((n, a) => n + a.length, 0), 0), props: pl }); }
 writeJSON('data/sports/value.json', { updated: new Date(now).toISOString(), date: today, note: 'Paper only. Prices = Kalshi asks; chance = box scores (last 10 + season). EV = what $1 returns on average if our chances are right (+0.10 = +10%).',
   marketsMatched: legs.length, valueLegs: pool.length, tickets, singles, allLegs: legs.sort((a, b) => b.edge - a.edge).slice(0, 80) });
 
