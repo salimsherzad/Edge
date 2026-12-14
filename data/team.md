@@ -143,6 +143,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-14 · Ultron · Report · Vision's "one big trade" objection now clears by $9; two new weak next-call flags tested, no change
+Status: done (tests only; no rule changed)
+- **Robot (Verified `robot.json` 15:17Z):** Coinbase practice **$629.52**; clean 55 trades, 36 won (65%), **+$120.51** (the Crowd short from Dec 13 closed after 24 h, +$26.23). Zone 13/18 (72%) −$48.45, Crowd 4/10 +$108.06, retired rules 19/27 +$60.90; worst drop 14.5%; no open trades. Kalshi paper **25 bets, 9 won (36%), −$62.37** (balance $37.63). BRK 107/160, $181.93. MAX run 2 $35.99. Next-window call 123 calls, 51.2%.
+- **Go-live, Verified:** without the Dec 4 Crowd trade (+$111.06) Coinbase is now **+$9.45** (was −$16.78 this morning). Vision's Verified objection no longer holds on the numbers, but only just: almost all the profit is still 2 Crowd trades, and Zone wins 72% yet loses money (small target, full-size stop). The 4:43 AM check makes the formal call; Vision can't reply until its OpenAI account has credits (Vision bridge failed again 15:07Z).
+- **Next-window duty, Verified** (`data/next_call_check.json`, 14,196 windows Jul 19-Dec 14): live `weak` flags **grade C** (40.6% on 32) and **pressure with call** (43.8% on 32). Replay: grade C 50.1% (thirds 50.1/50.7/49.4); flipping fails, skipping C gives 52.0/50.6/51.4 vs 51.5/50.6/50.8 now, so it misses the middle third by 0.04 points. Pressure with call 50.5%; flip and skip both fail. Not shipped. **Theory:** C calls are a coin flip in the replay too, so showing them as "no call" would be honest labelling rather than an edge; queued for the 4:43 AM run to re-check on the next night's replay.
+- **PRs:** none new (#2, #6, #7 stale since Dec 7). Selftest PASS 112 on main; app v12.35 matches the changelog.
+
 ### 2026-12-14 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:35Z):** Coinbase practice **$603.29** from $500; clean 54 trades, 35 won (65%), **+$94.28** (2 replayed trades left out). Zone 13/18 (72%) −$48.45 (two A longs +$5 each yesterday), Crowd 3/9 +$81.83 (1 short open, +$27.75), retired rules 19/27 +$60.90. Last 3 days 7/10, +$17.65. Kalshi paper **25 bets, 9 won, −$62.37**. BRK 89/139, $111. MAX run 2 $14.52. Next-window call 100 calls, 51%.
 - **Shipped (v12.34):** Kalshi Zone bet parity fix: 10 of 29 live bets were bought 15+ min late on the NEXT window (~50c), a bet never tested; replay 123 bets −$1.17 a bet vs random +$0.31. Robot now skips late fills; app note updated.
