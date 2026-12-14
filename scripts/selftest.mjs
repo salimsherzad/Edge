@@ -92,4 +92,14 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     for (let i = 0; i < 12; i++) { rows.push(mk(i, 'A', 'T1', 'T2', i >= 8 && i < 11 ? 0 : 30), mk(i, 'B', 'T1', 'T2', 30), mk(i, 'C', 'T2', 'T1', 30)); rows[rows.length - 1].ha = 'A'; }
     const a = P.buildSamples(rows).samples, la = a.filter(x => x.p === 'A').pop(), lb = a.filter(x => x.p === 'B').pop(); if (la.missed !== 3 || lb.missed !== 0) throw new Error('missed ' + la.missed + ' ' + lb.missed); if (la.X.pts.length !== P.FEATS.length) throw new Error('inputs ' + la.X.pts.length);
     try { P.OPT.x = { layoff: true, last1: true }; const x = P.buildSamples(rows).samples.filter(x => x.p === 'A').pop(); if (x.X.pts.length !== P.FEATS.length + 2 || Math.abs(x.X.pts[P.FEATS.length] - 0.5) > 1e-9) throw new Error('layoff input ' + x.X.pts.slice(P.FEATS.length)); } finally { P.OPT.x = {}; } }); }
+{ const L = await import('./player_pages_lib.mjs'); // player pages (v12.31): the hit rates shown on a player's page are counted right (last 5/10, season, vs opponent, home, teammate out)
+  t('player pages: hit rates + teammate-out games + defense rank', () => { const day = i => new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10), rows = [];
+    const mk = (d, g, p, tm, opp, ha, min, pts) => ({ d, g, p, tm, opp, ha, pos: 'G', st: 1, min, pts, reb: 2, ast: 1, tpm: 0, mg: 1, dnp: !min });
+    rows.push(mk('2026-03-01', 'old1', 'A', 'T1', 'T2', 'A', 30, 30)); // last season, vs tonight's opponent
+    for (let i = 0; i < 8; i++) { const opp = i % 2 ? 'T2' : 'T3', ha = i < 4 ? 'H' : 'A'; rows.push(mk(day(i), 'g' + i, 'A', 'T1', opp, ha, 30, 10 + i), mk(day(i), 'g' + i, 'B', 'T1', opp, ha, i >= 6 ? 0 : 30, 5), mk(day(i), 'g' + i, 'C', opp, 'T1', ha === 'H' ? 'A' : 'H', 30, opp === 'T2' ? 20 : 8)); }
+    const prob = { games: [{ teams: [{ abbr: 'T1', home: true, missing: ['B'], players: [{ name: 'A', pos: 'G' }] }, { abbr: 'T2', home: false, missing: [], players: [{ name: 'C', pos: 'G' }] }] }] };
+    const P = L.buildPages(rows, day(0), prob), a = P.A, s = L.splits(a, 'pts', 14, day(0)), eq = (x, y, n) => { if (x[0] !== y[0] || x[1] !== y[1]) throw new Error(n + ' ' + x + ' want ' + y); };
+    if (a.g.length !== 9 || a.vs.length !== 5 || a.opp !== 'T2' || a.home !== 1) throw new Error('page ' + a.g.length + ' ' + a.vs.length);
+    eq(s.l5, [4, 5], 'last 5'); eq(s.l10, [5, 9], 'last 10'); eq(s.season, [4, 8], 'season'); eq(s.vs, [3, 5], 'vs'); eq(s.venue, [0, 4], 'home'); eq(s.without[0].r, [2, 2], 'without B');
+    const d1 = L.defenseTable(rows, day(0)).get('T1|G'), d2 = L.defenseTable(rows, day(0)).get('T2|G'); if (!(d1.pts[0] > 0 && d2.pts[0] < 0 && d1.pts[1] < d2.pts[1])) throw new Error('defense ' + JSON.stringify([d1, d2])); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
