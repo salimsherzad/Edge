@@ -1,5 +1,15 @@
 [
  {
+  "date": "Dec 14",
+  "title": "Fix: last night’s learning results were lost; the robot now repairs a missed night by itself (v12.32)",
+  "items": [
+   "What broke: the nightly Learning robot (48-hour replay, BRK replays, session-open test, next-window mistake check, player-model input test) did all its work on Dec 14 but could not save it. Two test steps added on Dec 13 leave changed files outside the data folder, and that blocked the save. Nothing was lost before that night.",
+   "Fixed in all 6 robots: the save step now drops stray file changes before it saves, so this cannot block a save again.",
+   "New watchdog on the always-on server: every 30 minutes it checks the Learning robot. If there is no good run in the last 26 hours (GitHub skipped it or it failed), the server starts it again by itself, at most once every 3 hours.",
+   "Last night’s learning run was started again after the fix. No pick, bet or trade rule changed."
+  ]
+ },
+ {
   "date": "Dec 13",
   "title": "Sports: player pages (v12.31)",
   "items": [
@@ -166,13 +176,6 @@
   "items": [
    "If the app was closed when a call locks (1:00 left), the app now works out that call from the saved prices at that same moment, so every window shows BET UP or BET DOWN with a grade A, B or C.",
    "Same timing as before: the last call stays on screen for the first 10 minutes; at 5:00 left the reading for the next window starts and its call locks at 1:00 left."
-  ]
- },
- {
-  "date": "Dec 12",
-  "title": "Model chances: top picks of all games, by game (v12.12)",
-  "items": [
-   "Two lists in the same box: first the best chances of the whole night pulled from all games (the model's top lines, 80%+), shown game by game with up to 3 players each; below it the full list of every game, every team, every player at 80%+."
   ]
  }
 ]

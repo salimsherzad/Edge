@@ -144,6 +144,9 @@ if (LL) (async () => { await sleep(8e3); for (;;) { const t0 = Date.now(); try {
 // itself (3:17 AM New York to grade last night, then every 2 hours 9:17 AM - 11:17 PM), only when nobody started it in the last 100 minutes
 // (scripts/sports_timer.mjs). Uses the same "Actions: Read and write" permission as the Vision timer. Read-only for money: it only starts the robot.
 let ST = null; try { ST = (await import('../scripts/sports_timer.mjs')).createSportsTimer({ repo: REPO, branch: BRANCH, token: TOKEN, log }); log('sports timer on'); } catch (e) { log('sports timer failed to start', e.message); }
+// LEARN WATCHDOG (v12.32, Dec 14, Fable builder T4): if the nightly Learning robot has no successful run in 26 hours (missed by GitHub's timer
+// or failed), the server starts it again, at most once every 3 hours (scripts/learn_timer.mjs). It only starts the workflow; no money.
+let LT = null; try { LT = (await import('../scripts/learn_timer.mjs')).createLearnTimer({ repo: REPO, branch: BRANCH, token: TOKEN, log }); log('learn watchdog on'); } catch (e) { log('learn watchdog failed to start', e.message); }
 let lastSave = Date.now(), lastConnect = 0, lastPrint = '', fails = 0, lastLabSave = Date.now(); const START = Date.now();
 // Crash guard (Dec 7): log instead of dying, so Railway's restart policy doesn't turn one error into a restart (and save) loop.
 process.on('unhandledRejection', e => log('unhandled rejection', String(e && e.message || e).slice(0, 200))); process.on('uncaughtException', e => log('uncaught exception', String(e && e.message || e).slice(0, 200)));
@@ -165,6 +168,7 @@ for (;;) { try {
   { const osr = await run('scripts/open_scalps.mjs'); if (osr.code !== 0) log('open scalps failed', osr.out.slice(-200)); else if (/opened|closed/.test(osr.out)) log(osr.out.split('\n').at(-1)); }
   await visionTick();
   if (ST && Date.now() - START > 5 * 60e3) await within(ST.tick(), 60e3, 'sports timer').catch(e => log('sports timer error', String(e && e.message || e).slice(0, 160)));
+  if (LT && Date.now() - START > 10 * 60e3) await within(LT.tick(), 60e3, 'learn watchdog').catch(e => log('learn watchdog error', String(e && e.message || e).slice(0, 160)));
   try { await kalshiLabTick(); } catch (e) { log('kalshi lab error', e.message); }
   // Saves (Dec 7): a robot trade change saves at once; lab-only changes at most every 5 minutes; nothing but trades in the first
   // 5 minutes after a start; otherwise every SAVE minutes. Keeps GitHub Pages under its ~10 builds/hour.

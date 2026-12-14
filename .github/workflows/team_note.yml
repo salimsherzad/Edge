@@ -34,7 +34,7 @@ jobs:
           git config user.email "salim-note@users.noreply.github.com"
           git add data/team.md
           git commit -m "Team note from Salim"
-          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+          for i in 1 2 3; do git reset -q --hard && git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
       - name: Close issue
         env:
           GH_TOKEN: ${{ github.token }}
