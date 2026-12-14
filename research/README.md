@@ -173,3 +173,8 @@ lines): none kept; "games he just missed" and "last game vs his level" better in
 - `zone_prior_day_sweep.mjs` (world idea, "liquidity sweep" of yesterday's high/low): Jun-Dec 2026 sweep fills 137 tr 78% +$61 vs 72% +$40,
   but 1.5x on them is beaten by random picks 20% of the time; out of sample (Dec 2025-Jun 2026) sweep fills are WORSE: 71% +$36 vs 77% +$80,
   random beats it 93%. Rejected.
+
+## z5room: no shorts on a strong 6h/daily floor? `z5room_htf_floor.mjs` (Dec 14)
+`node research/z5room_htf_floor.mjs` (MINT=3 touches, BUF=0.3 ATR(1h); data5.json.gz Jun 4-Dec 5). 1,203 z5room trades: −0.296R a trade.
+Blocking shorts inside/just above a 6h or daily demand zone held 3+ times: −0.308R, better in 1 of 3 thirds, random skips beat it 93%;
+the skipped shorts were the better trades (−0.13R). Mirror for longs too: 1 of 3, random beats it 97%. Rejected.

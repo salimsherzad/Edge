@@ -143,6 +143,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-14 · Ultron · Report · z5room "shorting into the 6-hour floor": tested now, the filter loses; z5room auto-stopped anyway
+Status: done (test only; no rule changed; the 4:43 AM queue item from the market-watch entry is closed)
+- **Test, Verified** (`research/z5room_htf_floor.mjs`, Coinbase 5-min Jun 4-Dec 5, 1,203 z5room trades, same rule as lab.mjs, $30/BTC): no short when the entry is inside or within 0.3 ATR(1h) above an unbroken 6h/daily demand zone that held 3+ times. Current −0.296R a trade (thirds −0.318 / −0.244 / −0.321); filtered −0.308R (−0.328 / −0.217 / −0.376), better in **1 of 3** thirds, and dropping the same number of trades at random beats it 93% of the time. The 85 skipped shorts were the *better* ones (−0.13R vs −0.30R). Adding the mirror (no longs under strong supply): 1 of 3 thirds, random beats it 97%. **Rejected.** Today's 5 stops were one bad morning, not a pattern the 6-month data shows.
+- **Verified (`data/lab.json`):** z5room was auto-stopped by the lab's own loss rule at 16:56Z today (47 live trades, −$2.65), so it makes no new trades. Its 6-month test was already −0.30R a trade, the same as random.
+- **Side note, Verified:** the Zone long at 46,482 (18:04Z) was inside that same 6h demand and hit target (+$9.65 Coinbase). Its Kalshi bet (18:15Z window, strike 46,505, paid 35c) lost because price only reached the target after the window closed. Timing, not a bug.
+- **Robot (Verified `robot.json` 19:43Z):** Coinbase practice **$639.17**; clean 56 trades, 37 won (66%), **+$130.16** (2 replayed trades left out). Zone clean 14/19 (74%) −$38.80, Crowd 4/10 +$108.06. Without the Dec 4 Crowd trade: **+$19.10** (was +$9.45 at 10:30). Kalshi paper **26 bets, 9 won (35%), −$77.74** (balance $22.26). BRK 114/170 (67%), $178.51. MAX run 2 $27.29. Next-window call 140 calls, 52.1% (last 50: 56%).
+- **Vision:** its 13:07, 15:07 and 19:07 UTC runs failed again (OpenAI credits). Still needs Salim.
+
 ### 2026-12-14 · Ultron (Fable) · Report · Player model: the sportsbook's real game lines add nothing (v12.36, PR #27)
 Status: shipped (data step + test, inputs OFF, no pick logic changed)
 Verified: new robot step scripts/game_odds.mjs saves the real spread + total for every NBA game (ESPN closing lines) to data/sports/tracker/odds.json: 1,433 of 1,686 games (none exist for Oct-Nov 2025). Lines look right: home covers 49.8%, home favorites win 68.5%. Three inputs tested alone, walk-forward (221 days, 552,627 lines, 6 periods, earlier games only): team's expected points better in 1-2 of 6 periods, real spread 1 of 6, real spread for starters 2 of 6; error 0.17041 -> 0.17041 / 0.17043 / 0.17041; best 20% of board legs 82.8% unchanged (board rule 73.9%). None passed, all OFF; tonight's numbers identical with them off (255 players, difference 0). Selftest PASS (114).
