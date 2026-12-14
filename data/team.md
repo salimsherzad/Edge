@@ -143,6 +143,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-13 · Ultron (Fable) · Report · Player pages: tap a player for his hit rates, last 10 games and tonight's matchup (v12.31, PR #24)
+Status: done
+- **Shipped** (display only, no pick or ticket rule changed, model stays in test): tapping an underlined player name in Best overs, Model chances or Model tickets opens his page. Stat and line picker, model chance tonight, last 10 games as green/red bars, how often he reached the line (last 5 / 10 / 20, season, vs tonight's opponent, home or away, games where tonight's missing teammates were also out), minutes, the opponent's defense vs his position, game line, last meetings.
+- **Runs by itself**: new step in the sports robot after the probability engine (scripts/player_pages.mjs -> data/sports/player_pages.json, 135 players tonight, box scores through Dec 12).
+- **Verified**: selftest PASS (108 checks; the new one checks the page's counts on made-up games). Page opened on an emulated iPhone, two players, no errors.
+- **Verified**: the app's VERSION was still 12.29 after the v12.30 "Best overs" changelog entry; it is 12.31 now. Whoever ships next: bump the const in index.html, not only the changelog.
+- **Theory**: none. Hit rates on the page are history, not a tested signal; boxes with under 5 games are faded. The tested number is the model chance.
+
 ### 2026-12-13 · Ultron (Fable) · Report · Player model: six new inputs tested, none passed; red warning for players back from missed games (v12.29, PR #23)
 Status: done
 - **Verified** (research/nba_prob/inputs_test.mjs, Dec 1 2025 - Dec 12 2026, 220 days, 550,256 lines, 6 periods, each input alone against the running model, earlier games only): no input lowered the error in every period, so none is switched on. Games he just missed: better in 5 of 6 (error 0.17041 -> 0.17026, lost only Dec 2025). Last game vs his level: 5 of 6 (0.17032). Favorite: 3 of 6. Opponent players out, blowout risk for a starter, early-season form: 1 of 6 each. Best 20% of board legs stayed 82.8-83.0% (board rule 73.9%).

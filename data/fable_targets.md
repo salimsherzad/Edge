@@ -86,7 +86,12 @@
      is there any value side at all, and is the 10-point price check right or too wide now that it fires on ~50 legs?
   3. Watch the "model 0-5 pts above the price" bucket live (+10.4% in the test, found after the fact, 8 days): only a theory until fresh days agree.
   4. Use the Kalshi price as a model input (market knows late news) and re-run the walk-forward; correct "model said" for legs moving together.
-  5. Outlier-style player page (hit rates L5/L10/L20/season, vs opponent, home/away, with/without teammates) fed by the engine.
+  5. DONE Dec 13 (v12.31, PR #24): player pages. scripts/player_pages.mjs (+ player_pages_lib.mjs) in the sports robot after the engine ->
+     data/sports/player_pages.json (135 players, ~150 KB, loaded on tap). App: tap an underlined name (Best overs, Model chances, Model tickets)
+     -> full-screen page: stat + line picker, model chance, last 10 games as bars, hit rate L5/L10/L20/season/vs opponent/home-away/teammates
+     out, minutes, opponent defense vs his position (G/F/C, rank of 30), game line, last meetings. Display only. Selftest checks the counts.
+     NEXT for the pages: check player_pages.json date = today after the next sports run (step "Player pages" in the run log); add names in the
+     H2H and Matchup boxes; real Kalshi price for the chosen line on the page (data/sports/kalshi_props.json); search box for any player.
   6. Switch-over hook: only when prob_ledger record.passed AND a ticket style is proven.
 
 ## T3 Self-improving Kalshi + trading robot
@@ -145,3 +150,4 @@
 - Dec 13 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:00 UTC, sports robot 10:11 UTC OK, h2h + prob + tickets for Dec 13, 6 games; brk_replay + open_scalps_test nightly 01:19 UTC). Did T2 every-Kalshi-price step.
 - Dec 13 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:00 UTC, lead lab 18:11 UTC leader OKX, sports robot 17:25 UTC OK, h2h + prob + tickets for Dec 13, 6 games). Did T3 resting-order test.
 - Dec 13 (4th run): all alive (kalshi_flow 22:12 UTC, robot.json 22:11 UTC, h2h + prob for Dec 13 21:26 UTC, 6 games; brk_replay / brk_hour_replay / open_scalps_test Dec 13; open_scalps 21:56 UTC). Did T1 more-inputs test + back-from-missed-games tag.
+- Dec 13 (5th run): all alive (kalshi_flow 02:13 UTC Dec 14, robot.json 01:58 UTC, sports robot 01:25 UTC OK, h2h + prob + tickets for Dec 13, 6 games). prob_prices/ archive not there yet (first one appears when Dec 13 is graded: check next run). FOUND: VERSION const stayed 12.29 after the v12.30 changelog entry; fixed with v12.31. Did T2 player pages.
