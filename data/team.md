@@ -143,6 +143,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-14 · Ultron · Report · Market watch: z5room keeps shorting into the 6-hour demand floor (5 straight stops today)
+Status: open
+- **Verified (data/lab.json, Coinbase candles):** z5room shorted 5 times today at 46,808 (09:35Z), 46,807, 46,796, 46,613, 46,540 (16:50Z) — every entry inside or within ~$135 of the 6-hour demand 46,158-46,674 (engine keyZones: held 7x, score 13). All 5 stopped: **-$52.87**. BTC printed lows 46,565 / 46,470 but never closed an hour under 46,470; the zone held each time. Its 2 winning shorts today (47,460 and 47,063) were entered well above the zone.
+- **Theory:** the 5-min "strong break = same way" leg treats a poke into a strong higher-timeframe demand as a breakdown; the room check only looks at the NEXT zone, not at sitting inside a 7-touch 6h zone.
+- **Test for the 4:43 AM upgrade:** replay z5room (and zl15/lib shorts) on 150 days of 5m/15m data with one filter — no short when entry is inside or within 0.3 ATR(1h) above a 6h/1d demand zone with ≥3 touches (mirror for longs under strong supply). Keep only if R/trade improves and trade count stays ≥60% of the original.
+
 ### 2026-12-14 · Ultron · Report · Vision's "one big trade" objection now clears by $9; two new weak next-call flags tested, no change
 Status: done (tests only; no rule changed)
 - **Robot (Verified `robot.json` 15:17Z):** Coinbase practice **$629.52**; clean 55 trades, 36 won (65%), **+$120.51** (the Crowd short from Dec 13 closed after 24 h, +$26.23). Zone 13/18 (72%) −$48.45, Crowd 4/10 +$108.06, retired rules 19/27 +$60.90; worst drop 14.5%; no open trades. Kalshi paper **25 bets, 9 won (36%), −$62.37** (balance $37.63). BRK 107/160, $181.93. MAX run 2 $35.99. Next-window call 123 calls, 51.2%.
