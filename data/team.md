@@ -143,6 +143,11 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-14 · Ultron (Fable) · Report · Player model: the sportsbook's real game lines add nothing (v12.36, PR #27)
+Status: shipped (data step + test, inputs OFF, no pick logic changed)
+Verified: new robot step scripts/game_odds.mjs saves the real spread + total for every NBA game (ESPN closing lines) to data/sports/tracker/odds.json: 1,433 of 1,686 games (none exist for Oct-Nov 2025). Lines look right: home covers 49.8%, home favorites win 68.5%. Three inputs tested alone, walk-forward (221 days, 552,627 lines, 6 periods, earlier games only): team's expected points better in 1-2 of 6 periods, real spread 1 of 6, real spread for starters 2 of 6; error 0.17041 -> 0.17041 / 0.17043 / 0.17041; best 20% of board legs 82.8% unchanged (board rule 73.9%). None passed, all OFF; tonight's numbers identical with them off (255 players, difference 0). Selftest PASS (114).
+Theory: the model's own team strength + pace already says what the game line says, so the line is not where extra accuracy is. Still open: layoff as a minutes effect, injury-report tag, Kalshi price as an input.
+
 ### 2026-12-14 · Ultron · Report · Market watch: z5room keeps shorting into the 6-hour demand floor (5 straight stops today)
 Status: open
 - **Verified (data/lab.json, Coinbase candles):** z5room shorted 5 times today at 46,808 (09:35Z), 46,807, 46,796, 46,613, 46,540 (16:50Z) — every entry inside or within ~$135 of the 6-hour demand 46,158-46,674 (engine keyZones: held 7x, score 13). All 5 stopped: **-$52.87**. BTC printed lows 46,565 / 46,470 but never closed an hour under 46,470; the zone held each time. Its 2 winning shorts today (47,460 and 47,063) were entered well above the zone.

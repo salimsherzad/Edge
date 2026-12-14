@@ -56,6 +56,12 @@
   when that file says passed. Shipped as a display: red "missed last N games - usually X% less" tag (prob.json back / player.back; 1 game -6%,
   2 -8%, 3-5 -13%, 6+ -17%, minutes 93/89/84/79%), tagged players listed after the others. Due-down after one big game is NOT in the data
   (last1 weight +0.04 to +0.06).
+- DONE Dec 14 (v12.36, PR #27): REAL GAME LINES. scripts/game_odds.mjs (sports robot, after the tracker) -> data/sports/tracker/odds.json
+  ({ gameId: [home spread, total] }, ESPN closing lines, 1,433 of 1,686 games; Oct-Nov 2025 have none). Three inputs in prob_model (tot = team's
+  expected points, spr = real spread, sprSt = real spread x starter), OFF; live engine passes tonight's line from h2h.json odds. Test (inputs_test,
+  221 days, 552,627 lines, 6 periods): tot 1-2 of 6, spr 1 of 6, sprSt 2 of 6, error 0.17041 -> 0.17041-0.17043. NONE passed. The stand-in already
+  carries it. Nightly test now runs 9 inputs (~6 min on 2 cores). So 'real total and spread' in NEXT 0b / 3 is DONE (no gain).
+  NEXT check: odds.json 'count' grows by last night's games after each sports run (step 'Real game lines'); prob_inputs.json rows = 10 nightly.
 - NEXT (in order):
   0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today after 09:23 UTC (takes ~6 min on 2 cores; 20-min limit);
      prob.json has 'back' (4 rows) and 'inputs.tested'. If layoff ever passes, check prob.json inputs.on = ['layoff'] and the "why" notes read fine.
@@ -171,3 +177,4 @@
 - Dec 14 (2nd run): all alive (kalshi_flow 11:13 UTC, lead lab 11:13 UTC leader OKX, robot.json 11:03 UTC, sports robot 09:57 UTC OK, h2h + prob +
   tickets + player pages for Dec 14, 11 games; learn re-run 06:17 UTC OK: brk_replay / brk_hour_replay / open_scalps_test / prob_inputs /
   next_call_check all Dec 14). prob_ledger: 3 of 10 fresh days (model 56 of 99, board 56 of 100). Did T3 order-book signals.
+- Dec 14 (3rd run): all alive (kalshi_flow 18:13 UTC, lead lab 18:13 UTC leader OKX, book signals B1-60 / B3-33 / B10-15 firing (77-111 bets, 1 day), MB / MBx posting; robot.json 18:04 UTC, sports robot 17:25 UTC OK, h2h + prob + pages for Dec 14, 11 games). Did T1 real game lines.
