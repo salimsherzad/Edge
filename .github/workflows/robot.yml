@@ -43,5 +43,5 @@ jobs:
           git add data/robot.json data/connect.json
           if ! git diff --cached --quiet; then
             git commit -m "Robot update"
-            for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+            for i in 1 2 3; do git reset -q --hard && git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
           fi
