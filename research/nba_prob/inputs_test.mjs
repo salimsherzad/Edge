@@ -7,15 +7,17 @@
 // on earlier games only, 6 periods. The rule (written before the run): an input is KEPT only if both error measures are lower than base
 // in EVERY period and the model's best 20% of board legs is not worse by more than half a point in any period. Then all kept inputs
 // together ("keep") must pass the same rule and stay ahead of the board rule in every period. "all" (all six) is shown for comparison.
+// Dec 14: three more, from the sportsbook's real game lines (scripts/game_odds.mjs -> data/sports/tracker/odds.json, ESPN closing lines):
+//   tot (his team's expected points) | spr (real spread as blowout risk) | sprSt (real spread for a starter). Same rule.
 // BASE=a,b env: test against a base that already has inputs a,b switched on (used after a switch-over to re-check the rest).
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { buildSamples, fit, predict, lineChance, KEYS, LINES, STAT, OPT, XTRA, XNAME } from '../../scripts/prob_model.mjs';
-import { allRows } from '../../scripts/prob_rows.mjs';
+import { allRows, gameOdds } from '../../scripts/prob_rows.mjs';
 const MIN_AVG = { pts: 8, reb: 4, ast: 3, tpm: 1.5, pra: 15 }, NP = 6, REFIT = 7, START = '2025-12-01', TMP = path.join(os.tmpdir(), 'edge_inputs_test');
 const avg = a => a.reduce((s, x) => s + x, 0) / (a.length || 1), r3 = x => +x.toFixed(3), r5 = x => +x.toFixed(5);
 const BASE = (process.env.BASE || '').split(',').filter(Boolean);
 // one variant: walk forward, save every chance it gave
-function walk(list) { OPT.x = Object.fromEntries(list.map(n => [n, true])); const { samples } = buildSamples(allRows()); const days = [...new Set(samples.map(s => s.d))].sort().filter(d => d >= START);
+function walk(list) { OPT.x = Object.fromEntries(list.map(n => [n, true])); const { samples } = buildSamples(allRows(), gameOdds()); const days = [...new Set(samples.map(s => s.d))].sort().filter(d => d >= START);
   const byDay = new Map(); for (const s of samples) { if (!byDay.has(s.d)) byDay.set(s.d, []); byDay.get(s.d).push(s); }
   const grid = [], board = [], meta = { days, g: [], b: [] }; let M, at = -1e9;
   days.forEach((d, i) => { if (i - at >= REFIT) { M = fit(samples.filter(s => s.d < d)); at = i; }
@@ -57,5 +59,5 @@ console.log('\nkept alone:', keep.join(', ') || 'none', '| together passed:', R.
 if (!process.env.NOSAVE) { fs.writeFileSync(new URL('./inputs_results.json', import.meta.url), JSON.stringify(R, null, 1) + '\n');
   // short version for the robot and the app (data/ is what the nightly workflow saves): the engine switches on R.switchOn only when passed
   const row = c => ({ name: c.name, label: c.inputs.filter(n => !BASE.includes(n)).map(n => XNAME[n]).join(' + '), betterPeriods: Math.min(c.pass.brierLower, c.pass.logLower), of: NP, errBase: c.periods[NP].brierBase, err: c.periods[NP].brier, best20Base: c.periods[NP].best20Base, best20: c.periods[NP].best20, effectPra: c.inputs.length - BASE.length === 1 ? c.weights[c.name].pra : null, kept: c.kept });
-  fs.writeFileSync(new URL('../../data/sports/prob_inputs.json', import.meta.url), JSON.stringify({ ran: R.ran, updated: new Date().toISOString(), from: R.from, to: R.to, days: R.days, legs: R.legs, base: BASE, rule: R.rule, rows: [...R.singles.map(row), { ...row(R.all), name: 'all', label: 'all six together' }], keptAlone: R.keptAlone, passed: R.passed, switchOn: R.switchOn,
+  fs.writeFileSync(new URL('../../data/sports/prob_inputs.json', import.meta.url), JSON.stringify({ ran: R.ran, updated: new Date().toISOString(), from: R.from, to: R.to, days: R.days, legs: R.legs, base: BASE, rule: R.rule, rows: [...R.singles.map(row), { ...row(R.all), name: 'all', label: 'all together' }], keptAlone: R.keptAlone, passed: R.passed, switchOn: R.switchOn,
     note: 'Each new input tested alone against the model as it runs: same days and lines, earlier games only, 6 periods. An input is switched on only if it lowers the error in every period.' }, null, 1) + '\n'); }
