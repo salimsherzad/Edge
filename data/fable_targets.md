@@ -113,7 +113,15 @@
   negative; paying the ask -2.76c; "every order filled" +0.95c. NO EDGE (saves ~2c, fill selection takes back 1.5-2c).
   Lead, unproven: rest only on the side Kalshi's price moved toward in the last minute (+0.67c strict / +1.36c kind, one block negative).
   Live lead lab at this run: 1,204 taker bets in 144 windows, -4.4c a bet; J20-5 t -2.3, J10-5 t -3.0 (heading to DROPPED at 150 windows / 7 days).
+- DONE Dec 14 (v12.35, PR #26): ORDER-BOOK signals (first part of NEXT 2). scripts/lead_lab.mjs bookImb: once a minute (2:00+ left) the lab reads
+  Kalshi's book 10 price steps deep; B1-60 / B3-33 / B10-15 = buyers waiting within the top 1 / 3 / 10 prices are 60 / 33 / 15%+ heavier on one
+  side -> paper-buy the heavier side at the real ask (lighter side = control); resting streams MB / MBx follow B3-33. NO past test possible
+  (Kalshi keeps no old books); thresholds set from frequency only (31 live looks). Live record at this run: 1,781 taker bets, J20-5 t -2.3,
+  J10-5 t -2.6; resting MC 930 fills -0.75c (like the past test).
 - NEXT (in order):
+  00. Check the book signals after the server redeploy: git show origin/live:data/lead_lab.json -> signals has B1-60 / B3-33 / B10-15 with
+     n growing (~3-4 bets a window each), rest.rows has MB / MBx with posted > 0. If missing: the server did not redeploy. Do NOT change the
+     thresholds after seeing results (a new number = a new id).
   0. Check the resting streams after the server redeploy: git show origin/live:data/lead_lab.json -> rest.rows[0] (MC) posted grows ~20 a window,
      fill 85-100%, rest.dropped small, rest.feeType "quadratic". If "rest" is missing the server did not redeploy. If dropped is large, the
      trade list is too slow to read (raise the 6-page cap or poll faster).
@@ -122,8 +130,7 @@
      cancel when the leader jumps against the order. Each as a new frozen stream, past test first (fetch_ticks data).
   1. Check the live record (git show origin/live:data/lead_lab.json) — after the redeploy rows must show "wnd" and "first" (new day rows carry wn/gs2/fn): server loop alive after the redeploy, bets graded, leader = OKX
      (not the Kraken fallback), gap signals G3/G5 firing at a sane rate. Fix anything off.
-  2. Add the next "price may not know yet" signals to SIGNALS (each is one entry + one read): Kalshi order-book imbalance at the top
-     levels, perp funding / open-interest jumps (OKX public), minutes around scheduled news (data/market_brief.json), 1-hour KXBTCD rungs.
+  2. Add the next "price may not know yet" signals to SIGNALS (each is one entry + one read): (book imbalance DONE Dec 14) perp funding / open-interest jumps (OKX public), minutes around scheduled news (data/market_brief.json), 1-hour KXBTCD rungs.
   3. (done Dec 13, see above)
   4. Switch-over hook: only when a signal is PROVEN live does the robot's Kalshi DEMO stream follow it (never real money).
   5. Coinbase trade robot: same harness for the Zone/Crowd confluences (forward record per confluence, drop what loses).
@@ -161,3 +168,6 @@
   NEXT: confirm the server log shows "learn watchdog on" and that it does NOT start extra runs on a good day (learn.yml run list: one
   schedule run + nothing else); brk_replay / brk_hour_replay / open_scalps_test / prob_inputs 'updated' = Dec 14.
   Live note for T2 NEXT 3: "model 0-5 pts above the price" is -21.4% on 326 live legs (the +10.4% from the test did not hold so far).
+- Dec 14 (2nd run): all alive (kalshi_flow 11:13 UTC, lead lab 11:13 UTC leader OKX, robot.json 11:03 UTC, sports robot 09:57 UTC OK, h2h + prob +
+  tickets + player pages for Dec 14, 11 games; learn re-run 06:17 UTC OK: brk_replay / brk_hour_replay / open_scalps_test / prob_inputs /
+  next_call_check all Dec 14). prob_ledger: 3 of 10 fresh days (model 56 of 99, board 56 of 100). Did T3 order-book signals.
