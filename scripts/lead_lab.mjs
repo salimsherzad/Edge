@@ -19,6 +19,10 @@
 // Past-data test: research/kalshi_lead (numbers copied into TEST below).
 // v12.26: RESTING ORDERS. The same moments are also tested as orders that WAIT at the bid (no 1c gap, no taker fee) and count only when
 // real trades would have filled them: scripts/rest_lab.mjs (rules), streams MC / MJ / MJx / MG / MGx, same PROVEN bar, same SHADOW mode.
+// v12.35: BOOK signals (T3 NEXT 2). Once a minute the lab reads the top of Kalshi's own order book and asks: are many more contracts waiting
+// to buy one side than the other? B<L>-<TH> = the buyers waiting within the top L price steps are TH% or more heavier on one side. It
+// paper-buys the heavier side at the real ask (the lighter side is the control) and also rests at the bid with / against it (MB / MBx).
+// Kalshi keeps no old order books, so this cannot be tested on past data: the live record is the only test. Same PROVEN bar, SHADOW mode.
 import { bidFromBook, applyTrade, addOrders, newRow, restVerdict, makerFee, LIVE } from './rest_lab.mjs';
 const API = 'https://api.elections.kalshi.com/trade-api/v2';
 export const fee = p => Math.ceil(0.07 * p * (1 - p) * 100) / 100;
@@ -27,12 +31,16 @@ async function gj(u, ms = 2500) { try { const r = await fetch(u, { signal: Abort
 
 // The frozen signals. Changing a number here = a new signal with a new id (old records stay under the old id).
 export const SIGNALS = [];
+// Book signals [price steps, percent heavier]. The numbers were set from how OFTEN they happen (each on roughly a quarter to a third of
+// the minutes in a live sample on Dec 14), never from results: there were no results to look at.
+export const BOOKDEPTH = 10, BOOKSIG = [[1, 60], [3, 33], [10, 15]], MBSIG = 'B3-33'; // MBSIG = the one the resting streams MB / MBx follow
 // The past-data test found no jump signal with an edge (all 12 between -0.0c and -2.5c a bet), so only the 4 least bad jumps stay on the
 // live test (their real-ask record is the proof either way) next to the 2 gap signals, which past data could not test.
 for (const [W, TH] of [[3, 8], [5, 8], [10, 5], [20, 5]]) SIGNALS.push({ id: `J${W}-${TH}`, kind: 'jump', W, TH });
 for (const TH of [3, 5]) SIGNALS.push({ id: `G${TH}`, kind: 'gap', TH });
+for (const [L, TH] of BOOKSIG) SIGNALS.push({ id: `B${L}-${TH}`, kind: 'book', L, TH });
 // Plain labels in dollars (1/10000 of ~$46,500 is about $4.65); state() refreshes them with the live price.
-const labelOf = (s, px) => { const usd = Math.round(s.TH * (px || 46500) / 1e4); return s.kind === 'jump' ? `Jump of $${usd}+ in ${s.W} seconds` : `Leader $${usd}+ ahead of Coinbase`; };
+const labelOf = (s, px) => { if (s.kind === 'book') return `Kalshi buyers waiting: one side ${s.TH}%+ heavier (${s.L === 1 ? 'best price' : 'top ' + s.L + ' prices'})`; const usd = Math.round(s.TH * (px || 46500) / 1e4); return s.kind === 'jump' ? `Jump of $${usd}+ in ${s.W} seconds` : `Leader $${usd}+ ahead of Coinbase`; };
 // Result of the past-data test (research/kalshi_lead/test.mjs). Filled in by the builder, shown in the app next to the live record.
 export const TEST = { markets: 593, days: 12, from: '2026-11-13', to: '2026-12-10', signals: 12, above0: 0, best: -0.0, worst: -2.5, moved: [6, 12],
   note: '593 windows on 12 days (Nov 13 - Dec 10): 0 of 12 jump signals made money after fees (0.0¢ to -2.5¢ a bet). One second after a jump, Kalshi\'s price had already moved 6-12¢. The signal that looked best on the early days lost 2.3¢ a bet on the later days. Betting only the first jump of each window (568 windows re-fetched): 2 of 12 above zero, best +1.0¢, no better than luck.' };
@@ -46,6 +54,11 @@ export function gapBps(lead, cb, now) { // leader vs Coinbase now, minus their m
   if (lead.length < 20 || cb.length < 20) return null; const a = lead[lead.length - 1], b = cb[cb.length - 1]; if (now - a[0] > 2.5 || now - b[0] > 2.5) return null;
   const g = []; let j = 0; for (const [t, p] of lead) { if (t < now - 60 || t > now - 3) continue; while (j + 1 < cb.length && cb[j + 1][0] <= t) j++; if (Math.abs(cb[j][0] - t) <= 2.5) g.push(Math.log(p / cb[j][1]) * 1e4); }
   if (g.length < 15) return null; g.sort((x, y) => x - y); return Math.log(a[1] / b[1]) * 1e4 - g[g.length >> 1]; }
+// Book imbalance: contracts waiting to buy YES vs NO within the top L price steps (1c each) of each side's best bid.
+// +1 = only YES buyers, -1 = only NO buyers; null when a side is empty or the book is too thin to mean anything (under 200 contracts).
+export function bookImb(ob, L) { const o = ob && (ob.orderbook_fp || ob.orderbook) || {};
+  const side = A => { let b = null; for (const x of A || []) { const p = +x[0], q = +x[1]; if (q > 0 && (b == null || p > b)) b = p; } if (b == null) return null; let s = 0; for (const x of A) { const p = +x[0], q = +x[1]; if (q > 0 && p > b - L * 0.01 + 1e-6) s += q; } return s; };
+  const y = side(o.yes_dollars), n = side(o.no_dollars); if (y == null || n == null || y + n < 200) return null; return r4((y - n) / (y + n)); }
 export function askFromBook(ob) { // Kalshi book holds bids only: the YES ask is 1 - best NO bid, the NO ask is 1 - best YES bid
   const o = ob && (ob.orderbook_fp || ob.orderbook) || {}; const best = L => { let m = null; for (const x of L || []) { const p = +x[0], q = +x[1]; if (q > 0 && (m == null || p > m)) m = p; } return m; };
   const yb = best(o.yes_dollars), nb = best(o.no_dollars); return { yes: nb == null ? null : r4(1 - nb), no: yb == null ? null : r4(1 - yb) }; }
@@ -132,14 +145,16 @@ export function createLead(prev) {
     if (S.mpend.some(o => !o.done) && now - lastTr > 4) await watchTrades(now);
     if (!M || !a) return; const left = M.close - t; if (left < 60 || left > 780) return;
     const fired = []; const g = gapBps(lead, cb, t);
-    for (const s of SIGNALS) { if (cool[s.id] && t - cool[s.id] < 60) continue; const x = s.kind === 'jump' ? retBps(lead, t, s.W) : g; if (x == null || Math.abs(x) < s.TH) continue; cool[s.id] = t; fired.push({ s, d: x > 0 ? 1 : -1 }); }
+    for (const s of SIGNALS) { if (s.kind === 'book') continue; if (cool[s.id] && t - cool[s.id] < 60) continue; const x = s.kind === 'jump' ? retBps(lead, t, s.W) : g; if (x == null || Math.abs(x) < s.TH) continue; cool[s.id] = t; fired.push({ s, d: x > 0 ? 1 : -1 }); }
     // Resting-order clock: once every minute of the window (2:00 or more left, so the order's 60 seconds end before the last minute).
     const canRest = left >= 60 + LIVE, minute = Math.floor(left / 60), clock = canRest && minute !== lastClock;
     if (!fired.length && !clock) return;
-    const book = await gj(`${API}/markets/${M.ticker}/orderbook?depth=1`, 4000), ask = askFromBook(book), bid = bidFromBook(book); const t2 = Date.now() / 1000;
+    const book = await gj(`${API}/markets/${M.ticker}/orderbook?depth=${BOOKDEPTH}`, 4000), ask = askFromBook(book), bid = bidFromBook(book); const t2 = Date.now() / 1000;
+    // Book signals are read on the minute clock only (one look a minute, 2:00 or more left), from the same book the bets are priced on.
+    if (clock && book) for (const s of SIGNALS) { if (s.kind !== 'book') continue; const x = bookImb(book, s.L); if (x == null || Math.abs(x) * 100 < s.TH) continue; fired.push({ s, d: x > 0 ? 1 : -1 }); }
     if (canRest && book) { const post = (v, side) => { const b = bid[side]; if (!b || b.p < 0.1 || b.p > 0.9) return; S.mpend.push({ v, tk: M.ticker, close: M.close, t: +t2.toFixed(2), until: +(t2 + LIVE).toFixed(2), side, p: b.p, q0: Math.round(b.q), cum: 0, s: 0, e: 0 }); dirty = true; };
       if (clock) { lastClock = minute; post('MC', 'yes'); post('MC', 'no'); }
-      for (const [kind, id] of [['jump', 'MJ'], ['gap', 'MG']]) { const f = fired.find(x => x.s.kind === kind); if (!f || (mcool[id] && t - mcool[id] < 60)) continue; mcool[id] = t; post(id, f.d > 0 ? 'yes' : 'no'); post(id + 'x', f.d > 0 ? 'no' : 'yes'); }
+      for (const [kind, id] of [['jump', 'MJ'], ['gap', 'MG'], ['book', 'MB']]) { const f = fired.find(x => x.s.kind === kind && (kind !== 'book' || x.s.id === MBSIG)); if (!f || (kind !== 'book' && mcool[id] && t - mcool[id] < 60)) continue; /* book: the minute clock already limits it to one a minute */ mcool[id] = t; post(id, f.d > 0 ? 'yes' : 'no'); post(id + 'x', f.d > 0 ? 'no' : 'yes'); }
       if (S.mpend.length > 1500) S.mpend = S.mpend.slice(-1500); }
     for (const f of fired) { const p = f.d > 0 ? ask.yes : ask.no, po = f.d > 0 ? ask.no : ask.yes; if (p == null || p < 0.1 || p > 0.9) continue;
       const first = !S.pending.some(b => b.tk === M.ticker && b.v === f.s.id); S.pending.push({ v: f.s.id, tk: M.ticker, close: M.close, t: +t2.toFixed(1), left: Math.round(M.close - t2), d: f.d, p, po }); lastFire = { v: f.s.id, d: f.d, p, t: t2, first }; dirty = true; }

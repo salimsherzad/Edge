@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 14",
+  "title": "Kalshi 15-min: the robot now tests the order book too (v12.35)",
+  "items": [
+   "New paper test, running by itself on the always-on server: once a minute the robot reads Kalshi’s own order book for the 15-minute Bitcoin market. When many more buyers are waiting on one side (UP or DOWN), it paper-buys that side at the real price and grades itself after the window. Three versions: best price only, top 3 prices, top 10 prices.",
+   "It also tests waiting at the bid on the side with more buyers, and on the side with fewer, so we see both.",
+   "Kalshi keeps no old order books, so there is no past test for this one: the live record is the test. Same strict bar as the other signals (150+ windows, 7+ days, profit after fees in both halves). Until something passes the box keeps saying NO BET. Paper only; no bet rule changed.",
+   "Where: Trade tab, Lead test box, rows starting with “Kalshi buyers waiting” (first results within the hour after the server restarts)."
+  ]
+ },
+ {
+  "date": "Dec 14",
   "title": "Kalshi Zone bet: no more late next-window bets (v12.34)",
   "items": [
    "10 of 29 Kalshi Zone bets were bought 15+ minutes late, on the NEXT 15-min window at about 50c. That bet was never tested; on 123 past Zone trades it lost $1.17 a bet (a random side made +$0.31). The robot now skips a fill it sees late, so live bets match the tested rule.",
@@ -167,14 +177,6 @@
    "New BRK paper test on Kalshi 15-min: bets the side where a supply or demand zone breaks when pressure, continuation, trend and the line agree, skips coin flips. Starts at $100, 10% a bet; every window's decision shows on the robot card.",
    "Coinbase practice robot now risks 2% a trade (was 1%).",
    "Asked Fable for: a past-price test of BRK, 5-minute and 1-hour versions, and a separate session-open scalping practice robot."
-  ]
- },
- {
-  "date": "Dec 12",
-  "title": "Sports: matchup overs and unders at the top (v12.15)",
-  "items": [
-   "New card at the top of Sports > NBA every game day: players whose opponent gives up a lot (OVER) or shuts down (UNDER) points, rebounds, assists, threes or PRA at their position, up to 3 per game.",
-   "Each pick shows our number and the FanDuel line where it is a good bet (58%+ chance). Graded every morning; the record shows on the card."
   ]
  }
 ]

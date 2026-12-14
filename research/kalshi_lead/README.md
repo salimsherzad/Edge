@@ -65,3 +65,11 @@ Every taker test above lost about the cost of getting in (1c gap + ~2c fee). A r
 - Limits: 6 sample days; the real queue ahead is unknown on past data (the live lab reads it from the book); one contract, no market impact.
 - Live lab (scripts/lead_lab.mjs, `rest` in data/lead_lab.json): streams MC (every minute, both sides), MJ / MJx (with / against a jump),
   MG / MGx (with / against the leader gap). Queue ahead read from the real book; fills from the real trade list every ~5 s; same PROVEN bar.
+
+## Order-book signals: forward test only (Dec 14, v12.35)
+Kalshi's API keeps no old order books, so "many more buyers waiting on one side" cannot be replayed. It runs only in the live lab
+(`scripts/lead_lab.mjs`, `bookImb`): once a minute (2:00 or more left) the lab reads the top 10 price steps of each side and compares the
+contracts waiting to buy YES with those waiting to buy NO. Frozen signals: `B1-60` (best price only, 60%+ heavier), `B3-33` (top 3 prices,
+33%+), `B10-15` (top 10, 15%+). Thresholds were set from frequency only (a 31-look live sample on Dec 14: each fires on roughly a quarter
+to a third of the minutes), not from results. Bet: the heavier side at the real ask, the lighter side as the control; resting streams
+`MB` / `MBx` wait at the bid with / against `B3-33`. Same PROVEN bar as every other signal; until then NO BET. No result yet.

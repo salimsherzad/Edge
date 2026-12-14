@@ -35,6 +35,11 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const one = L.verdict({ a: mk(60, 1, 0.1, 3), b: mk(60, 1, 0.1, 5) }), five = L.verdict({ a: mk(60, 5, 0.1, 3), b: mk(60, 5, 0.1, 5) }); if (Math.abs(one.t - five.t) > 0.02 || five.n !== 600 || five.wnd !== 120) throw new Error('cluster t ' + one.t + ' vs ' + five.t);
     // a day saved before v12.05 (no window split) counts as ONE window, however many bets it holds
     const old = L.verdict({ '2026-12-11': { n: 60, w: 40, p: 36, pnl: 3.2, q: 12, c: -6, cn: 60 } }); if (old.wnd !== 1 || old.old !== 1 || old.first.n !== 0 || old.status !== 'testing') throw new Error('old day ' + JSON.stringify(old));
+    // v12.35 book signals: imbalance counts only the top L price steps of each side; a thin or one-sided book gives no signal
+    const OB = { orderbook_fp: { yes_dollars: [['0.46', '500'], ['0.47', '100'], ['0.48', '300']], no_dollars: [['0.49', '900'], ['0.50', '50'], ['0.51', '100']] } };
+    if (L.bookImb(OB, 1) !== 0.5 || L.bookImb(OB, 2) !== 0.4545 || L.bookImb(OB, 3) !== -0.0769) throw new Error('book imbalance ' + [1, 2, 3].map(k => L.bookImb(OB, k)));
+    if (L.bookImb({ orderbook_fp: { yes_dollars: [['0.48', '90']], no_dollars: [['0.51', '100']] } }, 1) !== null || L.bookImb({ orderbook_fp: { yes_dollars: [['0.48', '900']], no_dollars: [] } }, 1) !== null) throw new Error('thin or one-sided book gave a signal');
+    if (L.SIGNALS.filter(s => s.kind === 'book').length !== 3 || !L.SIGNALS.some(s => s.id === L.MBSIG)) throw new Error('book signals missing');
     const buf = []; for (let i = 0; i <= 10; i++) buf.push([100 + i, 50000 * (1 + i * 1e-4)]); const r = L.retBps(buf, 110, 5); if (!(r > 4.9 && r < 5.1)) throw new Error('ret ' + r); if (L.retBps(buf, 120, 5) !== null) throw new Error('stale price used'); }); }
 // Rest lab (v12.26): a resting paper order fills only when real trades would have filled it; no fill = no bet; restarts never invent fills.
 { const Rl = await import('./rest_lab.mjs');

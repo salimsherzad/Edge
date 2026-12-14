@@ -35,7 +35,8 @@ export function addOrders(r, orders, res, mfee) { // all of one stream's orders 
 export const STREAMS = [
   { id: 'MC', label: 'Every minute, both sides', pair: null },
   { id: 'MJ', label: 'With the jump', pair: 'MJx' }, { id: 'MJx', label: 'Against the jump', pair: 'MJ' },
-  { id: 'MG', label: 'With the leader gap', pair: 'MGx' }, { id: 'MGx', label: 'Against the leader gap', pair: 'MG' }];
+  { id: 'MG', label: 'With the leader gap', pair: 'MGx' }, { id: 'MGx', label: 'Against the leader gap', pair: 'MG' },
+  { id: 'MB', label: 'Side with more buyers waiting (top 3 prices)', pair: 'MBx' }, { id: 'MBx', label: 'Side with fewer buyers waiting (top 3 prices)', pair: 'MB' }];
 export function restVerdict(stats) { const base = {}; for (const s of STREAMS) base[s.id] = verdict((stats || {})[s.id]);
   return STREAMS.map(s => { const v = base[s.id], days = (stats || {})[s.id] || {}, T = Object.values(days).reduce((a, r) => (a.o += r.o || 0, a.qs += r.qs || 0, a.ln += r.ln || 0, a.lw += r.lw || 0, a.lpnl += r.lpnl || 0, a), { o: 0, qs: 0, ln: 0, lw: 0, lpnl: 0 });
     const ctl = s.pair ? base[s.pair].ev : 0, enough = v.wnd >= MINWIN && v.days >= MINDAYS;
