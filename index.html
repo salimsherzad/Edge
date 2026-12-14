@@ -1621,17 +1621,21 @@ function renderOvers() { const el = $('nbaOvers'); if (!el) return; const B = BO
   if (S.sport !== 'NBA' || !B || !B.games || B.date !== today) { el.innerHTML = ''; return; }
   const P = new Map(), now = Date.now();
   for (const g of B.games) { if (g.stage === 'done' || g.stage === 'started' || (g.start && Date.parse(g.start) < now)) continue;
-    for (const [k, tier] of [['solid', 'Safest'], ['safe', 'Safe']]) for (const p of g[k] || []) { if (!okPick(p, k)) continue; const m = String(p.target).match(/^(\d+(?:\.\d+)?)\+\s*(.+)$/); if (!m) continue;
-      const e = P.get(p.player) || P.set(p.player, { p, g, L: [] }).get(p.player); e.L.push({ n: +m[1], stat: m[2], pr: +p.hit_prob || 0, tier, why: p.why || '', pat: p.pattern }); } }
-  const rows = [...P.values()].map(e => { e.L.sort((a, b) => b.pr - a.pr); e.best = e.L[0]; e.up = e.L.some(l => /BOUNCE/.test(l.pat || '')); e.hi = e.L.find(l => l.tier === 'Safe' && l !== e.best); return e; })
+    // REAL-SIZE OVERS ONLY (Salim, Dec 14: "over means a little MORE, not 2-3 rebounds"): the board's Safest lines are cut far below the
+    // player's normal level for tickets; here a line counts only if it is at least 80% of his 10-game average (close to where FanDuel sets
+    // its line). Per player: his best real-size line (highest chance, then the higher line).
+    for (const [k, tier] of [['solid', 'Safest'], ['safe', 'Safe'], ['elevated', 'Elevated']]) for (const p of g[k] || []) { if (!okPick(p, k)) continue; const m = String(p.target).match(/^(\d+(?:\.\d+)?)\+\s*(.+)$/); if (!m) continue;
+      const am = String(p.last10 || '').match(/avg\s+([\d.]+)/), avg = am ? +am[1] : null, n = +m[1]; if (avg ? n < 0.8 * avg : k === 'solid') continue;
+      const e = P.get(p.player) || P.set(p.player, { p, g, L: [] }).get(p.player); e.L.push({ n, stat: m[2], pr: +p.hit_prob || 0, tier, why: p.why || '', pat: p.pattern, avg }); } }
+  const rows = [...P.values()].map(e => { e.L.sort((a, b) => b.pr - a.pr || b.n - a.n); e.best = e.L[0]; e.up = e.L.some(l => /BOUNCE/.test(l.pat || '')); e.hi = e.L.find(l => l !== e.best && l.stat !== e.best.stat); return e; })
     .sort((a, b) => b.best.pr - a.best.pr || (b.up - a.up) || ((b.p.minutes || 0) - (a.p.minutes || 0))).slice(0, 15);
   if (!rows.length) { el.innerHTML = ''; return; }
   const tm = iso => { try { return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
-  const ov = l => `<b style="color:#1fd18b;white-space:nowrap">OVER ${l.n - 0.5} ${esc(l.stat)}</b> <span class="sm">${Math.round(l.pr * 100)}%</span>`;
+  const ov = l => `<b style="color:#1fd18b;white-space:nowrap">OVER ${l.n - 0.5} ${esc(l.stat)}</b> <span class="sm">${Math.round(l.pr * 100)}%${l.avg ? ' · his avg ' + l.avg : ''}</span>`;
   el.innerHTML = `<div class="card" style="padding:10px 12px;border:2px solid #1fd18b"><h3 style="margin:0 0 2px">Best overs today · picked by Claude</h3>
-    <div class="sm" style="margin-bottom:4px">Players with a clear role, steady minutes and a good matchup tonight, checked against today's injury news and lineups. Each line is the FanDuel over to take (take it if FanDuel's line is the same or lower). Best chance first. 🔥 = bouncing back after a quiet game. Tap a name for his player page.</div>
+    <div class="sm" style="margin-bottom:4px">Players with a clear role, steady minutes and a good matchup tonight, checked against today's injury news and lineups. Real-size overs only: every line is close to his normal level (at least 80% of his last-10 average), like the lines FanDuel posts. Take it if FanDuel's line is the same or lower. Best chance first. 🔥 = bouncing back after a quiet game. Tap a name for his player page.</div>
     ${rows.map(e => `<div style="border-top:1px solid var(--line);padding:7px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b data-pp="${esc(e.p.player)}" style="cursor:pointer">${e.up ? '🔥 ' : ''}<span style="text-decoration:underline dotted #8a99ab;text-underline-offset:3px">${esc(e.p.player)}</span> <span class="sm">${esc(e.p.team || '')} ${esc(e.p.position || '')}${e.p.minutes ? ' · ' + Math.round(e.p.minutes) + ' min' : ''}</span></b><span class="sm" style="white-space:nowrap">${esc(e.g.short || e.g.name)} ${tm(e.g.start)}</span></div>
-      <div style="font-size:13px;margin-top:2px">${ov(e.best)}${e.hi ? ` · higher: ${ov(e.hi)}` : ''}</div><div class="sm" style="font-size:11px">${esc(e.best.why)}</div></div>`).join('')}
+      <div style="font-size:13px;margin-top:2px">${ov(e.best)}${e.hi ? ` · also: ${ov(e.hi)}` : ''}</div><div class="sm" style="font-size:11px">${esc(e.best.why)}</div></div>`).join('')}
     <div class="sm" style="font-size:10px;margin-top:6px">From the NBA board, refreshed every 2 hours. Games that already started drop off. Paper picks: the record is in the results box below. Betting is your call.</div></div>`; }
 function renderProb() { renderMatch();const el = $('nbaProb'); if (!el) return; const J = PROB; if (S.sport !== 'NBA' || !J || !(J.games || []).length) { el.innerHTML = ''; return; }
   const SC = { pts: '#ff9f43', reb: '#3ea6ff', ast: '#b06cff', tpm: '#ffd23f', pra: '#1fd18b' }, SN = { pts: 'PTS', reb: 'REB', ast: 'AST', tpm: '3PM', pra: 'PRA' };
