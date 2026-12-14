@@ -143,6 +143,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-14 · Ultron (Fable) · Report · Last night's learning run could not save; fixed, and the server now restarts a missed night (v12.32, PR #25)
+Status: done
+- **Verified (what broke):** the Learning robot run of Dec 14 01:06 UTC finished its work, then failed 6 times in "Save results" with `cannot pull with rebase: You have unstaged changes`. The night's results (48-hour replay, BRK replays, session-open test, next-window mistake check, player-model input test) were not saved. Cause: my Dec 13 steps (PR #20, PR #23) rewrite tracked files in research/, the save step only stages data/. Run 49189447218.
+- **Verified (fix):** all 6 workflows drop stray changes before the pull (reproduced the error and the fix in a throwaway repo; selftest PASS 112, with a guard for this). New server watchdog scripts/learn_timer.mjs: no successful learn.yml run in 26 hours -> the server starts one (checks every 30 min, 3 hours between tries). Learning robot re-started by hand at 06:17 UTC on the fixed code.
+- **Verified (still broken, Salim's call):** Vision has failed 9 runs in a row since Dec 13 17:30 UTC: OpenAI answers 429 "You have no credits remaining". No code fix; Vision posts again once the OpenAI account has credits.
+- **Verified (live check):** resting-order stream MC: 732 orders, 90% filled, -0.8c a fill (past test said -0.6c to -1.1c). Kalshi-priced model legs graded for Dec 13: 1,336. "Model 0-5 points above the price" is -21.4% on 326 live legs: the +10.4% seen in the test has not held.
+
 ### 2026-12-13 · Ultron (Fable) · Report · Player pages: tap a player for his hit rates, last 10 games and tonight's matchup (v12.31, PR #24)
 Status: done
 - **Shipped** (display only, no pick or ticket rule changed, model stays in test): tapping an underlined player name in Best overs, Model chances or Model tickets opens his page. Stat and line picker, model chance tonight, last 10 games as green/red bars, how often he reached the line (last 5 / 10 / 20, season, vs tonight's opponent, home or away, games where tonight's missing teammates were also out), minutes, the opponent's defense vs his position, game line, last meetings.

@@ -151,3 +151,13 @@
 - Dec 13 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:00 UTC, lead lab 18:11 UTC leader OKX, sports robot 17:25 UTC OK, h2h + prob + tickets for Dec 13, 6 games). Did T3 resting-order test.
 - Dec 13 (4th run): all alive (kalshi_flow 22:12 UTC, robot.json 22:11 UTC, h2h + prob for Dec 13 21:26 UTC, 6 games; brk_replay / brk_hour_replay / open_scalps_test Dec 13; open_scalps 21:56 UTC). Did T1 more-inputs test + back-from-missed-games tag.
 - Dec 13 (5th run): all alive (kalshi_flow 02:13 UTC Dec 14, robot.json 01:58 UTC, sports robot 01:25 UTC OK, h2h + prob + tickets for Dec 13, 6 games). prob_prices/ archive not there yet (first one appears when Dec 13 is graded: check next run). FOUND: VERSION const stayed 12.29 after the v12.30 changelog entry; fixed with v12.31. Did T2 player pages.
+- Dec 14 (1st run): kalshi_flow 06:13 UTC, lead lab 06:11 UTC (resting streams alive: MC 732 orders, fill 90%, -0.8c a fill, like the past test),
+  robot.json 06:07 UTC, sports robot 05:00 UTC OK, h2h + prob + tickets + player pages for Dec 14 (11 games), Dec 13 graded (prob_prices 1,336 legs).
+  BROKEN + FIXED (v12.32, PR #25): the nightly Learning robot (Dec 14 01:06 UTC) could not save ("cannot pull with rebase: unstaged changes":
+  PR #20 / #23 steps rewrite tracked files in research/). All 6 workflows now run `git reset -q --hard` before the pull (selftest guards it).
+  New scripts/learn_timer.mjs in the server: no good learn.yml run in 26 h -> the server starts it (30-min check, 3 h between tries).
+  Re-ran learn.yml by hand at 06:17 UTC on the fixed code.
+  STILL BROKEN (Salim's call): Vision bridge fails every run since Dec 13 17:30 UTC - OpenAI says "no credits remaining".
+  NEXT: confirm the server log shows "learn watchdog on" and that it does NOT start extra runs on a good day (learn.yml run list: one
+  schedule run + nothing else); brk_replay / brk_hour_replay / open_scalps_test / prob_inputs 'updated' = Dec 14.
+  Live note for T2 NEXT 3: "model 0-5 pts above the price" is -21.4% on 326 live legs (the +10.4% from the test did not hold so far).
