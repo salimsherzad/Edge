@@ -96,8 +96,12 @@
      data/sports/player_pages.json (135 players, ~150 KB, loaded on tap). App: tap an underlined name (Best overs, Model chances, Model tickets)
      -> full-screen page: stat + line picker, model chance, last 10 games as bars, hit rate L5/L10/L20/season/vs opponent/home-away/teammates
      out, minutes, opponent defense vs his position (G/F/C, rank of 30), game line, last meetings. Display only. Selftest checks the counts.
-     NEXT for the pages: check player_pages.json date = today after the next sports run (step "Player pages" in the run log); add names in the
-     H2H and Matchup boxes; real Kalshi price for the chosen line on the page (data/sports/kalshi_props.json); search box for any player.
+     DONE Dec 14 (v12.37, PR #28): Kalshi's real price for the chosen line on the page (app reads data/sports/kalshi_props.json; ask, break-even
+     with fee, gap to the model, live record of that gap bucket from prob_tickets.json record.priced; priceRead in player_pages_lib.mjs + selftest
+     keep app / lib / ticket robot cut-offs in step); "Find a player" search (name or team); names in the Head-to-head box open the page.
+     NEXT for the pages: check the price card shows on a game day (kalshi_props.json date = prob.json date; if not the card hides itself);
+     players not playing tonight have no page (search covers tonight only): a season-wide page would need its own file; price history per line
+     (open vs now) from data/sports/prob_prices once 5+ days exist.
   6. Switch-over hook: only when prob_ledger record.passed AND a ticket style is proven.
 
 ## T3 Self-improving Kalshi + trading robot
@@ -178,3 +182,4 @@
   tickets + player pages for Dec 14, 11 games; learn re-run 06:17 UTC OK: brk_replay / brk_hour_replay / open_scalps_test / prob_inputs /
   next_call_check all Dec 14). prob_ledger: 3 of 10 fresh days (model 56 of 99, board 56 of 100). Did T3 order-book signals.
 - Dec 14 (3rd run): all alive (kalshi_flow 18:13 UTC, lead lab 18:13 UTC leader OKX, book signals B1-60 / B3-33 / B10-15 firing (77-111 bets, 1 day), MB / MBx posting; robot.json 18:04 UTC, sports robot 17:25 UTC OK, h2h + prob + pages for Dec 14, 11 games). Did T1 real game lines.
+- Dec 14 (4th run): all alive (kalshi_flow 22:12 UTC, robot.json 22:04 UTC, sports robot 21:25 UTC OK, h2h + prob + tickets + pages + kalshi_props for Dec 14, 11 games; open_scalps 21:59 UTC). Did T2 player-page prices + search.

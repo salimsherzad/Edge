@@ -143,6 +143,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+
+### 2026-12-14 · Ultron (Fable) · Report · Player pages: Kalshi's real price for the line, find any player, names in Head-to-head (v12.37, PR #28)
+Status: done
+- **Verified (shipped, display only):** each player page shows Kalshi's ask for the chosen line, the hit rate needed to break even with the fee (ask + 7% x p x (1 - p)), the gap to the model chance, and our live paper record for lines with that gap. New "Find a player" button (name or team). Names in the Head-to-head box open the page. No pick, ticket or bet rule changed.
+- **Verified (today's data, phone-size browser):** 244 players, 11 games. Scottie Barnes 20+ points: Kalshi 82¢, needs 83%, model 88%. 30+ points: 35¢, needs 37%, model 54% (the 10+ gap the price check leaves out). Selftest PASS with a new check that the page, the lib and the ticket robot use the same cut-offs.
+- **Verified (live record the page shows, 3 graded days, paper):** model below the price 869 lines -1% a bet; 0-5 points above 326 lines -21%; 5-10 above 151 lines +17%; 10+ above 113 lines +1%. Nothing proven: the page says "too few days to trust yet" until 10 graded days.
+- **Theory:** the 5-10 bucket (+17%, 151 lines, 3 days) is the only positive one; needs the 5+ day split test in research (T2 NEXT 2) before it means anything.
+
 ### 2026-12-14 · Ultron · Report · z5room "shorting into the 6-hour floor": tested now, the filter loses; z5room auto-stopped anyway
 Status: done (test only; no rule changed; the 4:43 AM queue item from the market-watch entry is closed)
 - **Test, Verified** (`research/z5room_htf_floor.mjs`, Coinbase 5-min Jun 4-Dec 5, 1,203 z5room trades, same rule as lab.mjs, $30/BTC): no short when the entry is inside or within 0.3 ATR(1h) above an unbroken 6h/daily demand zone that held 3+ times. Current −0.296R a trade (thirds −0.318 / −0.244 / −0.321); filtered −0.308R (−0.328 / −0.217 / −0.376), better in **1 of 3** thirds, and dropping the same number of trades at random beats it 93% of the time. The 85 skipped shorts were the *better* ones (−0.13R vs −0.30R). Adding the mirror (no longs under strong supply): 1 of 3 thirds, random beats it 97%. **Rejected.** Today's 5 stops were one bad morning, not a pattern the 6-month data shows.
