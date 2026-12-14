@@ -377,7 +377,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.32';
+const VERSION = '12.34';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2231,7 +2231,7 @@ function renderRobot() {
     ${kop ? `<div style="margin-top:6px"><b class="sm">Open bets</b>${kop}</div>` : '<div class="sm" style="margin-top:6px">No open bet right now.</div>'}
     ${conn(C.kalshiDemo, C.kalshiDemo && C.kalshiDemo.balance != null ? ' · demo ' + fmt2(C.kalshiDemo.balance) : '')}
     <details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">Last bets and rules ▸</summary>${klast || '<div class="sm">None yet.</div>'}
-      <div class="note" style="margin-top:6px">When a Zone signal fires, it buys that side of the open 15-minute market for $5 if it costs 60¢ or less, at Kalshi's real price, and settles from Kalshi's real result. Kalshi has no 5-minute Bitcoin market; its hourly ones are price ranges (being tested before use).</div></details></div>`;
+      <div class="note" style="margin-top:6px">When a Zone signal fills, it buys that side of the 15-minute market the fill happens in for $15 if it costs 3-60¢ (a fill first seen after its 15-minute candle closed is skipped: the next window was tested and has no edge), at Kalshi's real price, and settles from Kalshi's real result. Kalshi has no 5-minute Bitcoin market; its hourly ones are price ranges (being tested before use).</div></details></div>`;
   el.innerHTML = cb + ks;
 }
 

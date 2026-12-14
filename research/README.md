@@ -163,3 +163,13 @@ a starter, favorite, last game vs his level, early-season form), each alone agai
 refit every 7 days on earlier games only. Rule: kept only if both error measures are lower in every period. Dec 13 (220 days, 550,256
 lines): none kept; "games he just missed" and "last game vs his level" better in 5 of 6. Runs every night in learn.yml and writes
 `data/sports/prob_inputs.json`; `scripts/prob_engine.mjs` switches an input on only when that file says the rule passed.
+
+## Dec 14 tests (Ultron)
+- `kalshi_zone_parity.mjs`: live Kalshi Zone bets vs the replay of the same Zone trades. 10 of 29 live bets were placed 15+ min late (fill first
+  seen after its 15-min candle closed), so they bought the NEXT window at ~50c, a bet the replay never made. Next-window bet on 123 replayed
+  Zone trades (Sep 28-Dec 13): 46% won at 48c, **-$1.17 a bet** (thirds +1.06 / -5.47 / +1.07), random same side +$0.31 -> no edge.
+  Live those 10 late bets went 6/10, +$28 (too few to count). Fix v12.34: the robot skips fills seen late. Price floor 10c / 15c / 20c: all
+  lose to the current 3-60c band in at least 2 thirds (the 3-20c band is +$8 / +$750 / +$14) -> rejected. Replay now 130 bets, +$8.55 a bet.
+- `zone_prior_day_sweep.mjs` (world idea, "liquidity sweep" of yesterday's high/low): Jun-Dec 2026 sweep fills 137 tr 78% +$61 vs 72% +$40,
+  but 1.5x on them is beaten by random picks 20% of the time; out of sample (Dec 2025-Jun 2026) sweep fills are WORSE: 71% +$36 vs 77% +$80,
+  random beats it 93%. Rejected.

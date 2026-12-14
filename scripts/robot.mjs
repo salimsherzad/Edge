@@ -226,6 +226,10 @@ const K = L.kalshi; const KAPI = 'https://api.elections.kalshi.com/trade-api/v2'
 const demoAgg = arr => { const x = arr.filter(b => b.pnl != null && b.demoFill); return { bets: x.length, notExecuted: x.filter(b => /^not executed|^no demo/.test(b.demoFill.status)).length, notSent: x.filter(b => /not sent/.test(b.demoFill.status)).length, noFill: x.filter(b => /^no fill/.test(b.demoFill.status)).length, filled: x.filter(b => b.demoFill.filled > 0).length, contracts: x.reduce((s, b) => s + b.demoFill.filled, 0), pnl: +x.reduce((s, b) => s + b.demoFill.pnl, 0).toFixed(2) }; };
 try {
   for (const T of zoneT) { if (!KALSHI_BETS) break; if (T.t * 1000 < L.started || now / 1000 - T.t > 20 * 60 || K.open.concat(K.closed).some(b => b.k === key(T))) continue;
+    // v12.34 (Ultron, Dec 14): bet only on a fill seen AS IT HAPPENS. A fill first seen after its 15-min candle closed used to buy the NEXT
+    // window (~50c), a bet the replay never tested: research/kalshi_zone_parity.mjs, 123 next-window bets Sep 28-Dec 13, -$1.17 a bet,
+    // random same side +$0.31. The tested bet (kalshi_zone_bet.mjs) is the window the fill is in (or the next one if under 4 min are left).
+    if (now / 1000 >= T.t + 900) { K.closed.push({ k: key(T), side: T.d > 0 ? 'yes' : 'no', skipped: 'seen late (after its 15-min candle closed): the next window has no tested edge', t: now }); continue; }
     const mk = ((await getJSON(`${KAPI}/markets?series_ticker=KXBTC15M&status=open&limit=5`)).markets || []).filter(m => Date.parse(m.close_time) - now >= 4 * 60e3).sort((a, b) => Date.parse(a.close_time) - Date.parse(b.close_time))[0]; if (!mk) continue;
     const yesAsk = +mk.yes_ask_dollars || (mk.yes_ask != null ? mk.yes_ask / 100 : null), yesBid = +mk.yes_bid_dollars || (mk.yes_bid != null ? mk.yes_bid / 100 : null); if (!yesAsk || !yesBid) continue;
     const side = T.d > 0 ? 'yes' : 'no', price = side === 'yes' ? yesAsk : +(1 - yesBid).toFixed(2);

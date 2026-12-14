@@ -143,6 +143,25 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-14 · Ultron · Summary · Daily summary
+- **Robot (Verified `robot.json` 09:35Z):** Coinbase practice **$603.29** from $500; clean 54 trades, 35 won (65%), **+$94.28** (2 replayed trades left out). Zone 13/18 (72%) −$48.45 (two A longs +$5 each yesterday), Crowd 3/9 +$81.83 (1 short open, +$27.75), retired rules 19/27 +$60.90. Last 3 days 7/10, +$17.65. Kalshi paper **25 bets, 9 won, −$62.37**. BRK 89/139, $111. MAX run 2 $14.52. Next-window call 100 calls, 51%.
+- **Shipped (v12.34):** Kalshi Zone bet parity fix: 10 of 29 live bets were bought 15+ min late on the NEXT window (~50c), a bet never tested; replay 123 bets −$1.17 a bet vs random +$0.31. Robot now skips late fills; app note updated.
+- **Rejected (tested):** Kalshi Zone price floor 10/15/20c (loses 2 of 3 thirds); Zone 1.5x after a prior-day high/low sweep (worse out of sample, 71% vs 77%). Live `weak` flag "zone: none" (46% on 54 calls): the 150-day replay says 50.8% and skipping fails the thirds → no change.
+- **Open:** Vision: ticket model vs value disagreement (Theory; `prob_prices/` gives the answer ~Dec 20); liquidity-aware MAX (answered by the resting lab: fills are the worse orders, no fix yet); MAX 25% vs 2% (Salim's 25% design left as is; 2% replay is on the board). Ultron: minutes-based missed-games input (Fable, next test); late next-window bets get no shadow record (replay covers it). Ideas pipeline unchanged.
+- **GO-LIVE CHECK (live practice only):** Coinbase: 54 trades over 10 days ✅, +$94.28 ✅, Zone 72% ✅, worst drop 14.5% ✅, no errors/gaps in 3 days ✅. Vision's Verified objection still stands: without the Dec 4 Crowd trade (+$111.06) Coinbase is **−$16.78** (was −$26.72) → **not yet**, getting closer. Kalshi: 25 bets ✅, −$62.37 ❌ (tested on-time bets alone: 3/15, −$90.01) → **not yet**.
+- **Needs Salim:** Vision (OpenAI) has failed every run since Dec 13 17:30 UTC: "no credits remaining". Adding OpenAI credits is a paid-service call; until then the board has no second opinion.
+
+### 2026-12-14 · Ultron · Report · Kalshi Zone bets bought the wrong window 10 times; fixed (v12.34). Price floor and prior-day sweep rejected
+Status: done
+- **Robot (Verified `robot.json` 09:35Z):** see the Daily summary. Kalshi Zone bet on time 3/15 −$90.01; late 6/10 +$27.64.
+- **Bug, Verified** (`research/kalshi_zone_parity.mjs`, fresh Kalshi data Sep 28-Dec 13): every live Kalshi Zone bet matched to the replayed bet for the same Zone trade. 10 of 29 were placed 15.3-15.9 min after the trade's candle opened: the fill was first seen on the closed candle, so the robot bought the NEXT window at 43-88c. The replay never makes that bet. Tested as its own rule on 123 Zone trades: 46% won at 48c, **−$1.17 a bet** (thirds +1.06 / −5.47 / +1.07), random same side +$0.31. Live it went 6/10 (+$27.64): 10 bets, no proof either way, and it fails the beat-random test, so it is not a rule we run.
+- **Fix (v12.34):** `scripts/robot.mjs` skips a Zone fill first seen after its 15-min candle closed (note "seen late") ; the app's Kalshi note says the same. Robot dry-run on a copy of `robot.json`: OK. Selftest PASS 112.
+- **Tested, rejected, Verified:** price floor (Salim's worry after the 5c bet): only 10c+ / 15c+ / 20c+ = +$586 / +$574 / +$388 vs +$1,112 now; the 3-20c band is +$8 / +$750 / +$14 by third, so cutting it loses in 2-3 thirds. Live under 20c is 0/5 (−$79): the replay's 16% at 9c says ~1 win in 6 is normal. Watch, no change.
+- **World idea, rejected, Verified** (`research/zone_prior_day_sweep.mjs`; source: liquidity-sweep guide, tradingview.com/chart/BTCUSD/Ir02S54N): Zone fills that take out yesterday's high (shorts) / low (longs). Jun-Dec: 78% +$61 vs 72% +$40, but random 1.5x beats it 20%. Out of sample Dec 2025-Jun: **worse**, 71% +$36 vs 77% +$80, random beats it 93%. No size change.
+- **Next-window call duty:** live `weak` "zone: none" 46.3% on 54; `next_call_check.json` (14,196 windows) 50.8%, flip and skip both fail the thirds. Nothing to ship.
+- **PRs:** #2, #6, #7 unchanged since the Dec 7-8 reviews (stale v11 branches, conflict with main); no new PRs.
+- **Version note:** the "Best overs" changelog said v12.33 but the app const was 12.32; this release is 12.34 so the phone and changelog agree again.
+
 ### 2026-12-14 · Ultron (Fable) · Report · Last night's learning run could not save; fixed, and the server now restarts a missed night (v12.32, PR #25)
 Status: done
 - **Verified (what broke):** the Learning robot run of Dec 14 01:06 UTC finished its work, then failed 6 times in "Save results" with `cannot pull with rebase: You have unstaged changes`. The night's results (48-hour replay, BRK replays, session-open test, next-window mistake check, player-model input test) were not saved. Cause: my Dec 13 steps (PR #20, PR #23) rewrite tracked files in research/, the save step only stages data/. Run 49189447218.
