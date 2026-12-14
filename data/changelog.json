@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 14",
+  "title": "Player model: tested the sportsbook's real game lines (v12.36)",
+  "items": [
+   "New automatic step in the sports robot: it saves the sportsbook's real point spread and game total for every NBA game (free, from ESPN). 1,433 games from last season and this season are in; new games are added by themselves.",
+   "The player model tested three new inputs from those lines: his team's expected points, the real spread as blowout risk, and the real spread for a starter. Same honest test as before: 221 past days, 552,627 lines, 6 periods, earlier games only.",
+   "Result: NO gain. Each one made the model more accurate in only 1 or 2 of the 6 periods (error 0.17041 stayed 0.17041 to 0.17043), so all three stay OFF. The model's own read of team strength and pace already says what the game line says.",
+   "The test runs again every night with the new games. If one of them ever passes in every period, the robot switches it on by itself. You can see all nine inputs under Sports > NBA > Model chances > New inputs being tested."
+  ]
+ },
+ {
+  "date": "Dec 14",
   "title": "Kalshi 15-min: the robot now tests the order book too (v12.35)",
   "items": [
    "New paper test, running by itself on the always-on server: once a minute the robot reads Kalshi’s own order book for the 15-minute Bitcoin market. When many more buyers are waiting on one side (UP or DOWN), it paper-buys that side at the real price and grades itself after the window. Three versions: best price only, top 3 prices, top 10 prices.",
@@ -168,15 +178,6 @@
   "title": "Next-window call only says BET for grade A (v12.17)",
   "items": [
    "The next 15-min window card now says BET UP/DOWN only for grade A (the only grade that beat Kalshi's breakeven in testing). Grade B shows LEAN, grade C shows COIN FLIP, both marked NO BET. Found by Vision."
-  ]
- },
- {
-  "date": "Dec 12",
-  "title": "24-hour zone-break Kalshi test and bigger Coinbase practice trades (v12.16)",
-  "items": [
-   "New BRK paper test on Kalshi 15-min: bets the side where a supply or demand zone breaks when pressure, continuation, trend and the line agree, skips coin flips. Starts at $100, 10% a bet; every window's decision shows on the robot card.",
-   "Coinbase practice robot now risks 2% a trade (was 1%).",
-   "Asked Fable for: a past-price test of BRK, 5-minute and 1-hour versions, and a separate session-open scalping practice robot."
   ]
  }
 ]

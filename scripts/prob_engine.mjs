@@ -10,7 +10,7 @@
 // one season; on those hand-picked board lines its "85%" legs hit 81.6%; no sportsbook prices yet, so this is hit rate, not profit.
 // Run: node scripts/prob_engine.mjs   Output: data/sports/prob.json + data/sports/prob_ledger.json. Free ESPN data, no key.
 import { readJSON, writeJSON } from './lib.mjs';
-import { allRows } from './prob_rows.mjs';
+import { allRows, gameOdds } from './prob_rows.mjs';
 import { buildSamples, fit, predict, lineChance, recal, chance, kOf, KEYS, LINES, STAT, NAMES, OPT, XTRA, XNAME, xOn } from './prob_model.mjs';
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const r3 = x => +x.toFixed(3), r1 = x => +x.toFixed(1);
@@ -21,11 +21,12 @@ const r3 = x => +x.toFixed(3), r1 = x => +x.toFixed(1);
 // Dec 13 (v12.29): six more inputs were built and tested one by one (research/nba_prob/inputs_test.mjs, 219 days, 6 periods). None lowered
 // the error in EVERY period (layoff and last-game were better in 5 of 6), so all stay OFF. The test re-runs every night (learn.yml) and
 // writes data/sports/prob_inputs.json; the engine switches an input on by itself only when that file says the rule passed.
+// Dec 14 (v12.36): three more inputs from the sportsbook's REAL game lines (spread + total, scripts/game_odds.mjs) go through the same test.
 const INP = readJSON('data/sports/prob_inputs.json', null);
 if (INP && INP.passed && Array.isArray(INP.switchOn)) for (const n of INP.switchOn) if (XTRA.includes(n)) OPT.x[n] = true;
 const rows = allRows();
 if (rows.length < 3000) { console.log('prob engine: not enough tracker games yet', rows.length); process.exit(0); }
-const { samples, state } = buildSamples(rows); const M = fit(samples); const through = rows.reduce((m, r) => r.d > m ? r.d : m, '');
+const { samples, state } = buildSamples(rows, gameOdds()); const M = fit(samples); const through = rows.reduce((m, r) => r.d > m ? r.d : m, '');
 console.log('prob engine: learned from', samples.length, 'player-games through', through, '| extra inputs on:', xOn().join(', ') || 'none');
 // BACK FROM TIME OFF (v12.29): what players really did in their first game back after missing team games, compared with their usual level
 // (and with players who did not miss a game). Measured again every run from all games; shown as a red warning next to the player.
@@ -77,7 +78,9 @@ if (H && H.date === today && (H.games || []).length) { const ledPlayers = [], le
   for (const g of H.games) { const G = { id: g.id, name: g.name, time: g.time, odds: g.odds || null, teams: [] };
     for (const T of g.teams) { const O = g.teams.find(x => x !== T); const ok = new Set(T.players.filter(p => !/out|doubtful/i.test(p.status || '')).map(p => p.name));
       const miss = state.missing(T.abbr, n => !ok.has(n)); const okO = new Set(O.players.filter(p => !/out|doubtful/i.test(p.status || '')).map(p => p.name)), oppMiss = state.missing(O.abbr, n => !okO.has(n)); const side = { abbr: T.abbr, name: T.name, home: !!T.home, missing: miss.names, players: [] };
-      for (const p of T.players) { if (!ok.has(p.name)) continue; const f = state.features(p.name, T.abbr, O.abbr, !!T.home, today, miss, p.pos, oppMiss); if (!f) continue; const pr = predict(M, f); const back = backOf(f.missed);
+      // tonight's real line for his team (head-to-head file, ESPN): spread minus = his team is the favorite. Only read by the tot / spr inputs.
+      const ln = g.odds && g.odds.total > 0 ? { sp: ((g.odds.fav === 'home') === !!T.home ? -1 : 1) * (+g.odds.spread || 0), ou: +g.odds.total } : null;
+      for (const p of T.players) { if (!ok.has(p.name)) continue; const f = state.features(p.name, T.abbr, O.abbr, !!T.home, today, miss, p.pos, oppMiss, ln); if (!f) continue; const pr = predict(M, f); const back = backOf(f.missed);
         const st = {}; for (const k of KEYS) st[k] = { exp: r1(pr[k].mu), lines: Object.fromEntries(Object.entries(pr[k].lines).filter(([ln, v]) => v >= 0.03 && (v <= 0.995 || +ln >= 0.35 * pr[k].mu)).map(([ln, v]) => [ln, r3(v)])) };
         // reasons: what moves tonight's number away from his usual level (PRA model), in plain words, biggest first
         const why = M.beta.pra.map((b, i) => [i, b * f.X.pra[i]]).filter(([i, e]) => i >= 2 && i !== 11 && Math.abs(e) >= 0.02).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([i, e]) => `${plain[i](i === 6 || i === 4 || i === 5 || i === 12 ? e : f.X.pra[i])} ${e > 0 ? '+' : ''}${Math.round(100 * (Math.exp(e) - 1))}%`);
