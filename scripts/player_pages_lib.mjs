@@ -48,3 +48,13 @@ export function splits(P, stat, line, seasonStart) {
   return { l5: hr(P.g.slice(-5)), l10: hr(P.g.slice(-10)), l20: hr(P.g.slice(-20)), season: hr(sea), vs: hr(P.vs), venue: hr(sea.filter(x => x[2] === P.home)),
     without: P.out.map((n, i) => ({ name: n, r: hr(sea.filter(x => x[9] & (1 << i))) })) };
 }
+
+// KALSHI PRICE on the player page (v12.37, Dec 14). The app does the same sums for the chosen line: buying at the ask costs the ask plus
+// Kalshi's fee (7% x price x (1 - price)), so the line has to hit "need" of the time just to break even. gap = model chance - need.
+// bucket = the row of prob_tickets.json record.priced that holds our live record for lines like this one (same cut-offs as BUCKETS in
+// scripts/prob_tickets.mjs); veto = the robot's price check (model 10+ points above the price on a 50%+ line: left out of tickets).
+export const PRICE_BUCKETS = ['Model below the price', 'Model 0-5 points above', 'Model 5-10 points above', 'Model 10+ points above'];
+export function priceRead(chance, ask) { if (!(ask > 0 && ask < 1)) return null; const need = ask + 0.07 * ask * (1 - ask), gap = chance - need;
+  return { need, gap, bucket: gap < 0 ? 0 : gap < 0.05 ? 1 : gap < 0.1 ? 2 : 3, veto: chance >= 0.5 && gap >= 0.1 }; }
+// the name key the app uses to find a player's Kalshi lines (accents, Jr./III and punctuation dropped), same as nk() in prob_tickets.mjs
+export const nameKey = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/[^a-z]/g, '');

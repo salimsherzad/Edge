@@ -123,4 +123,14 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (a.g.length !== 9 || a.vs.length !== 5 || a.opp !== 'T2' || a.home !== 1) throw new Error('page ' + a.g.length + ' ' + a.vs.length);
     eq(s.l5, [4, 5], 'last 5'); eq(s.l10, [5, 9], 'last 10'); eq(s.season, [4, 8], 'season'); eq(s.vs, [3, 5], 'vs'); eq(s.venue, [0, 4], 'home'); eq(s.without[0].r, [2, 2], 'without B');
     const d1 = L.defenseTable(rows, day(0)).get('T1|G'), d2 = L.defenseTable(rows, day(0)).get('T2|G'); if (!(d1.pts[0] > 0 && d2.pts[0] < 0 && d1.pts[1] < d2.pts[1])) throw new Error('defense ' + JSON.stringify([d1, d2])); }); }
+{ const L = await import('./player_pages_lib.mjs'), fs = await import('node:fs'); // player page Kalshi price (v12.37): break-even with fee, same buckets as the ticket robot's record, app uses the same sums
+  t('player pages: Kalshi price read (break-even, buckets, app in step)', () => { const r = L.priceRead(0.85, 0.8), near = (a, b) => Math.abs(a - b) < 1e-9;
+    if (!near(r.need, 0.8112) || !near(r.gap, 0.0388) || r.bucket !== 1 || r.veto) throw new Error('read ' + JSON.stringify(r));
+    if (L.priceRead(0.8, 0.8).bucket !== 0 || L.priceRead(0.88, 0.8).bucket !== 2 || !L.priceRead(0.95, 0.8).veto || L.priceRead(0.45, 0.3).veto || L.priceRead(0.9, 0) || L.priceRead(0.9, 1)) throw new Error('buckets');
+    if (L.nameKey('Moussa Diabaté') !== L.nameKey('Moussa Diabate') || L.nameKey('Jaren Jackson Jr.') !== 'jarenjackson') throw new Error('name key');
+    const here = new URL('.', import.meta.url), tix = fs.readFileSync(new URL('prob_tickets.mjs', here), 'utf8'), app = fs.readFileSync(new URL('../index.html', here), 'utf8');
+    for (const n of L.PRICE_BUCKETS) if (!tix.includes("['" + n + "'")) throw new Error('ticket robot bucket renamed: ' + n);
+    if (!tix.includes('VETO = 0.10') || !tix.includes('x.chance - x.ask - fee')) throw new Error('ticket robot price check changed');
+    if (!app.includes('need = ask + 0.07 * ask * (1 - ask), gap = ch - need, b = gap < 0 ? 0 : gap < 0.05 ? 1 : gap < 0.1 ? 2 : 3')) throw new Error('app price sums differ from priceRead');
+    if (!app.includes("data/sports/kalshi_props.json?t=") || !app.includes('data-ppfind="1"') || !app.includes('id="ppQ"')) throw new Error('app price / find wiring missing'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
