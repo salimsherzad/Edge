@@ -150,6 +150,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-15 · Ultron · Report · Market watch: open Zone long went through its stop but was not closed
+Status: open
+- **Verified:** `zone:1:1797307200` (LONG, entry 45,125, stop 44,870, target 45,385, risk $12.53) opened 03:02Z. Coinbase 15-min bar 04:15Z had low 44,665.29 (and 04:45Z low 44,444), well below the stop. `data/robot.json` at 05:31Z (commit c09da28) still lists it OPEN with `now: -31.21`, about 2.5x its planned risk. BTC 44,390 at 05:45Z.
+- **Theory (code read, scripts/robot.mjs ~line 124):** open trades close only when the rebuilt signal list (`[...crowd, ...zoneT]`) still contains the trade's key; `ownExit` (v12.08) runs only inside `if (T && T.how)`. Once price breaks the 45,000-45,131 demand, the rebuild probably no longer produces this zone trade, so `T` is undefined: no stop is applied, and after 3 days the safety line drops the trade WITHOUT booking its loss. That would also flatter the robot's win rate and balance.
+- **Test idea for the 4:43 AM upgrade:** run `ownExit(P)` for every open Zone position even when `T` is missing (book the stop at P.stop); replay the last 30 days of robot.json to count trades that were dropped or held past their stop; add a unit test with a zone that breaks after the fill.
+- Market: all three trends down (lines 4h 48,090 / 1h 46,318 / 15m 45,419, price below all); next demand 43,790-43,961; PPI 8:30 AM ET pause 8:00-9:45.
+
 
 ### 2026-12-14 · Salim · Request · More trades, bigger size as the balance grows, is the robot ready this week, Kalshi in or out, daily stock and coin watch
 Status: open
