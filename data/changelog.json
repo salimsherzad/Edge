@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 15",
+  "title": "Fixed: market headlines were often 10-20 hours old (v12.42)",
+  "items": [
+   "The news robot (\"Why is it moving?\" / \"Market news\" on the first screen) was planned every 30 minutes, but GitHub only started it 1-2 times a day. Today the headlines were 7 hours old.",
+   "Now the always-on server starts the news robot itself whenever the last check is more than an hour old. The \"Worth a look\" stock and coin card rides the same robot, so it also refreshes on time.",
+   "The news box now says when it was last checked: green when fresh, red with \"late\" when it is more than 3 hours old, so stale news can never look fresh again.",
+   "No trading, bet or pick rule changed."
+  ]
+ },
+ {
+  "date": "Dec 15",
   "title": "New: \"Worth a look · buy and hold\" card, updated by itself every day (v12.41)",
   "items": [
    "Your Dec 14 request. A gold card on the first screen now shows, every day: big companies that still make money but are far below their 1-year high, new stocks coming to the market this week and next, new coins on Coinbase, and news about shares moving onto the blockchain.",
@@ -180,16 +190,6 @@
    "The server now makes and grades the next 15-min call for every window, even with the app closed.",
    "The call card shows the server's record, the mistakes it keeps making (conditions where it is right under 47%), and its last misses.",
    "Every night it re-tests the call on 150 days of prices and checks a fix for each mistake; a fix ships only if it works in every period. First check: London hours and following the 15m trend are weak spots for B and C calls (already no-bet); applying them to A made A worse, so A is unchanged."
-  ]
- },
- {
-  "date": "Dec 13",
-  "title": "BRK checked on the 1-hour Kalshi market: no edge; BRK balance fixed (v12.22)",
-  "items": [
-   "You asked to try the zone-break bets on other time frames. Before starting a 1-hour stream, the BRK rules were replayed on Kalshi's 1-hour Bitcoin market: 70 past days, 1,598 hours, real Kalshi prices, fees included. Result: 1,531 bets (22 a day), won 61.4% but paid 63.3c on average = LOST 3.4c a contract, in all 3 periods. A random side lost 2.0c, so the rules did worse than a coin. $100 at 10% a bet ended at $0.98.",
-   "A second version with every read stretched to fit the hour (20-minute pressure, 5-minute candles, 1-hour trend) lost the same: 3.1c a contract, all 3 periods. Real zone breaks were the worst part (about -4 to -5c). So NO 1-hour paper stream is started: it would only pay fees. The test re-runs every night with the newest hours and shows on the BRK box (Trade tab) in red.",
-   "Fix: the BRK box showed a balance one bet behind (Vision found $78 shown when the results said $86.36; the gap was exactly the last bet's payout, no money was missing). The balance, settled bets and the open stake are now refreshed every robot run.",
-   "Fix before it could bite: MAX and BRK work out their balance from their last 600 bets. In a few days the oldest bets would have dropped off that list and silently changed the balance and the next stake. Results that drop off are now kept in a running total."
   ]
  }
 ]
