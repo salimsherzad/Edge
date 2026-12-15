@@ -378,7 +378,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.41';
+const VERSION = '12.42';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1264,12 +1264,12 @@ function render() {
   // hour status
   const hs = hourStats(); const ch = nyHour(now); const cur = hs[ch];
   $('hourBox').innerHTML = cur.n >= 8 ? (cur.w / cur.n >= 0.55 ? `<div class="goodbox">Good hour: signals won ${pct(cur.w / cur.n)} at ${hourName(ch)} (${cur.n} results)</div>` : cur.w / cur.n <= 0.45 ? `<div class="warnbox">Bad hour: signals only won ${pct(cur.w / cur.n)} at ${hourName(ch)}. Be careful.</div>` : '') : '';
-  // WHY IS IT MOVING: price change + latest headlines (news robot, every 30 min)
+  // WHY IS IT MOVING: price change + latest headlines (news robot, started by the server about every hour since v12.42)
   { const el = $('newsBox'); if (el) { const c60 = D.c60; const p1 = c60.length > 1 ? c60.at(-2).c : null, p24 = c60.length > 24 ? c60.at(-25).c : null;
       const ch1 = p1 ? (R.price - p1) / p1 * 100 : 0, ch24 = p24 ? (R.price - p24) / p24 * 100 : 0; const big = Math.abs(ch24) >= 5 || (CHK && CHK.a60 && p1 && Math.abs(R.price - p1) >= 2 * CHK.a60);
       const items = NEWS && NEWS.items ? NEWS.items.filter(x => now - x.t < 36 * 3600e3) : []; const top = [...items.filter(x => x.big), ...items.filter(x => !x.big)].slice(0, big ? 5 : 3);
       const ago = t => { const m = Math.round((now - t) / 60000); return m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'; };
-      el.innerHTML = top.length ? `<details class="card" ${big ? 'open' : ''} style="padding:10px 12px;${big ? 'border-color:' + (ch24 < 0 ? 'var(--down)' : 'var(--up)') : ''}"><summary class="row" style="margin:0;cursor:pointer"><b>${big ? '⚡ Why is it moving?' : '📰 Market news'}</b><b class="${ch24 < 0 ? 'down' : 'up'}">${ch24 >= 0 ? '+' : ''}${ch24.toFixed(1)}% 24h · ${ch1 >= 0 ? '+' : ''}${ch1.toFixed(1)}% 1h</b></summary>${top.map(x => `<a href="${esc(x.link)}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-top:1px solid var(--line)"><div style="font-weight:${x.big ? 700 : 500}">${esc(x.title)}</div><div class="sm">${esc(x.src)} · ${ago(x.t)}</div></a>`).join('')}<div class="note">Headlines from CoinDesk, Cointelegraph, Decrypt, The Block, Bitcoin Magazine and CNBC, updated every 30 minutes. Tap one to read it. The AI tab can explain it in depth.</div></details>` : ''; } }
+      el.innerHTML = top.length ? `<details class="card" ${big ? 'open' : ''} style="padding:10px 12px;${big ? 'border-color:' + (ch24 < 0 ? 'var(--down)' : 'var(--up)') : ''}"><summary class="row" style="margin:0;cursor:pointer"><b>${big ? '⚡ Why is it moving?' : '📰 Market news'}</b><b class="${ch24 < 0 ? 'down' : 'up'}">${ch24 >= 0 ? '+' : ''}${ch24.toFixed(1)}% 24h · ${ch1 >= 0 ? '+' : ''}${ch1.toFixed(1)}% 1h</b></summary>${top.map(x => `<a href="${esc(x.link)}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-top:1px solid var(--line)"><div style="font-weight:${x.big ? 700 : 500}">${esc(x.title)}</div><div class="sm">${esc(x.src)} · ${ago(x.t)}</div></a>`).join('')}<div class="note">${(() => { const u = Date.parse(NEWS.updated || 0), old = !u || now - u > 3 * 3600e3; return `<b class="${old ? 'down' : 'up'}">${u ? 'Checked ' + ago(u) : 'Not checked yet'}</b>${old ? ' (late: the news robot should check about every hour)' : ''}. `; })()}Headlines from CoinDesk, Cointelegraph, Decrypt, The Block, Bitcoin Magazine and CNBC, checked about every hour. Tap one to read it. The AI tab can explain it in depth.</div></details>` : ''; } }
   // timeframe alignment (like Bucko): trend on each candle size
   { const tfs = [['1m', D.c1.slice(-150)], ['5m', D.c5.slice(-150)], ['15m', D.c15.slice(-150)], ['1h', D.c60.slice(-150)], ['6h', D.c6h.slice(-150)]].map(([n, c]) => [n, E.trendSign(c)]);
     const up = tfs.filter(x => x[1] > 0).length, dn = tfs.filter(x => x[1] < 0).length;
