@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 15",
+  "title": "New: \"Worth a look · buy and hold\" card, updated by itself every day (v12.41)",
+  "items": [
+   "Your Dec 14 request. A gold card on the first screen now shows, every day: big companies that still make money but are far below their 1-year high, new stocks coming to the market this week and next, new coins on Coinbase, and news about shares moving onto the blockchain.",
+   "Every line is a fact with its source and its risk in plain words. It is not a tip. When there is nothing good, the card says so.",
+   "Today: 75 big companies checked, 31 are 25% or more below their high (the market is down hard); the 6 biggest drops that still earn a profit are Oracle, Lam Research, Applied Materials, Intuit, Lululemon and ServiceNow, all still falling. No real company is listing this week (only one blank-check shell, left out). No new coin yet: the Coinbase list was saved today, new listings show from tomorrow.",
+   "Honest record: every idea shown is saved with its price that day and checked again daily, next to simply buying the S&P 500 (or Bitcoin for coins). The record starts tomorrow.",
+   "Runs inside the News robot about 4 times a day. Free public sources only (Nasdaq IPO calendar, Yahoo Finance, Coinbase, news feeds). No trading or bet rule changed."
+  ]
+ },
+ {
+  "date": "Dec 15",
   "title": "Crowd trades now also close on their own stop (v12.40)",
   "items": [
    "Safety fix: if a Crowd trade ever drops out of the robot's rebuilt signal list, it now closes on its own stop, trend flip or 24-hour limit instead of sitting open and being dropped after 3 days with no result booked. Same fix the Zone signal got in v12.39. No signal, size or bet rule changed.",
@@ -179,16 +190,6 @@
    "A second version with every read stretched to fit the hour (20-minute pressure, 5-minute candles, 1-hour trend) lost the same: 3.1c a contract, all 3 periods. Real zone breaks were the worst part (about -4 to -5c). So NO 1-hour paper stream is started: it would only pay fees. The test re-runs every night with the newest hours and shows on the BRK box (Trade tab) in red.",
    "Fix: the BRK box showed a balance one bet behind (Vision found $78 shown when the results said $86.36; the gap was exactly the last bet's payout, no money was missing). The balance, settled bets and the open stake are now refreshed every robot run.",
    "Fix before it could bite: MAX and BRK work out their balance from their last 600 bets. In a few days the oldest bets would have dropped off that list and silently changed the balance and the next stake. Results that drop off are now kept in a running total."
-  ]
- },
- {
-  "date": "Dec 12",
-  "title": "Player model: its \"90%+\" lines are now honest (v12.21)",
-  "items": [
-   "The model's safest lines were a little too sure: when it said about 95%, they really hit 93.4% (546,872 lines over a full season it never saw). That matters most on long tickets, where a small gap on every leg adds up.",
-   "Fix: a final correction step, learned again every run from earlier games only. In the same test its 90%+ lines now say 94.4% and hit 94.2%, closer in all 6 parts of the season. Picking power is unchanged: its best 20% of the board's lines hit 82.9% vs 73.9% for the board rule, ahead in all 6 parts.",
-   "Also tried and NOT kept: modelling nights when a player's minutes are cut short. It helped only a little (95.0% -> 94.5% said, 93.5% hit) and added nothing once the correction step was there.",
-   "Model tickets test re-run with it: a 3-leg Safest ticket now says 85% and won 84% (before: said 87%, won 80%). Still IN TEST (shadow): the board rules stay in charge. Sports > NBA > Model chances shows the 90%+ result."
   ]
  }
 ]

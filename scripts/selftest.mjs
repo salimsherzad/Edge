@@ -172,4 +172,27 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (Z.settleOpen({ ...P, stop: 43000 }, undefined, c15, Tn, now, up).close) throw new Error('open crowd closed early');
     if (Z.crowdOwnExit(P, c15, Tn, [1]) !== null) throw new Error('bad trend data must not judge');
     const r = Z.settleOpen(P, { how: null }, c15, Tn, now, up); if (r.close) throw new Error('rebuild still decides while it lists the trade'); }); }
+// Stock + coin watch (v12.41): the rules on made-up numbers (drop + profit rule, shells, coin list diff, the record never re-prices an idea).
+{ const W = await import('./watch_lib.mjs'), fs = await import('node:fs');
+  t('watch: rules, shells, coin diff, honest record, wiring', () => {
+    const ramp = (a, b, n = 250) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1)), f = W.priceFacts(ramp(200, 100)), up = W.priceFacts(ramp(100, 200));
+    if (!f || f.drop !== 50 || f.above200 !== false || up.drop !== 0 || W.priceFacts(ramp(1, 2, 30)) !== null) throw new Error('price facts ' + JSON.stringify(f));
+    const P = W.pickStocks([{ sym: 'A', name: 'A', f, profit: 5e9 }, { sym: 'B', name: 'B', f, profit: -1 }, { sym: 'C', name: 'C', f, profit: null }, { sym: 'D', name: 'D', f: up, profit: 9e9 }, { sym: 'E', name: 'E', f: W.priceFacts(ramp(200, 100, 100)), profit: 1e9 }]);
+    if (P.length !== 1 || P[0].sym !== 'A' || !/^Risk: /.test(P[0].risk) || !P[0].fact.includes('50% below')) throw new Error('stock rule ' + JSON.stringify(P.map(x => x.sym)));
+    const I = W.ipoRows([{ dealID: 1, companyName: 'Real Co', proposedTickerSymbol: 'RC', expectedPriceDate: '12/18/2026', proposedSharePrice: '15.00-17.00', dollarValueOfSharesOffered: '$300,000,000' }, { dealID: 2, companyName: 'Zed Acquisition Corp', proposedTickerSymbol: 'ZEDU', expectedPriceDate: '12/16/2026', proposedSharePrice: '10.00' }, { dealID: 3, companyName: 'Far Co', expectedPriceDate: '2/01/2027' }],
+      [{ dealID: 4, companyName: 'Old Co', proposedTickerSymbol: 'OC', pricedDate: '11/01/2026', proposedSharePrice: '9.00' }, { dealID: 5, companyName: 'New Co', proposedTickerSymbol: 'NC', pricedDate: '12/10/2026', proposedSharePrice: '9.00', dollarValueOfSharesOffered: '$8,000,000' }], '2026-12-15');
+    if (I.map(r => r.name).join() !== 'Real Co,New Co,Zed Acquisition Corp' || !I[2].shell || I[0].date !== '2026-12-18' || !/very small/.test(I[1].risk)) throw new Error('ipo rows ' + JSON.stringify(I.map(r => r.name)));
+    const prod = n => Array.from({ length: n }, (_, i) => ({ base_currency: 'C' + i, quote_currency: 'USD', status: 'online' })), k = prod(150).map(p => p.base_currency);
+    const d0 = W.diffCoins(prod(150), []), d1 = W.diffCoins([...prod(150), { base_currency: 'NEW', quote_currency: 'USD', status: 'online' }, { base_currency: 'OFF', quote_currency: 'USD', status: 'delisted' }], k), d2 = W.diffCoins(prod(20), k), d3 = W.diffCoins(prod(200), k);
+    if (d0.fresh.length || !d0.reset || d1.fresh.join() !== 'NEW' || !d2.bad || d2.known !== k || d3.fresh.length || !d3.reset) throw new Error('coin diff');
+    const now = Date.parse('2026-12-15T12:00:00Z'), N = W.tokenNews([{ t: now - 3600e3, title: 'Nasdaq plans venue for tokenized stocks', src: 'x', link: 'https://a' }, { t: now - 7200e3, title: 'Nasdaq plans venue for tokenized stocks - Other', src: 'y', link: 'https://b' }, { t: now - 3600e3, title: 'Bitcoin falls again', src: 'x' }, { t: now - 20 * 86400e3, title: 'Old tokenized shares story', src: 'x' }], now);
+    if (N.length !== 1) throw new Error('token news ' + N.length);
+    const L = []; if (!W.addIdea(L, { id: 'stock:A', kind: 'stock', first: '2026-12-10', px0: 100, bench0: 50 }) || W.addIdea(L, { id: 'stock:A', kind: 'stock', first: '2026-12-12', px0: 80, bench0: 50 }) || W.addIdea(L, { id: 'stock:Z', kind: 'stock', first: '2026-12-12', px0: 0 })) throw new Error('idea added twice / without a price');
+    W.addIdea(L, { id: 'stock:T', kind: 'stock', first: '2026-12-15', px0: 10, bench0: 50 });
+    const g = W.gradeLedger(L, x => x.id === 'stock:A' ? { px: 110, bench: 51 } : { px: 5, bench: 51 }, '2026-12-15');
+    if (g.ledger[0].px0 !== 100 || g.ledger[0].chg !== 10 || g.record.stock.n !== 1 || g.record.stock.avg !== 10 || g.record.stock.bench !== 2 || g.record.stock.ahead !== 1) throw new Error('record ' + JSON.stringify(g.record)); // today's idea is not graded yet
+    const y = fs.readFileSync('.github/workflows/news.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), src = fs.readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8');
+    if (!y.includes('scripts/watch.mjs') || !y.includes('data/watch.json data/watch_ledger.json data/watch_state.json')) throw new Error('watch not in the News robot');
+    if (!app.includes('id="watchCard"') || !app.includes("data/watch.json?t=") || !app.includes('loadWatch()')) throw new Error('app card missing');
+    if (/\bbuy now\b|guarantee/i.test(src + app.slice(app.indexOf('function renderWatch'), app.indexOf('// MARKET BRIEF')))) throw new Error('watch must never read like a tip'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
