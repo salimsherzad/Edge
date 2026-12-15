@@ -1,5 +1,21 @@
 # Fable builder: target progress (Ultron (Fable) keeps this short list; each run continues from here)
 
+## T6 Salim's Dec 14 requests (live message; do these before T1-T3, one per run)
+- STOCK + COIN WATCH (new daily duty, also in data/team.md Mission): build scripts/watch.mjs in a daily workflow -> data/watch.json + a highlighted
+  card in the app ("Worth a look · buy and hold"): (1) IPO calendar this week / next (free: api.nasdaq.com/api/ipo/calendar), (2) big, profitable
+  companies far below their high (free prices; state the drop and why), (3) new coin listings on Coinbase (public products list, diff vs yesterday),
+  (4) tokenized stocks news. Facts + source + the risk in one plain line each; "nothing good today" is valid; never a guaranteed tip. Keep a
+  record of every idea shown and its price since (self-grading). NEXT: build it (not started).
+- MORE TRADES (4-5 a day, 1h / 4h set-ups): the robot already makes 5.5 a day; the trading signals are about break-even without one Crowd trade.
+  Work: find a SECOND signal that earns on 4-6 months (1h / 4h set-ups in research/trade_search.mjs + strategy library), test per the team rule,
+  run it as its own practice stream. Do NOT raise the count with untested scalps (5-min scalper -$323, lab -$375, open scalps no edge).
+- SIZE GROWS WITH THE BALANCE: already true (1% of the current balance at risk). NEXT: show it plainly on the Trade tab ("at $600 the robot
+  risks $6 a trade, at $1,000 $10; position about 4x the account") and test 1% vs 2% vs "whole balance, no leverage" on the 6-month sim.
+- READY? Go-live check each night stays the judge. Add a plain "Ready meter" on the Trade tab: profit without the best trade, per live signal,
+  trades needed. Honest answer Dec 14: NOT READY (profit rests on one Crowd trade + the retired Rules signal).
+- KALSHI ("coffee" in Salim's voice message, to be confirmed): losing in every form, no tested edge. If Salim confirms: fold the Kalshi boxes
+  away behind one "Kalshi (paused, no edge found)" line, stop the paper bet streams, keep the cheap nightly tests. Never delete.
+
 ## T5 Salim's Dec 12 requests (added by Ultron; do these first)
 - BRK (v12.16, live paper stream in scripts/robot.mjs, $100, 10% a bet, minutes 2-10 of each 15-min window): bet the side of a supply (UP) /
   demand (DOWN) zone break when pressure, continuation, 15m trend and the line agree; skip coin flips. Salim wants 50-90 bets in 24 h and

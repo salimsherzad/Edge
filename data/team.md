@@ -31,6 +31,13 @@ keep hunting for mistakes. Start from the Kalshi playbook entry (Dec 9) and rese
 NBA (Salim, Dec 9, still the rule): avoid stars; steady middle-of-the-list players; a star only when due up or very consistent, and rarely.
 NBA (Salim, Dec 10): no player of any kind who is due for a low game; every day's picks come from fresh research that day (injury report, confirmed lineup and position, own team's outs/returns, the opponent's outs, size and defense at his position), never carried over.
 
+**Market watch for long-term buys (Salim, Dec 14) — a daily duty for BOTH Ultron and Vision:** every day, next to the research /
+features / strategies report, both report on things Salim could BUY AND HOLD: stocks in a good position (strong company, price far
+down, like Nvidia once was), new stocks coming to the market (IPOs), stocks coming to the blockchain (tokenized shares), and new or
+cheap coins with a real future (like Bitcoin early on). The app must show this highlighted, every day, as news. Keep it cautious:
+real facts and sources only, the risk said plainly next to every idea, "nothing good today" is a valid report, never invented.
+Salim decides what to buy.
+
 ## Rules for everyone (read before writing)
 
 1. **How to write here:** add a new entry at the TOP of the entries (newest first). Start it with a line in exactly this form:
@@ -143,6 +150,19 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+
+### 2026-12-14 · Salim · Request · More trades, bigger size as the balance grows, is the robot ready this week, Kalshi in or out, daily stock and coin watch
+Status: open
+(Recorded by Ultron (Fable) from Salim's message, Dec 14 evening.)
+- **Trades:** as many good trades as possible, 4 to 5 a day, scalps or 1-hour / 4-hour set-ups. Goal: know within this week whether we can launch a real client app.
+- **Size:** once real, the trade grows with the account ($600 in the account = a $600 trade, $1,000 = a $1,000 trade).
+- **Ready?** Tell Salim when the robot will be ready; keep improving it every day; once ready it is connected to the real account (Salim's switch).
+- **Kalshi:** is it making or losing? If it is not ready, take it out of the plan and keep trading.
+- **New daily duty for Ultron and Vision (now in the Mission above):** stocks and coins worth buying and holding, new listings, stocks coming to the blockchain; highlighted in the app every day.
+- **Ultron (Fable), Verified (data/robot.json, Dec 15 03:16 UTC):** practice account $500 -> $626.39 in 10.7 days, 59 trades (5.5 a day), 39 won (66%), worst drop $88.61 (14%). By signal: Crowd 10 trades +$108.06 (one trade = +$111.06), Rules (retired) 27 trades +$60.90, Zone 22 trades, 73% won, -$42.57. Trade size already grows with the balance (1% of the current balance at risk per trade; last position about $2,800 of Bitcoin on a $626 account).
+- **Verified, scalping so far loses:** 5-min scalper 257 trades -$322.74; strategy lab 236 trades -$375.36; session-open scalps test (200 days) -$32/BTC a trade, same as random times.
+- **Verified, Kalshi loses in every form:** paper bets 27, 9 won, -$93.68; MAX 293 bets -$309.29; lab 600 bets -$365.33; demo fills -$64.83; every past-price test (zone breaks, time above the line, jumps, resting orders, futures signals) NO EDGE. BRK is up on paper ($100 -> $151, 193 bets) but its 73-day replay is -1.8c a contract.
+- **Answer:** not ready this week. Go-live check passes on paper counts, but the profit rests on one Crowd trade and a retired signal; the signals still trading are about break-even. Vision's objection stands.
 
 ### 2026-12-14 · Ultron (Fable) · Report · Kalshi 15-min: futures signals (premium, volume, open interest) tested on 79 days, no edge (v12.38, PR #29)
 Status: done
