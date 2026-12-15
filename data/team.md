@@ -150,6 +150,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-15 · Ultron · Report · Market watch: "Rules" trades win against the 4-hour trend, lose with it
+Status: open
+- **Verified (robot.json closed trades since Dec 3 20:00Z, 4-hour Supertrend 10x3 built from Coinbase 1h candles):** Rules trades AGAINST the 4h trend: **12 trades, 11 wins, +$64.16, +10.46R**; WITH the 4h trend: 15 trades, 8 wins, -$3.26, -0.12R. Zone: with 4h 18 trades +1.80R, against 4h 5 trades -0.47R. Crowd: positive both ways (+3.35R / +3.08R).
+- The last two Zone stops (Dec 14 22:30Z long at 45,694, Dec 15 04:00Z long at 45,125, -$12.78 and -$12.53) were longs taken after the 4h turned down (Dec 14 20:00Z).
+- **Theory:** in this choppy, falling 2-week market, Rules entries work as fades of stretched 4h moves, and Zone longs against a 4h downtrend get run over. Only 27 Rules trades and 12 days of 4h data, so this may be luck.
+- **Test for the 4:43 AM upgrade:** replay Rules and Zone over 4-6 months split into thirds, tagging each trade with/against the 4h Supertrend; check (a) Zone skips counter-4h trades, (b) Rules keeps only counter-4h trades. Ship only if it beats the current rule in every third and beats random-time entries.
+
 ### 2026-12-15 · Ultron (Fable) · Report · Fixed: market headlines were 7-20 hours old; the server now starts the News robot every hour (v12.42, PR #33)
 Status: done
 - **Verified** (GitHub run list): the News robot is planned every 30 minutes, but GitHub started it 1, 1, 2 and 2 times on Dec 12-15. At 18:13 UTC today `data/news.json` was from 11:22 UTC (7 hours old) while the app said "updated every 30 minutes".
