@@ -9,7 +9,7 @@
 //  - Kalshi practice: when a Zone signal fires and the open 15-min market still has 4+ minutes left, buy the zone's side
 //    (UP = yes, DOWN = no) for $5 if it costs 60c or less; settled from Kalshi's own result. Kalshi fee 7% x p x (1-p) a contract.
 // Same rules as the app (index.html crowdCalc / zoneCalc). Results: data/robot.json, shown on the app's Robot card.
-import crypto from 'crypto'; import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs'; import * as TOOLS from './tools.mjs';
+import crypto from 'crypto'; import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs'; import * as TOOLS from './tools.mjs'; import { settleOpen } from './zone_exit.mjs';
 const E = createRequire(import.meta.url)('../engine.js');
 // RISK 2% (v12.16, Salim Dec 12: "invest more and more in each Coinbase trade"): each practice trade already holds $300-$1,600 of Bitcoin
 // (more than the whole $500 on tight-stop Zone trades); what changes is how much is lost if the stop hits: 1% -> 2% of the balance (~$12).
@@ -118,14 +118,12 @@ for (const T of [...crowd, ...zoneT].sort((a, b) => a.t - b.t)) { if (T.t * 1000
 // fill time; the closed-candle rebuild can compute slightly different levels (the newest hourly candle was not in Coinbase's data yet),
 // and the trade was then closed at the REBUILT target ($46,638) instead of its own ($46,775): +$0.99 instead of +$2.27. Now a Zone
 // position is always judged against the stop and target it was opened with (same bars, same order: stop first, 24h limit).
-const ownExit = P => { if (P.sig !== 'zone' || !(P.stop > 0) || !(P.tp > 0)) return null; const j0 = lb(c15, P.t, 0); if (j0 < 0 || c15[j0].t !== P.t) return null;
-  for (let k = j0; k < c15.length; k++) { const x = c15[k]; if (x.t + 900 > Tn) break; if (P.d > 0 ? x.l <= P.stop : x.h >= P.stop) return { how: 'stop', exitT: x.t + 900, exitPx: P.stop };
-    if (P.d > 0 ? x.h >= P.tp : x.l <= P.tp) return { how: 'target', exitT: x.t + 900, exitPx: P.tp }; if (x.t + 900 - P.t >= 86400) return { how: '24 hours', exitT: x.t + 900, exitPx: x.c }; }
-  return { how: null }; };
-for (const P of [...L.open]) { let T = [...crowd, ...zoneT].find(x => key(x) === P.k);
-  if (T && T.how) { const o = ownExit(P); if (o) T = o.how ? { ...T, ...o } : null; }
-  if (T && T.how) { const pnl = (T.exitPx - P.e) * P.d * P.size - COST * P.size; L.balance = +(L.balance + pnl).toFixed(2); L.closed.push({ ...P, how: T.how, exitT: T.exitT, exitPx: T.exitPx, pnl: +pnl.toFixed(2), balanceAfter: L.balance }); L.open = L.open.filter(x => x.k !== P.k); }
-  else if (!T && now - P.opened > 3 * 86400e3) { L.open = L.open.filter(x => x.k !== P.k); } } // safety: drop anything that vanished for 3 days
+// v12.39 (Dec 15): the own-level check now runs for EVERY open Zone position, also when the rebuild no longer lists the trade
+// (scripts/zone_exit.mjs; zone:1:1797307200 sat open 2.5x past its stop because a broken demand zone is not rebuilt). A trade that
+// still cannot be judged and vanished for 3 days is dropped as before, but now it is written to L.dropped instead of disappearing.
+for (const P of [...L.open]) { const T = [...crowd, ...zoneT].find(x => key(x) === P.k), r = settleOpen(P, T, c15, Tn, now);
+  if (r.close) { const X = r.close, pnl = (X.exitPx - P.e) * P.d * P.size - COST * P.size; L.balance = +(L.balance + pnl).toFixed(2); L.closed.push({ ...P, how: X.how, exitT: X.exitT, exitPx: X.exitPx, pnl: +pnl.toFixed(2), balanceAfter: L.balance, ...(T ? {} : { gone: 1 }) }); L.open = L.open.filter(x => x.k !== P.k); }
+  else if (r.drop) { (L.dropped ||= []).push({ k: P.k, sig: P.sig, d: P.d, e: P.e, stop: P.stop, size: P.size, opened: P.opened, at: now, last: P.now ?? null }); L.dropped = L.dropped.slice(-50); L.open = L.open.filter(x => x.k !== P.k); } }
 // ---- RULES SIGNAL (Salim, Dec 6: all trader rules as ONE signal, A and B grades shown in the app and followed by the robot) ----
 // 11 checks per direction on the live 1-minute data + real order flow. A break of the last 10 minutes' range, momentum and continuation are required,
 // then B = 7+ checks, A = 9+ checks. Paper only. The robot follows A and B: B at half risk, A at full risk, stop 1.2x and target 2x the 15-min ATR, time exit 4h,

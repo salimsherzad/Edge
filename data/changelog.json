@@ -1,5 +1,16 @@
 [
  {
+  "date": "Dec 15",
+  "title": "Fixed: a Zone trade went through its stop and the robot did not close it (v12.39)",
+  "items": [
+   "What happened: the practice robot bought Bitcoin at 45,125 at 10 PM ET with its stop at 44,870. Price fell through the stop about an hour later, but the trade stayed OPEN and kept losing (down $33 on a planned $12.53 risk when the market watch caught it).",
+   "Why: the robot only checked a trade's stop while the zone that made the trade was still on its list. Once price broke the zone, the zone left the list and nobody looked at the stop any more. After 3 days the trade would have been removed with NO loss counted, which would have made the record look better than it is.",
+   "Fix: every open Zone trade is now checked against its own stop and target on every run, whether or not its zone still exists. The trade above is closed at its stop: −$12.53, practice balance $626.39 → $613.86.",
+   "Also: if a trade ever has to be removed without a result, it is now written down (not silently dropped). Looking back, 4 early Zone trades (Dec 6–8) were opened and have no recorded result; their stops were not saved then, so they cannot be re-graded. The true record is a little worse than shown.",
+   "A new automatic check (made-up prices: a zone that breaks after the fill) runs with every update so this cannot come back unnoticed. No signal or bet rule changed."
+  ]
+ },
+ {
   "date": "Dec 14",
   "title": "Futures signals tested on Kalshi 15-min: no edge, and the robot now re-tests it every night (v12.38)",
   "items": [
@@ -178,13 +189,6 @@
    "New practice stream with its own fake $500 (Trade tab, blue card): on weekdays it trades Bitcoin at the Asia, London and New York opens, about 3 trades a day, 2% risk a trade, $30 per Bitcoin cost. It is separate from the robot, so the robot's go-live record stays clean.",
    "Tested first on 200 days of 5-minute prices, 408 rule versions, judged only on days the rules had never seen: 237 trades, won 41%, LOST about $32 per Bitcoin a trade after costs ($500 became $453). The same trades at random times lost the same, so the opens gave NO EDGE. The card shows this in red; the stream runs so we can watch it on new days.",
    "It improves by itself: the test re-runs every night with the newest days, and every 30 days each open's rule is re-picked from past trades only."
-  ]
- },
- {
-  "date": "Dec 12",
-  "title": "Kalshi demo fill count no longer goes backwards (v12.19)",
-  "items": [
-   "Vision found the 'Real Kalshi demo fills' count falling (29 to 27 to 26) while attempts rose. Cause: the robot keeps only the last 600 lab bets, so old filled bets dropped off the list and out of the count. Bets that fall off are now added to a running total first. Fills lost before this fix are not counted back."
   ]
  }
 ]

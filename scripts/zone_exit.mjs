@@ -1,0 +1,26 @@
+// Zone trade's own exit (v12.08 rule, moved here in v12.39 so the selftest can run it).
+// A live Zone position is judged ONLY against the stop and target it was opened with, on closed 15-min bars from its fill bar on:
+// stop first, then target, then the 24-hour limit. Returns null when the fill bar is not in the candles (cannot judge),
+// { how: null } while still open, or { how, exitT, exitPx }.
+// v12.39 (Dec 15, market watch: zone:1:1797307200 sat OPEN 2.5x past its stop): this must run for EVERY open Zone position, also when
+// the rebuilt signal list no longer contains the trade (a demand zone that price broke is not rebuilt, so the old code never looked at
+// the stop and would have dropped the trade after 3 days without booking the loss).
+export const lb = (arr, t, g = 0) => { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t + g <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+export function zoneOwnExit(P, c15, Tn) {
+  if (!P || P.sig !== 'zone' || !(P.stop > 0) || !(P.tp > 0)) return null;
+  const j0 = lb(c15, P.t, 0); if (j0 < 0 || c15[j0].t !== P.t) return null;
+  for (let k = j0; k < c15.length; k++) { const x = c15[k]; if (x.t + 900 > Tn) break;
+    if (P.d > 0 ? x.l <= P.stop : x.h >= P.stop) return { how: 'stop', exitT: x.t + 900, exitPx: P.stop };
+    if (P.d > 0 ? x.h >= P.tp : x.l <= P.tp) return { how: 'target', exitT: x.t + 900, exitPx: P.tp };
+    if (x.t + 900 - P.t >= 86400) return { how: '24 hours', exitT: x.t + 900, exitPx: x.c }; }
+  return { how: null };
+}
+// What to do with one open position this run. T = the same trade in the rebuilt signal list (or undefined when it vanished).
+// Returns { close: { how, exitT, exitPx } } | { drop: true } | {} (keep).
+export function settleOpen(P, T, c15, Tn, nowMs) {
+  const o = zoneOwnExit(P, c15, Tn);
+  if (o) return o.how ? { close: { how: o.how, exitT: o.exitT, exitPx: o.exitPx } } : {}; // Zone with its own levels: they decide, with or without T
+  if (T && T.how) return { close: { how: T.how, exitT: T.exitT, exitPx: T.exitPx } };
+  if (!T && nowMs - P.opened > 3 * 86400e3) return { drop: true }; // safety: vanished for 3 days and cannot be judged
+  return {};
+}
