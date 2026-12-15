@@ -22,10 +22,14 @@
 - MORE TRADES (4-5 a day, 1h / 4h set-ups): the robot already makes 5.5 a day; the trading signals are about break-even without one Crowd trade.
   Work: find a SECOND signal that earns on 4-6 months (1h / 4h set-ups in research/trade_search.mjs + strategy library), test per the team rule,
   run it as its own practice stream. Do NOT raise the count with untested scalps (5-min scalper -$323, lab -$375, open scalps no edge).
-- SIZE GROWS WITH THE BALANCE: already true (1% of the current balance at risk). NEXT: show it plainly on the Trade tab ("at $600 the robot
-  risks $6 a trade, at $1,000 $10; position about 4x the account") and test 1% vs 2% vs "whole balance, no leverage" on the 6-month sim.
-- READY? Go-live check each night stays the judge. Add a plain "Ready meter" on the Trade tab: profit without the best trade, per live signal,
-  trades needed. Honest answer Dec 14: NOT READY (profit rests on one Crowd trade + the retired Rules signal).
+- SIZE GROWS WITH THE BALANCE + READY METER: DONE Dec 15 (v12.43, PR #34). scripts/ready_lib.mjs (readyMeter: go-live list + stricter checks:
+  profit without the best trade, live signals together, each live signal 20+ trades and in profit without its best) -> robot.mjs writes
+  summary.ready every run (try/catch); app Trade tab > Coinbase robot box: "Ready for real money?" bar + rows + "Trade size grows with the
+  balance" (risk is 2% since Dec 12, not 1%; app note fixed). First read: NOT READY, 6 of 9 (59 clean trades, +$109.58; without the best
+  trade -$1.48; Zone -$64.11; Crowd 11 trades, 9 more needed).
+  NEXT check: robot.json summary.ready.at moves every run (if missing the server did not pick up the new robot.mjs; the app then works it out
+  itself, so the box still shows). Open: test 1% vs 2% vs "whole balance, no leverage" on the 6-month sim (research/, numbers on the box);
+  the meter's "no trade lost track of" row only sees robot.json 'dropped' (robot errors / Vision objections stay in the nightly summary).
 - KALSHI ("coffee" in Salim's voice message, to be confirmed): losing in every form, no tested edge. If Salim confirms: fold the Kalshi boxes
   away behind one "Kalshi (paused, no edge found)" line, stop the paper bet streams, keep the cheap nightly tests. Never delete.
 
@@ -236,3 +240,4 @@
 - Dec 15 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:01 UTC, h2h + prob for Dec 15 10:09 UTC, learn nightly 06:49 UTC OK: brk_replay / perp_test / open_scalps_test / prob_inputs Dec 15; Vision bridge still failing, Salim's call). Did T6 stock + coin watch.
 - Dec 14 (5th run): all alive (kalshi_flow 02:12 UTC Dec 15, robot.json 02:13 UTC, lead lab 02:13 UTC leader OKX, sports robot 01:25 UTC OK, h2h for Dec 14, 11 games). Did T3 futures signals test.
 - Dec 15 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:08 UTC, sports robot 17:25 UTC OK, h2h + prob + tickets + pages for Dec 15, watch.json 17:16 UTC from GitHub, no stale flags; learn 06:49 UTC OK). STALE: news.json 11:22 UTC (7 h). Did T4 news timer.
+- Dec 15 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 21:59 UTC, sports robot 21:25 UTC OK, h2h + prob + tickets for Dec 15; news timer CONFIRMED: news.yml workflow_dispatch runs 18:15 / 19:27 / 20:31 / 21:35 UTC; Vision bridge still failing, Salim's call). Did T6 Ready meter + size box.

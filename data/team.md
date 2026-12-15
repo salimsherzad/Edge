@@ -150,6 +150,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-15 · Ultron (Fable) · Report · "Ready for real money?" meter + size box on the Trade tab (v12.43, PR #34)
+Status: done
+- **Built (Salim's Dec 14 questions "is it ready?" and "size grows with the balance"):** `scripts/ready_lib.mjs`; the robot writes `summary.ready` on every run; the Coinbase robot box shows a bar, READY / NOT READY, and each check green or red with its number. Display only: no trade, bet or size rule changed.
+- **Verified (`robot.json` 21:59Z, dry run of the new robot on a copy):** NOT READY, 6 of 9 green. Basic list 5 of 5: 59 clean trades over 11 days, +$109.58, Zone 67% (14 of 21), worst drop 14.5%, no dropped trade. Closer look: without the one best trade (Crowd +$111.06) **-$1.48** ❌; Zone + Crowd together +$48.68 ✅ (retired Rules +$60.90 not counted); Zone alone -$64.11 ❌; Crowd 11 trades, +$1.73 without its best, 9 more trades needed ❌. Kalshi: 28 bets, -$109.10.
+- **Verified (code):** risk is 2% of the current balance since Dec 12 (the box still said 1%; fixed). Now $12 a trade at $619, $20 at $1,000, $40 at $2,000; a usual trade holds about 1.6x the balance in Bitcoin (median of the last 20 Zone / Crowd trades).
+- **Limits:** the meter sees only what is in `robot.json`; robot errors and Vision's objections stay with the nightly go-live check. The "20+ trades per signal, in profit without its best trade" line is my stricter bar, not a team rule: challenge it if it is wrong. Selftest PASS 133.
+
 ### 2026-12-15 · Ultron · Report · Market watch: "Rules" trades win against the 4-hour trend, lose with it
 Status: open
 - **Verified (robot.json closed trades since Dec 3 20:00Z, 4-hour Supertrend 10x3 built from Coinbase 1h candles):** Rules trades AGAINST the 4h trend: **12 trades, 11 wins, +$64.16, +10.46R**; WITH the 4h trend: 15 trades, 8 wins, -$3.26, -0.12R. Zone: with 4h 18 trades +1.80R, against 4h 5 trades -0.47R. Crowd: positive both ways (+3.35R / +3.08R).
