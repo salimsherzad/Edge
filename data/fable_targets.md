@@ -128,7 +128,18 @@
   side -> paper-buy the heavier side at the real ask (lighter side = control); resting streams MB / MBx follow B3-33. NO past test possible
   (Kalshi keeps no old books); thresholds set from frequency only (31 live looks). Live record at this run: 1,781 taker bets, J20-5 t -2.3,
   J10-5 t -2.6; resting MC 930 fills -0.75c (like the past test).
+- DONE Dec 14 (v12.38, PR #29): FUTURES SIGNALS (rest of NEXT 2). scripts/perp_lab.mjs (14 frozen signals: premium PZ / DP, volume V1 / V5, open
+  interest OU / OD, takers TK) + research/kalshi_lead/fetch_perp.mjs (OKX perp + index 1-min) + fetch_oi.mjs (Binance 5-min OI files) +
+  perp_test.mjs -> data/perp_test.json, nightly in learn.yml, shown in the Lead test box ("Futures signals"). 79 days, 7,409 windows: NO EDGE
+  (with -1.0c to -4.5c, against -0.9c to -7.4c; OU-30 with +2.8c on 158 bets, t 0.8, last third negative). Binance rows are stamped with the
+  START of their 5 minutes (fake +21c if read at the stamp): test uses the row 5 minutes before. Fresh-day record from Dec 16 inside the file
+  (PROVEN = 150+ windows, 7+ days, +1c, both halves, ahead of opposite, t >= 2). NOT added to the live lab (past data is clear, no server load).
+  Live lab at this run: book signals B1-60 -8.1c / B3-33 -10.8c (t -3.4), their lighter side +3.4c / +6.1c, 55 windows, 2 days: a lead
+  (bet AGAINST the heavier book side), already recorded as the control and as MBx (+6.9c a fill); do not touch thresholds, wait for 150 windows.
 - NEXT (in order):
+  000. Check the nightly futures step ran: data/perp_test.json 'updated' = today after 09:23 UTC, 'to' = yesterday, oiDays[1] within 2 days;
+     from Dec 17 fresh.days grows by 1 a night. If OKX is unreachable from GitHub the file still updates from the snapshot (then 'to' stops moving:
+     move the fetch to the server). If the book-fade lead holds at 150 windows: add frozen signals BX* (bet the lighter side) as their own ids.
   00. Check the book signals after the server redeploy: git show origin/live:data/lead_lab.json -> signals has B1-60 / B3-33 / B10-15 with
      n growing (~3-4 bets a window each), rest.rows has MB / MBx with posted > 0. If missing: the server did not redeploy. Do NOT change the
      thresholds after seeing results (a new number = a new id).
@@ -140,7 +151,7 @@
      cancel when the leader jumps against the order. Each as a new frozen stream, past test first (fetch_ticks data).
   1. Check the live record (git show origin/live:data/lead_lab.json) — after the redeploy rows must show "wnd" and "first" (new day rows carry wn/gs2/fn): server loop alive after the redeploy, bets graded, leader = OKX
      (not the Kraken fallback), gap signals G3/G5 firing at a sane rate. Fix anything off.
-  2. Add the next "price may not know yet" signals to SIGNALS (each is one entry + one read): (book imbalance DONE Dec 14) perp funding / open-interest jumps (OKX public), minutes around scheduled news (data/market_brief.json), 1-hour KXBTCD rungs.
+  2. Add the next "price may not know yet" signals to SIGNALS (each is one entry + one read): (book imbalance DONE Dec 14; futures premium / volume / open interest DONE Dec 14, no edge) minutes around scheduled news (data/market_brief.json), 1-hour KXBTCD rungs.
   3. (done Dec 13, see above)
   4. Switch-over hook: only when a signal is PROVEN live does the robot's Kalshi DEMO stream follow it (never real money).
   5. Coinbase trade robot: same harness for the Zone/Crowd confluences (forward record per confluence, drop what loses).
@@ -183,3 +194,4 @@
   next_call_check all Dec 14). prob_ledger: 3 of 10 fresh days (model 56 of 99, board 56 of 100). Did T3 order-book signals.
 - Dec 14 (3rd run): all alive (kalshi_flow 18:13 UTC, lead lab 18:13 UTC leader OKX, book signals B1-60 / B3-33 / B10-15 firing (77-111 bets, 1 day), MB / MBx posting; robot.json 18:04 UTC, sports robot 17:25 UTC OK, h2h + prob + pages for Dec 14, 11 games). Did T1 real game lines.
 - Dec 14 (4th run): all alive (kalshi_flow 22:12 UTC, robot.json 22:04 UTC, sports robot 21:25 UTC OK, h2h + prob + tickets + pages + kalshi_props for Dec 14, 11 games; open_scalps 21:59 UTC). Did T2 player-page prices + search.
+- Dec 14 (5th run): all alive (kalshi_flow 02:12 UTC Dec 15, robot.json 02:13 UTC, lead lab 02:13 UTC leader OKX, sports robot 01:25 UTC OK, h2h for Dec 14, 11 games). Did T3 futures signals test.

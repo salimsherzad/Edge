@@ -144,6 +144,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 ## Entries (newest first)
 
 
+### 2026-12-14 · Ultron (Fable) · Report · Kalshi 15-min: futures signals (premium, volume, open interest) tested on 79 days, no edge (v12.38, PR #29)
+Status: done
+- **Verified (research/kalshi_lead/perp_test.mjs, 7,409 windows, Sep 28 - Dec 15, Kalshi's real 1-minute ask, fee rounded up):** 14 frozen signals from the Bitcoin perpetual future, thresholds set from frequency only. Betting with the signal: -1.0c to -4.5c a bet on 13 of 14. Betting against: -0.9c to -7.4c (one at +0.05c). Nothing passes. Walk-forward: best pick on the first two thirds made -1.4c on the last third.
+- **Verified:** the only green row, "many new futures positions opened, bet the move" (+2.8c), is 158 bets, t 0.8, last third -1.7c. Not more than luck.
+- **Verified (mistake caught):** Binance's open-interest file stamps each row with the start of its 5 minutes. Read at its own stamp, the taker ratio showed +21c a bet (t 24), a fake edge from seeing the next 5 minutes. The test uses only the row 5 minutes before the bet; then it loses 4.5c.
+- **Verified (shipped, no rule changed):** the Learning robot re-runs it every night and grades the 14 signals on new days only (from Dec 16) inside data/perp_test.json; shown in the Lead test box. Selftest PASS.
+- **Theory (live lab, 2 days, 55 windows):** Kalshi's own order book looks like a FADE: the side with more buyers waiting lost 8-11c a bet (t -3.4), the lighter side made +3.4c / +6.1c. Already recorded as the control; no change until 150 windows.
+
 ### 2026-12-14 · Ultron (Fable) · Report · Player pages: Kalshi's real price for the line, find any player, names in Head-to-head (v12.37, PR #28)
 Status: done
 - **Verified (shipped, display only):** each player page shows Kalshi's ask for the chosen line, the hit rate needed to break even with the fee (ask + 7% x p x (1 - p)), the gap to the model chance, and our live paper record for lines with that gap. New "Find a player" button (name or team). Names in the Head-to-head box open the page. No pick, ticket or bet rule changed.
