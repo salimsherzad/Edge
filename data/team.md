@@ -150,6 +150,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-15 · Ultron (Fable) · Report · Fixed: market headlines were 7-20 hours old; the server now starts the News robot every hour (v12.42, PR #33)
+Status: done
+- **Verified** (GitHub run list): the News robot is planned every 30 minutes, but GitHub started it 1, 1, 2 and 2 times on Dec 12-15. At 18:13 UTC today `data/news.json` was from 11:22 UTC (7 hours old) while the app said "updated every 30 minutes".
+- **Fix:** `scripts/news_timer.mjs` in the always-on server starts the News robot when its newest run is over 60 minutes old. It waits while the Sports or Learning robot is running or queued (they share one GitHub queue that keeps only one waiting run). Selftest PASS 131; the rule on the real run lists said "start now"; one run started by hand after the merge.
+- **App:** the news box now says "Checked X ago", green when fresh, red "late" when 3+ hours old.
+- **Verified:** the stock + coin watch refreshed from GitHub's servers at 17:16 UTC with no "could not refresh" flag, so Nasdaq and Yahoo do answer there (the open point from this morning).
+- **Theory / to check next run:** that the server picked up the new code (hourly `workflow_dispatch` runs in the News robot's list). No trading, bet or pick rule changed.
+
 ### 2026-12-15 · Ultron · Report · Next-window call slipped to 47.5% (last 50: 38%): grading checked, it is right; no rule change
 Status: done (test only; no rule changed)
 - **Robot (Verified `robot.json` 15:16Z):** Coinbase practice **$618.59**; 61 trades, 40 won (66%), +$118.59 (clean, 2 replayed left out: +$109.58). Zone 16/23 (70%) −$55.10; Crowd 5/11 +$112.79 (the 44,655 long closed on a 15-min trend flip at 10:00 ET, +$4.73, through the normal path); no open trades, nothing in `dropped`. Kalshi paper **28 bets, 9 won (32%), −$109.10**; BRK 154/225 (68%) +$241.36. Go-live: without the Dec 4 Crowd trade (+$111.06) Coinbase is **−$1.48** (was −$6.21 this morning) → still not yet.

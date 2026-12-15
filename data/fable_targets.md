@@ -17,8 +17,8 @@
   then stocks.stale / ipos.stale = true -> move watch.mjs to the server loop); record shows from Dec 16 (watch.json record.stock); a new
   Coinbase listing appears in coins.rows. Ideas: wider stock list (Nasdaq screener, market cap), revenue growth next to profit, "why it
   fell" from more than one headline, new coins' age, a record chart.
-  FOUND (T4, open): news.yml gets only 1-2 GitHub-timed runs a day, so data/news.json ("Why is it moving?") is often 10-20 h old.
-  Fix next: a server timer for news.yml (copy scripts/learn_timer.mjs, due when no run in 60 min) or fetch the headlines in the server loop.
+  FIXED Dec 15 (v12.42, PR #33): scripts/news_timer.mjs in the server loop starts news.yml when its newest run is 60+ min old and the
+  shared 'edge-data' queue is free (no Sports / Learning run going or queued). News box shows "Checked X ago" (red when 3+ h old).
 - MORE TRADES (4-5 a day, 1h / 4h set-ups): the robot already makes 5.5 a day; the trading signals are about break-even without one Crowd trade.
   Work: find a SECOND signal that earns on 4-6 months (1h / 4h set-ups in research/trade_search.mjs + strategy library), test per the team rule,
   run it as its own practice stream. Do NOT raise the count with untested scalps (5-min scalper -$323, lab -$375, open scalps no edge).
@@ -186,6 +186,10 @@
   5. Coinbase trade robot: same harness for the Zone/Crowd confluences (forward record per confluence, drop what loses).
 
 ## T4 Reliability
+- DONE Dec 15 (v12.42, PR #33): news timer (see T6 note). data/news.json was 7 h old at 18:13 UTC; started one News run by hand after the merge.
+  NEXT check: news.yml run list shows a workflow_dispatch run about every hour (server log "news timer on"; if none 2 h after the merge the
+  server did not redeploy or logs "NEWS TIMER OFF"); no Sports run shows 'cancelled' because of a queued News run; watch.json 'updated' moves
+  about every 5-6 h. Then T6: Ready meter / size line on the Trade tab, second trade signal search.
 - DONE Dec 15 (v12.39, PR #30): open Zone trade past its stop was never closed once its zone left the rebuild (market watch). scripts/zone_exit.mjs
   settleOpen now judges every open Zone trade on its own stop/target/24h; drops are logged in robot.json 'dropped'; selftest case added.
   Dry run: zone:1:1797307200 -> stop, -$12.53, balance 613.86. 4 early Zone trades (Dec 6-8) have no result and cannot be re-graded.
@@ -231,3 +235,4 @@
 - Dec 14 (4th run): all alive (kalshi_flow 22:12 UTC, robot.json 22:04 UTC, sports robot 21:25 UTC OK, h2h + prob + tickets + pages + kalshi_props for Dec 14, 11 games; open_scalps 21:59 UTC). Did T2 player-page prices + search.
 - Dec 15 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:01 UTC, h2h + prob for Dec 15 10:09 UTC, learn nightly 06:49 UTC OK: brk_replay / perp_test / open_scalps_test / prob_inputs Dec 15; Vision bridge still failing, Salim's call). Did T6 stock + coin watch.
 - Dec 14 (5th run): all alive (kalshi_flow 02:12 UTC Dec 15, robot.json 02:13 UTC, lead lab 02:13 UTC leader OKX, sports robot 01:25 UTC OK, h2h for Dec 14, 11 games). Did T3 futures signals test.
+- Dec 15 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:08 UTC, sports robot 17:25 UTC OK, h2h + prob + tickets + pages for Dec 15, watch.json 17:16 UTC from GitHub, no stale flags; learn 06:49 UTC OK). STALE: news.json 11:22 UTC (7 h). Did T4 news timer.
