@@ -204,4 +204,25 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!y.includes('scripts/watch.mjs') || !y.includes('data/watch.json data/watch_ledger.json data/watch_state.json')) throw new Error('watch not in the News robot');
     if (!app.includes('id="watchCard"') || !app.includes("data/watch.json?t=") || !app.includes('loadWatch()')) throw new Error('app card missing');
     if (/\bbuy now\b|guarantee/i.test(src + app.slice(app.indexOf('function renderWatch'), app.indexOf('// MARKET BRIEF')))) throw new Error('watch must never read like a tip'); }); }
+// Ready meter (v12.43): go-live list + stricter checks from the robot's own record; display only, written by the robot every run.
+{ const M = await import('./ready_lib.mjs');
+  t('ready meter: go-live rows, best-trade check, replayed trades out, size, wired in', () => {
+    const D = 864e5, t0 = Date.parse('2026-12-01T00:00:00Z'), now = t0 + 12 * D; let bal = 500; const closed = [];
+    const add = (sig, pnl, day, o = {}) => { bal += pnl; closed.push({ sig, pnl, opened: t0 + day * D, exitT: (t0 + day * D) / 1000 + 3600, e: 50000, size: 0.02, balanceAfter: +bal.toFixed(2), ...o }); };
+    add('crowd', 111, 0); for (let i = 0; i < 12; i++) add('zone', i % 3 ? 3 : -9, 1 + i * 0.5); for (let i = 0; i < 9; i++) add('rules', 4, 2 + i * 0.5); add('zone', 50, 0.2, { exitT: t0 / 1000 - 99 }); // last one = replayed (closed before opened)
+    const L = { start: 500, balance: bal, closed, summary: { kalshi: { n: 28, pnl: -109.1 } } }, R = M.readyMeter(L, now, { risk: 0.02, retired: { rules: 1 } }), row = id => R.rows.find(x => x.id === id);
+    if (R.trades !== 22 || R.replayed !== 1 || R.pnl !== 135 || R.noBest !== 24) throw new Error('counts ' + JSON.stringify([R.trades, R.replayed, R.pnl, R.noBest]));
+    if (!row('trades').ok || !row('profit').ok || !row('zone').ok || !row('drop').ok || !row('lost').ok || R.rulePass !== 5) throw new Error('rule rows');
+    if (!row('nobest').ok || R.livePnl !== 99 || !row('live').ok || row('sig:zone').ok || row('sig:crowd').ok || R.ready || R.rows.some(x => x.id === 'sig:rules')) throw new Error('honest rows ' + JSON.stringify(R.rows.map(x => [x.id, x.ok])));
+    if (R.signals.find(x => x.sig === 'crowd').need !== 19 || R.signals.find(x => x.sig === 'zone').need !== 8 || R.kalshi.ok) throw new Error('needs');
+    if (R.size.riskPct !== 0.02 || R.size.rows[0].risk !== +(bal * 0.02).toFixed(2) || R.size.rows[1].bal !== 1000 || R.size.rows[1].risk !== 20 || !(R.size.lev > 1)) throw new Error('size ' + JSON.stringify(R.size));
+    const one = M.readyMeter({ start: 500, balance: 480, closed: [{ sig: 'zone', pnl: -20, opened: t0, exitT: t0 / 1000 + 60, balanceAfter: 480 }], dropped: [{ at: now - D }] }, now);
+    if (one.ready || one.rows.find(x => x.id === 'profit').ok || one.rows.find(x => x.id === 'lost').ok || one.rows.find(x => x.id === 'nobest').ok || one.drop !== 0.04) throw new Error('losing case');
+    const empty = M.readyMeter({ closed: [] }, now); if (empty.ready || empty.pass > 2 || empty.trades !== 0) throw new Error('empty record must not be ready ' + empty.pass);
+    let b2 = 500; const good = []; for (let i = 0; i < 25; i++) for (const sg of ['zone', 'crowd']) { b2 += 5; good.push({ sig: sg, pnl: 5, opened: t0 + i * D / 4, exitT: (t0 + i * D / 4) / 1000 + 600, e: 50000, size: 0.02, balanceAfter: b2 }); }
+    if (!M.readyMeter({ start: 500, balance: b2, closed: good }, now).ready) throw new Error('a clean winning record must read ready');
+    const rob = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'), app = fs.readFileSync('index.html', 'utf8');
+    if (!rob.includes("try { L.summary.ready = readyMeter(L, now, { risk: RISK, retired: RETIRED }); } catch")) throw new Error('robot does not write summary.ready (or not inside try/catch)');
+    if (!app.includes('function readyHTML(r)') || !app.includes('${(() => { try { return readyHTML(r); } catch (e) { return \'\'; } })()}') || !app.includes("import('./scripts/ready_lib.mjs")) throw new Error('app meter missing');
+    if (!app.includes('Risks ' + Math.round(+rob.match(/RISK = ([\d.]+)/)[1] * 100) + '% of its balance per trade')) throw new Error('app note and robot RISK differ'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }

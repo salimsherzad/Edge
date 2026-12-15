@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 15",
+  "title": "New: \"Ready for real money?\" meter on the Trade tab (v12.43)",
+  "items": [
+   "Your Dec 14 question \"is the robot ready?\" now has a live answer inside the Coinbase robot box: a bar, READY or NOT READY, and every check as a green tick or a red cross with its number. The robot works it out by itself on every run from its own practice record.",
+   "Today: NOT READY, 6 of 9 checks green. The basic list passes (59 trades in 11 days, +$109.58, Zone wins 67%, worst drop 14.5%). The closer look does not: without the one best trade (Crowd +$111.06) the profit is -$1.48; Zone alone is -$64.11; Crowd needs 9 more trades.",
+   "New box \"Trade size grows with the balance\": the robot risks 2% of whatever the balance is. Now $12 a trade at $619; at $1,000 it risks $20; at $2,000 it risks $40. A usual trade holds about 1.6 times the balance in Bitcoin.",
+   "Fixed a wrong line: the robot box said it risks 1% a trade; it has been 2% since Dec 12.",
+   "Display only. No trading, bet or size rule changed, and the meter can never switch real money on: that stays your decision."
+  ]
+ },
+ {
+  "date": "Dec 15",
   "title": "Fixed: market headlines were often 10-20 hours old (v12.42)",
   "items": [
    "The news robot (\"Why is it moving?\" / \"Market news\" on the first screen) was planned every 30 minutes, but GitHub only started it 1-2 times a day. Today the headlines were 7 hours old.",
@@ -181,15 +192,6 @@
    "Zone trades filled Friday 8 AM-4 PM UTC (3-11 AM ET, right after Bitcoin options expire) now use 1.5x size in practice. In two separate half-years they won 88% and 82%, +$113 to +$144 a trade, best of any time in all 6 periods.",
    "The Zone card says when that window is open.",
    "Tested and rejected: Vision's 'only take Zone when reward is at least the risk' (loses $19,123 per BTC, keeps only 16 of 449 trades) and the BRK cool-down after a loss (no better than skipping bets at random)."
-  ]
- },
- {
-  "date": "Dec 13",
-  "title": "Next-window call learns from its mistakes (v12.23)",
-  "items": [
-   "The server now makes and grades the next 15-min call for every window, even with the app closed.",
-   "The call card shows the server's record, the mistakes it keeps making (conditions where it is right under 47%), and its last misses.",
-   "Every night it re-tests the call on 150 days of prices and checks a fix for each mistake; a fix ships only if it works in every period. First check: London hours and following the 15m trend are weak spots for B and C calls (already no-bet); applying them to A made A worse, so A is unchanged."
   ]
  }
 ]
