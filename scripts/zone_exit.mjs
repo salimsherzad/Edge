@@ -15,12 +15,26 @@ export function zoneOwnExit(P, c15, Tn) {
     if (x.t + 900 - P.t >= 86400) return { how: '24 hours', exitT: x.t + 900, exitPx: x.c }; }
   return { how: null };
 }
+// Crowd trade's own exit (v12.40, Dec 15; open item from the v12.39 fix): a Crowd position closes on its stop, a 15-min trend flip
+// (st = supertrend direction per c15 bar) or after 24 hours, from the first bar after its signal bar (same order as the rebuild).
+// Used ONLY when the rebuilt list no longer holds the trade, so a vanished Crowd trade books its real result instead of being dropped.
+// Returns null when it cannot judge (bar not in the candles or no trend data), { how: null } while open, or { how, exitT, exitPx }.
+export function crowdOwnExit(P, c15, Tn, st) {
+  if (!P || P.sig !== 'crowd' || !(P.stop > 0) || !Array.isArray(st) || st.length !== c15.length) return null;
+  const j0 = lb(c15, P.t, 0); if (j0 < 0 || c15[j0].t !== P.t) return null;
+  for (let k = j0; k < c15.length; k++) { const x = c15[k]; if (x.t + 900 > Tn) break;
+    if (P.d > 0 ? x.l <= P.stop : x.h >= P.stop) return { how: 'stop', exitT: x.t + 900, exitPx: P.stop };
+    if (st[k] === -P.d) return { how: 'trend flip', exitT: x.t + 900, exitPx: x.c };
+    if (x.t + 900 - P.t >= 86400) return { how: '24 hours', exitT: x.t + 900, exitPx: x.c }; }
+  return { how: null };
+}
 // What to do with one open position this run. T = the same trade in the rebuilt signal list (or undefined when it vanished).
 // Returns { close: { how, exitT, exitPx } } | { drop: true } | {} (keep).
-export function settleOpen(P, T, c15, Tn, nowMs) {
+export function settleOpen(P, T, c15, Tn, nowMs, st) {
   const o = zoneOwnExit(P, c15, Tn);
   if (o) return o.how ? { close: { how: o.how, exitT: o.exitT, exitPx: o.exitPx } } : {}; // Zone with its own levels: they decide, with or without T
   if (T && T.how) return { close: { how: T.how, exitT: T.exitT, exitPx: T.exitPx } };
+  if (!T) { const c = crowdOwnExit(P, c15, Tn, st); if (c && c.how) return { close: { how: c.how, exitT: c.exitT, exitPx: c.exitPx } }; }
   if (!T && nowMs - P.opened > 3 * 86400e3) return { drop: true }; // safety: vanished for 3 days and cannot be judged
   return {};
 }

@@ -377,7 +377,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.39';
+const VERSION = '12.40';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2756,7 +2756,7 @@ function nxsHtml() { const N = NXS; if (!N) return ''; const pc = v => v == null
     ${w ? `<div style="margin-top:3px"><b>Mistakes it keeps making</b> (30+ calls, right under 47%): ${w}</div>` : N.n ? '<div style="margin-top:3px">No condition misses more than it hits yet (needs 30+ calls each).</div>' : ''}${st ? `<div style="margin-top:3px"><b>Where it's strongest:</b>${st}</div>` : ''}
     ${ms ? `<div style="margin-top:3px"><b>Last misses:</b>${ms}</div>` : ''}<div style="margin-top:3px">Each morning the upgrade tests every listed mistake on 14,097 past windows and changes the rule (app + server) only if the fix holds up there.</div></div>`; }
 function renderNext() { loadNXS(); const el = $('nextBox'); if (!el) return; const nowS = Date.now() / 1000, w0 = Math.floor(nowS / 900) * 900, left = w0 + 900 - nowS, R = nxRead(nowS);
-  const U = '#1fd18b', Dn = '#ff4d5e', $f = v => '$' + Math.round(v).toLocaleString(), col = d => d > 0 ? U : Dn, GR = { A: { r: '53%', c: '#1fd18b', t: 'above breakeven: the only tested edge' }, B: { r: '51%', c: '#ffd23f', t: 'below breakeven (52-53.5%): small lean' }, C: { r: '49-51%', c: '#8a99ab', t: 'coin flip' } };
+  const U = '#1fd18b', Dn = '#ff4d5e', $f = v => '$' + Math.round(v).toLocaleString(), col = d => d > 0 ? U : Dn, GR = { A: { r: '53%', c: '#1fd18b', t: 'above breakeven: the only tested edge' }, B: { r: '51%', c: '#ffd23f', t: 'below breakeven (52-53.5%): small lean' }, C: { r: '50%', c: '#8a99ab', t: 'coin flip (50.0% on 4,219 windows; skipping C passed all 3 thirds)' } };
   if (!R) { el.innerHTML = '<div class="card" style="padding:10px 12px"><b>Next window call</b><div class="sm">Loading prices…</div></div>'; return; }
   // lock the next window's call at 1:00 left, grade old calls from the 1-min candles
   const key = w0 + 900; if (left <= 60 && left > 3 && !NX.some(x => x.w === key)) { NX.push({ w: key, d: R.d, g: R.gr, mv: +R.mv.toFixed(2), px: Math.round(R.px), why: R.why, r: null }); NX = NX.slice(-300); }
@@ -2780,7 +2780,7 @@ function renderNext() { loadNXS(); const el = $('nextBox'); if (!el) return; con
       <div>Structure: ${dot(R.str, R.str > 0 ? 'higher highs/lows' : R.str < 0 ? 'lower highs/lows' : 'mixed')}</div><div>Pressure 15m: ${dot(Math.abs(R.vp) < 0.1 ? 0 : R.vp, `${R.vp >= 0 ? 'buyers' : 'sellers'} ${Math.round(Math.abs(R.vp) * 100)}%`)}</div>
       <div>RSI 15m: ${dot(Math.abs(R.rsi - 50) > 20 ? (R.rsi > 50 ? -1 : 1) : 0, Math.round(R.rsi))}</div><div>Move now: ${dot(Math.sign(R.mv), `${R.mv.toFixed(1)}x normal`)}</div>
       <div style="grid-column:1/3">Zones: ${esc(zoneTxt)}</div></div>
-    <div class="sm" style="font-size:10px;margin-top:5px">Grades tested on 14,097 windows (Jul 18 - Dec 12, each third): <b style="color:#1fd18b">A</b> 52-54% (big move reverses) · <b style="color:#ffd23f">B</b> 50-54%, about 51% (medium move, RSI stretch or zone) · <b>C</b> 47-51% (coin flip). Breakeven at the opening price after Kalshi's fee: about 52-53.5%, so only A has paid; B and C are leans. Trend, structure and pressure alone were 48-52%. This phone's record: ${['A', 'B', 'C'].map(rec).join(' · ')}.</div>${nxsHtml()}</div>`; }
+    <div class="sm" style="font-size:10px;margin-top:5px">Grades re-tested every night (Dec 15: 14,196 windows, Jul 20 - Dec 15, each third): <b style="color:#1fd18b">A</b> 53% (52.8-53.7, big move reverses) · <b style="color:#ffd23f">B</b> 51% (50.0-51.6: medium move, RSI stretch or zone) · <b>C</b> 50.0% (49.6-50.4: coin flip, never bet). Breakeven at the opening price after Kalshi's fee: about 52-53.5%, so only A has paid; B and C are leans. Trend, structure and pressure alone were 48-52%. This phone's record: ${['A', 'B', 'C'].map(rec).join(' · ')}.</div>${nxsHtml()}</div>`; }
 setInterval(renderNext, 2000);
 // LEAD TEST (v12.04, Dec 11, Fable builder T3): the server's self-grading paper test of "Bitcoin just jumped on a big exchange; is Kalshi's
 // 15-min price still stale?" (scripts/lead_lab.mjs -> data/lead_lab.json on the 'live' branch). SHADOW mode: it shows NO BET until a signal

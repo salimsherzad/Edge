@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 15",
+  "title": "Crowd trades now also close on their own stop (v12.40)",
+  "items": [
+   "Safety fix: if a Crowd trade ever drops out of the robot's rebuilt signal list, it now closes on its own stop, trend flip or 24-hour limit instead of sitting open and being dropped after 3 days with no result booked. Same fix the Zone signal got in v12.39. No signal, size or bet rule changed.",
+   "Tested and rejected: moving the Zone stop to breakeven after price goes 50% or 75% of the way to the target. On 439 trades (Jun-Dec) it lowered the win rate from 75% to 53-66% and did not beat the current rule in 2 of 3 periods.",
+   "Next-window call: the grade numbers on the card are updated from last night's 14,196-window re-test (A 53%, B 51%, C 50% = coin flip, never bet)."
+  ]
+ },
+ {
+  "date": "Dec 15",
   "title": "Fixed: a Zone trade went through its stop and the robot did not close it (v12.39)",
   "items": [
    "What happened: the practice robot bought Bitcoin at 45,125 at 10 PM ET with its stop at 44,870. Price fell through the stop about an hour later, but the trade stayed OPEN and kept losing (down $33 on a planned $12.53 risk when the market watch caught it).",
@@ -180,15 +189,6 @@
    "Fix: a final correction step, learned again every run from earlier games only. In the same test its 90%+ lines now say 94.4% and hit 94.2%, closer in all 6 parts of the season. Picking power is unchanged: its best 20% of the board's lines hit 82.9% vs 73.9% for the board rule, ahead in all 6 parts.",
    "Also tried and NOT kept: modelling nights when a player's minutes are cut short. It helped only a little (95.0% -> 94.5% said, 93.5% hit) and added nothing once the correction step was there.",
    "Model tickets test re-run with it: a 3-leg Safest ticket now says 85% and won 84% (before: said 87%, won 80%). Still IN TEST (shadow): the board rules stay in charge. Sports > NBA > Model chances shows the 90%+ result."
-  ]
- },
- {
-  "date": "Dec 12",
-  "title": "Session-open scalps: new practice robot for the Asia, London and New York opens (v12.20)",
-  "items": [
-   "New practice stream with its own fake $500 (Trade tab, blue card): on weekdays it trades Bitcoin at the Asia, London and New York opens, about 3 trades a day, 2% risk a trade, $30 per Bitcoin cost. It is separate from the robot, so the robot's go-live record stays clean.",
-   "Tested first on 200 days of 5-minute prices, 408 rule versions, judged only on days the rules had never seen: 237 trades, won 41%, LOST about $32 per Bitcoin a trade after costs ($500 became $453). The same trades at random times lost the same, so the opens gave NO EDGE. The card shows this in red; the stream runs so we can watch it on new days.",
-   "It improves by itself: the test re-runs every night with the newest days, and every 30 days each open's rule is re-picked from past trades only."
   ]
  }
 ]

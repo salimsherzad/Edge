@@ -180,3 +180,8 @@ Blocking shorts inside/just above a 6h or daily demand zone held 3+ times: −0.
 the skipped shorts were the better trades (−0.13R). Mirror for longs too: 1 of 3, random beats it 97%. Rejected.
 - `kalshi_lead/perp_test.mjs` (Dec 14, v12.38): 14 futures signals (premium, volume, open interest, taker ratio) vs Kalshi 15-min, 79 days, 7,409 windows:
   NO EDGE (with -1.0c to -4.5c, against -0.9c to -7.4c; one green row +2.8c on 158 bets, t 0.8). Re-run nightly; fresh days graded from Dec 16.
+- `zone_breakeven.mjs` (Dec 15, v12.40): move the Zone stop to breakeven (or breakeven + $30 cost) once price has gone 50% / 75% of the
+  way to the target (data.json, Jun 2-Dec 4, 439 trades, R = result / (stop distance + cost) as the robot sizes). Current 0.146R a trade,
+  75% won. BE 50%: 0.132R (worse in the middle third, -8.8R); BE 75%: 0.129R (worse in all 3); BE+cost 50%: 0.153R but the middle third
+  is -5.4R and the same exit on random-time trades gains more (+0.032R vs +0.008R); BE+cost 75%: worse in all 3. All cut the win rate to
+  53-66%. Rejected (matches MQL5's 56,724-trade gold test: saved losers about equal cut winners).

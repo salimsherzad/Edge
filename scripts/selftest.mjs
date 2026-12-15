@@ -161,5 +161,15 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const short = Z.settleOpen({ ...P, d: -1, stop: 45400, tp: 44700 }, undefined, c15, Tn, now); if (!short.close || short.close.how !== 'target' || short.close.exitPx !== 44700) throw new Error('short target ' + JSON.stringify(short));
     const crowd = { sig: 'crowd', t: T0, d: 1, e: 45125, stop: 44000, tp: null, opened: now - 4 * 86400e3 }; if (!Z.settleOpen(crowd, undefined, c15, Tn, now).drop || Z.settleOpen({ ...crowd, opened: now - 3600e3 }, undefined, c15, Tn, now).drop) throw new Error('3-day safety drop');
     const cr = Z.settleOpen(crowd, { how: '24 hours', exitT: T0 + 900, exitPx: 45050 }, c15, Tn, now); if (!cr.close || cr.close.exitPx !== 45050) throw new Error('crowd close from the rebuild');
-    const rb = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'); if (!rb.includes('settleOpen(P, T, c15, Tn, now)') || !rb.includes('L.dropped')) throw new Error('robot does not use settleOpen'); }); }
+    const rb = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'); if (!rb.includes('settleOpen(P, T, c15, Tn, now, st15)') || !rb.includes('L.dropped')) throw new Error('robot does not use settleOpen'); }); }
+// Crowd own exit (v12.40): a Crowd trade that vanished from the rebuild closes on its own stop / trend flip / 24 h, not dropped.
+{ const Z = await import('./zone_exit.mjs');
+  t('crowd exit: vanished Crowd trade judged on its own stop and trend flip', () => {
+    const mk = (t, h, l, c) => ({ t, o: c, h, l, c }), T0 = 1797326100, c15 = [mk(T0 - 900, 44700, 44600, 44655), mk(T0, 44800, 44600, 44700), mk(T0 + 900, 44750, 43700, 43800), mk(T0 + 1800, 43900, 43600, 43700)];
+    const P = { sig: 'crowd', t: T0, d: 1, e: 44655, stop: 43821, tp: null, opened: (T0 + 5) * 1000 }, Tn = T0 + 2700 + 30, now = Tn * 1000, up = [1, 1, 1, 1];
+    const s = Z.settleOpen(P, undefined, c15, Tn, now, up); if (!s.close || s.close.how !== 'stop' || s.close.exitPx !== 43821 || s.close.exitT !== T0 + 1800) throw new Error('crowd stop ' + JSON.stringify(s));
+    const f = Z.settleOpen({ ...P, stop: 43000 }, undefined, c15, Tn, now, [1, 1, -1, -1]); if (!f.close || f.close.how !== 'trend flip' || f.close.exitPx !== 43800) throw new Error('crowd flip ' + JSON.stringify(f));
+    if (Z.settleOpen({ ...P, stop: 43000 }, undefined, c15, Tn, now, up).close) throw new Error('open crowd closed early');
+    if (Z.crowdOwnExit(P, c15, Tn, [1]) !== null) throw new Error('bad trend data must not judge');
+    const r = Z.settleOpen(P, { how: null }, c15, Tn, now, up); if (r.close) throw new Error('rebuild still decides while it lists the trade'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }

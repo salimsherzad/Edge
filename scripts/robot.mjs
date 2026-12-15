@@ -121,7 +121,9 @@ for (const T of [...crowd, ...zoneT].sort((a, b) => a.t - b.t)) { if (T.t * 1000
 // v12.39 (Dec 15): the own-level check now runs for EVERY open Zone position, also when the rebuild no longer lists the trade
 // (scripts/zone_exit.mjs; zone:1:1797307200 sat open 2.5x past its stop because a broken demand zone is not rebuilt). A trade that
 // still cannot be judged and vanished for 3 days is dropped as before, but now it is written to L.dropped instead of disappearing.
-for (const P of [...L.open]) { const T = [...crowd, ...zoneT].find(x => key(x) === P.k), r = settleOpen(P, T, c15, Tn, now);
+// v12.40 (Dec 15): a Crowd trade that vanished from the rebuild is judged on its own stop / trend flip / 24 hours (crowdOwnExit).
+const st15 = E.supertrend(c15).dir;
+for (const P of [...L.open]) { const T = [...crowd, ...zoneT].find(x => key(x) === P.k), r = settleOpen(P, T, c15, Tn, now, st15);
   if (r.close) { const X = r.close, pnl = (X.exitPx - P.e) * P.d * P.size - COST * P.size; L.balance = +(L.balance + pnl).toFixed(2); L.closed.push({ ...P, how: X.how, exitT: X.exitT, exitPx: X.exitPx, pnl: +pnl.toFixed(2), balanceAfter: L.balance, ...(T ? {} : { gone: 1 }) }); L.open = L.open.filter(x => x.k !== P.k); }
   else if (r.drop) { (L.dropped ||= []).push({ k: P.k, sig: P.sig, d: P.d, e: P.e, stop: P.stop, size: P.size, opened: P.opened, at: now, last: P.now ?? null }); L.dropped = L.dropped.slice(-50); L.open = L.open.filter(x => x.k !== P.k); } }
 // ---- RULES SIGNAL (Salim, Dec 6: all trader rules as ONE signal, A and B grades shown in the app and followed by the robot) ----
