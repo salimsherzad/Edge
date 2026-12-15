@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 14",
+  "title": "Futures signals tested on Kalshi 15-min: no edge, and the robot now re-tests it every night (v12.38)",
+  "items": [
+   "New test: does the Bitcoin futures market (where big traders use borrowed money) know something Kalshi's 15-min price does not? Checked 14 signals on 7,409 past windows (79 days) at Kalshi's real prices with the fee: the future pulling ahead of the normal price, bursts of futures volume, new positions opened or closed, and heavy buying or selling.",
+   "Result: NO EDGE. Betting with the signal lost 1 to 4.5¢ a bet, betting against it lost 0 to 7¢. The one green row (many new positions opened: +2.8¢) is only 158 bets and lost in the newest third, so it is no better than luck. Kalshi's price already knows what futures are doing.",
+   "Caught a trap on the way: the open-interest file stamps each row with the START of its 5 minutes, so reading it the easy way showed a fake +21¢ a bet (it already contained the next 5 minutes). Fixed before any number was trusted.",
+   "It runs by itself: every night the Learning robot adds the newest day and grades the 14 signals on new days only (from Dec 16). A signal turns PROVEN only with 150+ windows on 7+ new days, profit in both halves, ahead of the other side and more than luck. Until then: NO BET.",
+   "Where: Chart tab > Kalshi 15 MIN > Lead test box > \"Futures signals\". No bet, call or trade rule changed."
+  ]
+ },
+ {
+  "date": "Dec 14",
   "title": "Player pages: Kalshi's real price, find any player, names in Head-to-head (v12.37)",
   "items": [
    "Each player page now shows Kalshi's real price for the line you picked (for example 82¢ to win $1), how often it has to hit just to break even with the fee, and how that compares with the model's chance.",
@@ -174,15 +185,6 @@
   "title": "Kalshi demo fill count no longer goes backwards (v12.19)",
   "items": [
    "Vision found the 'Real Kalshi demo fills' count falling (29 to 27 to 26) while attempts rose. Cause: the robot keeps only the last 600 lab bets, so old filled bets dropped off the list and out of the count. Bets that fall off are now added to a running total first. Fills lost before this fix are not counted back."
-  ]
- },
- {
-  "date": "Dec 12",
-  "title": "BRK zone-break test: checked on 73 days of past prices (v12.18)",
-  "items": [
-   "The BRK Kalshi test now shows its past-price result on the robot card: the same rules on 73 days (6,166 bets, real Kalshi prices, fees included) won 64.2% but paid 64.5c on average, so it LOSES about 1.8c a contract; $100 at 10% a bet went to about $1. A random side lost 2.0c, so the rules are barely better than a coin.",
-   "Real zone breaks did worse (-2.7c) than bets with no break (-0.5c). Grade C was slightly positive (+0.9c) but not proven. Today's live gain is one good day, not proof.",
-   "The test re-runs by itself every night with the newest days. Kalshi has no 5-minute Bitcoin market (only 15-minute and hourly), checked on Kalshi's own list."
   ]
  }
 ]

@@ -178,3 +178,5 @@ lines): none kept; "games he just missed" and "last game vs his level" better in
 `node research/z5room_htf_floor.mjs` (MINT=3 touches, BUF=0.3 ATR(1h); data5.json.gz Jun 4-Dec 5). 1,203 z5room trades: −0.296R a trade.
 Blocking shorts inside/just above a 6h or daily demand zone held 3+ times: −0.308R, better in 1 of 3 thirds, random skips beat it 93%;
 the skipped shorts were the better trades (−0.13R). Mirror for longs too: 1 of 3, random beats it 97%. Rejected.
+- `kalshi_lead/perp_test.mjs` (Dec 14, v12.38): 14 futures signals (premium, volume, open interest, taker ratio) vs Kalshi 15-min, 79 days, 7,409 windows:
+  NO EDGE (with -1.0c to -4.5c, against -0.9c to -7.4c; one green row +2.8c on 158 bets, t 0.8). Re-run nightly; fresh days graded from Dec 16.

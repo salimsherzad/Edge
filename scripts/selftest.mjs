@@ -42,6 +42,22 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (L.SIGNALS.filter(s => s.kind === 'book').length !== 3 || !L.SIGNALS.some(s => s.id === L.MBSIG)) throw new Error('book signals missing');
     const buf = []; for (let i = 0; i <= 10; i++) buf.push([100 + i, 50000 * (1 + i * 1e-4)]); const r = L.retBps(buf, 110, 5); if (!(r > 4.9 && r < 5.1)) throw new Error('ret ' + r); if (L.retBps(buf, 120, 5) !== null) throw new Error('stale price used'); }); }
 // Rest lab (v12.26): a resting paper order fills only when real trades would have filled it; no fill = no bet; restarts never invent fills.
+// Perp lab (v12.38): the futures reads must use finished minutes only, and the nightly test file must keep its honest shape.
+{ const Pl = await import('./perp_lab.mjs');
+  t('perp lab: premium, volume and open-interest reads', () => { const rows = []; for (let i = 0; i < 61; i++) rows.push([i * 60, 50000 + 5, 50000, 10, 50000 + 5]);
+    rows.push([61 * 60, 50000 + 15, 50000, 80, 50000 + 5]); const x = Pl.perpRead(rows);
+    if (!x || Math.abs(x.pz - 2) > 1e-6 || Math.abs(x.dp5 - 2) > 1e-6 || x.v1 !== 8 || x.d1 !== 1 || Math.abs(x.v5 - 2.4) > 1e-9 || x.t !== 62 * 60) throw new Error('read ' + JSON.stringify(x));
+    const fire = id => Pl.PERPSIG.find(s => s.id === id).f(x); if (fire('PZ-15') !== 1 || fire('DP-18') !== 1 || fire('V1-70') !== 1 || fire('V5-30') !== 0) throw new Error('signals');
+    const gap = rows.slice(); gap[30] = [gap[30][0] - 1, ...gap[30].slice(1)]; if (Pl.perpRead(rows.slice(0, 40)) !== null || Pl.perpRead([...rows.slice(0, 30), ...rows.slice(31)]) !== null) throw new Error('read with a missing minute');
+    const o = [[0, 1000, 1, 1], [300, 1004, 2.5, 1], [900, 1004, 1, 1]], y = Pl.oiRead(o, 1, -3); if (!y || Math.abs(y.oi5 - Math.log(1.004) * 1e4) > 1e-9 || y.tk !== 2.5) throw new Error('oi read');
+    const of = id => Pl.OISIG.find(s => s.id === id).f(y); if (of('OU-30') !== -1 || of('OU-14') !== -1 || of('OD-14') !== 0 || of('TK-20') !== 1 || of('TK-27') !== 0) throw new Error('oi signals');
+    if (Pl.oiRead(o, 2, 1) !== null) throw new Error('oi read across a gap');
+    if (new Set([...Pl.PERPSIG, ...Pl.OISIG].map(s => s.id)).size !== 14) throw new Error('signal ids'); });
+  t('perp test file: honest shape', () => { const j = JSON.parse(fs.readFileSync('data/perp_test.json', 'utf8'));
+    if (!(j.days >= 79) || !(j.windows >= 7000) || j.rows.length !== 14 || !j.fresh || j.fresh.from !== '2026-12-16') throw new Error('shape');
+    for (const r of j.rows) for (const k of ['with', 'against']) { const f = r.fresh[k]; if (f.status === 'proven' && !(f.windows >= 150 && f.days >= 7 && f.ev_c >= 1 && f.t >= 2 && f.ev_c > f.opposite_c)) throw new Error('proven too early: ' + r.id); }
+    if (j.fresh.proven.length && j.fresh.days < 7) throw new Error('proven before 7 fresh days');
+    const y = fs.readFileSync('.github/workflows/learn.yml', 'utf8'); if (!y.includes('research/kalshi_lead/perp_test.mjs')) throw new Error('nightly step missing'); }); }
 { const Rl = await import('./rest_lab.mjs');
   t('rest lab: book bid, fill rules, grading, verdict', () => { const b = Rl.bidFromBook({ orderbook_fp: { yes_dollars: [['0.68', '10'], ['0.70', '55.5']], no_dollars: [['0.27', '9'], ['0.29', '3']] } });
     if (b.yes.p !== 0.7 || b.yes.q !== 55.5 || b.no.p !== 0.29) throw new Error('bid ' + JSON.stringify(b));

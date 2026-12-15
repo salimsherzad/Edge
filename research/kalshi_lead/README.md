@@ -73,3 +73,21 @@ contracts waiting to buy YES with those waiting to buy NO. Frozen signals: `B1-6
 33%+), `B10-15` (top 10, 15%+). Thresholds were set from frequency only (a 31-look live sample on Dec 14: each fires on roughly a quarter
 to a third of the minutes), not from results. Bet: the heavier side at the real ask, the lighter side as the control; resting streams
 `MB` / `MBx` wait at the bid with / against `B3-33`. Same PROVEN bar as every other signal; until then NO BET. No result yet.
+
+## Futures signals (Dec 14, v12.38): premium, volume, open interest
+Question: does the Bitcoin perpetual future (the leveraged market) know something Kalshi's 15-min price has not priced yet?
+- Run: `node research/kalshi_lab/fetch.mjs && node research/kalshi_lead/fetch_perp.mjs && node research/kalshi_lead/fetch_oi.mjs && node research/kalshi_lead/perp_test.mjs`
+  (every night in learn.yml). Rules: `scripts/perp_lab.mjs`. Output: `perp_result.json` here and `data/perp_test.json` (app: Lead test box).
+- Data: OKX BTC-USDT-SWAP + spot index 1-minute bars (`perp1m.json.gz` snapshot, newer minutes fetched), Binance BTCUSDT perp open interest and
+  taker buy/sell ratio every 5 minutes (public daily files, `oi5m.json.gz`), Kalshi's real 1-minute ask/bid for every settled window.
+- 14 frozen signals, thresholds set from frequency only (1 in 10 and 1 in 30): premium vs its 60-minute usual (PZ), premium change in 5 minutes
+  (DP), 1-minute and 5-minute volume bursts (V1, V5), open interest up / down with the 5-minute move (OU, OD), takers heavy on one side (TK).
+- Bet with the signal and against it, at Kalshi's ask at that minute's close (zero delay) and one minute later; fee rounded up; asks 10-90c.
+- **Timing trap (fixed):** Binance stamps each 5-minute row with the START of its period. Read at its own stamp, the taker ratio showed +21c a bet
+  (t 24) because it already held the next 5 minutes. The test uses only the row stamped 5 minutes before the bet.
+- **Result (79 days, Sep 28 - Dec 15, 7,409 windows): NO EDGE.** With the signal: -1.0c to -4.5c a bet for 13 of 14; against: -0.9c to -7.4c
+  (TK-20 against +0.05c). Only green row: OU-30 with, +2.8c on 158 bets, t 0.8, last third -1.7c: not more than luck. Walk-forward: the best
+  pick on the first two thirds (PZ-15 with, -0.3c) made -1.4c on the last third. With is about 1.5c better than against on the price signals:
+  the information is real, but it is already in Kalshi's price.
+- Forward test built in: `fresh` in the output grades each signal on days from Dec 16 only (150+ windows, 7+ days, +1c, both halves, ahead of the
+  opposite side, t >= 2 = PROVEN). Nothing in the live lab follows it until then.
