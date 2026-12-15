@@ -378,7 +378,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.42';
+const VERSION = '12.43';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2260,6 +2260,30 @@ function renderRules() {
     ${h.length ? `<div class="sm" style="margin-top:8px"><b>Recent signals</b><br>${h.map(x => `${x.grade} ${x.d > 0 ? '▲ LONG' : '▼ SHORT'} at ${fmt(x.price)} · ${x.n}/11 · ${ago(x.t)}${x.followed ? ' · robot took it' : ''}`).join('<br>')}</div>` : ''}</div>`;
   const last = h[0]; if (last && S.rulesSeen !== last.t) { S.rulesSeen = last.t; save(); if (Date.now() / 1000 - last.t < 1800) { beep('trade'); const tq = $('sigToast'); if (tq) { tq.innerHTML = `RULES ${last.grade}: ${last.d > 0 ? '▲ LONG' : '▼ SHORT'} at ${fmt(last.price)} · ${last.n}/11${g.retired ? ' · watch only' : ''}`; tq.style.display = 'block'; } } }
 }
+// READY METER + SIZE (v12.43, Salim Dec 14: "is the robot ready?", "size grows with the balance"). The robot works the answer out from its own
+// record on every run (summary.ready, scripts/ready_lib.mjs); if the server has not written it yet, the app runs the same file itself.
+// Display only: green = passed, red = not yet. It never changes a trade and never turns real money on.
+let READY_FB = null, READY_TRY = 0;
+function readyHTML(r) {
+  const sm = r.summary || {}; let M = sm.ready || READY_FB;
+  if (!M) { if (!READY_TRY++) import('./scripts/ready_lib.mjs?v=' + VERSION).then(m => { READY_FB = m.readyMeter(ROBOT, Date.now()); renderRobot(); }).catch(() => { }); return ''; }
+  const G = '#1fd18b', Rd = '#ff4d5e', pct = Math.round(M.pass / M.of * 100), col = M.ready ? G : Rd;
+  const row = x => `<div style="display:flex;gap:8px;align-items:flex-start;margin:5px 0"><b style="color:${x.ok ? G : Rd};font-size:15px;line-height:1.1">${x.ok ? '✓' : '✗'}</b><div style="flex:1"><div style="font-size:12.5px;font-weight:700">${esc(x.label)}</div><div class="sm" style="font-size:11px;color:${x.ok ? G : Rd}">${esc(x.val)}</div></div></div>`;
+  const rule = M.rows.filter(x => x.g === 'rule'), hon = M.rows.filter(x => x.g !== 'rule'), need = (M.signals || []).filter(x => x.need > 0), S = M.size || {};
+  const size = S.rows && S.rows.length ? `<div style="margin-top:8px;padding:8px 10px;border:1px solid #2a3350;border-radius:10px"><b style="font-size:13px">Trade size grows with the balance</b>
+      <div class="sm" style="font-size:11px;margin:2px 0 4px">The robot risks <b>${Math.round(S.riskPct * 100)}% of whatever the balance is</b> on each trade, so the dollars rise by themselves as it wins${S.lev ? ` (and shrink after losses). A usual trade holds about <b>${S.lev}x</b> the balance in Bitcoin` : ''}.</div>
+      ${S.rows.map((x, i) => `<div class="row sm" style="margin:2px 0"><span style="white-space:nowrap">${i ? 'At' : 'Now'} <b>$${x.bal.toLocaleString('en-US')}</b></span><span style="white-space:nowrap">risks <b>$${x.risk.toFixed(0)}</b>${x.pos ? ` · holds ~$${x.pos.toLocaleString('en-US')}` : ''}</span></div>`).join('')}</div>` : '';
+  return `<div style="margin:8px 0;padding:10px;border:2px solid ${col};border-radius:12px">
+    <div class="row" style="margin:0"><b style="font-size:14px">Ready for real money?</b><b style="color:${col};font-size:16px">${M.ready ? 'READY' : 'NOT READY'}</b></div>
+    <div style="height:10px;background:#2a3350;border-radius:6px;overflow:hidden;margin:6px 0 2px"><div style="height:100%;width:${pct}%;background:${col}"></div></div>
+    <div class="sm" style="font-size:11px"><b>${M.pass} of ${M.of} checks green.</b> ${M.ready ? 'Every check passes on practice money. Switching to real money is still your decision.' : (M.rulePass === M.ruleN ? 'The basic list passes, but the profit does not hold up yet when we look closer (red rows below).' : 'The basic list is not all green yet.')}</div>
+    <div style="margin-top:6px;font-size:11px;font-weight:800;opacity:.75">BASIC LIST</div>${rule.map(row).join('')}
+    <div style="margin-top:6px;font-size:11px;font-weight:800;opacity:.75">CLOSER LOOK (is the profit real, or one lucky trade?)</div>${hon.map(row).join('')}
+    ${need.length ? `<div class="sm" style="font-size:11px;margin-top:4px">Still needed: ${need.map(x => `<b>${x.need}</b> more ${esc(x.name)} trades`).join(', ')}.</div>` : ''}
+    ${M.kalshi ? `<div class="sm" style="font-size:11px;margin-top:4px">Kalshi robot: <b style="color:${M.kalshi.ok ? G : Rd}">${M.kalshi.ok ? 'READY' : 'NOT READY'}</b> (${M.kalshi.n} practice bets, ${M.kalshi.pnl >= 0 ? '+' : '-'}$${Math.abs(M.kalshi.pnl).toFixed(2)}).</div>` : ''}
+    ${size}
+    <div class="sm" style="font-size:10px;margin-top:6px;opacity:.75">Practice money only${M.replayed ? ` · ${M.replayed} replayed old trades left out` : ''} · worked out by the robot ${M.at ? tStr(Date.parse(M.at)) : ''}. Robot errors and Vision's objections are judged in the nightly summary (Team tab).</div></div>`;
+}
 function renderRobot() {
   try { renderRules(); } catch (e) { }
   const el = $('robotCard'); if (!el || !ROBOT) return; const r = ROBOT, sm = r.summary || {}, K = r.kalshi || {}, C = CONN || {};
@@ -2275,12 +2299,13 @@ function renderRobot() {
   const cb = `<div class="card" style="border:2px solid #3773f5"><h3>🟦 Coinbase robot <span class="pill">practice money</span></h3>
     <div class="sm">Bitcoin futures · Zone + Crowd signals · started ${fmt(r.start || 100)}</div>${big(r.balance, ch)}
     ${line('Zone signal', sm.zone)}${line('Crowd signal', sm.crowd)}
+    ${(() => { try { return readyHTML(r); } catch (e) { return ''; } })()}
     ${op ? `<div style="margin-top:6px"><b class="sm">Open now</b>${op}</div>` : '<div class="sm" style="margin-top:6px">No open trade right now.</div>'}
     ${r.learn && r.learn.notes && r.learn.notes.length ? `<div class="sm" style="margin-top:6px;color:#ffb020">Learning: ${r.learn.notes.slice(0, 2).map(esc).join(' · ')}</div>` : ''}
     ${CONNS && CONNS.coinbase ? `<div class="sm" style="opacity:.8">Robot server keys (Railway): Coinbase <b>${esc(CONNS.coinbase.status)}</b> · Kalshi demo <b>${esc(CONNS.kalshiDemo && CONNS.kalshiDemo.status)}</b></div>` : ''}
     ${conn(C.coinbase, (C.coinbase && C.coinbase.status === 'connected' ? ' · cash ' + fmt2(C.coinbase.usd || 0) + (C.coinbase.coins && C.coinbase.coins.length ? ' · ' + esc(C.coinbase.coins.slice(0, 4).join(', ')) : '') + (C.coinbase.futures ? ' · futures ' + esc(C.coinbase.futures) : '') + ' · view only' : ''))}
     <details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">Last trades, what it's learning, rules ▸</summary>${last || '<div class="sm">None yet.</div>'}${learn}
-      <div class="note" style="margin-top:6px">Runs every 5 minutes, 24/7, with fake money. Risks 1% of its balance per trade (Dec 7, from Salim's trading lessons). Running ${days.toFixed(1)} days · updated ${upd}.</div></details></div>`;
+      <div class="note" style="margin-top:6px">Runs every 5 minutes, 24/7, with fake money. Risks 2% of its balance per trade (1% until Dec 12; from Salim's trading lessons). Running ${days.toFixed(1)} days · updated ${upd}.</div></details></div>`;
   // ---- Kalshi window ----
   const kop = (K.open || []).map(b => `<div class="sm">${b.side.toUpperCase()} at ${Math.round(b.price * 100)}¢ · ${b.n} contracts · closes ${tStr(Date.parse(b.close))}${b.demo ? ' · demo: ' + esc(b.demo.status) : ''}</div>`).join('');
   const klast = (K.closed || []).slice(-6).reverse().map(b => b.skipped ? `<div class="sm" style="opacity:.6">skipped: ${esc(b.price <= 0.02 ? String(b.skipped).replace('is over 60c', 'is 2c or under (no real chance)') : b.skipped)}</div>` : `<div class="sm">${b.side.toUpperCase()} at ${Math.round(b.price * 100)}¢ · ${b.won ? '<b class="up">won</b>' : '<b class="down">lost</b>'} · ${b.pnl >= 0 ? '+' : ''}${fmt2(b.pnl)}</div>`).join('');
