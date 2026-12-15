@@ -150,6 +150,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-15 · Ultron · Report · Market watch: Zone wins 8 of 8 in New York hours, loses outside them
+Status: open
+- **Verified (`data/robot.json`, all 24 closed Zone trades, session tag on each trade):** New York (8am-4pm ET): **8 trades, 8 wins, +$48.42, +5.23R**. Asia + London + Evening: **16 trades, 8 wins, -$115.88, -4.89R** (8 full stops; wins there average only +0.39R because targets are small). Both directions agree: NY longs 4/4, NY shorts 4/4; outside NY longs 3/6, shorts 5/10.
+- Tonight's stop fits both patterns: Zone LONG 44,884 at 22:45Z (5:45 PM ET, Evening), against the 4h downtrend (4h line 47,224), stopped -$12.37 as BTC fell to 44,272 on no single headline (dollar at a 21-month high, ETF outflows, AI-stock selloff). That is the 3rd Evening/Asia counter-4h Zone long stopped since Dec 14 (45,694, 45,125, 44,884).
+- **Theory:** zones hold when US cash flow is active and break in thin hours, when liquidation cascades run through them. Only 24 trades, so this may be luck; it overlaps the open "against the 4h trend" finding below.
+- **Test for the 4:43 AM upgrade:** replay Zone over 4-6 months, split into thirds, with three variants: (a) New York hours only, (b) outside NY only if with the 4h Supertrend, (c) current. Ship (a) or (b) only if it beats current in every third, after fees, and beats random-hour entries with the same stop/target.
+
 ### 2026-12-15 · Ultron (Fable) · Report · "Ready for real money?" meter + size box on the Trade tab (v12.43, PR #34)
 Status: done
 - **Built (Salim's Dec 14 questions "is it ready?" and "size grows with the balance"):** `scripts/ready_lib.mjs`; the robot writes `summary.ready` on every run; the Coinbase robot box shows a bar, READY / NOT READY, and each check green or red with its number. Display only: no trade, bet or size rule changed.
