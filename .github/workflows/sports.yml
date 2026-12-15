@@ -69,6 +69,10 @@ jobs:
       - name: All-sports value scanner (Kalshi game prices vs sportsbook lines in 10 leagues; paper only)
         run: node scripts/sports_value.mjs
         continue-on-error: true
+      # Stock + coin watch (v12.41): GitHub's own timer starts the News robot only 1-2 times a day, the server starts this robot every 2 hours,
+      # so the watch also rides here. It does its work only when data/watch.json is 5+ hours old.
+      - name: Stock and coin watch (buy and hold; also runs in the News robot)
+        run: timeout 240 node scripts/watch.mjs || echo "watch failed (kept the last report)"
       - name: Save results
         run: |
           git config user.name "edge-robot"
