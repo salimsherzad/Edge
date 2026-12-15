@@ -192,6 +192,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const g = W.gradeLedger(L, x => x.id === 'stock:A' ? { px: 110, bench: 51 } : { px: 5, bench: 51 }, '2026-12-15');
     if (g.ledger[0].px0 !== 100 || g.ledger[0].chg !== 10 || g.record.stock.n !== 1 || g.record.stock.avg !== 10 || g.record.stock.bench !== 2 || g.record.stock.ahead !== 1) throw new Error('record ' + JSON.stringify(g.record)); // today's idea is not graded yet
     const y = fs.readFileSync('.github/workflows/news.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), src = fs.readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8');
+    if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/watch.mjs')) throw new Error('watch not in the Sports robot (the server-timed one)');
     if (!y.includes('scripts/watch.mjs') || !y.includes('data/watch.json data/watch_ledger.json data/watch_state.json')) throw new Error('watch not in the News robot');
     if (!app.includes('id="watchCard"') || !app.includes("data/watch.json?t=") || !app.includes('loadWatch()')) throw new Error('app card missing');
     if (/\bbuy now\b|guarantee/i.test(src + app.slice(app.indexOf('function renderWatch'), app.indexOf('// MARKET BRIEF')))) throw new Error('watch must never read like a tip'); }); }
