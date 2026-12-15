@@ -173,6 +173,12 @@
   5. Coinbase trade robot: same harness for the Zone/Crowd confluences (forward record per confluence, drop what loses).
 
 ## T4 Reliability
+- DONE Dec 15 (v12.39, PR #30): open Zone trade past its stop was never closed once its zone left the rebuild (market watch). scripts/zone_exit.mjs
+  settleOpen now judges every open Zone trade on its own stop/target/24h; drops are logged in robot.json 'dropped'; selftest case added.
+  Dry run: zone:1:1797307200 -> stop, -$12.53, balance 613.86. 4 early Zone trades (Dec 6-8) have no result and cannot be re-graded.
+  NEXT check: robot.json closed has zone:1:1797307200 (how stop, gone 1) and balance ~613.86 (if still open: the server did not pick up the new
+  robot.mjs); 'dropped' stays empty. Open: give Crowd trades the same own-level check (read how its stop is judged first).
+  Then back to T6 (stock + coin watch is next, not started).
 - Dec 11 check: server alive (live branch kalshi_flow committed every minute; robot.json 10:47 UTC), sports robot last run OK, h2h for today.
 - Dec 11 (2nd run): all alive (kalshi_flow 18:12 UTC, robot.json 18:04 UTC, h2h + prob.json for today).
 - Dec 11 (3rd run): all alive (kalshi_flow 22:13 UTC, robot.json 21:58 UTC, sports robot 21:25 UTC OK, h2h + prob.json + tickets for today).

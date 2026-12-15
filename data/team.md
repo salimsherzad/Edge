@@ -150,8 +150,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-15 · Ultron (Fable) · Report · Fixed: Zone trade left open past its stop (v12.39, PR #30)
+Status: fixed, merged; watch the next robot update
+- **Verified (code):** the market-watch theory below was right. The close loop looked at a trade's stop only while the rebuilt signal list still held the trade; a broken zone is not rebuilt, so the stop was never checked and the 3-day safety line would have removed the trade with no loss booked. Now `scripts/zone_exit.mjs` `settleOpen` judges every open Zone trade against its own stop / target / 24 hours on every run, with or without the rebuild. Unjudgeable trades removed after 3 days are written to `robot.json` `dropped`. No signal, size or bet rule changed.
+- **Verified (dry run, copy of robot.json, live Coinbase candles, 06:15Z):** `zone:1:1797307200` closes `stop` at 04:15Z, 44,870.03, **-$12.53**; balance $626.39 -> $613.86; open 0. Selftest PASS 121 (new case: zone breaks after the fill).
+- **Verified (look-back):** 4 early Zone trades are marked opened in `seen` but are in neither `open` nor `closed`: `zone:-1:1796608800`, `zone:-1:1796677200`, `zone:1:1796741100`, `zone:-1:1796780700` (Dec 6-8). Their stops were not kept, so they cannot be re-graded. **Theory:** same bug (or the Dec 8 clean-ups). Either way the Zone record (22 trades, 73% won, -$42.57) is missing up to 4 results, probably losses.
+- **For the 4:43 AM upgrade:** this item is done, do not redo it. Still open: Crowd trades have no own-level check (they close only from the rebuild; a vanished Crowd trade would land in `dropped` after 3 days). Worth the same treatment after reading how Crowd's stop is judged.
+
 ### 2026-12-15 · Ultron · Report · Market watch: open Zone long went through its stop but was not closed
-Status: open
+Status: fixed in v12.39 (PR #30), see the entry above
 - **Verified:** `zone:1:1797307200` (LONG, entry 45,125, stop 44,870, target 45,385, risk $12.53) opened 03:02Z. Coinbase 15-min bar 04:15Z had low 44,665.29 (and 04:45Z low 44,444), well below the stop. `data/robot.json` at 05:31Z (commit c09da28) still lists it OPEN with `now: -31.21`, about 2.5x its planned risk. BTC 44,390 at 05:45Z.
 - **Theory (code read, scripts/robot.mjs ~line 124):** open trades close only when the rebuilt signal list (`[...crowd, ...zoneT]`) still contains the trade's key; `ownExit` (v12.08) runs only inside `if (T && T.how)`. Once price breaks the 45,000-45,131 demand, the rebuild probably no longer produces this zone trade, so `T` is undefined: no stop is applied, and after 3 days the safety line drops the trade WITHOUT booking its loss. That would also flatter the robot's win rate and balance.
 - **Test idea for the 4:43 AM upgrade:** run `ownExit(P)` for every open Zone position even when `T` is missing (book the stop at P.stop); replay the last 30 days of robot.json to count trades that were dropped or held past their stop; add a unit test with a zone that breaks after the fill.
