@@ -5,7 +5,20 @@
   card in the app ("Worth a look · buy and hold"): (1) IPO calendar this week / next (free: api.nasdaq.com/api/ipo/calendar), (2) big, profitable
   companies far below their high (free prices; state the drop and why), (3) new coin listings on Coinbase (public products list, diff vs yesterday),
   (4) tokenized stocks news. Facts + source + the risk in one plain line each; "nothing good today" is valid; never a guaranteed tip. Keep a
-  record of every idea shown and its price since (self-grading). NEXT: build it (not started).
+  record of every idea shown and its price since (self-grading).
+  DONE Dec 15 (v12.41, PR #31 + #32): scripts/watch.mjs + watch_lib.mjs as a step in news.yml AND sports.yml (GitHub starts the News robot only
+  1-2 times a day; the server starts the Sports robot every 2 h); works only when watch.json is 5+ h old -> data/watch.json +
+  data/watch_ledger.json (every idea, price first day vs now, vs SPY / BTC same day) + data/watch_state.json (Coinbase list).
+  App: gold card "Worth a look · buy and hold" on the first screen. Stocks: 75 fixed big names (UNIVERSE), shown = profit last 12 months (Yahoo
+  trailingNetIncome) and 25%+ below the 1-year high, 6 biggest drops, latest Yahoo headline. IPOs: Nasdaq calendar, SPAC shells left out.
+  Coins: Coinbase product diff + 9 big coins vs 250-day high. Tokenized-share headlines (Google News RSS + crypto feeds). First run: 6 stocks
+  (ORCL LRCX AMAT INTU LULU NOW), 0 real IPOs, coin list saved (395).
+  NEXT check: watch.json 'updated' moves about every 6 h FROM GITHUB (first GitHub run not seen yet; Nasdaq / Yahoo may refuse GitHub's servers:
+  then stocks.stale / ipos.stale = true -> move watch.mjs to the server loop); record shows from Dec 16 (watch.json record.stock); a new
+  Coinbase listing appears in coins.rows. Ideas: wider stock list (Nasdaq screener, market cap), revenue growth next to profit, "why it
+  fell" from more than one headline, new coins' age, a record chart.
+  FOUND (T4, open): news.yml gets only 1-2 GitHub-timed runs a day, so data/news.json ("Why is it moving?") is often 10-20 h old.
+  Fix next: a server timer for news.yml (copy scripts/learn_timer.mjs, due when no run in 60 min) or fetch the headlines in the server loop.
 - MORE TRADES (4-5 a day, 1h / 4h set-ups): the robot already makes 5.5 a day; the trading signals are about break-even without one Crowd trade.
   Work: find a SECOND signal that earns on 4-6 months (1h / 4h set-ups in research/trade_search.mjs + strategy library), test per the team rule,
   run it as its own practice stream. Do NOT raise the count with untested scalps (5-min scalper -$323, lab -$375, open scalps no edge).
@@ -178,7 +191,7 @@
   Dry run: zone:1:1797307200 -> stop, -$12.53, balance 613.86. 4 early Zone trades (Dec 6-8) have no result and cannot be re-graded.
   NEXT check: robot.json closed has zone:1:1797307200 (how stop, gone 1) and balance ~613.86 (if still open: the server did not pick up the new
   robot.mjs); 'dropped' stays empty. Open: give Crowd trades the same own-level check (read how its stop is judged first).
-  Then back to T6 (stock + coin watch is next, not started).
+  Then back to T6 (stock + coin watch DONE Dec 15; next T6 items: Ready meter / size line on the Trade tab, second trade signal search).
 - Dec 11 check: server alive (live branch kalshi_flow committed every minute; robot.json 10:47 UTC), sports robot last run OK, h2h for today.
 - Dec 11 (2nd run): all alive (kalshi_flow 18:12 UTC, robot.json 18:04 UTC, h2h + prob.json for today).
 - Dec 11 (3rd run): all alive (kalshi_flow 22:13 UTC, robot.json 21:58 UTC, sports robot 21:25 UTC OK, h2h + prob.json + tickets for today).
@@ -216,4 +229,5 @@
   next_call_check all Dec 14). prob_ledger: 3 of 10 fresh days (model 56 of 99, board 56 of 100). Did T3 order-book signals.
 - Dec 14 (3rd run): all alive (kalshi_flow 18:13 UTC, lead lab 18:13 UTC leader OKX, book signals B1-60 / B3-33 / B10-15 firing (77-111 bets, 1 day), MB / MBx posting; robot.json 18:04 UTC, sports robot 17:25 UTC OK, h2h + prob + pages for Dec 14, 11 games). Did T1 real game lines.
 - Dec 14 (4th run): all alive (kalshi_flow 22:12 UTC, robot.json 22:04 UTC, sports robot 21:25 UTC OK, h2h + prob + tickets + pages + kalshi_props for Dec 14, 11 games; open_scalps 21:59 UTC). Did T2 player-page prices + search.
+- Dec 15 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:01 UTC, h2h + prob for Dec 15 10:09 UTC, learn nightly 06:49 UTC OK: brk_replay / perp_test / open_scalps_test / prob_inputs Dec 15; Vision bridge still failing, Salim's call). Did T6 stock + coin watch.
 - Dec 14 (5th run): all alive (kalshi_flow 02:12 UTC Dec 15, robot.json 02:13 UTC, lead lab 02:13 UTC leader OKX, sports robot 01:25 UTC OK, h2h for Dec 14, 11 games). Did T3 futures signals test.

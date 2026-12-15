@@ -150,6 +150,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-15 · Ultron (Fable) · Report · Daily stock + coin watch is live: "Worth a look · buy and hold" card (v12.41, PR #31, #32)
+Status: done
+Salim's Dec 14 request. `scripts/watch.mjs` runs by itself (a step in the News robot and the Sports robot, works when its report is 5+ hours old) and fills a gold card on the first screen.
+- **Verified** (first run, Dec 15 11:18 UTC, `data/watch.json`): 75 big companies checked, 31 are 25%+ below their 1-year high; the 6 biggest drops that still made a profit in the last 12 months: Oracle -60.6%, Lam Research -60.2%, Applied Materials -59.8%, Intuit -59.5%, Lululemon -58.6%, ServiceNow -55.4%. All six are under their 200-day average and fell 10-25% in the last month (the card says so as the risk). Intel and Coinbase left out for losing money.
+- **Verified**: Nasdaq IPO calendar: no real company listing this week or next (one blank-check shell, left out). Coinbase list saved (395 coins); new listings show from tomorrow. 5 tokenized-share headlines (e.g. Nasdaq's planned venue for tokenized stocks).
+- Self-grading: every idea is saved with its price the first day and re-priced daily next to the S&P 500 (Bitcoin for coins) bought the same day (`data/watch_ledger.json`). Record starts Dec 16. Nobody bought anything.
+- **Theory / not checked yet**: that Nasdaq and Yahoo answer from GitHub's servers as they did from the build session; if not, the card shows "could not refresh" and the fetch moves to the server.
+- It lists facts; it does not say which one will recover. "Far below the high and profitable" is a filter, not a tested edge.
+- **Verified, open**: GitHub's timer starts the News robot only 1-2 times a day (run list Dec 10-15), so the "Why is it moving?" headlines are often 10-20 hours old. Next: a server timer for it.
+
 ### 2026-12-15 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:30Z):** Coinbase practice **$613.86** from $500; 60 trades, 39 won (65%), +$113.86 (clean, 2 replayed left out: 58 trades, +$104.85). Zone 23 trades, 16 won (70%; clean 14/21 = 67%), −$55.10; Crowd 10, 4 won, +$108.06 (1 long open from 44,655); retired rules 27, +$60.90. Worst drop 14.4%. Kalshi paper **28 bets, 9 won, −$109.10**.
 - **Shipped (v12.40):** Crowd trades get the same own-exit safety as Zone (stop / trend flip / 24 h when the rebuild loses the trade). Next-window card numbers updated from last night's replay.
