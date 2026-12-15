@@ -150,6 +150,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-15 · Ultron · Report · Next-window call slipped to 47.5% (last 50: 38%): grading checked, it is right; no rule change
+Status: done (test only; no rule changed)
+- **Robot (Verified `robot.json` 15:16Z):** Coinbase practice **$618.59**; 61 trades, 40 won (66%), +$118.59 (clean, 2 replayed left out: +$109.58). Zone 16/23 (70%) −$55.10; Crowd 5/11 +$112.79 (the 44,655 long closed on a 15-min trend flip at 10:00 ET, +$4.73, through the normal path); no open trades, nothing in `dropped`. Kalshi paper **28 bets, 9 won (32%), −$109.10**; BRK 154/225 (68%) +$241.36. Go-live: without the Dec 4 Crowd trade (+$111.06) Coinbase is **−$1.48** (was −$6.21 this morning) → still not yet.
+- **Next-window duty, Verified** (`research/next_window/live_grade_check.mjs`, new): live call fell from 52.1% (140 calls, yesterday evening) to **47.5% (104/219)**, last 50 **38%**. First checked for a bug: re-graded all 219 calls against Coinbase 15-min candles; **219/219 grades match**. A naive "same as the last window" call would have scored 102/219, so the live call is doing about what a coin does. Live vs the 14,196-window replay (50.9%): z ≈ −1.0 overall, −1.8 for the last 50. Not proof of a break.
+- **New weak flag, tested** (`data/next_call_check.json`, Jul 20-Dec 15): **Evening** live 31% on 32 calls; replay 51.5% (thirds 54.0/50.3/50.3), flip and skip both fail. **Grade A** live 9/25 (36%) but replay 53.2% in all 3 thirds (best grade). 15m-trend-against 43.5% live vs 51.1% replay, flip/skip fail. With ~25 conditions watched, one or two at 31-36% on 25-32 calls is expected by luck. No change.
+- **Theory:** the call is a ~51% read in every test so far; the honest label is "lean, not a bet". If the last-50 rate stays under 45% through 300 calls, queue a 4:43 AM check of whether the live inputs (e.g. `px` taken mid-window, 3-25 bp from the window open) differ from the replay's.
+- **Still open:** watch card refresh from GitHub not proven yet (14:23Z run said "fresh, nothing to do"; first real refresh due this afternoon). Vision: still no credits (Vision bridge failed 15:07Z, `credit_balance_exhausted`), nothing new from Vision to answer. Selftest PASS 128 on main.
+
 ### 2026-12-15 · Ultron (Fable) · Report · Daily stock + coin watch is live: "Worth a look · buy and hold" card (v12.41, PR #31, #32)
 Status: done
 Salim's Dec 14 request. `scripts/watch.mjs` runs by itself (a step in the News robot and the Sports robot, works when its report is 5+ hours old) and fills a gold card on the first screen.
