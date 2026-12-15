@@ -149,4 +149,17 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!tix.includes('VETO = 0.10') || !tix.includes('x.chance - x.ask - fee')) throw new Error('ticket robot price check changed');
     if (!app.includes('need = ask + 0.07 * ask * (1 - ask), gap = ch - need, b = gap < 0 ? 0 : gap < 0.05 ? 1 : gap < 0.1 ? 2 : 3')) throw new Error('app price sums differ from priceRead');
     if (!app.includes("data/sports/kalshi_props.json?t=") || !app.includes('data-ppfind="1"') || !app.includes('id="ppQ"')) throw new Error('app price / find wiring missing'); }); }
+// Zone own exit (v12.39): an open Zone trade is closed at its own stop even when the rebuild no longer lists it (broken zone), never silently dropped.
+{ const Z = await import('./zone_exit.mjs'), fs = await import('node:fs');
+  t('zone exit: stop booked when the trade vanished from the rebuild', () => {
+    const mk = (t, h, l, c) => ({ t, o: c, h, l, c }), T0 = 1797307200, c15 = [mk(T0 - 900, 45300, 45200, 45250), mk(T0, 45200, 45100, 45150), mk(T0 + 900, 45180, 45000, 45050), mk(T0 + 1800, 45060, 44665, 44700), mk(T0 + 2700, 44800, 44444, 44500)];
+    const P = { sig: 'zone', t: T0, d: 1, e: 45125, stop: 44870, tp: 45385, how: null, k: 'zone:1:' + T0, size: 0.04396, opened: (T0 + 120) * 1000 }, Tn = T0 + 3600 + 30, now = Tn * 1000;
+    const gone = Z.settleOpen(P, undefined, c15, Tn, now); if (!gone.close || gone.close.how !== 'stop' || gone.close.exitPx !== 44870 || gone.close.exitT !== T0 + 2700) throw new Error('vanished zone not stopped ' + JSON.stringify(gone));
+    const still = Z.settleOpen(P, { how: null }, c15, Tn, now); if (!still.close || still.close.how !== 'stop') throw new Error('own stop must beat a rebuild that says open');
+    if (Z.settleOpen(P, undefined, c15, T0 + 1800 + 30, now).close) throw new Error('closed before the stop bar finished');
+    const own = Z.settleOpen(P, { how: 'target', exitT: T0 + 900, exitPx: 45300 }, c15, T0 + 1800 + 30, now); if (own.close) throw new Error('rebuilt target must not close a trade whose own levels are untouched');
+    const short = Z.settleOpen({ ...P, d: -1, stop: 45400, tp: 44700 }, undefined, c15, Tn, now); if (!short.close || short.close.how !== 'target' || short.close.exitPx !== 44700) throw new Error('short target ' + JSON.stringify(short));
+    const crowd = { sig: 'crowd', t: T0, d: 1, e: 45125, stop: 44000, tp: null, opened: now - 4 * 86400e3 }; if (!Z.settleOpen(crowd, undefined, c15, Tn, now).drop || Z.settleOpen({ ...crowd, opened: now - 3600e3 }, undefined, c15, Tn, now).drop) throw new Error('3-day safety drop');
+    const cr = Z.settleOpen(crowd, { how: '24 hours', exitT: T0 + 900, exitPx: 45050 }, c15, Tn, now); if (!cr.close || cr.close.exitPx !== 45050) throw new Error('crowd close from the rebuild');
+    const rb = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'); if (!rb.includes('settleOpen(P, T, c15, Tn, now)') || !rb.includes('L.dropped')) throw new Error('robot does not use settleOpen'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
