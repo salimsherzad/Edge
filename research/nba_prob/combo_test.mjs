@@ -2,8 +2,8 @@
 // Question: when the robot's combo rule says "all 8 legs hit about 80%", how often did ALL legs really hit on nights it never saw?
 // How: walk-forward over every game day since Dec 1 2025. The player model is fitted ONLY on games before that day (refitted every 7 days),
 // then that day's legs and combos are built with the exact code the robot runs (scripts/kalshi_combo_lib.mjs pickLegs + buildCombos:
-// model 93%+, his own season log agrees, 22+ minutes for YES, not just back from missed games, 4 legs a player at most; games in pairs;
-// Safest 8 / 16 / Max 36) and graded from the box scores. Nothing is tuned on the test days.
+// model 90%+, his own season log agrees, 22+ minutes for YES, not just back from missed games, 6 legs a player at most; games in pairs;
+// 25 / 37 / 50 legs) and graded from the box scores. Also reports the real hit rate of legs by safety flag (legFlags). Nothing is tuned on the test days.
 // Control ("log"): the same builder, but the leg's chance is the player's plain season hit rate instead of the model (the old board way).
 // "indep" = what the win rate would be if the legs of a combo did not move together (each leg at the real hit rate of its tier).
 // Honest limits (also written in the output):
@@ -46,12 +46,12 @@ days.forEach((d, i) => { if (i - at >= REFIT) { M = fit(samples.filter(s => s.d 
       return { name: s.p, pos: s.pos, status: null, min: Math.round(s.em), st, ...(s.missed >= 2 ? { back: 1 } : {}) }; }) }));
     return { legs: pickLegs({ id, name: tms.join(' - '), teams }, props, pages) }; });
   for (const who of WHO) { const games = build(who);
-    for (const g of games) for (const l of g.legs) { const got = l.k === 'pra' ? yOf.get(l.p).pts + yOf.get(l.p).reb + yOf.get(l.p).ast : yOf.get(l.p)[l.k]; l.hit = (l.side === 'yes') === (got >= l.line) ? 1 : 0; l.tier = l.chance >= 0.97 ? '97%+' : l.chance >= 0.95 ? '95-97%' : '93-95%';
-      if (who === 'model') { add(legT, 'all', l.hit, l.chance); add(legT, l.side, l.hit, l.chance); add(legT, l.tier, l.hit, l.chance); add(legT, 'stat ' + l.k, l.hit, l.chance); add(legT, 'p' + per(i), l.hit, l.chance); } }
+    for (const g of games) for (const l of g.legs) { const got = l.k === 'pra' ? yOf.get(l.p).pts + yOf.get(l.p).reb + yOf.get(l.p).ast : yOf.get(l.p)[l.k]; l.hit = (l.side === 'yes') === (got >= l.line) ? 1 : 0; l.band = l.chance >= 0.97 ? '97%+' : l.chance >= 0.95 ? '95-97%' : '90-95%';
+      if (who === 'model') { add(legT, 'all', l.hit, l.chance); add(legT, l.side, l.hit, l.chance); add(legT, l.band, l.hit, l.chance); add(legT, 'tier ' + l.tier, l.hit, l.chance); for (const f of l.flags || []) add(legT, 'flag ' + f, l.hit, l.chance); add(legT, (l.flags || []).length ? 'flagged' : 'clean', l.hit, l.chance); add(legT, 'flags ' + Math.min(3, (l.flags || []).length), l.hit, l.chance); add(legT, 'stat ' + l.k, l.hit, l.chance); add(legT, 'p' + per(i), l.hit, l.chance); } }
     for (let j = 0; j < games.length; j += 2) { const pool = games.slice(j, j + 2).flatMap(g => g.legs);
       for (const c of buildCombos(pool)) { const won = c.legs.every(l => l.hit) ? 1 : 0, hits = c.legs.filter(l => l.hit).length;
         for (const part of [per(i), 'all']) { const a = ((A[who] ||= {})[c.size] ||= {})[part] ||= [0, 0, 0, 0, 0]; a[0]++; a[1] += won; a[2] += c.said; a[3] += c.legs.length; a[4] += hits; }
-        if (who === 'model') store.push({ size: c.size, won, miss: c.legs.length - hits, n: c.legs.length, tiers: c.legs.map(l => l.tier + l.side) }); } } }
+        if (who === 'model') store.push({ size: c.size, won, miss: c.legs.length - hits, n: c.legs.length, tiers: c.legs.map(l => l.band + l.side) }); } } }
   addLog(d); });
 // what a combo would win if its legs were independent: each leg at the real hit rate of its tier
 const rate = k => legT[k] && legT[k][0] ? legT[k][1] / legT[k][0] : null;
@@ -70,9 +70,9 @@ for (const S of SIZES) { const m = A.model?.[S.id] || {}, b = A.log?.[S.id] || {
   console.log(S.name.padEnd(9), `n${String(row.combos).padStart(4)} legs ${row.legsAvg}  ALL HIT ${pct(row.win)}  (said ${pct(row.said)}, if independent ${pct(row.indep)})  legs hit ${pct(row.legHit)}  one miss ${pct(row.oneMiss)}  2+ ${pct(row.twoPlus)}  break-even leg price ${row.maxLegCost}`);
   console.log('          periods model', row.periods.map(p => pct(p.win)).join(' / '), ' said', row.periods.map(p => pct(p.said)).join(' / '), '\n          control (season log instead of model): n' + row.log.combos, 'all hit', pct(row.log.win), 'legs', pct(row.log.legHit), ' periods', row.periods.map(p => pct(p.logWin)).join(' / '), row.aheadOfLogEveryPeriod ? ' -> model AHEAD in every period' : ''); }
 console.log('\nLEGS (model rule, every leg picked):');
-for (const k of ['all', 'yes', 'no', '93-95%', '95-97%', '97%+', 'stat pts', 'stat reb', 'stat ast', 'stat pra', ...[...Array(NP).keys()].map(t => 'p' + t)]) { const a = legT[k]; if (!a) continue; R.legs[k] = { n: a[0], hit: r3(a[1] / a[0]), said: r3(a[2] / a[0]) }; console.log(k.padEnd(9), `n${String(a[0]).padStart(6)}  hit ${pct(a[1] / a[0])}  said ${pct(a[2] / a[0])}`); }
+for (const k of ['all', 'yes', 'no', '90-95%', '95-97%', '97%+', 'tier 1', 'tier 2', 'clean', 'flagged', 'flags 0', 'flags 1', 'flags 2', 'flags 3', 'flag small', 'flag swing', 'flag mins', 'flag seen', 'flag boom', 'flag recent', 'flag role', 'stat pts', 'stat reb', 'stat ast', 'stat tpm', 'stat pra', ...[...Array(NP).keys()].map(t => 'p' + t)]) { const a = legT[k]; if (!a) continue; R.legs[k] = { n: a[0], hit: r3(a[1] / a[0]), said: r3(a[2] / a[0]) }; console.log(k.padEnd(9), `n${String(a[0]).padStart(6)}  hit ${pct(a[1] / a[0])}  said ${pct(a[2] / a[0])}`); }
 const s8 = R.sizes[0], mx = R.sizes[2];
-R.verdict = s8.combos ? `Past season, ${R.days} nights the model had never seen: the Safest 8 hit ALL legs ${Math.round(100 * s8.win)}% of the time (it said ${Math.round(100 * s8.said)}%), the Max combo ${Math.round(100 * mx.win)}% (said ${Math.round(100 * mx.said)}%). Single legs hit ${Math.round(100 * R.legs.all.hit)}%. Safe, never 100%.` : 'No combos in the test.';
+R.verdict = s8.combos ? `Past season, ${R.days} nights the model had never seen: the ${s8.name} combo hit ALL legs ${Math.round(100 * s8.win)}% of the time (it said ${Math.round(100 * s8.said)}%), the ${mx.name} combo ${Math.round(100 * mx.win)}% (said ${Math.round(100 * mx.said)}%). Single legs hit ${Math.round(100 * R.legs.all.hit)}%. Safe, never 100%.` : 'No combos in the test.';
 R.notes = ['No Kalshi prices exist for past seasons: this is how often the combos WON, not profit. A combo only makes money if it pays more than "needsPay".',
   'Lines offered = the lines Kalshi usually lists around a player\'s expected number (copied from Dec 15).', 'Past days only contain players who really played; injury-report tags are not known for the past.'];
 console.log('\n' + R.verdict);
