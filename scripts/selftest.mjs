@@ -58,6 +58,23 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     for (const r of j.rows) for (const k of ['with', 'against']) { const f = r.fresh[k]; if (f.status === 'proven' && !(f.windows >= 150 && f.days >= 7 && f.ev_c >= 1 && f.t >= 2 && f.ev_c > f.opposite_c)) throw new Error('proven too early: ' + r.id); }
     if (j.fresh.proven.length && j.fresh.days < 7) throw new Error('proven before 7 fresh days');
     const y = fs.readFileSync('.github/workflows/learn.yml', 'utf8'); if (!y.includes('research/kalshi_lead/perp_test.mjs')) throw new Error('nightly step missing'); }); }
+// Kalshi safest combos (v12.44): only legs the model, the player's own games and Kalshi's price agree on; honest all-hit chance; fair grading.
+{ const Kc = await import('./kalshi_combo_lib.mjs');
+  t('kalshi combos: leg rules, sizes, grading', () => { const G = []; for (let i = 0; i < 20; i++) G.push(['d', 'X', 1, 1, 30, 14 + (i % 3), 5, 3, 1, 0]);
+    const game = { id: 'g1', name: 'A at B', teams: [{ abbr: 'B', name: 'Bees', players: [
+      { name: 'Safe Guy', pos: 'G', min: 30, status: null, st: { pts: { lines: { 8: 0.97, 10: 0.95, 15: 0.5, 25: 0.03 } }, reb: { lines: { 2: 0.96, 8: 0.04 } }, ast: { lines: { 2: 0.8, 8: 0.02 } }, pra: { lines: { 15: 0.96, 40: 0.02 } } } },
+      { name: 'Hurt Guy', pos: 'G', min: 30, status: 'Day-To-Day', st: { pts: { lines: { 10: 0.99 } } } }] }] };
+    const props = { 'Safe Guy': { pts: [[10, 0.93, 0.92], [15, 0.6, 0.58], [25, 0.05, 0.04], [5, 0.7, 0.69]], reb: [[2, 0.95, 0.94], [8, 0.05, 0.03]], ast: [[2, 0.9, 0.88], [8, 0.03, 0]] }, 'Hurt Guy': { pts: [[10, 0.95, 0.94]] } };
+    const legs = Kc.pickLegs(game, props, { 'Safe Guy': { g: G }, 'Hurt Guy': { g: G } }), key = l => l.side + l.k + l.line;
+    if (legs.some(l => l.p === 'Hurt Guy')) throw new Error('used a player on the injury report');
+    const ks = legs.map(key).sort().join(','); if (ks !== 'nopts25,noreb8,yespts10,yesreb2') throw new Error('legs ' + ks); // pts 5+ at 70c: price disagrees; ast 2+: model 80%; ast 8+ NO: no bid
+    if (legs.length > Kc.PERPLAYER || legs.some(l => l.chance < Kc.MINP || l.chance > 0.985)) throw new Error('caps');
+    if (Kc.chanceFor({ 8: 0.97, 10: 0.95 }, 5, 'yes') !== 0.97 || Kc.chanceFor({ 8: 0.97, 10: 0.95 }, 12, 'yes') !== null || Kc.chanceFor({ 20: 0.1, 25: 0.03 }, 30, 'no') !== 0.03) throw new Error('bound');
+    const cs = Kc.buildCombos(legs); if (cs.length !== 1 || cs[0].legs.length !== 4 || Math.abs(cs[0].said - legs.reduce((a, l) => a * l.chance, 1)) > 1e-3 || !(cs[0].pays > 1)) throw new Error('combo');
+    const row = (pts, reb) => new Map([['g1', new Map([['Safe Guy', { pts, reb, ast: 3 }]])]]);
+    if (Kc.gradeCombo(cs[0], row(14, 5)).result !== 'won' || Kc.gradeCombo(cs[0], row(9, 5)).result !== 'lost' || Kc.gradeCombo(cs[0], row(26, 5)).missed !== 1 || Kc.gradeCombo(cs[0], row(14, 8)).result !== 'lost' || Kc.gradeCombo(cs[0], new Map()).result !== 'void') throw new Error('grading');
+    const j = JSON.parse(fs.readFileSync('data/sports/kalshi_combo.json', 'utf8')); for (const g of j.groups) for (const c of g.combos) { if (c.said > 0.999 || c.legs.some(l => l.chance > 0.985)) throw new Error('a combo claims 100%'); }
+    if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/kalshi_combo.mjs')) throw new Error('not in the sports robot'); }); }
 { const Rl = await import('./rest_lab.mjs');
   t('rest lab: book bid, fill rules, grading, verdict', () => { const b = Rl.bidFromBook({ orderbook_fp: { yes_dollars: [['0.68', '10'], ['0.70', '55.5']], no_dollars: [['0.27', '9'], ['0.29', '3']] } });
     if (b.yes.p !== 0.7 || b.yes.q !== 55.5 || b.no.p !== 0.29) throw new Error('bid ' + JSON.stringify(b));

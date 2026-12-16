@@ -63,6 +63,9 @@ jobs:
       - name: Model tickets (target T2, Dec 11 - tickets only from the highest model chances, 15 styles, graded daily, Kalshi price check; shadow mode)
         run: node scripts/prob_tickets.mjs
         continue-on-error: true
+      - name: Kalshi safest combos (Salim, Dec 15 - big YES / NO combos per pair of games from the model + each player's games + Kalshi's price; paper, graded daily)
+        run: node scripts/kalshi_combo.mjs
+        continue-on-error: true
       - name: Kalshi ticket lab (Salim, Dec 8 - your tickets + 12 Safest + 12 Elevated a day at real Kalshi prices; paper only)
         run: node scripts/kalshi_tickets.mjs
         continue-on-error: true
