@@ -33,6 +33,16 @@
 - KALSHI ("coffee" in Salim's voice message, to be confirmed): losing in every form, no tested edge. If Salim confirms: fold the Kalshi boxes
   away behind one "Kalshi (paused, no edge found)" line, stop the paper bet streams, keep the cheap nightly tests. Never delete.
 
+## T7 Kalshi safest combos (Salim, Dec 15 live message)
+- DONE Dec 15 (v12.44, PR #35): scripts/kalshi_combo.mjs + kalshi_combo_lib.mjs in the sports robot (before the Kalshi ticket lab) ->
+  data/sports/kalshi_combo.json + kalshi_combo_ledger.json; app Sports > NBA > "Kalshi safest combos" (game > team > player > YES / NO targets).
+  Legs: model 93%+ AND season log agrees AND not on injury report AND Kalshi price within 10 pts. Pairs of games, sizes Safest 8 / 16 / Max 36,
+  frozen inside 2.5 h of the first tip, graded from the tracker (DNP = void). PAPER. 2 priced days: 95%+ legs hit 98% (225), 90-95% 91%.
+- NEXT: (1) check the first graded day (ledger record.sizes, yes / no leg hit rates); (2) past-season test with the walk-forward model
+  (research/nba_prob: build the same combos per day without prices, report all-hit rate by size vs what it said, split periods);
+  (3) Kalshi lists few low YES lines, so most legs are NO: add tpm and pr / pa / ra lines; (4) correct "all hit" for legs of the same
+  player moving together; (5) read Kalshi's real combo price if the API exposes it; (6) Salim wants "100%": never claim it, show the record.
+
 ## T5 Salim's Dec 12 requests (added by Ultron; do these first)
 - BRK (v12.16, live paper stream in scripts/robot.mjs, $100, 10% a bet, minutes 2-10 of each 15-min window): bet the side of a supply (UP) /
   demand (DOWN) zone break when pressure, continuation, 15m trend and the line agree; skip coin flips. Salim wants 50-90 bets in 24 h and

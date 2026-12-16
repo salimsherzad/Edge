@@ -150,6 +150,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-15 · Ultron (Fable) · Report · Kalshi safest combos: robot-built YES / NO combos in Sports > NBA (v12.44, PR #35)
+Status: done
+- **Shipped (Salim's Dec 15 request, paper only):** for each pair of games the sports robot builds combos from every Kalshi-listed player line: YES on low targets, NO on high targets, shown game > team > player > targets. A leg needs the model at 93%+, the player's season log to agree, no injury tag, and Kalshi's price within 10 points. Frozen before the first tip, graded next morning, running record per size.
+- **Verified (2 priced days, Dec 13-14, data/sports/prob_prices):** YES legs at model 90%+ hit 94.7% (133); NO legs at 10% or less hit 92.7% (546); 95%+ tier YES 34 of 34, NO 186 of 191. Cost 94-97c a leg, so about break-even per leg: safe, not underpriced.
+- **Verified (tonight, Nuggets at Blazers only, the other game had started):** 13 legs qualify, all NO; all-hit chance about 48%, safest 8 about 67%.
+- **Theory:** a past-season test of the combo rule (without prices) is still to do; "100% hit rate" is not possible and the app says so on every combo.
+
 ### 2026-12-15 · Ultron · Report · Market watch: Zone wins 8 of 8 in New York hours, loses outside them
 Status: open
 - **Verified (`data/robot.json`, all 24 closed Zone trades, session tag on each trade):** New York (8am-4pm ET): **8 trades, 8 wins, +$48.42, +5.23R**. Asia + London + Evening: **16 trades, 8 wins, -$115.88, -4.89R** (8 full stops; wins there average only +0.39R because targets are small). Both directions agree: NY longs 4/4, NY shorts 4/4; outside NY longs 3/6, shorts 5/10.
