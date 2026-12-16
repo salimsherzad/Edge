@@ -185,3 +185,16 @@ the skipped shorts were the better trades (−0.13R). Mirror for longs too: 1 of
   75% won. BE 50%: 0.132R (worse in the middle third, -8.8R); BE 75%: 0.129R (worse in all 3); BE+cost 50%: 0.153R but the middle third
   is -5.4R and the same exit on random-time trades gains more (+0.032R vs +0.008R); BE+cost 75%: worse in all 3. All cut the win rate to
   53-66%. Rejected (matches MQL5's 56,724-trade gold test: saved losers about equal cut winners).
+
+## Kalshi safest combos, past-season test: `nba_prob/combo_test.mjs` (Dec 15, v12.45)
+`node research/nba_prob/combo_test.mjs` (about 1 minute; `LIST=all` offers every line on Kalshi's grid instead of the usually listed range).
+Walk-forward, Dec 1 2025 -> now (222 game days, 6 periods), model fitted only on earlier games (refit every 7 days), legs and combos built
+with the robot's own code (`scripts/kalshi_combo_lib.mjs`), price check neutral (no past Kalshi prices exist). Control "log" = same builder
+with the player's plain season hit rate in place of the model. Output `data/sports/kalshi_combo_test.json`, nightly in learn.yml.
+- Result Dec 15 (usually listed lines): Safest 8 (6.8 legs on average, 671 combos) ALL HIT 69.7%, said 70.8%, independent legs would give 71.2%;
+  periods 74.3 / 66.0 / 62.2 / 76.2 / 82.4 / 71.2%; control 59.8% (model ahead in 5 of 6 periods, behind in period 2: 62.2 vs 65.8).
+  16 legs (11.5 on average, 330 combos) 53.9%, said 54.1%; control 33.9%. Max: only 10 combos (too few to read).
+- Legs: 5,779, all NO (Kalshi lists no line low enough for a 93% YES), hit 95.0% (said 94.8%); 93-95% tier 94.7%, 95-97% tier 95.4%.
+- Money: break-even leg price 94.8c; live legs cost 95-96c (Dec 15: $1 brings back $0.94-0.96). Safe, honest, NOT underpriced: no edge.
+- `LIST=all` (far-away lines Kalshi does not usually list): Safest 8 94.1% (said 87.9%), legs 96.8-99%; shows the cap at 98.5% understates far lines.
+- Limits: listed-line range measured on one day (Dec 15); past days hold only players who played; no injury tags; win rate, not profit.

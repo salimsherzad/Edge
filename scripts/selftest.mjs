@@ -74,7 +74,12 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const row = (pts, reb) => new Map([['g1', new Map([['Safe Guy', { pts, reb, ast: 3 }]])]]);
     if (Kc.gradeCombo(cs[0], row(14, 5)).result !== 'won' || Kc.gradeCombo(cs[0], row(9, 5)).result !== 'lost' || Kc.gradeCombo(cs[0], row(26, 5)).missed !== 1 || Kc.gradeCombo(cs[0], row(14, 8)).result !== 'lost' || Kc.gradeCombo(cs[0], new Map()).result !== 'void') throw new Error('grading');
     const j = JSON.parse(fs.readFileSync('data/sports/kalshi_combo.json', 'utf8')); for (const g of j.groups) for (const c of g.combos) { if (c.said > 0.999 || c.legs.some(l => l.chance > 0.985)) throw new Error('a combo claims 100%'); }
-    if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/kalshi_combo.mjs')) throw new Error('not in the sports robot'); }); }
+    if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/kalshi_combo.mjs')) throw new Error('not in the sports robot');
+    // v12.45 past-season test: the file exists, is a real walk-forward (100+ nights, 300+ combos), never claims 100%, and re-runs nightly
+    const pt = JSON.parse(fs.readFileSync('data/sports/kalshi_combo_test.json', 'utf8')), s8 = pt.sizes.find(r => r.id === 's8');
+    if (!(pt.days >= 100) || !(s8.combos >= 300) || !(s8.win > 0.3 && s8.win < 0.99) || !(pt.legs.all.hit < 0.995) || s8.periods.length !== pt.periods) throw new Error('combo past test looks wrong');
+    if (!fs.readFileSync('.github/workflows/learn.yml', 'utf8').includes('research/nba_prob/combo_test.mjs')) throw new Error('past test not in the nightly run');
+    if (!fs.readFileSync('scripts/kalshi_combo.mjs', 'utf8').includes('kalshi_combo_test.json')) throw new Error('combo robot does not carry the past test'); }); }
 { const Rl = await import('./rest_lab.mjs');
   t('rest lab: book bid, fill rules, grading, verdict', () => { const b = Rl.bidFromBook({ orderbook_fp: { yes_dollars: [['0.68', '10'], ['0.70', '55.5']], no_dollars: [['0.27', '9'], ['0.29', '3']] } });
     if (b.yes.p !== 0.7 || b.yes.q !== 55.5 || b.no.p !== 0.29) throw new Error('bid ' + JSON.stringify(b));

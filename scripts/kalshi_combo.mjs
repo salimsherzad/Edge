@@ -18,6 +18,11 @@ const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } ca
 const P = rd('data/sports/prob.json', null), K = rd('data/sports/kalshi_props.json', null), PG = rd('data/sports/player_pages.json', null), TR = rd('data/sports/tracker/games.json', { done: [], rows: [] });
 const OUT = 'data/sports/kalshi_combo.json', LED = 'data/sports/kalshi_combo_ledger.json';
 const prev = rd(OUT, null), L = rd(LED, { days: {}, record: null });
+// Past-season test of this exact rule (research/nba_prob/combo_test.mjs, re-run every night by the Learning robot): how often ALL legs really
+// hit on nights the model had never seen. Carried into the app file so the screen shows the tested number next to tonight's combos.
+const PT = rd('data/sports/kalshi_combo_test.json', null);
+const past = PT && Array.isArray(PT.sizes) && PT.sizes[0] && PT.sizes[0].combos >= 100 ? { updated: PT.updated, from: PT.from, to: PT.to, days: PT.days, legHit: PT.legs && PT.legs.all ? PT.legs.all.hit : null, legN: PT.legs && PT.legs.all ? PT.legs.all.n : null,
+  sizes: PT.sizes.map(r => ({ id: r.id, name: r.name, combos: r.combos, legsAvg: r.legsAvg, win: r.win, said: r.said, logWin: r.log ? r.log.win : null, maxLegCost: r.maxLegCost })) } : null;
 // 1) grade every saved day whose games are all finished
 const done = new Set(TR.done || []), byGame = new Map(); for (const r of TR.rows || []) { if (!byGame.has(r.g)) byGame.set(r.g, new Map()); byGame.get(r.g).set(r.p, r); }
 if (prev && prev.groups && prev.date && !L.days[prev.date]) L.days[prev.date] = { groups: prev.groups };
@@ -42,9 +47,9 @@ if (P && K && PG && P.date === K.date && (P.games || []).length) { const now = D
   // freeze = the last build before the first tip (the workflow runs every 2 hours, so anything inside 2.5 hours of the tip is final)
   for (const g of groups) if (!g.frozen && Date.parse(g.first) - now < 150 * 60000) { g.frozen = 1; g.frozenAt = new Date().toISOString(); }
   groups.sort((a, b) => Date.parse(a.first) - Date.parse(b.first));
-  out = { updated: new Date().toISOString(), date: P.date, mode: 'paper', priceAt: K.updated, groups, record: L.record,
+  out = { updated: new Date().toISOString(), date: P.date, mode: 'paper', priceAt: K.updated, groups, record: L.record, past,
     note: 'Safest YES / NO legs for Kalshi combos, built by the robot from the player model, each player\'s own games and Kalshi\'s price. No leg is 100%: the chance that ALL legs hit is written on every combo. Paper only, graded every day.' };
   L.days[P.date] = { groups: groups.filter(g => g.frozen) }; if (!L.days[P.date].groups.length) delete L.days[P.date];
-} else if (out) out.record = L.record;
+} else if (out) { out.record = L.record; out.past = past; }
 if (out) fs.writeFileSync(OUT, JSON.stringify(out)); fs.writeFileSync(LED, JSON.stringify(L));
 console.log('kalshi combos:', out ? out.date + ' ' + out.groups.map(g => g.games.map(x => x.name.replace(/ at /, ' @ ')).join(' + ') + ' -> ' + g.combos.map(c => c.legs.length + ' legs ' + Math.round(c.said * 100) + '%').join(', ') + (g.frozen ? ' (frozen)' : '')).join(' | ') : 'no data', '| record', JSON.stringify(L.record.sizes.map(r => [r.id, r.won, r.combos])));
