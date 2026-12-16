@@ -5,7 +5,10 @@
 //   - the player model (data/sports/prob.json) gives the leg 93% or more (YES: chance to reach; NO: chance NOT to reach),
 //   - his own games this season agree (YES: reached in 90%+ of games and 9+ of the last 10; NO: reached in 10% or fewer and at most 1 of the last 10),
 //   - he is not on the injury report and not just back from missed games; YES legs need 22+ expected minutes,
-//   - Kalshi's price does not disagree by 10+ points (when the price is much lower than the model, the price was right more often).
+//   - Kalshi's price does not disagree by 10+ points (when the price is much lower than the model, the price was right more often),
+//   - v12.45: the SPORTSBOOK agrees (scripts/book_props.mjs: DraftKings' over/under line and which side its odds lean to). The model's curve
+//     is slid to match the book at the book's line; a leg the book then gives under 90% is left out, and the leg's chance is the LOWER of
+//     model and book. A player with no book line is judged by the other three checks.
 // One YES and one NO per stat per player at most, 4 legs a player at most. Three sizes per pair: Safest 8, 16 legs, Max (up to 36).
 // HONEST: no leg is 100%. On the first two priced days, legs the model gave 95%+ hit 98% (225 legs), 90-95% legs hit 91%. So an 8-leg
 // combo should win roughly 4 times in 5, a 36-leg combo roughly 1 time in 4 or less. The file says that number on every combo.
@@ -15,7 +18,8 @@
 import fs from 'node:fs';
 import { pickLegs, buildCombos, gradeCombo, SIZES } from './kalshi_combo_lib.mjs';
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
-const P = rd('data/sports/prob.json', null), K = rd('data/sports/kalshi_props.json', null), PG = rd('data/sports/player_pages.json', null), TR = rd('data/sports/tracker/games.json', { done: [], rows: [] });
+const P = rd('data/sports/prob.json', null), K = rd('data/sports/kalshi_props.json', null), PG = rd('data/sports/player_pages.json', null), TR = rd('data/sports/tracker/games.json', { done: [], rows: [] }), BKP = rd('data/sports/book_props.json', null);
+const BOOK = BKP && P && BKP.date === P.date ? BKP.players || {} : {};
 const OUT = 'data/sports/kalshi_combo.json', LED = 'data/sports/kalshi_combo_ledger.json';
 const prev = rd(OUT, null), L = rd(LED, { days: {}, record: null });
 // Past-season test of this exact rule (research/nba_prob/combo_test.mjs, re-run every night by the Learning robot): how often ALL legs really
@@ -41,13 +45,13 @@ if (P && K && PG && P.date === K.date && (P.games || []).length) { const now = D
   // pairs of games by start time (a single game left over stands alone); a pair already frozen is kept as it was
   const frozenIds = new Set(old.filter(g => g.frozen).flatMap(g => g.games.map(x => x.id))); for (const g of old) if (g.frozen) groups.push(g);
   const open = games.filter(g => !frozenIds.has(g.id) && Date.parse(g.time) > now);
-  for (let i = 0; i < open.length; i += 2) { const pair = open.slice(i, i + 2), legs = pair.flatMap(g => pickLegs(g, K.props, PG.players));
+  for (let i = 0; i < open.length; i += 2) { const pair = open.slice(i, i + 2), legs = pair.flatMap(g => pickLegs(g, K.props, PG.players, BOOK));
     const first = Math.min(...pair.map(g => Date.parse(g.time)));
     groups.push({ games: pair.map(g => ({ id: g.id, name: g.name, time: g.time })), first: new Date(first).toISOString(), frozen: 0, pool: legs.length, combos: buildCombos(legs) }); }
   // freeze = the last build before the first tip (the workflow runs every 2 hours, so anything inside 2.5 hours of the tip is final)
   for (const g of groups) if (!g.frozen && Date.parse(g.first) - now < 150 * 60000) { g.frozen = 1; g.frozenAt = new Date().toISOString(); }
   groups.sort((a, b) => Date.parse(a.first) - Date.parse(b.first));
-  out = { updated: new Date().toISOString(), date: P.date, mode: 'paper', priceAt: K.updated, groups, record: L.record, past,
+  out = { updated: new Date().toISOString(), date: P.date, mode: 'paper', priceAt: K.updated, book: BKP && BKP.date === P.date ? { src: BKP.src, players: BKP.count, at: BKP.updated } : null, groups, record: L.record, past,
     note: 'Safest YES / NO legs for Kalshi combos, built by the robot from the player model, each player\'s own games and Kalshi\'s price. No leg is 100%: the chance that ALL legs hit is written on every combo. Paper only, graded every day.' };
   L.days[P.date] = { groups: groups.filter(g => g.frozen) }; if (!L.days[P.date].groups.length) delete L.days[P.date];
 } else if (out) { out.record = L.record; out.past = past; }

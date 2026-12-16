@@ -1,5 +1,15 @@
 [
  {
+  "date": "Dec 16",
+  "title": "Kalshi combos now also check the sportsbook's line (v12.46)",
+  "items": [
+   "Your idea, built in: the robot now reads the sportsbook's over/under line for every player (DraftKings, free) and which side its odds lean to, the same thing you look at on FanDuel.",
+   "Every combo leg now needs four things to agree: the model, the player's own games, Kalshi's price and the sportsbook. If the sportsbook gives a leg less than 90%, the robot leaves it out. The leg's chance shown is the lower of the model and the sportsbook.",
+   "Each leg shows the sportsbook's line next to it, so you can see how far the target is from where the book expects him.",
+   "Sportsbook lines appear on game day, so the morning combo may be built without them and tightened later. Paper only; graded every morning."
+  ]
+ },
+ {
   "date": "Dec 15",
   "title": "Kalshi safest combos: tested on the past season + a price check on every combo (v12.45)",
   "items": [
@@ -185,16 +195,6 @@
   "title": "Kalshi skip note fixed (v12.27)",
   "items": [
    "When the robot skipped a Kalshi bet because the price was 1-2¢, the note wrongly said \"over 60c\". It now says \"2c or under (no real chance)\", in the robot and in the app (old notes too). No betting rule changed."
-  ]
- },
- {
-  "date": "Dec 13",
-  "title": "Kalshi test: waiting at the bid instead of paying the ask (v12.26)",
-  "items": [
-   "Every Kalshi 15-minute idea so far lost about 3¢ a bet, which is the cost of getting in: the 1¢ gap between buy and sell prices plus Kalshi's fee. An order that waits at the lower price pays neither. The robot server now tests that by itself, on paper, every minute.",
-   "It leaves a paper order for 60 seconds and counts it only when real Kalshi trades would have filled it, then grades it after the window. New part in the \"Lead test\" box: \"Waiting at the bid instead of paying the ask\".",
-   "Test on past data (190 windows, 3,128 orders, 6 days): waiting lost 0.6¢ to 1.1¢ a fill in all three date blocks, against 2.8¢ when paying the ask. Better by about 2¢, still not a profit: the orders that get filled are more often the losers.",
-   "One lead only (not proven): waiting on the side the price just moved toward. The live test now checks it on fresh windows. Until something is PROVEN the answer stays NO BET."
   ]
  }
 ]
