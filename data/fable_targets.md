@@ -43,6 +43,11 @@
   "Tested on the past season" + a "Price check" line per combo (said / cost). 222 days: Safest 8 all-hit 69.7% (said 70.8%, independent 71.2%:
   legs moving together costs ~1.5 pts, no correction needed), 16 legs 53.9% (said 54.1%), control from season records 59.8% / 33.9% (model ahead
   5 of 6 periods). Legs 5,779, all NO, 95.0%. Break-even leg price 94.8c, live legs 95-96c -> $1 brings back $0.94-0.96: SAFE, NO EDGE.
+- DONE Dec 16 (v12.46, PR #37): SPORTSBOOK third opinion (Salim: "the side the odds lean to"). scripts/book_props.mjs (DraftKings over/under
+  lines + both prices, free via ESPN core odds/100/propBets, on game day only) -> data/sports/book_props.json; combo legs need the book-slid
+  chance >= 90%, chance shown = lower of model / book; app shows the book line per leg. Forward record only (no saved book history).
+  NEXT for it: check book_props.json count > 0 on a game day and legs carry 'book'; save graded book lines daily (like prob_prices) so a
+  test can say whether the book check improves hit rate; try the book line as a model input (T1).
 - NEXT: (1) check the first graded day (ledger record.sizes; Dec 15 pair froze at the 03:25Z run) and that kalshi_combo.json has 'past' after the
   next sports run and kalshi_combo_test.json 'updated' = today after the nightly learn run (09:23 UTC); (2) the only way these combos earn is
   CHEAPER legs: rank legs by chance / cost and build a "best value" size from legs priced under their fair price (test on data/sports/prob_prices
