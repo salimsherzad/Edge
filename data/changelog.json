@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 16",
+  "title": "The robot now keeps score on the sportsbook's lines (v12.49)",
+  "items": [
+   "New: every sportsbook player line (over/under for points, rebounds, assists, threes, PRA) is saved before the game, then checked against the real box score the next morning. It runs by itself with the Sports robot.",
+   "Under the Kalshi combos there is a new box, \"Sportsbook lines: are they right?\". It will show how often the side the odds lean to really hits, and what $1 on that side brings back at the sportsbook's own prices.",
+   "It also shows who is right when our model and the sportsbook disagree, and three paper tests with fixed rules (bet the lean side; bet the model when it is 5 or 10 points more sure than the sportsbook).",
+   "First results come after tonight's games. A test only counts as PROVEN after 300+ bets on 10+ days with profit in both halves. Paper only, no pick rule changed."
+  ]
+ },
+ {
+  "date": "Dec 16",
   "title": "Kalshi combos are now updated, not rebuilt (v12.48)",
   "items": [
    "The combo no longer gets rebuilt from zero every 2 hours. Once it is made, the legs stay where they are.",
@@ -191,15 +201,6 @@
    "Salim asked for a daily list of players who can go over, to pick from. New box at the top of the NBA Sports tab: \"Best overs today · picked by Claude\".",
    "Up to 15 players from games that haven't started, best chance first: each shows the FanDuel over to take (half line), a higher option when there is one, and the research reason. 🔥 marks players bouncing back after a quiet game.",
    "It comes from the researched board (refreshed every 2 hours), so every player is checked for injuries, steady minutes, matchup, the ban list and not being due for a low game."
-  ]
- },
- {
-  "date": "Dec 13",
-  "title": "Sports: red warning for players back from missed games (v12.29)",
-  "items": [
-   "New red tag in \"Model chances · tonight\": a player whose team has played 2 or more games without him. Measured on every game of this season and last: first game back after 2 missed games players do about 8% less, after 3-5 games 13% less, after 6+ games 17% less (they play 79-89% of their usual minutes). Tagged players are listed after the others. A new fold-out in the box shows the full table, re-measured every day.",
-   "Six new inputs for the player model were built and tested one by one on 220 past days in 6 periods (games he just missed, opponent players out, blowout risk for a starter, favorite, last game vs his level, early-season form). None made the model better in every period (two were better in 5 of 6), so none is switched on. The test now re-runs every night and the model switches an input on by itself only if it passes.",
-   "\"Due for a low game after one big game\" is not in the data: after a big game players did slightly MORE than their level next game, not less."
   ]
  }
 ]

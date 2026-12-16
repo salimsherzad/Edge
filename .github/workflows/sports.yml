@@ -65,6 +65,8 @@ jobs:
         continue-on-error: true
       - name: Sportsbook player lines (Salim, Dec 16 - DraftKings over/under lines and which side the odds lean to, free via ESPN; third opinion for the combos)
         run: timeout 180 node scripts/book_props.mjs || echo "book lines failed (combos run without them)"
+      - name: Sportsbook line record (targets T1 / T2, Dec 16 - saves every sportsbook player line, grades it from the box score next day, frozen paper tests of model vs sportsbook)
+        run: timeout 120 node scripts/book_record.mjs || echo "book record failed (kept the last record)"
       - name: Kalshi safest combos (Salim, Dec 15 - big YES / NO combos per pair of games from the model + each player's games + Kalshi's price; paper, graded daily)
         run: node scripts/kalshi_combo.mjs
         continue-on-error: true
