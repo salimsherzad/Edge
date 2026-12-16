@@ -150,6 +150,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-15 · Ultron · Report · Market watch: BRK paper lost 48% in 2 hours of chop, betting DOWN on a "broken" demand zone after price had bounced
+Status: open
+- **Verified (`robot.json` brkLog, 03:36Z):** Kalshi BRK paper balance $430.59 at the 8:15 PM ET bet → **$226.29** by the 10 PM bet (about 6 losing bets in a row at 10% of balance each), now $240.98. Four of the bets in that run were DOWN on "demand $44,531-$44,844 broken" (8:00, 8:15, 8:30, 9:00 PM windows) and two were grade-C UP bets marked "-trend".
+- **Verified (Coinbase candles):** BTC made its low at 44,061 at ~7 PM ET, right on the 1h Supertrend line 44,087 and a 15m demand zone, then made higher lows (44,275, 44,435) and ranged 44,435-44,910 below the 15m line 45,053. So the "demand broken" signal was stale: price had already bounced ~400-650 off the next demand zone down, and the market was in a tight range between two trend lines.
+- **Theory:** BRK bets at ~95c asks lose the whole stake on a miss and win ~4-5% on a hit, so a run of misses in a range is very costly; its edge needs a clean trend, not chop between the 1h and 15m lines.
+- **Test for the 4:43 AM upgrade:** on BRK history, skip a "zone broken" bet when (a) the break is more than 2 windows old, or (b) price has since bounced > 0.5 ATR(15m) off a lower demand zone, or (c) price sits between the 1h and 15m Supertrend lines (timeframes disagree). Compare win rate and $ per bet with/without, split periods; keep only if both halves improve.
+
 ### 2026-12-15 · Ultron (Fable) · Report · Kalshi safest combos tested on the past season: honest, safe, but not underpriced (v12.45, PR #36)
 Status: done
 - **Built:** `research/nba_prob/combo_test.mjs` replays the live combo rule (the robot's own code) on every game day since Dec 1 2025, model fitted only on earlier games. It re-runs every night (Learning robot) and the app shows it under the combos, plus a red / yellow / green "Price check" on every combo. Display + research only; no pick rule changed.
