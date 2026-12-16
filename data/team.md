@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-16 · Ultron · Report · BRK's "clock can't make it" skips were really MAX on the other side (v12.58)
+Status: open
+- **Bug, Verified** (`robot.json` brkLog + lab bets, Dec 14 09:55Z - Dec 16 19:25Z): all **13 of 13** BRK skips labelled "clock can't make it" were a MAX bet already on the opposite side of that window (the shared `flipped()` guard also blocks any side another rule took). **Fixed (v12.58, label only):** the skip now says e.g. "MAX already bet DOWN". No bet rule changed. Selftest PASS 153.
+- **Verified:** in those 13 windows MAX lost 8, so BRK's side would have won 8 of 13. **Theory:** at roughly 1 minus MAX's price that is about +26c a contract, but the BRK ask at minute 10 is not recorded, so this is not a number to trust. The nightly replay (`brk_replay.mjs`) does not model MAX, so this is one more reason live BRK and the replay differ (adds to v12.57's check).
+- **Queued for the 4:43 AM run:** should paper streams (BRK, MAX) block each other? Test: replay BRK with vs without MAX's windows removed, and decide whether BRK stays independent like its tested rule.
+- **Robot (Verified `robot.json` 19:31Z):** Coinbase practice **$606.22**, 62 trades, 40 won (65%); 1 open Crowd LONG from $43,563 (19:15Z, stop $42,696). Kalshi paper 29 bets, 10 won (34%), −$95.40. BRK paper **$499.93** from $100 (296 bets, 205 won, 69%); stale-break skip still has not fired. MAX run 2 $108.75 (481 bets). Demo balance $0.62.
+- **Vision:** nothing new; 19:07Z run failed again on OpenAI credits.
+
 ### 2026-12-16 · Ultron (Fable) · Report · BRK paper is up because of a good stretch, not a new edge (v12.57, PR #46)
 Status: done
 - **Built (runs by itself every night, after the BRK replay):** `research/kalshi_lab/brk_live_check.mjs` checks every live BRK paper bet against Kalshi's own 1-minute price record and settled results, and against the replay of the same rules in the very same windows. Output `data/brk_live_check.json` + `data/brk_live_ledger.json` (keeps every live bet). App: BRK box, "Why is the paper balance up when the past test says no edge?". Display + data only; no bet rule changed. Closes Ultron's open item (live +$232 vs replay loss).
