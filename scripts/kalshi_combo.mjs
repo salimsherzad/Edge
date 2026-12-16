@@ -2,14 +2,16 @@
 // For each pair of tonight's games (4 teams): every player, every line Kalshi lists (points, rebounds, assists, PRA), and two kinds of legs:
 //   YES = a LOW target he almost always reaches.   NO = a HIGH target he almost never reaches.
 // A leg is used only when ALL of these agree:
-//   - the player model (data/sports/prob.json) gives the leg 93% or more (YES: chance to reach; NO: chance NOT to reach),
+//   - the player model (data/sports/prob.json) gives the leg 90% or more (YES: chance to reach; NO: chance NOT to reach),
 //   - his own games this season agree (YES: reached in 90%+ of games and 9+ of the last 10; NO: reached in 10% or fewer and at most 1 of the last 10),
 //   - he is not on the injury report and not just back from missed games; YES legs need 22+ expected minutes,
 //   - Kalshi's price does not disagree by 10+ points (when the price is much lower than the model, the price was right more often),
 //   - v12.45: the SPORTSBOOK agrees (scripts/book_props.mjs: DraftKings' over/under line and which side its odds lean to). The model's curve
 //     is slid to match the book at the book's line; a leg the book then gives under 90% is left out, and the leg's chance is the LOWER of
 //     model and book. A player with no book line is judged by the other three checks.
-// One YES and one NO per stat per player at most, 4 legs a player at most. Three sizes per pair: Safest 8, 16 legs, Max (up to 36).
+// One YES and one NO per stat per player at most, 6 legs a player at most. v12.47 (Salim): three sizes per pair, 25 / 37 / 50 legs, never
+// fewer than 25 when the games allow it: normal legs are 90%+; when those run out, weaker 85%+ legs fill the bigger sizes (marked, and counted on the combo).
+// The pair is rebuilt on every sports-robot run (about every 2 hours) until its first game starts; the last build before the tip is graded.
 // HONEST: no leg is 100%. On the first two priced days, legs the model gave 95%+ hit 98% (225 legs), 90-95% legs hit 91%. So an 8-leg
 // combo should win roughly 4 times in 5, a 36-leg combo roughly 1 time in 4 or less. The file says that number on every combo.
 // PAPER ONLY, self-grading: combos freeze when the pair's first game starts; after the games the robot grades every leg from the box
@@ -43,13 +45,13 @@ let out = prev;
 if (P && K && PG && P.date === K.date && (P.games || []).length) { const now = Date.now(), games = [...P.games].sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
   const old = prev && prev.date === P.date ? prev.groups : []; const groups = [];
   // pairs of games by start time (a single game left over stands alone); a pair already frozen is kept as it was
+  // v12.47: a pair keeps updating with every run (fresh prices, injuries, sportsbook lines) until its first game starts; then it is final
+  for (const g of old) if (!g.frozen && Date.parse(g.first) <= now) { g.frozen = 1; g.frozenAt = prev.updated; }
   const frozenIds = new Set(old.filter(g => g.frozen).flatMap(g => g.games.map(x => x.id))); for (const g of old) if (g.frozen) groups.push(g);
   const open = games.filter(g => !frozenIds.has(g.id) && Date.parse(g.time) > now);
   for (let i = 0; i < open.length; i += 2) { const pair = open.slice(i, i + 2), legs = pair.flatMap(g => pickLegs(g, K.props, PG.players, BOOK));
     const first = Math.min(...pair.map(g => Date.parse(g.time)));
     groups.push({ games: pair.map(g => ({ id: g.id, name: g.name, time: g.time })), first: new Date(first).toISOString(), frozen: 0, pool: legs.length, combos: buildCombos(legs) }); }
-  // freeze = the last build before the first tip (the workflow runs every 2 hours, so anything inside 2.5 hours of the tip is final)
-  for (const g of groups) if (!g.frozen && Date.parse(g.first) - now < 150 * 60000) { g.frozen = 1; g.frozenAt = new Date().toISOString(); }
   groups.sort((a, b) => Date.parse(a.first) - Date.parse(b.first));
   out = { updated: new Date().toISOString(), date: P.date, mode: 'paper', priceAt: K.updated, book: BKP && BKP.date === P.date ? { src: BKP.src, players: BKP.count, at: BKP.updated } : null, groups, record: L.record, past,
     note: 'Safest YES / NO legs for Kalshi combos, built by the robot from the player model, each player\'s own games and Kalshi\'s price. No leg is 100%: the chance that ALL legs hit is written on every combo. Paper only, graded every day.' };
