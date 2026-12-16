@@ -38,10 +38,17 @@
   data/sports/kalshi_combo.json + kalshi_combo_ledger.json; app Sports > NBA > "Kalshi safest combos" (game > team > player > YES / NO targets).
   Legs: model 93%+ AND season log agrees AND not on injury report AND Kalshi price within 10 pts. Pairs of games, sizes Safest 8 / 16 / Max 36,
   frozen inside 2.5 h of the first tip, graded from the tracker (DNP = void). PAPER. 2 priced days: 95%+ legs hit 98% (225), 90-95% 91%.
-- NEXT: (1) check the first graded day (ledger record.sizes, yes / no leg hit rates); (2) past-season test with the walk-forward model
-  (research/nba_prob: build the same combos per day without prices, report all-hit rate by size vs what it said, split periods);
-  (3) Kalshi lists few low YES lines, so most legs are NO: add tpm and pr / pa / ra lines; (4) correct "all hit" for legs of the same
-  player moving together; (5) read Kalshi's real combo price if the API exposes it; (6) Salim wants "100%": never claim it, show the record.
+- DONE Dec 15 (v12.45, PR #36): PAST-SEASON TEST (was NEXT 2 + 4). research/nba_prob/combo_test.mjs (walk-forward, robot's own combo code, price
+  check neutral) -> data/sports/kalshi_combo_test.json, nightly in learn.yml; kalshi_combo.mjs carries it into kalshi_combo.json 'past'; app shows
+  "Tested on the past season" + a "Price check" line per combo (said / cost). 222 days: Safest 8 all-hit 69.7% (said 70.8%, independent 71.2%:
+  legs moving together costs ~1.5 pts, no correction needed), 16 legs 53.9% (said 54.1%), control from season records 59.8% / 33.9% (model ahead
+  5 of 6 periods). Legs 5,779, all NO, 95.0%. Break-even leg price 94.8c, live legs 95-96c -> $1 brings back $0.94-0.96: SAFE, NO EDGE.
+- NEXT: (1) check the first graded day (ledger record.sizes; Dec 15 pair froze at the 03:25Z run) and that kalshi_combo.json has 'past' after the
+  next sports run and kalshi_combo_test.json 'updated' = today after the nightly learn run (09:23 UTC); (2) the only way these combos earn is
+  CHEAPER legs: rank legs by chance / cost and build a "best value" size from legs priced under their fair price (test on data/sports/prob_prices
+  once 5+ days exist), and watch prices earlier in the day (are legs cheaper in the morning?); (3) add tpm and pr / pa / ra lines; (4) the
+  listed-line range in the test is from one day (Dec 15): re-measure from kalshi_props after a week; (5) read Kalshi's real combo price if the
+  API exposes it; (6) Salim wants "100%": never claim it, show the record.
 
 ## T5 Salim's Dec 12 requests (added by Ultron; do these first)
 - BRK (v12.16, live paper stream in scripts/robot.mjs, $100, 10% a bet, minutes 2-10 of each 15-min window): bet the side of a supply (UP) /

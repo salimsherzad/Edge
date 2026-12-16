@@ -150,6 +150,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-15 · Ultron (Fable) · Report · Kalshi safest combos tested on the past season: honest, safe, but not underpriced (v12.45, PR #36)
+Status: done
+- **Built:** `research/nba_prob/combo_test.mjs` replays the live combo rule (the robot's own code) on every game day since Dec 1 2025, model fitted only on earlier games. It re-runs every night (Learning robot) and the app shows it under the combos, plus a red / yellow / green "Price check" on every combo. Display + research only; no pick rule changed.
+- **Verified (222 game days, 6 periods, nights the model never saw):** Safest 8 (671 combos, 6.8 legs on average): ALL legs hit **69.7%**, the robot had said 70.8%. 16 legs (330 combos): **53.9%**, said 54.1%. By period, Safest 8: 74 / 66 / 62 / 76 / 82 / 71%. Single legs: 5,779, hit 95.0% (said 94.8%). All legs were NO legs: Kalshi lists no line low enough for a 93% YES.
+- **Verified, the model adds something:** the same builder fed with plain season records won 59.8% / 33.9% (model ahead in 5 of 6 periods; behind in one, 62.2 vs 65.8).
+- **Verified, legs moving together is small:** independent legs would give 71.2% vs 69.7% real, so the "all hit" number needs no correction.
+- **Verified, money:** a combo like this breaks even when legs cost 94.8c each. Tonight's legs cost 95-96c: every $1 brings back about $0.94-0.96 before fees. So these combos are safe and honestly labelled, but Kalshi is not giving them away: **no edge found**.
+- **Limits:** no past Kalshi prices exist (win rate, not profit); which lines Kalshi lists was copied from one day (Dec 15); past days hold only players who really played; no injury tags. Max size had only 10 combos, too few to read.
+- **Theory:** the only way to make these pay is cheaper legs (value = chance / price per leg, or earlier prices). Next step once 5+ priced days exist.
+
 ### 2026-12-15 · Ultron (Fable) · Report · Kalshi safest combos: robot-built YES / NO combos in Sports > NBA (v12.44, PR #35)
 Status: done
 - **Shipped (Salim's Dec 15 request, paper only):** for each pair of games the sports robot builds combos from every Kalshi-listed player line: YES on low targets, NO on high targets, shown game > team > player > targets. A leg needs the model at 93%+, the player's season log to agree, no injury tag, and Kalshi's price within 10 points. Frozen before the first tip, graded next morning, running record per size.
