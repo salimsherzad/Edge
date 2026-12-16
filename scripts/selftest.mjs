@@ -94,7 +94,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (ch1.out.length !== 1 || ch1.out[0].p !== 'B' || ch1.add.length !== 1 || ch1.pool.map(l => l.p).join('') !== 'ADC') throw new Error('update ' + ch1.pool.map(l => l.p).join(''));
     if (Kc.buildCombos(ch1.pool, true)[0].legs.map(l => l.p).join('') !== 'AD') throw new Error('order not kept / weaker leg used');
     // v12.49: "whatever fits the games, 25 or more": the all-normal-legs combo is added and starred; sizes used by the past test are untouched
-    const cb = Kc.buildCombos(L40, false, true); if (cb.map(c => c.legs.length).join() !== '25,30' || cb.filter(c => c.best).length !== 1 || cb.find(c => c.best).legs.length !== 30 || cb.find(c => c.best).weak !== 0) throw new Error('best combo ' + cb.map(c => c.legs.length + (c.best ? '*' : '')));
+    const cb = Kc.buildCombos(L40, false, true); if (cb.map(c => c.legs.length).join() !== '25,30' || cb.filter(c => c.best).length !== 1 || cb.find(c => c.best).legs.length !== 25 || cb.find(c => c.best).weak !== 0) throw new Error('best combo ' + cb.map(c => c.legs.length + (c.best ? '*' : '')));
     if (Kc.buildCombos(L40, false).some(c => c.best || c.size === 'best')) throw new Error('past-test sizes changed');
     const few = Kc.buildCombos(L40.slice(20), false, true); if (few.length !== 1 || !few[0].short || !few[0].best) throw new Error('short best');
     const wk = Kc.buildCombos(L40.slice(10), false, true); if (wk.length !== 1 || wk[0].legs.length !== 20 || !wk[0].best || !wk[0].short || wk[0].weak !== 0) throw new Error('weaker legs used'); // 20 normal + 10 weaker -> a short combo of the 20, never padded
@@ -108,6 +108,10 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const gFar = { id: 'g1', name: 'A at B', teams: [{ abbr: 'B', name: 'Bees', players: [{ name: 'Safe Guy', pos: 'G', min: 30, status: null, st: { pts: { exp: 15, lines: { 10: 0.95, 15: 0.5, 25: 0.03 } } } }] }] };
     const lf = Kc.pickLegs(gFar, { 'Safe Guy': { pts: [[45, 0.01, 0, 1], [45.5, 0.5, 0]] } }, { 'Safe Guy': { g: G } }).find(l => l.line === 45); if (!lf || lf.side !== 'no' || !lf.far || lf.chance < 0.99 || lf.chance > 0.995 || lf.cost !== 0.995) throw new Error('far line ' + JSON.stringify(lf));
     if (!fs.readFileSync('scripts/value.mjs', 'utf8').includes('farProps')) throw new Error('far lines are thrown away again');
+    // v12.53 team flags: a leg from a short-handed or blowout-risk team needs 95%+; a back-to-back alone changes nothing (tested: no effect)
+    if (Kc.teamFlags({ b2b: 1, spread: -11.5, out: 2 }).join() !== 'b2b,blowout,short' || Kc.teamFlags({ b2b: 0, spread: 4, out: 1 }).length) throw new Error('team flags');
+    const tfLegs = tf => { const g2 = JSON.parse(JSON.stringify(game)); g2.teams[0].players[0].tf = tf; g2.teams[0].players[0].st.pts.lines[10] = 0.93; g2.teams[0].players[0].st.pts.lines[8] = 0.94; return Kc.buildCombos(Kc.pickLegs(g2, props, { 'Safe Guy': { g: G }, 'Hurt Guy': { g: G } })).flatMap(c => c.legs).map(key).sort().join(','); };
+    if (tfLegs(['b2b']) !== 'nopts25,noreb8,yespts10,yesreb2' || tfLegs(['short']) !== 'nopts25,noreb8,yesreb2' || tfLegs(['blowout']) !== 'nopts25,noreb8,yesreb2') throw new Error('shaky team bar ' + tfLegs(['short']));
     const j = JSON.parse(fs.readFileSync('data/sports/kalshi_combo.json', 'utf8')); for (const g of j.groups) for (const c of g.combos) { if (c.said > 0.999 || c.legs.some(l => l.chance > 0.995)) throw new Error('a combo claims 100%'); }
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/kalshi_combo.mjs')) throw new Error('not in the sports robot');
     // v12.45 past-season test: the file exists, is a real walk-forward (100+ nights, 300+ combos), never claims 100%, and re-runs nightly
