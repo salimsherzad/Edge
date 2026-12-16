@@ -73,6 +73,16 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const cs = Kc.buildCombos(legs); if (cs.length !== 1 || cs[0].legs.length !== 4 || Math.abs(cs[0].said - legs.reduce((a, l) => a * l.chance, 1)) > 1e-3 || !(cs[0].pays > 1)) throw new Error('combo');
     const row = (pts, reb) => new Map([['g1', new Map([['Safe Guy', { pts, reb, ast: 3 }]])]]);
     if (Kc.gradeCombo(cs[0], row(14, 5)).result !== 'won' || Kc.gradeCombo(cs[0], row(9, 5)).result !== 'lost' || Kc.gradeCombo(cs[0], row(26, 5)).missed !== 1 || Kc.gradeCombo(cs[0], row(14, 8)).result !== 'lost' || Kc.gradeCombo(cs[0], new Map()).result !== 'void') throw new Error('grading');
+    // sportsbook third opinion: over row then under row, the book's cut removed, the model curve slid to the book's line, weak legs out
+    const it = (id, type, total, dec) => ({ athlete: { $ref: 'http://x/athletes/' + id + '?l=en' }, type: { name: type }, odds: { total: { value: String(total) }, decimal: { value: String(dec) } } });
+    const pr = Kc.pairProps([it(7, 'Total Points', 9.5, 1.8), it(7, 'Total Points', 9.5, 2), it(7, 'Points Milestones', '10+', 1.8), it(8, 'Total Assists', 2.5, 1.5), it(9, 'Total Assists', 2.5, 2.5)]);
+    if (pr.length !== 1 || pr[0].id !== '7' || pr[0].k !== 'pts' || pr[0].line !== 9.5 || Math.abs(pr[0].pOver - 0.526) > 1e-3) throw new Error('book pairs ' + JSON.stringify(pr));
+    if (Kc.modelAt({ 8: 0.9, 10: 0.8 }, 10) !== 0.8 || !(Kc.modelAt({ 8: 0.9, 10: 0.8 }, 9) > 0.8 && Kc.modelAt({ 8: 0.9, 10: 0.8 }, 9) < 0.9) || Kc.modelAt({ 8: 0.9 }, 12) !== null) throw new Error('modelAt');
+    const ln = { 8: 0.97, 10: 0.95, 15: 0.5, 25: 0.03 }; if (Kc.bookChance(ln, [14.5, 0.5], 0.95) !== 0.95 || !(Kc.bookChance(ln, [14.5, 0.2], 0.95) < 0.9) || !(Kc.bookChance(ln, [14.5, 0.8], 0.95) > 0.95) || Kc.bookChance(ln, null, 0.95) !== null) throw new Error('book chance');
+    const low = Kc.pickLegs(game, props, { 'Safe Guy': { g: G }, 'Hurt Guy': { g: G } }, { 'Safe Guy': { pts: [14.5, 0.2, 3, 1.3] } }).map(key);
+    if (low.includes('yespts10') || !low.includes('nopts25') || !low.includes('yesreb2')) throw new Error('book veto ' + low);
+    const agree = Kc.pickLegs(game, props, { 'Safe Guy': { g: G }, 'Hurt Guy': { g: G } }, { 'Safe Guy': { pts: [14.5, 0.5, 1.9, 1.9] } }).find(l => key(l) === 'yespts10'); if (!agree || !agree.book || agree.book.line !== 14.5 || agree.chance > 0.95) throw new Error('book tag');
+    if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/book_props.mjs')) throw new Error('book lines not in the sports robot');
     const j = JSON.parse(fs.readFileSync('data/sports/kalshi_combo.json', 'utf8')); for (const g of j.groups) for (const c of g.combos) { if (c.said > 0.999 || c.legs.some(l => l.chance > 0.985)) throw new Error('a combo claims 100%'); }
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/kalshi_combo.mjs')) throw new Error('not in the sports robot');
     // v12.45 past-season test: the file exists, is a real walk-forward (100+ nights, 300+ combos), never claims 100%, and re-runs nightly
