@@ -42,6 +42,13 @@
 - Sportsbook odds 2-3 hours before the game carry information (which side leans); Salim will also send screenshots of odds and of his combos:
   check every leg, say which to drop and why.
 - Do not go too low on players who reliably perform; go low on the ones that need the room. Keep the leg count up.
+- Dec 16 (v12.52): NO WEAKER LEGS (Salim: "if you are not sure, skip it"). Combos = tier-1 legs only, shorter than 25 when the games do not
+  have 25. Past test: 16.3 legs, all hit 37.1% (said 34.4%), legs 94.0%; padded to 25 it was 16.3%. Far lines (Kalshi ask <= 2c / >= 99c) were
+  dropped by value.mjs: now saved as kalshi_props.far and used. DISTANCE TABLE (research/nba_prob/far_line_test.mjs -> FAR in
+  kalshi_combo_lib.mjs): half his number = 93% (pts); 99% needs NO at 2.5x (pts, pra) / 3x (reb) / 4x (ast) or YES at 0.25x. Kalshi's usual
+  lines stop near 1.6x (pts), 1.3x (pra), 2x (reb), 2.2x (ast), so most listed legs top out at 92-96%: say this when he asks for 50 legs.
+  NEXT: check kalshi_props.farLines > 0 near tip and legs carry far:1; use the SPORTSBOOK line (not the model's exp) as the ratio base when
+  book_props has it; he sends FanDuel screenshots: answer with the table (YES <= 0.33-0.4x the line, NO >= 2-2.5x).
 - TESTED so far (be honest with him): safety flags (boom, recent miss, small target, jumpy stat / minutes, seen before) are real at the leg level
   (no flag 93.6% vs flagged 90.9%, 24,538 legs) but ranking on them did not lift the 25-leg combo (16.3% -> 16.4%): shown as warnings only.
   "Due low after a big game" is not in the data (model input last1 +0.04 to +0.06, Dec 13 test). Past season: 25 legs all hit 16%, 37 legs 5%,
