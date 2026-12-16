@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 16",
+  "title": "\"All games tonight\" combo: tested on the past season (v12.59)",
+  "items": [
+   "Open the \"All games tonight\" combo (Sports > NBA > Kalshi combos): a new box shows how often EVERY leg hit on past nights the robot had never seen, when it took the surest legs of a whole night.",
+   "The numbers: 10 surest legs all hit 63% of nights, 15 legs 46%, 25 legs 31%, 37 legs 19%, 50 legs 6%. Each leg alone hit 95%. With 25 legs it missed by exactly one leg on 32% of nights.",
+   "So a 25-leg night combo wins about 1 night in 3, and fewer legs win much more often. The test re-runs every night by itself.",
+   "The honest record now counts the all-games combo apart from the pairs of games. Paper only; no pick rule changed."
+  ]
+ },
+ {
+  "date": "Dec 16",
   "title": "BRK log names the real skip reason (v12.58)",
   "items": [
    "A BRK skip that said \"clock can't make it\" now says when another rule (MAX) had already bet the other side of that window. All 13 such skips Dec 14-16 were that. Label only; no bet rule changed."
@@ -184,28 +194,6 @@
    "Safety fix: if a Crowd trade ever drops out of the robot's rebuilt signal list, it now closes on its own stop, trend flip or 24-hour limit instead of sitting open and being dropped after 3 days with no result booked. Same fix the Zone signal got in v12.39. No signal, size or bet rule changed.",
    "Tested and rejected: moving the Zone stop to breakeven after price goes 50% or 75% of the way to the target. On 439 trades (Jun-Dec) it lowered the win rate from 75% to 53-66% and did not beat the current rule in 2 of 3 periods.",
    "Next-window call: the grade numbers on the card are updated from last night's 14,196-window re-test (A 53%, B 51%, C 50% = coin flip, never bet)."
-  ]
- },
- {
-  "date": "Dec 15",
-  "title": "Fixed: a Zone trade went through its stop and the robot did not close it (v12.39)",
-  "items": [
-   "What happened: the practice robot bought Bitcoin at 45,125 at 10 PM ET with its stop at 44,870. Price fell through the stop about an hour later, but the trade stayed OPEN and kept losing (down $33 on a planned $12.53 risk when the market watch caught it).",
-   "Why: the robot only checked a trade's stop while the zone that made the trade was still on its list. Once price broke the zone, the zone left the list and nobody looked at the stop any more. After 3 days the trade would have been removed with NO loss counted, which would have made the record look better than it is.",
-   "Fix: every open Zone trade is now checked against its own stop and target on every run, whether or not its zone still exists. The trade above is closed at its stop: −$12.53, practice balance $626.39 → $613.86.",
-   "Also: if a trade ever has to be removed without a result, it is now written down (not silently dropped). Looking back, 4 early Zone trades (Dec 6–8) were opened and have no recorded result; their stops were not saved then, so they cannot be re-graded. The true record is a little worse than shown.",
-   "A new automatic check (made-up prices: a zone that breaks after the fill) runs with every update so this cannot come back unnoticed. No signal or bet rule changed."
-  ]
- },
- {
-  "date": "Dec 14",
-  "title": "Futures signals tested on Kalshi 15-min: no edge, and the robot now re-tests it every night (v12.38)",
-  "items": [
-   "New test: does the Bitcoin futures market (where big traders use borrowed money) know something Kalshi's 15-min price does not? Checked 14 signals on 7,409 past windows (79 days) at Kalshi's real prices with the fee: the future pulling ahead of the normal price, bursts of futures volume, new positions opened or closed, and heavy buying or selling.",
-   "Result: NO EDGE. Betting with the signal lost 1 to 4.5¢ a bet, betting against it lost 0 to 7¢. The one green row (many new positions opened: +2.8¢) is only 158 bets and lost in the newest third, so it is no better than luck. Kalshi's price already knows what futures are doing.",
-   "Caught a trap on the way: the open-interest file stamps each row with the START of its 5 minutes, so reading it the easy way showed a fake +21¢ a bet (it already contained the next 5 minutes). Fixed before any number was trusted.",
-   "It runs by itself: every night the Learning robot adds the newest day and grades the 14 signals on new days only (from Dec 16). A signal turns PROVEN only with 150+ windows on 7+ new days, profit in both halves, ahead of the other side and more than luck. Until then: NO BET.",
-   "Where: Chart tab > Kalshi 15 MIN > Lead test box > \"Futures signals\". No bet, call or trade rule changed."
   ]
  }
 ]

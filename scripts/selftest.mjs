@@ -118,7 +118,12 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const pt = JSON.parse(fs.readFileSync('data/sports/kalshi_combo_test.json', 'utf8')), s8 = pt.sizes[0]; // the smallest size (25 legs since v12.47)
     if (!(pt.days >= 100) || !(s8.combos >= 300) || !(s8.win > 0.03 && s8.win < 0.99) || !(pt.legs.all.hit < 0.995) || s8.periods.length !== pt.periods) throw new Error('combo past test looks wrong');
     if (!fs.readFileSync('.github/workflows/learn.yml', 'utf8').includes('research/nba_prob/combo_test.mjs')) throw new Error('past test not in the nightly run');
-    if (!fs.readFileSync('scripts/kalshi_combo.mjs', 'utf8').includes('kalshi_combo_test.json')) throw new Error('combo robot does not carry the past test'); }); }
+    if (!fs.readFileSync('scripts/kalshi_combo.mjs', 'utf8').includes('kalshi_combo_test.json')) throw new Error('combo robot does not carry the past test');
+    // v12.59 whole-night combo: tested on 100+ nights, more legs never win more often, never claims 100%, own live record, shown in the app
+    const dy = pt.day, d25 = dy && dy.sizes.find(r => r.n === 25), d10 = dy && dy.sizes.find(r => r.n === 10);
+    if (!dy || !(dy.nights >= 100) || !d25 || !(d25.nights >= 60) || !(d25.win > 0.02 && d25.win < 0.9) || !(d10.win > d25.win) || d25.periods.length !== pt.periods) throw new Error('whole-night combo test looks wrong: ' + JSON.stringify(d25));
+    const kc = fs.readFileSync('scripts/kalshi_combo.mjs', 'utf8'); if (!kc.includes('PT.day') || !kc.includes('recD')) throw new Error('combo robot does not carry the whole-night test / record');
+    if (!fs.readFileSync('index.html', 'utf8').includes('PT.day')) throw new Error('app does not show the whole-night test'); }); }
 { const Rl = await import('./rest_lab.mjs');
   t('rest lab: book bid, fill rules, grading, verdict', () => { const b = Rl.bidFromBook({ orderbook_fp: { yes_dollars: [['0.68', '10'], ['0.70', '55.5']], no_dollars: [['0.27', '9'], ['0.29', '3']] } });
     if (b.yes.p !== 0.7 || b.yes.q !== 55.5 || b.no.p !== 0.29) throw new Error('bid ' + JSON.stringify(b));
