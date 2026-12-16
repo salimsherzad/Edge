@@ -11,14 +11,16 @@
 //     model and book. A player with no book line is judged by the other three checks.
 // One YES and one NO per stat per player at most, 6 legs a player at most. v12.47 (Salim): three sizes per pair, 25 / 37 / 50 legs, never
 // fewer than 25 when the games allow it: normal legs are 90%+; when those run out, weaker 85%+ legs fill the bigger sizes (marked, and counted on the combo).
-// The pair is rebuilt on every sports-robot run (about every 2 hours) until its first game starts; the last build before the tip is graded.
+// The pair is CHECKED on every sports-robot run (about every 2 hours) until its first game starts, and only changed when something changed
+// (v12.48): legs that still pass stay; a leg that stops passing comes out with the reason; new legs go on the end. The last version
+// before the tip is graded.
 // HONEST: no leg is 100%. On the first two priced days, legs the model gave 95%+ hit 98% (225 legs), 90-95% legs hit 91%. So an 8-leg
 // combo should win roughly 4 times in 5, a 36-leg combo roughly 1 time in 4 or less. The file says that number on every combo.
 // PAPER ONLY, self-grading: combos freeze when the pair's first game starts; after the games the robot grades every leg from the box
 // scores (a player who did not play = void leg) and keeps a running record per size in data/sports/kalshi_combo_ledger.json.
 // Output: data/sports/kalshi_combo.json (app: Sports > NBA > "Kalshi safest combos"). Run: node scripts/kalshi_combo.mjs
 import fs from 'node:fs';
-import { pickLegs, buildCombos, gradeCombo, SIZES } from './kalshi_combo_lib.mjs';
+import { pickLegs, buildCombos, gradeCombo, SIZES, updatePool, orderPool, legKey } from './kalshi_combo_lib.mjs';
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
 const P = rd('data/sports/prob.json', null), K = rd('data/sports/kalshi_props.json', null), PG = rd('data/sports/player_pages.json', null), TR = rd('data/sports/tracker/games.json', { done: [], rows: [] }), BKP = rd('data/sports/book_props.json', null);
 const BOOK = BKP && P && BKP.date === P.date ? BKP.players || {} : {};
@@ -49,9 +51,19 @@ if (P && K && PG && P.date === K.date && (P.games || []).length) { const now = D
   for (const g of old) if (!g.frozen && Date.parse(g.first) <= now) { g.frozen = 1; g.frozenAt = prev.updated; }
   const frozenIds = new Set(old.filter(g => g.frozen).flatMap(g => g.games.map(x => x.id))); for (const g of old) if (g.frozen) groups.push(g);
   const open = games.filter(g => !frozenIds.has(g.id) && Date.parse(g.time) > now);
-  for (let i = 0; i < open.length; i += 2) { const pair = open.slice(i, i + 2), legs = pair.flatMap(g => pickLegs(g, K.props, PG.players, BOOK));
-    const first = Math.min(...pair.map(g => Date.parse(g.time)));
-    groups.push({ games: pair.map(g => ({ id: g.id, name: g.name, time: g.time })), first: new Date(first).toISOString(), frozen: 0, pool: legs.length, combos: buildCombos(legs) }); }
+  // v12.48 (Salim: "not rebuilt, just updated if anything changes"): a pair that already has a combo keeps it. Legs that still pass stay in
+  // place; a leg comes out only when it no longer passes (the reason is saved), and a new leg is only added at the end.
+  const sn = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes', pra: 'PRA' }, brief = l => ({ p: l.p, tm: l.tm, side: l.side, line: l.line, k: l.k, text: `${l.p}: ${l.side === 'yes' ? 'YES' : 'NO'} ${l.line}+ ${sn[l.k]}` });
+  const whyOut = (l, pair) => { const g = pair.find(x => x.id === l.g), q = g && g.teams.flatMap(t => t.players || []).find(x => x.name === l.p); if (!q) return 'not expected to play';
+    if (q.status) return 'now on the injury report (' + q.status + ')'; if (q.back) return 'just back from missed games'; const kl = K.props[l.p] && K.props[l.p][l.k]; if (!kl || !kl.some(x => x[0] === l.line)) return 'Kalshi no longer lists this line';
+    return 'no longer passes (his chance or the price moved)'; };
+  for (let i = 0; i < open.length; i += 2) { const pair = open.slice(i, i + 2), picks = pair.flatMap(g => pickLegs(g, K.props, PG.players, BOOK)), key = pair.map(g => g.id).join('+');
+    const first = Math.min(...pair.map(g => Date.parse(g.time))), was = old.find(g => !g.frozen && g.games.map(x => x.id).join('+') === key && Array.isArray(g.legs) && g.legs.length); // an empty pair (Kalshi had no lines yet) starts fresh, with no change note
+    let pool, changes = was ? was.changes || [] : [], built = was ? was.built : new Date().toISOString();
+    if (was) { const u = updatePool(was.legs, pair.flatMap(g => pickLegs(g, K.props, PG.players, BOOK, true)), picks); pool = u.pool;
+      if (u.out.length || u.add.length) changes = [{ at: new Date().toISOString(), out: u.out.map(l => ({ ...brief(l), why: whyOut(l, pair) })), in: u.add.map(brief) }, ...changes].slice(0, 8); }
+    else pool = orderPool(picks);
+    groups.push({ games: pair.map(g => ({ id: g.id, name: g.name, time: g.time })), first: new Date(first).toISOString(), frozen: 0, built, checked: new Date().toISOString(), pool: pool.length, legs: pool, changes, combos: buildCombos(pool, true) }); }
   groups.sort((a, b) => Date.parse(a.first) - Date.parse(b.first));
   out = { updated: new Date().toISOString(), date: P.date, mode: 'paper', priceAt: K.updated, book: BKP && BKP.date === P.date ? { src: BKP.src, players: BKP.count, at: BKP.updated } : null, groups, record: L.record, past,
     note: 'Safest YES / NO legs for Kalshi combos, built by the robot from the player model, each player\'s own games and Kalshi\'s price. No leg is 100%: the chance that ALL legs hit is written on every combo. Paper only, graded every day.' };
