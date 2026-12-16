@@ -70,7 +70,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const ks = legs.map(key).sort().join(','); if (ks !== 'nopts25,noreb8,yespts10,yesreb2') throw new Error('legs ' + ks); // pts 5+ at 70c: price disagrees; ast 2+: model 80%; ast 8+ NO: no bid
     if (legs.length > Kc.PERPLAYER || legs.some(l => l.chance < Kc.MINP || l.chance > 0.985)) throw new Error('caps');
     if (Kc.chanceFor({ 8: 0.97, 10: 0.95 }, 5, 'yes') !== 0.97 || Kc.chanceFor({ 8: 0.97, 10: 0.95 }, 12, 'yes') !== null || Kc.chanceFor({ 20: 0.1, 25: 0.03 }, 30, 'no') !== 0.03) throw new Error('bound');
-    const cs = Kc.buildCombos(legs); if (cs.length !== 1 || cs[0].legs.length !== 4 || Math.abs(cs[0].said - legs.reduce((a, l) => a * l.chance, 1)) > 1e-3 || !(cs[0].pays > 1)) throw new Error('combo');
+    const cs = Kc.buildCombos(legs); if (cs.length !== 1 || cs[0].legs.length !== 4 || !cs[0].short || Math.abs(cs[0].said - legs.reduce((a, l) => a * l.chance, 1)) > 1e-3 || !(cs[0].pays > 1)) throw new Error('combo');
     const row = (pts, reb) => new Map([['g1', new Map([['Safe Guy', { pts, reb, ast: 3 }]])]]);
     if (Kc.gradeCombo(cs[0], row(14, 5)).result !== 'won' || Kc.gradeCombo(cs[0], row(9, 5)).result !== 'lost' || Kc.gradeCombo(cs[0], row(26, 5)).missed !== 1 || Kc.gradeCombo(cs[0], row(14, 8)).result !== 'lost' || Kc.gradeCombo(cs[0], new Map()).result !== 'void') throw new Error('grading');
     // sportsbook third opinion: over row then under row, the book's cut removed, the model curve slid to the book's line, weak legs out
@@ -83,6 +83,10 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (low.includes('yespts10') || !low.includes('nopts25') || !low.includes('yesreb2')) throw new Error('book veto ' + low);
     const agree = Kc.pickLegs(game, props, { 'Safe Guy': { g: G }, 'Hurt Guy': { g: G } }, { 'Safe Guy': { pts: [14.5, 0.5, 1.9, 1.9] } }).find(l => key(l) === 'yespts10'); if (!agree || !agree.book || agree.book.line !== 14.5 || agree.chance > 0.95) throw new Error('book tag');
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/book_props.mjs')) throw new Error('book lines not in the sports robot');
+    // v12.47: 25 / 37 / 50 legs; normal legs first, weaker fill-ins only after them and counted; never a size without new legs
+    const mkL = (i, tier, ch) => ({ p: 'P' + i, k: 'pts', side: 'no', line: 30, tier, chance: ch, cost: 0.95 }), L40 = [...Array(30)].map((_, i) => mkL(i, 1, 0.95)).concat([...Array(10)].map((_, i) => mkL(100 + i, 2, 0.97)));
+    const c3 = Kc.buildCombos(L40); if (c3.map(c => c.legs.length).join() !== '25,37,40' || c3[0].weak !== 0 || c3[1].weak !== 7 || c3[2].weak !== 10 || c3.some(c => c.short)) throw new Error('sizes ' + c3.map(c => c.legs.length + '/' + c.weak));
+    if (Kc.buildCombos(L40.slice(0, 25)).length !== 1 || Kc.SIZES.map(z => z.n).join() !== '25,37,50' || Kc.SIZES[0].n !== Kc.MINLEGS) throw new Error('25 to 50');
     const j = JSON.parse(fs.readFileSync('data/sports/kalshi_combo.json', 'utf8')); for (const g of j.groups) for (const c of g.combos) { if (c.said > 0.999 || c.legs.some(l => l.chance > 0.985)) throw new Error('a combo claims 100%'); }
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/kalshi_combo.mjs')) throw new Error('not in the sports robot');
     // v12.45 past-season test: the file exists, is a real walk-forward (100+ nights, 300+ combos), never claims 100%, and re-runs nightly
