@@ -123,6 +123,17 @@
   221 days, 552,627 lines, 6 periods): tot 1-2 of 6, spr 1 of 6, sprSt 2 of 6, error 0.17041 -> 0.17041-0.17043. NONE passed. The stand-in already
   carries it. Nightly test now runs 9 inputs (~6 min on 2 cores). So 'real total and spread' in NEXT 0b / 3 is DONE (no gain).
   NEXT check: odds.json 'count' grows by last night's games after each sports run (step 'Real game lines'); prob_inputs.json rows = 10 nightly.
+- DONE Dec 16 (v12.49, PR #40): SPORTSBOOK LINE RECORD (also T2 / T7). scripts/book_record.mjs + book_record_lib.mjs in the sports robot right after
+  book_props.mjs: saves the day's DraftKings player lines + the model's chance at the same line (data/sports/book_lines/DATE.json, started games
+  keep pre-game rows), grades finished days from the tracker (DATE.json.gz, row = [game, player, stat, line, book over chance, over price, under
+  price, model over chance, got]), rebuilds data/sports/book_record.json: lean-side hit rate by strength, $1 back at the book's prices, model vs
+  book error, who is right when they differ, frozen paper tests LEAN55 / E5 / E10 (PROVEN = 300+ bets, 10+ days, both halves, ahead of the other
+  side, t >= 2 by player-game). App: box "Sportsbook lines: are they right?" under the Kalshi combos. First day Dec 16: 173 lines, 44 players,
+  3 games at 06:17 UTC (model 5+ pts from the book on 77 lines, 10+ on 28). No results yet. Dec 15 lines in git were fetched after tip: not used.
+  NEXT for it: (a) after tonight's games check book_lines/2026-12-16.json.gz exists, book_record.json days = 1 and the box shows numbers;
+  lines count should grow through the day (13 games); (b) after 5+ days: test the book line as a model input (walk-forward on the gz rows;
+  expected to be the strongest single input) and whether the combos' "book-slid chance" helps hit rate; (c) if E5 / E10 lose (likely: the
+  book knows late news), that is the honest answer for Salim: the model cannot beat the sportsbook's price, only cheap Kalshi legs can pay.
 - NEXT (in order):
   0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today after 09:23 UTC (takes ~6 min on 2 cores; 20-min limit);
      prob.json has 'back' (4 rows) and 'inputs.tested'. If layoff ever passes, check prob.json inputs.on = ['layoff'] and the "why" notes read fine.
@@ -269,3 +280,4 @@
 - Dec 14 (5th run): all alive (kalshi_flow 02:12 UTC Dec 15, robot.json 02:13 UTC, lead lab 02:13 UTC leader OKX, sports robot 01:25 UTC OK, h2h for Dec 14, 11 games). Did T3 futures signals test.
 - Dec 15 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:08 UTC, sports robot 17:25 UTC OK, h2h + prob + tickets + pages for Dec 15, watch.json 17:16 UTC from GitHub, no stale flags; learn 06:49 UTC OK). STALE: news.json 11:22 UTC (7 h). Did T4 news timer.
 - Dec 15 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 21:59 UTC, sports robot 21:25 UTC OK, h2h + prob + tickets for Dec 15; news timer CONFIRMED: news.yml workflow_dispatch runs 18:15 / 19:27 / 20:31 / 21:35 UTC; Vision bridge still failing, Salim's call). Did T6 Ready meter + size box.
+- Dec 16 (1st run): all alive (kalshi_flow 06:13 UTC, lead lab 06:12 UTC leader OKX, robot.json 06:00 UTC, sports robot 05:02 UTC OK, h2h + prob + tickets + pages + combos + book_props for Dec 16; learn nightly 04:25-04:35 UTC OK: brk_replay / brk_hour_replay / open_scalps_test / prob_inputs / combo test Dec 16; watch.json 04:42 UTC). Lead lab: book-fade lead did NOT hold at 150 windows (B3-33 lighter side +1.8c, B1-60 -0.9c, B10-15 +0.3c): no BX signals. Only live leads: MG resting with the leader gap +4.0c a fill (159 windows, 4 days, both halves +, t 1.78) and G3 +1.9c (t 1.06): wait for 7 days, touch nothing. Open PRs #2 / #6 / #7 still old (Dec 7), left. Did T1/T2 sportsbook line record.

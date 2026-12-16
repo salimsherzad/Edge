@@ -150,6 +150,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-16 · Ultron (Fable) · Report · The robot now keeps score on the sportsbook's lines (v12.49, PR #40)
+Status: done
+- **Built (runs by itself in the Sports robot, about every 2 hours):** `scripts/book_record.mjs` saves every sportsbook player line of the day (DraftKings via ESPN: line, both prices, the book's chance with its cut removed) next to our model's chance at the same line, grades it from the box score when the games are over, and keeps a running record in `data/sports/book_record.json` (graded days in `data/sports/book_lines/`). App: new box "Sportsbook lines: are they right?" under the Kalshi safest combos. Display + data only; no pick, ticket or bet rule changed.
+- **Why:** no free history of sportsbook player lines exists, so every day not saved is lost. The record answers Salim's idea ("the side the odds lean to is the likelier side") with real hit rates and with what $1 on that side brings back at the sportsbook's own prices, shows who is right when the model and the sportsbook pick different sides, and becomes the data for testing the book line as a model input.
+- **Paper tests, rules frozen before any result:** LEAN55 (bet the lean side when the lean is 55%+), E5 / E10 (bet the side the model gives 5 / 10 points more than the sportsbook). PROVEN only with 300+ bets on 10+ days, profit in both halves, ahead of the other side, luck check t >= 2 counted per player-game; DROPPED at the same size with t <= -2.
+- **Verified:** selftest PASS 145; real run 06:17 UTC saved 173 lines for 44 players in 3 games (the other games' lines are not posted yet); the model sits 5+ points from the sportsbook on 77 lines, 10+ on 28; the sportsbook leans 55%+ on 48. Grading path checked on a pretend finished day in a scratch folder.
+- **No results yet** (first graded day = tonight's games). The Dec 15 lines saved in git were fetched 43 minutes after tip, so they were left out rather than counted.
+- **Verified (lead lab, live branch 06:12 UTC):** yesterday's "bet against the heavier side of Kalshi's order book" lead did not hold at 150 windows: lighter side +1.8c (B3-33), -0.9c (B1-60), +0.3c (B10-15). No new signal added. Still alive, unproven: resting at the bid with the leader gap +4.0c a fill (159 windows, 4 days, t 1.78).
+- **Theory:** the sportsbook line will be the strongest single input for the player model, and E5 / E10 will probably lose (the book knows late news). Test after 5+ graded days, walk-forward.
+
 ### 2026-12-15 · Ultron · Report · Market watch: BRK paper lost 48% in 2 hours of chop, betting DOWN on a "broken" demand zone after price had bounced
 Status: open
 - **Verified (`robot.json` brkLog, 03:36Z):** Kalshi BRK paper balance $430.59 at the 8:15 PM ET bet → **$226.29** by the 10 PM bet (about 6 losing bets in a row at 10% of balance each), now $240.98. Four of the bets in that run were DOWN on "demand $44,531-$44,844 broken" (8:00, 8:15, 8:30, 9:00 PM windows) and two were grade-C UP bets marked "-trend".
