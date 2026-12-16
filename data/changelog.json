@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 16",
+  "title": "Last check about 30 minutes before every start time (v12.55)",
+  "items": [
+   "The robot now checks the games one more time about 30 minutes before every start time (7:00, 7:30, 8:00 ...). Before, the last check for the 7:00 PM games was at 5:17 PM, so a player ruled out after that could stay in the final combo.",
+   "This last check re-reads the injury report, the lineups, Kalshi's prices and the sportsbook lines. A leg that no longer passes comes out with the reason, the rest stays the same. It covers the Kalshi safest combos, the model tickets and the head-to-head.",
+   "Nothing about how legs are picked changed. It only makes the final version fresher."
+  ]
+ },
+ {
+  "date": "Dec 16",
   "title": "Kalshi BRK skips stale zone breaks; three tests (v12.54)",
   "items": [
    "BRK paper bets no longer bet on a 'broken' zone when price has already bounced back more than half an hourly move against the bet (the Dec 15 chop that cost 48% in 2 hours). Past test: those bets won only 56% and lost 4.5c a contract.",
@@ -195,16 +204,6 @@
    "The player model tested three new inputs from those lines: his team's expected points, the real spread as blowout risk, and the real spread for a starter. Same honest test as before: 221 past days, 552,627 lines, 6 periods, earlier games only.",
    "Result: NO gain. Each one made the model more accurate in only 1 or 2 of the 6 periods (error 0.17041 stayed 0.17041 to 0.17043), so all three stay OFF. The model's own read of team strength and pace already says what the game line says.",
    "The test runs again every night with the new games. If one of them ever passes in every period, the robot switches it on by itself. You can see all nine inputs under Sports > NBA > Model chances > New inputs being tested."
-  ]
- },
- {
-  "date": "Dec 14",
-  "title": "Kalshi 15-min: the robot now tests the order book too (v12.35)",
-  "items": [
-   "New paper test, running by itself on the always-on server: once a minute the robot reads Kalshi’s own order book for the 15-minute Bitcoin market. When many more buyers are waiting on one side (UP or DOWN), it paper-buys that side at the real price and grades itself after the window. Three versions: best price only, top 3 prices, top 10 prices.",
-   "It also tests waiting at the bid on the side with more buyers, and on the side with fewer, so we see both.",
-   "Kalshi keeps no old order books, so there is no past test for this one: the live record is the test. Same strict bar as the other signals (150+ windows, 7+ days, profit after fees in both halves). Until something passes the box keeps saying NO BET. Paper only; no bet rule changed.",
-   "Where: Trade tab, Lead test box, rows starting with “Kalshi buyers waiting” (first results within the hour after the server restarts)."
   ]
  }
 ]
