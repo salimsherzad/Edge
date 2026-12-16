@@ -49,6 +49,12 @@
   lines stop near 1.6x (pts), 1.3x (pra), 2x (reb), 2.2x (ast), so most listed legs top out at 92-96%: say this when he asks for 50 legs.
   NEXT: check kalshi_props.farLines > 0 near tip and legs carry far:1; use the SPORTSBOOK line (not the model's exp) as the ratio base when
   book_props has it; he sends FanDuel screenshots: answer with the table (YES <= 0.33-0.4x the line, NO >= 2-2.5x).
+- Dec 16 (v12.53): TEAMS (Salim: "if a team is shaky, ignore it or take only players you are sure about"). teamFlags: short (2+ usual
+  players out), blowout (spread 10+), b2b. Legs from short / blowout teams need 95%+ (SHAKY_BAR). Past test: t1 legs steady teams 94.5% vs
+  shaky 93.4%; b2b 94.1% (no effect, not used); with the bar: legs 94.6% (was 94.0%), combos 10.7 legs all hit 56.2% (was 16.3 legs 37.1%),
+  up in all 6 periods. Pairs now average ~11 legs, so a DAY group ("All games tonight", group.day = 1, top 25 / 37 / 50 of every open game,
+  one per day, frozen at the first tip) gives him 25-50 sure legs. Star = the 25 surest. NEXT: grade the first day group; past test of the
+  day combo (top 25 of a whole night: expected ~40%); Salim asks single legs by chat: answer from prob.json + the distance table, short.
 - TESTED so far (be honest with him): safety flags (boom, recent miss, small target, jumpy stat / minutes, seen before) are real at the leg level
   (no flag 93.6% vs flagged 90.9%, 24,538 legs) but ranking on them did not lift the 25-leg combo (16.3% -> 16.4%): shown as warnings only.
   "Due low after a big game" is not in the data (model input last1 +0.04 to +0.06, Dec 13 test). Past season: 25 legs all hit 16%, 37 legs 5%,

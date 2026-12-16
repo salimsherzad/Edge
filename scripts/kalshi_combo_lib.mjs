@@ -37,7 +37,11 @@ export function chanceFor(lines, L, side) { let best = null; for (const k in lin
 //  boom  = no real daily level: a few big nights carry his average (his 3 biggest of the last 15 make 45%+ of the total)
 //  recent = it went the other way in one of his last 5 games
 //  role  = his role is different tonight (a teammate out = more for him: risky for NO; a teammate back = less for him: risky for YES)
-export function legFlags(G, k, side, L, why) { const f = [], v = g => val(g, k), sd = a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return [m, Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length)]; };
+// TEAM FLAGS (Salim, Dec 16: "if a team feels shaky, ignore it or take only the players you are sure about"):
+//  b2b = second night in a row, blowout = the point spread is 10+ (starters can sit the 4th quarter), short = 2+ of the team's usual players are out.
+export const SHAKY_BAR = +(process.env.SHAKY_BAR ?? 0.95); // a leg from a short-handed or blowout-risk team must be this sure, or it is left out
+export function teamFlags({ b2b, spread, out }) { const f = []; if (b2b) f.push('b2b'); if (Math.abs(spread || 0) >= 10) f.push('blowout'); if ((out || 0) >= 2) f.push('short'); return f; }
+export function legFlags(G, k, side, L, why, tf) { const f = [], v = g => val(g, k), sd = a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return [m, Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length)]; };
   if (side === 'yes' && k !== 'pts' && k !== 'pra' && L <= 4) f.push('small');
   const [m, s] = sd(G.slice(-15).map(v)); if (m > 0 && s / m >= 0.6) f.push('swing');
   if (sd(G.slice(-10).map(g => g[4]))[1] >= 6) f.push('mins');
@@ -47,6 +51,7 @@ export function legFlags(G, k, side, L, why) { const f = [], v = g => val(g, k),
   // recent = it went the other way in one of his last 5 games (YES: he missed the target; NO: he reached it)
   const l5 = G.slice(-5).filter(g => v(g) >= L).length; if (side === 'no' ? l5 > 0 : l5 < Math.min(5, G.length)) f.push('recent');
   const w = (why || []).join(' '); if ((side === 'no' && /more for him/.test(w)) || (side === 'yes' && /less for him/.test(w))) f.push('role');
+  for (const t of tf || []) f.push(t); // team flags (teamFlags): b2b, blowout, short
   return f; }
 // DISTANCE TABLE (v12.52, Salim's rule: "book says 20 points -> YES 10; book says 5 assists -> NO 10"), tested on the past season
 // (research/nba_prob/far_line_test.mjs, 223 nights, walk-forward, stable in all 6 periods): how often a leg hit, by how far the target
@@ -75,7 +80,7 @@ export function pickLegs(game, props, pages, book = {}, all = false) { const out
         const nc = bid > 0 ? +(1 - bid).toFixed(2) : isFar && ask <= 0.02 ? 0.995 : null;
         if (mn != null && nc != null && nc <= (isFar ? 1 : MAXCOST) && nc >= 1 - mn - GAP) { const p = bn == null ? 1 - mn : Math.min(1 - mn, bn), tier = p >= MINP && l10 <= 1 && se <= 0.1 ? 1 : p >= WEAKP && l10 <= 2 && se <= 0.2 ? 2 : 0;
           if (tier) { const c = { side: 'no', p, tier, cost: Math.min(nc, 0.995), L, l10, se, bk: bn, far: isFar ? 1 : 0 }; cs.push(c); if (better(c, bestN)) bestN = c; } } }
-      const mk = c => ({ g: game.id, game: game.name, tm: t.abbr, team: t.name, p: q.name, pos: q.pos, k, stat: STAT[k], line: c.L, side: c.side, tier: c.tier, chance: +Math.min(0.995, c.p).toFixed(3), ...(c.far ? { far: 1 } : {}), cost: c.cost, l10: c.l10, of: Math.min(10, G.length), season: [Math.round(c.se * G.length), G.length], flags: legFlags(G, k, c.side, c.L, q.why),
+      const mk = c => ({ g: game.id, game: game.name, tm: t.abbr, team: t.name, p: q.name, pos: q.pos, k, stat: STAT[k], line: c.L, side: c.side, tier: c.tier === 1 && SHAKY_BAR && c.p < SHAKY_BAR && (q.tf || []).some(f => f === 'short' || f === 'blowout') ? 2 : c.tier, chance: +Math.min(0.995, c.p).toFixed(3), ...(c.far ? { far: 1 } : {}), cost: c.cost, l10: c.l10, of: Math.min(10, G.length), season: [Math.round(c.se * G.length), G.length], flags: legFlags(G, k, c.side, c.L, q.why, q.tf),
         ...(bk ? { book: { line: bk[0], lean: bk[1] >= 0.5 ? 'over' : 'under', pOver: bk[1], chance: c.bk, agrees: (bk[1] >= 0.5) === (c.side === 'yes') ? 1 : 0 } } : {}) });
       for (const c of [bestY, bestN]) if (c) mine.push(mk(c)); if (all) for (const c of cs) every.push(mk(c)); }
     if (all) { out.push(...every); continue; }
@@ -110,7 +115,7 @@ export function buildCombos(legs, keepOrder = false, withBest = false) {
   if (pool.length < MINLEGS) return pool.length >= 2 ? [{ ...mk(SIZES[0].id, pool, 1), ...(withBest ? { best: 1 } : {}) }] : [];
   for (const s of SIZES) { const pick = pool.slice(0, s.n); if (pick.length <= last) continue; last = pick.length; out.push(mk(s.id, pick)); }
   if (withBest) { const n1 = pool.filter(l => l.tier !== 2).length; if (n1 >= MINLEGS && n1 <= SIZES[SIZES.length - 1].n && !out.some(c => c.legs.length === n1)) { out.push(mk('best', pool.slice(0, n1))); out.sort((a, b) => a.legs.length - b.legs.length); }
-    const clean = out.filter(c => !c.weak); (clean.length ? clean[clean.length - 1] : out[0]).best = 1; }
+    (out.find(c => c.legs.length >= MINLEGS) || out[out.length - 1]).best = 1; } // the star = the 25 surest legs (bigger sizes add the next surest)
   return out; }
 // Grade one combo from the box scores. byGame = Map(game id -> Map(player -> row with pts / reb / ast)). No row = did not play = void leg.
 export function gradeCombo(c, byGame) { let miss = 0, live = 0, cost = 1; const legs = c.legs.map(l => { const r = byGame.get(l.g) && byGame.get(l.g).get(l.p); if (!r) return { ...l, got: null, hit: null };
