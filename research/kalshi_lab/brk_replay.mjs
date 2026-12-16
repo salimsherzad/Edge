@@ -61,7 +61,7 @@ for (const m of M) { if (!C[m.t] || C[m.t].length < 5 || (m.res !== 'yes' && m.r
   const mk = (r, tag) => { const win = r.side === m.res, n = Math.max(1, Math.floor(10 / r.ask)), pnl = (win ? n * (1 - r.ask) : -n * r.ask) - fee1(n, r.ask);
     const wo = !win, pO = r.opp, okO = pO >= 0.03 && pO <= 0.97, nO = okO ? Math.max(1, Math.floor(10 / pO)) : 0, pnlO = okO ? (wo ? nO * (1 - pO) : -nO * pO) - fee1(nO, pO) : null;
     let pnlN = null; if (r.askNext && r.askNext >= 0.03 && r.askNext <= 0.97) { const nn = Math.max(1, Math.floor(10 / r.askNext)); pnlN = (win ? nn * (1 - r.askNext) : -nn * r.askNext) - fee1(nn, r.askNext); }
-    return { tag, t: o, day, h: hr(o), g: r.gr, brk: r.brk ? 1 : 0, mm: r.mm, ask: r.ask, win, n, pnl, c: 100 * pnl / n, cO: pnlO == null ? null : 100 * pnlO / nO, cN: pnlN == null ? null : 100 * pnlN / Math.max(1, Math.floor(10 / r.askNext)) }; };
+    return { tag, tk: m.t, side: r.side, t: o, day, h: hr(o), g: r.gr, brk: r.brk ? 1 : 0, mm: r.mm, ask: r.ask, win, n, pnl, c: 100 * pnl / n, cO: pnlO == null ? null : 100 * pnlO / nO, cN: pnlN == null ? null : 100 * pnlN / Math.max(1, Math.floor(10 / r.askNext)) }; };
   if (took) bets.push(mk(took, 'brk')); if (tookP) bets.push(mk(tookP, 'persist')); }
 
 const nDays = days.size, r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;
@@ -93,6 +93,8 @@ const pos3 = out.all.thirds.filter(x => x.centsPerContract > 0).length, a = out.
 out.verdict = a.centsPerContract > 0 && pos3 === 3 && a.luckT >= 2 && a.centsPerContract > (a.randomSide ?? 0) ? 'EDGE' : a.centsPerContract > 0 && pos3 >= 2 ? 'UNPROVEN' : 'NO EDGE';
 out.plain = `${a.bets.toLocaleString()} bets in ${nDays} days (${a.perDay} a day): won ${a.winPct}% but paid ${a.avgPrice}c on average = ${a.centsPerContract >= 0 ? '+' : ''}${a.centsPerContract}c a contract after fees (random side ${a.randomSide}c). $100 at 10% a bet ended at $${a.run100.end} (worst drop ${a.run100.worstDropPct}%). In profit in ${pos3} of 3 periods.`;
 fs.writeFileSync(D + 'brk_replay.json', JSON.stringify(out, null, 1)); fs.writeFileSync(ROOT + 'data/brk_replay.json', JSON.stringify(out, null, 1)); // the app's robot card reads this copy
+// every replay bet, one row a window, for the live-vs-replay check (research/kalshi_lab/brk_live_check.mjs); not committed
+fs.writeFileSync(D + 'brk_replay_bets.json', JSON.stringify(A.map(b => [b.tk, b.side, b.mm, b.g, b.brk, b.ask, b.win ? 1 : 0])));
 if (process.env.BRK_DEBUG) for (const b of A.filter(b => b.day === out.to)) console.log(new Date(b.t * 1000).toISOString().slice(11, 16), b.g, b.brk ? 'break' : 'no break', 'min', b.mm, b.ask, b.win ? 'WON' : 'lost');
 const line = g => `${g.name.padEnd(46)} ${String(g.bets).padStart(5)} bets ${String(g.perDay ?? '').padStart(5)}/day  won ${String(g.winPct).padStart(5)}% at ${String(g.avgPrice).padStart(5)}c  ${String(g.centsPerContract).padStart(6)}c/contract  opp ${String(g.oppositeSide).padStart(6)}  rnd ${String(g.randomSide).padStart(6)}  late ${String(g.oneMinuteLate).padStart(6)}  t ${String(g.luckT).padStart(5)}  thirds ${(g.thirds || []).map(x => x.centsPerContract).join(' / ')}`;
 console.log(out.from, '->', out.to, nDays, 'days', windows, 'windows'); console.log(line(out.all), JSON.stringify(a.run100));

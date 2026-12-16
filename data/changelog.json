@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 16",
+  "title": "BRK: why the paper balance is up when the past test says no edge (v12.57)",
+  "items": [
+   "New nightly check in the BRK box (Trade tab): were the paper prices really on Kalshi's screen, do the results match Kalshi, and what did the past test do in the very same days.",
+   "First answer: prices real (paid 64.1c, Kalshi's record 64.8c), all 220 results match. The past test made money in the same days too (+2.3c a contract, live +5.7c). So it is a good stretch, not a new edge: about 8 in 100 past stretches were this good, and the rules lost a little right after them.",
+   "The same bets at a flat $10 each made about +$246; the paper balance looks bigger because each bet stakes 10% of a growing balance. Paper only, no bet rule changed."
+  ]
+ },
+ {
+  "date": "Dec 16",
   "title": "News pause no longer starts hours early (v12.56)",
   "items": [
    "This morning's market watch set the news pause to end at 9:45 AM but left out when it starts, so the robot paused at once: no Kalshi practice bets from 4:47 AM to 9:45 AM (5 hours instead of 8:00-9:45 AM).",
@@ -190,28 +199,6 @@
    "Caught a trap on the way: the open-interest file stamps each row with the START of its 5 minutes, so reading it the easy way showed a fake +21¢ a bet (it already contained the next 5 minutes). Fixed before any number was trusted.",
    "It runs by itself: every night the Learning robot adds the newest day and grades the 14 signals on new days only (from Dec 16). A signal turns PROVEN only with 150+ windows on 7+ new days, profit in both halves, ahead of the other side and more than luck. Until then: NO BET.",
    "Where: Chart tab > Kalshi 15 MIN > Lead test box > \"Futures signals\". No bet, call or trade rule changed."
-  ]
- },
- {
-  "date": "Dec 14",
-  "title": "Player pages: Kalshi's real price, find any player, names in Head-to-head (v12.37)",
-  "items": [
-   "Each player page now shows Kalshi's real price for the line you picked (for example 82¢ to win $1), how often it has to hit just to break even with the fee, and how that compares with the model's chance.",
-   "Plain verdict under it: red = the price asks for more than the model's chance (no value); yellow = the model is a few points above the price (not proven); red warning when the model is 10+ points above the price, because the robot's test found the price was right more often there.",
-   "Under the verdict: our honest paper record so far for lines like that one (how many, how often they hit, profit or loss a bet). After 3 graded days nothing is proven yet.",
-   "New button \"Find a player\" (Sports > NBA > Model chances, and on every player page): type a name or a team and open any of tonight's players.",
-   "Player names in the Head-to-head box are now underlined: tap one to open his page.",
-   "Display only: no pick, ticket or bet rule changed. Prices are read by the sports robot every run; nothing places a bet."
-  ]
- },
- {
-  "date": "Dec 14",
-  "title": "Player model: tested the sportsbook's real game lines (v12.36)",
-  "items": [
-   "New automatic step in the sports robot: it saves the sportsbook's real point spread and game total for every NBA game (free, from ESPN). 1,433 games from last season and this season are in; new games are added by themselves.",
-   "The player model tested three new inputs from those lines: his team's expected points, the real spread as blowout risk, and the real spread for a starter. Same honest test as before: 221 past days, 552,627 lines, 6 periods, earlier games only.",
-   "Result: NO gain. Each one made the model more accurate in only 1 or 2 of the 6 periods (error 0.17041 stayed 0.17041 to 0.17043), so all three stay OFF. The model's own read of team strength and pace already says what the game line says.",
-   "The test runs again every night with the new games. If one of them ever passes in every period, the robot switches it on by itself. You can see all nine inputs under Sports > NBA > Model chances > New inputs being tested."
   ]
  }
 ]

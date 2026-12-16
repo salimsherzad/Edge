@@ -30,7 +30,7 @@ jobs:
       - name: BRK past-price test (Kalshi 15-min replay, newest days added)
         continue-on-error: true
         timeout-minutes: 10
-        run: node research/kalshi_lab/fetch.mjs && node research/kalshi_lab/brk_replay.mjs
+        run: node research/kalshi_lab/fetch.mjs && node research/kalshi_lab/brk_replay.mjs && node research/kalshi_lab/brk_live_check.mjs  # v12.57: live paper bets vs Kalshi's price record and the replay
       - name: BRK on the 1-hour Kalshi market (replay, newest hours added)
         continue-on-error: true
         timeout-minutes: 10
