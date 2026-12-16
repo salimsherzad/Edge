@@ -34,7 +34,9 @@ const prev = rd(OUT, null), L = rd(LED, { days: {}, record: null });
 // hit on nights the model had never seen. Carried into the app file so the screen shows the tested number next to tonight's combos.
 const PT = rd('data/sports/kalshi_combo_test.json', null);
 const past = PT && Array.isArray(PT.sizes) && PT.sizes[0] && PT.sizes[0].combos >= 100 ? { updated: PT.updated, from: PT.from, to: PT.to, days: PT.days, legHit: PT.legs && PT.legs.all ? PT.legs.all.hit : null, legN: PT.legs && PT.legs.all ? PT.legs.all.n : null,
-  sizes: PT.sizes.map(r => ({ id: r.id, name: r.name, combos: r.combos, legsAvg: r.legsAvg, win: r.win, said: r.said, logWin: r.log ? r.log.win : null, maxLegCost: r.maxLegCost })) } : null;
+  sizes: PT.sizes.map(r => ({ id: r.id, name: r.name, combos: r.combos, legsAvg: r.legsAvg, win: r.win, said: r.said, logWin: r.log ? r.log.win : null, maxLegCost: r.maxLegCost })),
+  // v12.59: the same test for the "All games tonight" combo (the N surest legs of a whole night with 3+ games)
+  day: PT.day && Array.isArray(PT.day.sizes) ? { nights: PT.day.nights, poolAvg: PT.day.poolAvg, sizes: PT.day.sizes.filter(r => r.nights >= 30).map(r => ({ n: r.n, nights: r.nights, win: r.win, said: r.said, legHit: r.legHit, oneMiss: r.oneMiss, logWin: r.log ? r.log.win : null, maxLegCost: r.maxLegCost })) } : null } : null;
 // 1) grade every saved day whose games are all finished
 const done = new Set(TR.done || []), byGame = new Map(); for (const r of TR.rows || []) { if (!byGame.has(r.g)) byGame.set(r.g, new Map()); byGame.get(r.g).set(r.p, r); }
 if (prev && prev.groups && prev.date && !L.days[prev.date]) L.days[prev.date] = { groups: prev.groups };
@@ -42,10 +44,12 @@ for (const d of Object.keys(L.days)) for (const g of L.days[d].groups) { if (g.g
   for (const c of g.combos) Object.assign(c, gradeCombo(c, byGame)); g.graded = 1; }
 for (const d of Object.keys(L.days)) L.days[d].groups = L.days[d].groups.filter(g => g.frozen); // a pair that never froze was never a real ticket
 const RS = [...SIZES, { id: 'best', name: 'All normal legs' }];
-const rec = Object.fromEntries(RS.map(s => [s.id, { name: s.name, combos: 0, won: 0, lost: 0, legs: 0, legsHit: 0, said: 0, pnl: 0 }])), side = { yes: [0, 0], no: [0, 0] };
-for (const d of Object.keys(L.days)) for (const g of L.days[d].groups) if (g.graded) for (const c of g.combos) { const r = rec[c.size]; if (!r || c.result === 'void') continue; r.combos++; r.won += c.result === 'won' ? 1 : 0; r.lost += c.result === 'lost' ? 1 : 0; r.said += c.said; r.pnl = +(r.pnl + (c.pnl || 0)).toFixed(2);
-  for (const l of c.legs) if (l.hit != null) { r.legs++; r.legsHit += l.hit; if (c.size === 'max') { side[l.side][0]++; side[l.side][1] += l.hit; } } }
-L.record = { sizes: Object.values(rec).map((r, i) => ({ id: RS[i].id, ...r, said: r.combos ? +(r.said / r.combos).toFixed(3) : null })), yes: { legs: side.yes[0], hit: side.yes[1] }, no: { legs: side.no[0], hit: side.no[1] }, days: Object.keys(L.days).filter(d => L.days[d].groups.some(g => g.graded)).length };
+// v12.59: the "All games tonight" combo keeps its own record (recD), apart from the pairs of games: a whole night and one pair are different bets
+const blank = () => Object.fromEntries(RS.map(s => [s.id, { name: s.name, combos: 0, won: 0, lost: 0, legs: 0, legsHit: 0, said: 0, pnl: 0 }]));
+const rec = blank(), recD = blank(), side = { yes: [0, 0], no: [0, 0] };
+for (const d of Object.keys(L.days)) for (const g of L.days[d].groups) if (g.graded) for (const c of g.combos) { const r = (g.day ? recD : rec)[c.size]; if (!r || c.result === 'void') continue; r.combos++; r.won += c.result === 'won' ? 1 : 0; r.lost += c.result === 'lost' ? 1 : 0; r.said += c.said; r.pnl = +(r.pnl + (c.pnl || 0)).toFixed(2);
+  for (const l of c.legs) if (l.hit != null) { r.legs++; r.legsHit += l.hit; if (!g.day && c === g.combos.reduce((a, b) => (b.legs.length > a.legs.length ? b : a))) { side[l.side][0]++; side[l.side][1] += l.hit; } } }
+L.record = { sizes: Object.values(rec).map((r, i) => ({ id: RS[i].id, ...r, said: r.combos ? +(r.said / r.combos).toFixed(3) : null })), day: Object.values(recD).map((r, i) => ({ id: RS[i].id, ...r, said: r.combos ? +(r.said / r.combos).toFixed(3) : null })), yes: { legs: side.yes[0], hit: side.yes[1] }, no: { legs: side.no[0], hit: side.no[1] }, days: Object.keys(L.days).filter(d => L.days[d].groups.some(g => g.graded)).length };
 const ds = Object.keys(L.days).sort(); while (ds.length > 60) delete L.days[ds.shift()];
 // 2) build tonight's combos
 let out = prev;
