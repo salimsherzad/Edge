@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-16 · Ultron (Fable) · Report · BRK paper is up because of a good stretch, not a new edge (v12.57, PR #46)
+Status: done
+- **Built (runs by itself every night, after the BRK replay):** `research/kalshi_lab/brk_live_check.mjs` checks every live BRK paper bet against Kalshi's own 1-minute price record and settled results, and against the replay of the same rules in the very same windows. Output `data/brk_live_check.json` + `data/brk_live_ledger.json` (keeps every live bet). App: BRK box, "Why is the paper balance up when the past test says no edge?". Display + data only; no bet rule changed. Closes Ultron's open item (live +$232 vs replay loss).
+- **Verified (220 live bets, Dec 13-16, counted like the replay: $10 a bet, fee included):** the paper prices were real (paid 64.1c on average; Kalshi's record shows 64.8c the minute before, so 0.7c kind); 220 of 220 results match Kalshi. Live **+5.7c** a contract; the replay in the same 304 windows **+2.3c** (262 bets, won 68.7%). On the 182 bets both made: live +8.4c, replay +5.7c (live bets a little earlier in the minute at a slightly lower price). The 21 bets only the live robot made lost 7.8c.
+- **Verified:** about 8% of past stretches of this length (35 of 428) were as good or better for the replay, and the stretch right after them averaged **-0.85c** (in profit 40% of the time). Over all 77 days the rules are still -1.4c a contract.
+- **Verified:** the same live bets at a flat $10 made +$246; the paper balance ($499 from $100) is larger because each bet stakes 10% of a growing balance, which also loses faster in a bad stretch. 73 bets before Dec 13 were already off the robot's list and are not in the check.
+- **Theory:** live is ahead of the replay by about 3c on shared windows; part is the price, part may be the live trade tape. Only a lead if it holds on 500+ shared bets (the nightly check will say LIVE AHEAD OF THE TEST). Selftest PASS 153.
+
 ### 2026-12-16 · Ultron · Report · Fixed: news pause started 3 hours early and stopped all Kalshi lab bets 4:47-9:45 AM (v12.56)
 Status: done
 - **Bug, Verified** (`robot.json` lab bets + `market_brief.json` history): the 4:47 AM market watch wrote `pauseUntil` 14:45Z but no `pauseFrom` (its own text said "Pause from 8:00 AM ET"; Dec 15's brief had both). The robot treats a pause with no start as starting at once, so **no Kalshi lab bet (BRK, MAX, KTH, A+) from 09:36Z to 14:45Z**: about 20 windows lost instead of 7. No Coinbase signal was skipped outside the intended 8:00-9:45 window (only skip: Zone long 13:30Z, inside it).

@@ -100,6 +100,17 @@
   negative, random side -2.03c, $100 at 10% -> $0.96. Real breaks -2.71c, no break -0.53c, grade C +0.92c (t 0.6, unproven). NO EDGE.
   NEXT: check the nightly step ran (data/brk_replay.json 'updated' = today after 09:23 UTC); compare the live 24 h record with the replay's
   same-day calls; the only lead worth a forward look is grade C (no break, 3 of 4, minute 6+, ~72c) - watch it, don't tune it.
+  DONE Dec 16 (v12.57, PR #46): LIVE vs REPLAY CHECK (was the NEXT above + Ultron's open item "live +$232 vs replay loss").
+  research/kalshi_lab/brk_live_check.mjs + brk_live_lib.mjs, nightly in learn.yml after brk_replay (which now writes its per-window bets to
+  research/kalshi_lab/data/brk_replay_bets.json, not committed) -> data/brk_live_check.json + data/brk_live_ledger.json (every live BRK bet).
+  App: BRK box "Why is the paper balance up when the past test says no edge?". First run (220 bets, Dec 13-16): prices real (paid 64.1c,
+  Kalshi record 64.8c the minute before), 220 of 220 results match, replay in the same 304 windows +2.3c (live +5.7c; both-made 182 bets:
+  live +8.4c / replay +5.7c; live-only 21 bets -7.8c), about 8% of past stretches as good, next stretch after them -0.85c. GOOD STRETCH.
+  Verdicts: EARLY / PAPER PRICE TOO KIND / GRADING MISMATCH / LOSING LIKE THE TEST / GOOD STRETCH / LIVE AHEAD OF THE TEST.
+  NEXT check: brk_live_check.json 'updated' = today after the nightly learn run, live.bets grows ~85 a day, ledger rows grow. If the verdict
+  turns LIVE AHEAD OF THE TEST with 500+ shared bets, find what live sees that the replay does not (live tape 'pressure'): only then a lead.
+  31 of 220 bets "paid" less than anything in Kalshi's 1-minute record (quote timing, 0.7c on average): if it grows, price the paper bet
+  at the ask of the next robot run instead. Same check for MAX / KTH / A+ lab streams would be one more rule filter in the lib.
 - 5-minute series: CHECKED Dec 12, Kalshi lists no 5-min BTC market (only KXBTC15M + hourly KXBTCD / KXBTC).
 - BRK on the 1-hour ladder: DONE Dec 13 (v12.22, PR #20): research/kalshi_lab/fetch_hour.mjs (rung nearest the hour's start price, 1-min ask/bid,
   snapshot in research/kalshi_lab/data/h*.json.gz) + brk_hour_replay.mjs -> data/brk_hour_replay.json, nightly in learn.yml, shown on the BRK box.
@@ -320,3 +331,4 @@
 - Dec 15 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 21:59 UTC, sports robot 21:25 UTC OK, h2h + prob + tickets for Dec 15; news timer CONFIRMED: news.yml workflow_dispatch runs 18:15 / 19:27 / 20:31 / 21:35 UTC; Vision bridge still failing, Salim's call). Did T6 Ready meter + size box.
 - Dec 16 (1st run): all alive (kalshi_flow 06:13 UTC, lead lab 06:12 UTC leader OKX, robot.json 06:00 UTC, sports robot 05:02 UTC OK, h2h + prob + tickets + pages + combos + book_props for Dec 16; learn nightly 04:25-04:35 UTC OK: brk_replay / brk_hour_replay / open_scalps_test / prob_inputs / combo test Dec 16; watch.json 04:42 UTC). Lead lab: book-fade lead did NOT hold at 150 windows (B3-33 lighter side +1.8c, B1-60 -0.9c, B10-15 +0.3c): no BX signals. Only live leads: MG resting with the leader gap +4.0c a fill (159 windows, 4 days, both halves +, t 1.78) and G3 +1.9c (t 1.06): wait for 7 days, touch nothing. Open PRs #2 / #6 / #7 still old (Dec 7), left. Did T1/T2 sportsbook line record.
 - Dec 16 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:03 UTC + summary.ready, sports robot 09:02 UTC OK, h2h + prob + tickets + pages + combos + book_props + kalshi_props for Dec 16, 13 games; learn 04:24 UTC OK; news hourly; watch.json 10:40 UTC). Open PRs #2 / #6 / #7 still old, left. Did T4 pre-tip check.
+- Dec 16 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:10 UTC + summary.ready, sports robot 17:25 UTC OK (pre-tip timer not due yet: first start ~23:25 UTC), h2h + prob + tickets + pages + combos + book_props + kalshi_props for Dec 16; learn 04:24 UTC OK; news 17:30 UTC; watch.json 16:17 UTC). Open PRs #2 / #6 / #7 still old, left. Did T3/T5 BRK live-vs-replay check.
