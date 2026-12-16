@@ -28,6 +28,26 @@ export const BOOKMIN = 0.90;
 // YES uses the nearest model line at or ABOVE L (reaching that means reaching L); NO uses the nearest line at or BELOW L.
 export function chanceFor(lines, L, side) { let best = null; for (const k in lines) { const x = +k; if (side === 'yes' ? x >= L : x <= L) { if (best == null || (side === 'yes' ? x < best : x > best)) best = x; } } return best == null ? null : lines[best]; }
 // All safe legs of one game. game = a prob.json game, props = kalshi_props.json props, pages = player_pages.json players.
+// SAFETY FLAGS (Salim, Dec 16: "some legs are just unreliable"; "no real average: bad 3 days, then one huge night"). Facts about a leg read
+// from the player's own games. Shown on the leg as a warning (see the test note at orderPool for why they do not change the ranking):
+//  small = a YES on a small side-stat target (rebounds / assists / threes of 4 or less): one quiet night misses it
+//  swing = this stat jumps around for him (spread of his last 15 games is 60%+ of his average)
+//  mins  = his minutes jump around (spread of his last 10 games is 6+ minutes)
+//  seen  = it has already gone the other way this season (NO: he reached the target before; YES: he missed it before)
+//  boom  = no real daily level: a few big nights carry his average (his 3 biggest of the last 15 make 45%+ of the total)
+//  recent = it went the other way in one of his last 5 games
+//  role  = his role is different tonight (a teammate out = more for him: risky for NO; a teammate back = less for him: risky for YES)
+export function legFlags(G, k, side, L, why) { const f = [], v = g => val(g, k), sd = a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return [m, Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length)]; };
+  if (side === 'yes' && k !== 'pts' && k !== 'pra' && L <= 4) f.push('small');
+  const [m, s] = sd(G.slice(-15).map(v)); if (m > 0 && s / m >= 0.6) f.push('swing');
+  if (sd(G.slice(-10).map(g => g[4]))[1] >= 6) f.push('mins');
+  const hits = G.filter(g => v(g) >= L).length; if (side === 'no' ? hits > 0 : hits < G.length) f.push('seen');
+  // boom = no real daily level (Salim): a few big nights carry his average. His 3 biggest of the last 15 games make 45%+ of the total.
+  const last = G.slice(-15).map(v), tot = last.reduce((x, y) => x + y, 0), top = [...last].sort((x, y) => y - x).slice(0, 3).reduce((x, y) => x + y, 0); if (last.length >= 10 && tot > 0 && top / tot >= 0.45) f.push('boom');
+  // recent = it went the other way in one of his last 5 games (YES: he missed the target; NO: he reached it)
+  const l5 = G.slice(-5).filter(g => v(g) >= L).length; if (side === 'no' ? l5 > 0 : l5 < Math.min(5, G.length)) f.push('recent');
+  const w = (why || []).join(' '); if ((side === 'no' && /more for him/.test(w)) || (side === 'yes' && /less for him/.test(w))) f.push('role');
+  return f; }
 // Every usable leg of one game. For each player and each stat (points, rebounds, assists, threes, PRA) it looks at every line Kalshi lists and keeps
 // the safest YES (a low target) and the safest NO (a high target). The sportsbook works BOTH ways: when its odds lean to the under, the
 // model's curve slides down, which makes NO targets safer and YES targets weaker (and the other way round when it leans to the over).
@@ -45,7 +65,7 @@ export function pickLegs(game, props, pages, book = {}, all = false) { const out
         const nc = bid > 0 ? +(1 - bid).toFixed(2) : null;
         if (mn != null && nc != null && nc <= MAXCOST && nc >= 1 - mn - GAP) { const p = bn == null ? 1 - mn : Math.min(1 - mn, bn), tier = p >= MINP && l10 <= 1 && se <= 0.1 ? 1 : p >= WEAKP && l10 <= 2 && se <= 0.2 ? 2 : 0;
           if (tier) { const c = { side: 'no', p, tier, cost: nc, L, l10, se, bk: bn }; cs.push(c); if (better(c, bestN)) bestN = c; } } }
-      const mk = c => ({ g: game.id, game: game.name, tm: t.abbr, team: t.name, p: q.name, pos: q.pos, k, stat: STAT[k], line: c.L, side: c.side, tier: c.tier, chance: +Math.min(0.985, c.p).toFixed(3), cost: c.cost, l10: c.l10, of: Math.min(10, G.length), season: [Math.round(c.se * G.length), G.length],
+      const mk = c => ({ g: game.id, game: game.name, tm: t.abbr, team: t.name, p: q.name, pos: q.pos, k, stat: STAT[k], line: c.L, side: c.side, tier: c.tier, chance: +Math.min(0.985, c.p).toFixed(3), cost: c.cost, l10: c.l10, of: Math.min(10, G.length), season: [Math.round(c.se * G.length), G.length], flags: legFlags(G, k, c.side, c.L, q.why),
         ...(bk ? { book: { line: bk[0], lean: bk[1] >= 0.5 ? 'over' : 'under', pOver: bk[1], chance: c.bk, agrees: (bk[1] >= 0.5) === (c.side === 'yes') ? 1 : 0 } } : {}) });
       for (const c of [bestY, bestN]) if (c) mine.push(mk(c)); if (all) for (const c of cs) every.push(mk(c)); }
     if (all) { out.push(...every); continue; }
@@ -55,6 +75,9 @@ export function pickLegs(game, props, pages, book = {}, all = false) { const out
 // safest legs (a size is skipped when the pool has no more legs than the size below). A pool that cannot reach 25 gives one combo with
 // everything it has, flagged short, so the app can say so instead of padding it with bad legs.
 export const legKey = l => [l.g, l.p, l.k, l.side, l.line].join('|');
+// TESTED Dec 16 and NOT used for ranking: putting legs with fewer safety flags first (and treating boom-or-bust legs as weaker) left the
+// 25-leg combo where it was on the past season (all hit 16.3% -> 16.4%, legs 92.5% -> 92.2%, 3 periods up / 2 down). The model's chance
+// already carries most of what the flags say (no flag: said 92.6%, hit 93.6%; flagged: said 90.4%, hit 90.9%). So flags are SHOWN, not ranked on.
 export function orderPool(legs) { const srt = (a, b) => b.chance - a.chance || a.cost - b.cost; return [...legs.filter(l => l.tier !== 2).sort(srt), ...legs.filter(l => l.tier === 2).sort(srt)]; }
 // v12.48 (Salim: "not rebuilt, just updated if anything changes"): keep the combo as it is from run to run.
 //  - a leg already in the pool STAYS, in its place, as long as it still passes (its numbers are refreshed),

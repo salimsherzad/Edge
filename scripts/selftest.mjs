@@ -99,11 +99,15 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const few = Kc.buildCombos(L40.slice(20), false, true); if (few.length !== 1 || !few[0].short || !few[0].best) throw new Error('short best');
     const wk = Kc.buildCombos(L40.slice(10), false, true); if (wk[0].legs.length !== 25 || !wk[0].best || wk[0].weak !== 5) throw new Error('weak best'); // 20 normal + 10 weaker -> the 25 is shown first
     { const h = fs.readFileSync('index.html', 'utf8'); if (h.indexOf('id="nbaCombo"') > h.indexOf('id="nbaOvers"') || h.indexOf('id="nbaCombo"') < h.indexOf('id="v-sports"')) throw new Error('Kalshi combos are not at the top of the Sports tab'); }
+    // safety flags (Salim's patterns): boom-or-bust scorer, went the other way recently, small side-stat target, role change tonight
+    const gl = v => ['d', 'X', 1, 1, 30, v, 5, 3, 1, 0], BB = [5, 4, 30, 5, 3, 6, 28, 4, 5, 3, 31, 5, 4, 6, 5].map(gl), ST = [14, 15, 16, 14, 15, 16, 14, 15, 16, 14, 15, 16, 14, 15, 16].map(gl);
+    if (!Kc.legFlags(BB, 'pts', 'yes', 3, []).includes('boom') || Kc.legFlags(ST, 'pts', 'yes', 10, []).length) throw new Error('boom flag ' + Kc.legFlags(ST, 'pts', 'yes', 10, []));
+    if (!Kc.legFlags(ST, 'pts', 'no', 16, []).includes('recent') || !Kc.legFlags(ST, 'ast', 'yes', 2, []).includes('small') || !Kc.legFlags(ST, 'pts', 'no', 30, ['teammates out (more for him) +6%']).includes('role') || Kc.legFlags(ST, 'pts', 'yes', 10, ['teammates out (more for him) +6%']).includes('role')) throw new Error('flags');
     const j = JSON.parse(fs.readFileSync('data/sports/kalshi_combo.json', 'utf8')); for (const g of j.groups) for (const c of g.combos) { if (c.said > 0.999 || c.legs.some(l => l.chance > 0.985)) throw new Error('a combo claims 100%'); }
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/kalshi_combo.mjs')) throw new Error('not in the sports robot');
     // v12.45 past-season test: the file exists, is a real walk-forward (100+ nights, 300+ combos), never claims 100%, and re-runs nightly
-    const pt = JSON.parse(fs.readFileSync('data/sports/kalshi_combo_test.json', 'utf8')), s8 = pt.sizes.find(r => r.id === 's8');
-    if (!(pt.days >= 100) || !(s8.combos >= 300) || !(s8.win > 0.3 && s8.win < 0.99) || !(pt.legs.all.hit < 0.995) || s8.periods.length !== pt.periods) throw new Error('combo past test looks wrong');
+    const pt = JSON.parse(fs.readFileSync('data/sports/kalshi_combo_test.json', 'utf8')), s8 = pt.sizes[0]; // the smallest size (25 legs since v12.47)
+    if (!(pt.days >= 100) || !(s8.combos >= 300) || !(s8.win > 0.03 && s8.win < 0.99) || !(pt.legs.all.hit < 0.995) || s8.periods.length !== pt.periods) throw new Error('combo past test looks wrong');
     if (!fs.readFileSync('.github/workflows/learn.yml', 'utf8').includes('research/nba_prob/combo_test.mjs')) throw new Error('past test not in the nightly run');
     if (!fs.readFileSync('scripts/kalshi_combo.mjs', 'utf8').includes('kalshi_combo_test.json')) throw new Error('combo robot does not carry the past test'); }); }
 { const Rl = await import('./rest_lab.mjs');

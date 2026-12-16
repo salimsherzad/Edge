@@ -33,6 +33,22 @@
 - KALSHI ("coffee" in Salim's voice message, to be confirmed): losing in every form, no tested edge. If Salim confirms: fold the Kalshi boxes
   away behind one "Kalshi (paused, no edge found)" line, stop the paper bet streams, keep the cheap nightly tests. Never delete.
 
+## SALIM'S COMBO RULES (Dec 16, live messages; every run that touches the combos follows these)
+- Combos: 25 to 50 legs per pair of games, whatever number fits the games; safest legs; updated in place (never rebuilt), only what changed.
+- Stats: points, rebounds, assists, PRA; threes only when confident; blocks / steals only when very sure. Many targets per player, YES and NO.
+- Pattern first: what he does on a normal day (his daily level on the graph, NOT an average carried by a few big nights), how many times he
+  reached the target this season, when he last went the other way, is he due low or high, his role / position tonight.
+- Skip boom-or-bust players (bad 2-3 days, then one huge night) unless his position / role really changed. Up-down-up-down is a pattern, fine.
+- Sportsbook odds 2-3 hours before the game carry information (which side leans); Salim will also send screenshots of odds and of his combos:
+  check every leg, say which to drop and why.
+- Do not go too low on players who reliably perform; go low on the ones that need the room. Keep the leg count up.
+- TESTED so far (be honest with him): safety flags (boom, recent miss, small target, jumpy stat / minutes, seen before) are real at the leg level
+  (no flag 93.6% vs flagged 90.9%, 24,538 legs) but ranking on them did not lift the 25-leg combo (16.3% -> 16.4%): shown as warnings only.
+  "Due low after a big game" is not in the data (model input last1 +0.04 to +0.06, Dec 13 test). Past season: 25 legs all hit 16%, 37 legs 5%,
+  50 legs 3%; single legs 92%. NEXT ideas to test: his median instead of mean as a model input; target distance from his 10th-percentile game;
+  a pre-tip run (about 45 min before) for confirmed lineups and final sportsbook odds; pr / pa / ra lines; closer targets for steady players
+  (better payout at the same chance).
+
 ## T7 Kalshi safest combos (Salim, Dec 15 live message)
 - DONE Dec 15 (v12.44, PR #35): scripts/kalshi_combo.mjs + kalshi_combo_lib.mjs in the sports robot (before the Kalshi ticket lab) ->
   data/sports/kalshi_combo.json + kalshi_combo_ledger.json; app Sports > NBA > "Kalshi safest combos" (game > team > player > YES / NO targets).
