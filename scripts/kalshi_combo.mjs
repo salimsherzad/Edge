@@ -9,6 +9,8 @@
 //   - v12.45: the SPORTSBOOK agrees (scripts/book_props.mjs: DraftKings' over/under line and which side its odds lean to). The model's curve
 //     is slid to match the book at the book's line; a leg the book then gives under 90% is left out, and the leg's chance is the LOWER of
 //     model and book. A player with no book line is judged by the other three checks.
+// v12.52 (Salim): NO weaker legs. Only normal legs (90%+ and his own games agree) go into a combo; if a pair has fewer than 25 of them the
+// combo is shorter and says so. Far lines Kalshi prices at 2c / 99c are used too (the safest legs), with the tested distance table.
 // One YES and one NO per stat per player at most, 6 legs a player at most. v12.47 (Salim): three sizes per pair, 25 / 37 / 50 legs, never
 // fewer than 25 when the games allow it: normal legs are 90%+; when those run out, weaker 85%+ legs fill the bigger sizes (marked, and counted on the combo).
 // The pair is CHECKED on every sports-robot run (about every 2 hours) until its first game starts, and only changed when something changed
@@ -24,6 +26,8 @@ import { pickLegs, buildCombos, gradeCombo, SIZES, updatePool, orderPool, legKey
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
 const P = rd('data/sports/prob.json', null), K = rd('data/sports/kalshi_props.json', null), PG = rd('data/sports/player_pages.json', null), TR = rd('data/sports/tracker/games.json', { done: [], rows: [] }), BKP = rd('data/sports/book_props.json', null);
 const BOOK = BKP && P && BKP.date === P.date ? BKP.players || {} : {};
+// v12.52: Kalshi's far lines (2c or less / 99c or more, saved separately by value.mjs) join the normal ones, marked with a 4th value
+if (K && K.far) for (const n in K.far) for (const k in K.far[n]) { const have = new Set(((K.props[n] || {})[k] || []).map(x => x[0])); for (const x of K.far[n][k]) if (!have.has(x[0])) (((K.props[n] ||= {})[k]) ||= []).push([x[0], x[1], x[2], 1]); K.props[n][k].sort((a, b) => a[0] - b[0]); }
 const OUT = 'data/sports/kalshi_combo.json', LED = 'data/sports/kalshi_combo_ledger.json';
 const prev = rd(OUT, null), L = rd(LED, { days: {}, record: null });
 // Past-season test of this exact rule (research/nba_prob/combo_test.mjs, re-run every night by the Learning robot): how often ALL legs really

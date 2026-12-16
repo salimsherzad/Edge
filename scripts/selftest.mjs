@@ -68,7 +68,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const legs = Kc.pickLegs(game, props, { 'Safe Guy': { g: G }, 'Hurt Guy': { g: G } }), key = l => l.side + l.k + l.line;
     if (legs.some(l => l.p === 'Hurt Guy')) throw new Error('used a player on the injury report');
     const ks = legs.map(key).sort().join(','); if (ks !== 'nopts25,noreb8,yespts10,yesreb2') throw new Error('legs ' + ks); // pts 5+ at 70c: price disagrees; ast 2+: model 80%; ast 8+ NO: no bid
-    if (legs.length > Kc.PERPLAYER || legs.some(l => l.chance < Kc.MINP || l.chance > 0.985)) throw new Error('caps');
+    if (legs.length > Kc.PERPLAYER || legs.some(l => l.chance < Kc.MINP || l.chance > 0.995)) throw new Error('caps');
     if (Kc.chanceFor({ 8: 0.97, 10: 0.95 }, 5, 'yes') !== 0.97 || Kc.chanceFor({ 8: 0.97, 10: 0.95 }, 12, 'yes') !== null || Kc.chanceFor({ 20: 0.1, 25: 0.03 }, 30, 'no') !== 0.03) throw new Error('bound');
     const cs = Kc.buildCombos(legs); if (cs.length !== 1 || cs[0].legs.length !== 4 || !cs[0].short || Math.abs(cs[0].said - legs.reduce((a, l) => a * l.chance, 1)) > 1e-3 || !(cs[0].pays > 1)) throw new Error('combo');
     const row = (pts, reb) => new Map([['g1', new Map([['Safe Guy', { pts, reb, ast: 3 }]])]]);
@@ -85,25 +85,30 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/book_props.mjs')) throw new Error('book lines not in the sports robot');
     // v12.47: 25 / 37 / 50 legs; normal legs first, weaker fill-ins only after them and counted; never a size without new legs
     const mkL = (i, tier, ch) => ({ p: 'P' + i, k: 'pts', side: 'no', line: 30, tier, chance: ch, cost: 0.95 }), L40 = [...Array(30)].map((_, i) => mkL(i, 1, 0.95)).concat([...Array(10)].map((_, i) => mkL(100 + i, 2, 0.97)));
-    const c3 = Kc.buildCombos(L40); if (c3.map(c => c.legs.length).join() !== '25,37,40' || c3[0].weak !== 0 || c3[1].weak !== 7 || c3[2].weak !== 10 || c3.some(c => c.short)) throw new Error('sizes ' + c3.map(c => c.legs.length + '/' + c.weak));
+    const c3 = Kc.buildCombos(L40); if (c3.map(c => c.legs.length).join() !== '25,30' || c3.some(c => c.weak || c.short || c.legs.some(l => l.tier === 2))) throw new Error('sizes ' + c3.map(c => c.legs.length + '/' + c.weak));
     if (Kc.buildCombos(L40.slice(0, 25)).length !== 1 || Kc.SIZES.map(z => z.n).join() !== '25,37,50' || Kc.SIZES[0].n !== Kc.MINLEGS) throw new Error('25 to 50');
     // v12.48: updated, not rebuilt. Legs that still pass keep their place; only a leg that stops passing leaves; new legs go on the end.
     const U = (g, pl, k, side, line, tier, ch) => ({ g, p: pl, k, side, line, tier, chance: ch, cost: 0.95 }), prevP = [U('g', 'A', 'pts', 'no', 30, 1, 0.93), U('g', 'B', 'reb', 'no', 10, 1, 0.97), U('g', 'C', 'ast', 'no', 8, 2, 0.88)];
     const same = Kc.updatePool(prevP, prevP, [U('g', 'B', 'reb', 'no', 12, 1, 0.99), ...prevP]); if (same.out.length || same.add.length || same.pool.map(Kc.legKey).join() !== prevP.map(Kc.legKey).join()) throw new Error('a combo changed although nothing changed');
     const ch1 = Kc.updatePool(prevP, [prevP[0], prevP[2], U('g', 'D', 'pts', 'no', 25, 1, 0.99)], [prevP[0], prevP[2], U('g', 'D', 'pts', 'no', 25, 1, 0.99)]);
     if (ch1.out.length !== 1 || ch1.out[0].p !== 'B' || ch1.add.length !== 1 || ch1.pool.map(l => l.p).join('') !== 'ADC') throw new Error('update ' + ch1.pool.map(l => l.p).join(''));
-    if (Kc.buildCombos(ch1.pool, true)[0].legs.map(l => l.p).join('') !== 'ADC') throw new Error('order not kept');
+    if (Kc.buildCombos(ch1.pool, true)[0].legs.map(l => l.p).join('') !== 'AD') throw new Error('order not kept / weaker leg used');
     // v12.49: "whatever fits the games, 25 or more": the all-normal-legs combo is added and starred; sizes used by the past test are untouched
-    const cb = Kc.buildCombos(L40, false, true); if (cb.map(c => c.legs.length).join() !== '25,30,37,40' || cb.filter(c => c.best).length !== 1 || cb.find(c => c.best).legs.length !== 30 || cb.find(c => c.best).weak !== 0) throw new Error('best combo ' + cb.map(c => c.legs.length + (c.best ? '*' : '')));
+    const cb = Kc.buildCombos(L40, false, true); if (cb.map(c => c.legs.length).join() !== '25,30' || cb.filter(c => c.best).length !== 1 || cb.find(c => c.best).legs.length !== 30 || cb.find(c => c.best).weak !== 0) throw new Error('best combo ' + cb.map(c => c.legs.length + (c.best ? '*' : '')));
     if (Kc.buildCombos(L40, false).some(c => c.best || c.size === 'best')) throw new Error('past-test sizes changed');
     const few = Kc.buildCombos(L40.slice(20), false, true); if (few.length !== 1 || !few[0].short || !few[0].best) throw new Error('short best');
-    const wk = Kc.buildCombos(L40.slice(10), false, true); if (wk[0].legs.length !== 25 || !wk[0].best || wk[0].weak !== 5) throw new Error('weak best'); // 20 normal + 10 weaker -> the 25 is shown first
+    const wk = Kc.buildCombos(L40.slice(10), false, true); if (wk.length !== 1 || wk[0].legs.length !== 20 || !wk[0].best || !wk[0].short || wk[0].weak !== 0) throw new Error('weaker legs used'); // 20 normal + 10 weaker -> a short combo of the 20, never padded
     { const h = fs.readFileSync('index.html', 'utf8'); if (h.indexOf('id="nbaCombo"') > h.indexOf('id="nbaOvers"') || h.indexOf('id="nbaCombo"') < h.indexOf('id="v-sports"')) throw new Error('Kalshi combos are not at the top of the Sports tab'); }
     // safety flags (Salim's patterns): boom-or-bust scorer, went the other way recently, small side-stat target, role change tonight
     const gl = v => ['d', 'X', 1, 1, 30, v, 5, 3, 1, 0], BB = [5, 4, 30, 5, 3, 6, 28, 4, 5, 3, 31, 5, 4, 6, 5].map(gl), ST = [14, 15, 16, 14, 15, 16, 14, 15, 16, 14, 15, 16, 14, 15, 16].map(gl);
     if (!Kc.legFlags(BB, 'pts', 'yes', 3, []).includes('boom') || Kc.legFlags(ST, 'pts', 'yes', 10, []).length) throw new Error('boom flag ' + Kc.legFlags(ST, 'pts', 'yes', 10, []));
     if (!Kc.legFlags(ST, 'pts', 'no', 16, []).includes('recent') || !Kc.legFlags(ST, 'ast', 'yes', 2, []).includes('small') || !Kc.legFlags(ST, 'pts', 'no', 30, ['teammates out (more for him) +6%']).includes('role') || Kc.legFlags(ST, 'pts', 'yes', 10, ['teammates out (more for him) +6%']).includes('role')) throw new Error('flags');
-    const j = JSON.parse(fs.readFileSync('data/sports/kalshi_combo.json', 'utf8')); for (const g of j.groups) for (const c of g.combos) { if (c.said > 0.999 || c.legs.some(l => l.chance > 0.985)) throw new Error('a combo claims 100%'); }
+    // v12.52 distance table + far lines: half his number is NOT safe for points; 2.5x is; a 1c far line can be used as a NO at 99.5c
+    if (Kc.farChance('pts', 'yes', 10, 20) !== 0.927 || Kc.farChance('pts', 'no', 50, 20) !== 0.992 || Kc.farChance('ast', 'no', 10, 5) !== 0.936 || Kc.farChance('pts', 'no', 25, 20) !== null || Kc.farChance('reb', 'yes', 2, 8) !== 0.992) throw new Error('distance table');
+    const gFar = { id: 'g1', name: 'A at B', teams: [{ abbr: 'B', name: 'Bees', players: [{ name: 'Safe Guy', pos: 'G', min: 30, status: null, st: { pts: { exp: 15, lines: { 10: 0.95, 15: 0.5, 25: 0.03 } } } }] }] };
+    const lf = Kc.pickLegs(gFar, { 'Safe Guy': { pts: [[45, 0.01, 0, 1], [45.5, 0.5, 0]] } }, { 'Safe Guy': { g: G } }).find(l => l.line === 45); if (!lf || lf.side !== 'no' || !lf.far || lf.chance < 0.99 || lf.chance > 0.995 || lf.cost !== 0.995) throw new Error('far line ' + JSON.stringify(lf));
+    if (!fs.readFileSync('scripts/value.mjs', 'utf8').includes('farProps')) throw new Error('far lines are thrown away again');
+    const j = JSON.parse(fs.readFileSync('data/sports/kalshi_combo.json', 'utf8')); for (const g of j.groups) for (const c of g.combos) { if (c.said > 0.999 || c.legs.some(l => l.chance > 0.995)) throw new Error('a combo claims 100%'); }
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/kalshi_combo.mjs')) throw new Error('not in the sports robot');
     // v12.45 past-season test: the file exists, is a real walk-forward (100+ nights, 300+ combos), never claims 100%, and re-runs nightly
     const pt = JSON.parse(fs.readFileSync('data/sports/kalshi_combo_test.json', 'utf8')), s8 = pt.sizes[0]; // the smallest size (25 legs since v12.47)

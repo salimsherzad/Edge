@@ -48,6 +48,13 @@ export function legFlags(G, k, side, L, why) { const f = [], v = g => val(g, k),
   const l5 = G.slice(-5).filter(g => v(g) >= L).length; if (side === 'no' ? l5 > 0 : l5 < Math.min(5, G.length)) f.push('recent');
   const w = (why || []).join(' '); if ((side === 'no' && /more for him/.test(w)) || (side === 'yes' && /less for him/.test(w))) f.push('role');
   return f; }
+// DISTANCE TABLE (v12.52, Salim's rule: "book says 20 points -> YES 10; book says 5 assists -> NO 10"), tested on the past season
+// (research/nba_prob/far_line_test.mjs, 223 nights, walk-forward, stable in all 6 periods): how often a leg hit, by how far the target
+// sits from the player's expected number that night. rows = [ratio, hit rate]; a NO needs target / expected AT LEAST the ratio, a YES AT MOST.
+// So "half his number" is only 93% for points; 99% needs a NO at 2.5x (points, PRA), 3x (rebounds), 4x (assists) or a YES at a quarter.
+export const FAR = { no: { pts: [[4, 0.995], [3, 0.995], [2.5, 0.992], [2, 0.973], [1.8, 0.953], [1.6, 0.922]], reb: [[4, 0.995], [3, 0.995], [2.5, 0.988], [2, 0.959], [1.8, 0.934], [1.6, 0.893]], ast: [[4, 0.995], [3, 0.988], [2.5, 0.972], [2, 0.936], [1.8, 0.910]], pra: [[3, 0.995], [2.5, 0.995], [2, 0.988], [1.8, 0.976], [1.6, 0.949]], tpm: [[4, 0.981], [3, 0.953], [2.5, 0.921]] },
+  yes: { pts: [[0.25, 0.991], [0.33, 0.981], [0.4, 0.962], [0.5, 0.927]], reb: [[0.25, 0.992], [0.33, 0.979], [0.4, 0.963], [0.5, 0.938]], ast: [[0.25, 0.994], [0.33, 0.976], [0.4, 0.969], [0.5, 0.940]], pra: [[0.25, 0.995], [0.33, 0.990], [0.4, 0.985], [0.5, 0.964], [0.6, 0.925]], tpm: [[0.25, 0.940], [0.33, 0.938], [0.4, 0.916]] } };
+export function farChance(k, side, L, exp) { if (!(exp > 0) || !FAR[side][k]) return null; const r = L / exp; for (const [x, p] of FAR[side][k]) if (side === 'no' ? r >= x : r <= x) return p; return null; }
 // Every usable leg of one game. For each player and each stat (points, rebounds, assists, threes, PRA) it looks at every line Kalshi lists and keeps
 // the safest YES (a low target) and the safest NO (a high target). The sportsbook works BOTH ways: when its odds lean to the under, the
 // model's curve slides down, which makes NO targets safer and YES targets weaker (and the other way round when it leans to the over).
@@ -57,15 +64,18 @@ export function pickLegs(game, props, pages, book = {}, all = false) { const out
     const mine = [], bq = book[q.name] || {}, better = (c, o) => !o || c.tier < o.tier || (c.tier === o.tier && (c.p > o.p + 0.005 || (Math.abs(c.p - o.p) <= 0.005 && c.cost < o.cost)));
     const every = [];
     for (const k of ['pts', 'reb', 'ast', 'tpm', 'pra']) { if (!kp[k] || !q.st[k]) continue; let bestY = null, bestN = null; const bk = bq[k] || null, cs = [];
-      for (const [L, ask, bid] of kp[k]) { const l10 = G.slice(-10).filter(x => val(x, k) >= L).length, se = G.filter(x => val(x, k) >= L).length / G.length;
-        const my = chanceFor(q.st[k].lines, L, 'yes'), mn = chanceFor(q.st[k].lines, L, 'no');
+      // isFar (4th value) = a line Kalshi prices at 2c or less / 99c or more: the safest ones; they pay almost nothing alone but count in a combo
+      for (const [L, ask, bid, isFar] of kp[k]) { const l10 = G.slice(-10).filter(x => val(x, k) >= L).length, se = G.filter(x => val(x, k) >= L).length / G.length;
+        let my = chanceFor(q.st[k].lines, L, 'yes'), mn = chanceFor(q.st[k].lines, L, 'no');
+        // beyond the model's own rows its number is only a rough bound: there the tested distance table decides (never below the bound)
+        if (q.st[k].lines[L] == null) { const fy = farChance(k, 'yes', L, q.st[k].exp), fn = farChance(k, 'no', L, q.st[k].exp); if (fy != null) my = Math.max(my ?? 0, fy); if (fn != null) mn = Math.min(mn ?? 1, 1 - fn); }
         const by = bookChance(q.st[k].lines, bk, my), bn0 = bookChance(q.st[k].lines, bk, mn), bn = bn0 == null ? null : +(1 - bn0).toFixed(3);
-        if (my != null && q.min >= YESMIN && ask > 0 && ask <= MAXCOST && ask >= my - GAP) { const p = by == null ? my : Math.min(my, by), tier = p >= MINP && l10 >= 9 && se >= 0.9 ? 1 : p >= WEAKP && l10 >= 8 && se >= 0.8 ? 2 : 0;
-          if (tier) { const c = { side: 'yes', p, tier, cost: ask, L, l10, se, bk: by }; cs.push(c); if (better(c, bestY)) bestY = c; } }
-        const nc = bid > 0 ? +(1 - bid).toFixed(2) : null;
-        if (mn != null && nc != null && nc <= MAXCOST && nc >= 1 - mn - GAP) { const p = bn == null ? 1 - mn : Math.min(1 - mn, bn), tier = p >= MINP && l10 <= 1 && se <= 0.1 ? 1 : p >= WEAKP && l10 <= 2 && se <= 0.2 ? 2 : 0;
-          if (tier) { const c = { side: 'no', p, tier, cost: nc, L, l10, se, bk: bn }; cs.push(c); if (better(c, bestN)) bestN = c; } } }
-      const mk = c => ({ g: game.id, game: game.name, tm: t.abbr, team: t.name, p: q.name, pos: q.pos, k, stat: STAT[k], line: c.L, side: c.side, tier: c.tier, chance: +Math.min(0.985, c.p).toFixed(3), cost: c.cost, l10: c.l10, of: Math.min(10, G.length), season: [Math.round(c.se * G.length), G.length], flags: legFlags(G, k, c.side, c.L, q.why),
+        if (my != null && q.min >= YESMIN && ask > 0 && ask <= (isFar ? 1 : MAXCOST) && ask >= my - GAP) { const p = by == null ? my : Math.min(my, by), tier = p >= MINP && l10 >= 9 && se >= 0.9 ? 1 : p >= WEAKP && l10 >= 8 && se >= 0.8 ? 2 : 0;
+          if (tier) { const c = { side: 'yes', p, tier, cost: Math.min(ask, 0.995), L, l10, se, bk: by, far: isFar ? 1 : 0 }; cs.push(c); if (better(c, bestY)) bestY = c; } }
+        const nc = bid > 0 ? +(1 - bid).toFixed(2) : isFar && ask <= 0.02 ? 0.995 : null;
+        if (mn != null && nc != null && nc <= (isFar ? 1 : MAXCOST) && nc >= 1 - mn - GAP) { const p = bn == null ? 1 - mn : Math.min(1 - mn, bn), tier = p >= MINP && l10 <= 1 && se <= 0.1 ? 1 : p >= WEAKP && l10 <= 2 && se <= 0.2 ? 2 : 0;
+          if (tier) { const c = { side: 'no', p, tier, cost: Math.min(nc, 0.995), L, l10, se, bk: bn, far: isFar ? 1 : 0 }; cs.push(c); if (better(c, bestN)) bestN = c; } } }
+      const mk = c => ({ g: game.id, game: game.name, tm: t.abbr, team: t.name, p: q.name, pos: q.pos, k, stat: STAT[k], line: c.L, side: c.side, tier: c.tier, chance: +Math.min(0.995, c.p).toFixed(3), ...(c.far ? { far: 1 } : {}), cost: c.cost, l10: c.l10, of: Math.min(10, G.length), season: [Math.round(c.se * G.length), G.length], flags: legFlags(G, k, c.side, c.L, q.why),
         ...(bk ? { book: { line: bk[0], lean: bk[1] >= 0.5 ? 'over' : 'under', pOver: bk[1], chance: c.bk, agrees: (bk[1] >= 0.5) === (c.side === 'yes') ? 1 : 0 } } : {}) });
       for (const c of [bestY, bestN]) if (c) mine.push(mk(c)); if (all) for (const c of cs) every.push(mk(c)); }
     if (all) { out.push(...every); continue; }
@@ -94,7 +104,8 @@ export function updatePool(prev, passing, picks) { const ok = new Map(passing.ma
 // the combo of ALL normal legs when there are 25-50 of them, and flag the one to show first (best = the biggest combo with no weaker
 // leg in it; if the games have fewer than 25 normal legs, the smallest combo).
 export function buildCombos(legs, keepOrder = false, withBest = false) {
-  const pool = keepOrder ? legs : orderPool(legs), out = []; let last = 0; // normal legs always come first, so a size only reaches into the weaker legs when the normal ones run out
+  // v12.52 (Salim: "there should be no weaker legs; if you are not sure, skip it"): only normal legs go into a combo. Fill-in legs are never used.
+  const pool = (keepOrder ? legs : orderPool(legs)).filter(l => l.tier !== 2), out = []; let last = 0; // normal legs always come first, so a size only reaches into the weaker legs when the normal ones run out
   const mk = (id, pick, short) => { const said = pick.reduce((a, l) => a * l.chance, 1), cost = pick.reduce((a, l) => a * l.cost, 1); return { size: id, name: pick.length + ' legs', legs: pick, weak: pick.filter(l => l.tier === 2).length, ...(short ? { short: 1 } : {}), said: +said.toFixed(4), cost: +cost.toFixed(4), pays: +(1 / cost).toFixed(2) }; };
   if (pool.length < MINLEGS) return pool.length >= 2 ? [{ ...mk(SIZES[0].id, pool, 1), ...(withBest ? { best: 1 } : {}) }] : [];
   for (const s of SIZES) { const pick = pool.slice(0, s.n); if (pick.length <= last) continue; last = pick.length; out.push(mk(s.id, pick)); }

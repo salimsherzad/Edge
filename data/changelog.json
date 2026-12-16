@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 16",
+  "title": "Kalshi combos: no weaker legs any more, far targets kept, tested distance rule (v12.52)",
+  "items": [
+   "No weaker legs. A combo now holds only legs the robot is sure about. If a pair of games has fewer than 25 of them, the combo is shorter and says so; it is never filled with unsure legs.",
+   "Why: on last season's 223 nights, combos with only sure legs hit every leg 37% of the time (about 16 legs each). The old way, padded to 25 with weaker legs, hit 16%.",
+   "Found a mistake and fixed it: the robot was throwing away the lines Kalshi prices at 1-2¢ or 99¢. Those are the safest legs (a NO far above his number, a YES far below). They are kept now and marked \"far from his number\".",
+   "Your rule tested (\"book says 20 points, say YES to 10\"): half his number hits only 93% for points. For 99% a NO has to be 2.5 times his number for points and PRA, 3 times for rebounds, 4 times for assists; a YES has to be a quarter of his number. The robot now uses this table.",
+   "\"0%\" now reads \"under 1%\". The chance on each combo is the real one from the test, not a guess."
+  ]
+ },
+ {
+  "date": "Dec 16",
   "title": "Kalshi combos: yellow warnings on risky legs, from each player's own pattern (v12.51)",
   "items": [
    "Each combo leg now shows a yellow warning when his own games say be careful: an up-and-down player (a few big nights carry his average, so it is not a real daily level), a target he missed or reached in one of his last 5 games, a small target on a side stat (like 2+ assists), minutes that jump around, or a teammate out or back tonight that changes his role.",
@@ -191,16 +202,6 @@
   "items": [
    "Salim: the Best overs box showed tiny lines (like over 2.5 rebounds). Over means MORE than his normal-ish line, like FanDuel posts.",
    "The box now only shows lines that are at least 80% of the player's last-10 average (close to FanDuel's line), and each line shows his average next to it. The cut-down safety lines are no longer shown there."
-  ]
- },
- {
-  "date": "Dec 14",
-  "title": "Fix: last night’s learning results were lost; the robot now repairs a missed night by itself (v12.32)",
-  "items": [
-   "What broke: the nightly Learning robot (48-hour replay, BRK replays, session-open test, next-window mistake check, player-model input test) did all its work on Dec 14 but could not save it. Two test steps added on Dec 13 leave changed files outside the data folder, and that blocked the save. Nothing was lost before that night.",
-   "Fixed in all 6 robots: the save step now drops stray file changes before it saves, so this cannot block a save again.",
-   "New watchdog on the always-on server: every 30 minutes it checks the Learning robot. If there is no good run in the last 26 hours (GitHub skipped it or it failed), the server starts it again by itself, at most once every 3 hours.",
-   "Last night’s learning run was started again after the fix. No pick, bet or trade rule changed."
   ]
  }
 ]
