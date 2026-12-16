@@ -87,6 +87,12 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const mkL = (i, tier, ch) => ({ p: 'P' + i, k: 'pts', side: 'no', line: 30, tier, chance: ch, cost: 0.95 }), L40 = [...Array(30)].map((_, i) => mkL(i, 1, 0.95)).concat([...Array(10)].map((_, i) => mkL(100 + i, 2, 0.97)));
     const c3 = Kc.buildCombos(L40); if (c3.map(c => c.legs.length).join() !== '25,37,40' || c3[0].weak !== 0 || c3[1].weak !== 7 || c3[2].weak !== 10 || c3.some(c => c.short)) throw new Error('sizes ' + c3.map(c => c.legs.length + '/' + c.weak));
     if (Kc.buildCombos(L40.slice(0, 25)).length !== 1 || Kc.SIZES.map(z => z.n).join() !== '25,37,50' || Kc.SIZES[0].n !== Kc.MINLEGS) throw new Error('25 to 50');
+    // v12.48: updated, not rebuilt. Legs that still pass keep their place; only a leg that stops passing leaves; new legs go on the end.
+    const U = (g, pl, k, side, line, tier, ch) => ({ g, p: pl, k, side, line, tier, chance: ch, cost: 0.95 }), prevP = [U('g', 'A', 'pts', 'no', 30, 1, 0.93), U('g', 'B', 'reb', 'no', 10, 1, 0.97), U('g', 'C', 'ast', 'no', 8, 2, 0.88)];
+    const same = Kc.updatePool(prevP, prevP, [U('g', 'B', 'reb', 'no', 12, 1, 0.99), ...prevP]); if (same.out.length || same.add.length || same.pool.map(Kc.legKey).join() !== prevP.map(Kc.legKey).join()) throw new Error('a combo changed although nothing changed');
+    const ch1 = Kc.updatePool(prevP, [prevP[0], prevP[2], U('g', 'D', 'pts', 'no', 25, 1, 0.99)], [prevP[0], prevP[2], U('g', 'D', 'pts', 'no', 25, 1, 0.99)]);
+    if (ch1.out.length !== 1 || ch1.out[0].p !== 'B' || ch1.add.length !== 1 || ch1.pool.map(l => l.p).join('') !== 'ADC') throw new Error('update ' + ch1.pool.map(l => l.p).join(''));
+    if (Kc.buildCombos(ch1.pool, true)[0].legs.map(l => l.p).join('') !== 'ADC') throw new Error('order not kept');
     const j = JSON.parse(fs.readFileSync('data/sports/kalshi_combo.json', 'utf8')); for (const g of j.groups) for (const c of g.combos) { if (c.said > 0.999 || c.legs.some(l => l.chance > 0.985)) throw new Error('a combo claims 100%'); }
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/kalshi_combo.mjs')) throw new Error('not in the sports robot');
     // v12.45 past-season test: the file exists, is a real walk-forward (100+ nights, 300+ combos), never claims 100%, and re-runs nightly

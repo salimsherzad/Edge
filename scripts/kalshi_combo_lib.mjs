@@ -32,27 +32,43 @@ export function chanceFor(lines, L, side) { let best = null; for (const k in lin
 // the safest YES (a low target) and the safest NO (a high target). The sportsbook works BOTH ways: when its odds lean to the under, the
 // model's curve slides down, which makes NO targets safer and YES targets weaker (and the other way round when it leans to the over).
 // tier 1 = normal leg (90%+, 9 of last 10 / at most 1 of last 10); tier 2 = weaker fill-in (85%+, 8 of last 10 / at most 2 of last 10).
-export function pickLegs(game, props, pages, book = {}) { const out = [];
+export function pickLegs(game, props, pages, book = {}, all = false) { const out = []; // all = true: every line that passes (used to see whether a leg already in a combo still passes)
   for (const t of game.teams || []) for (const q of t.players || []) { const kp = props[q.name], pg = pages[q.name]; if (!kp || !pg || q.status || q.back || !q.st) continue; const G = pg.g || []; if (G.length < 10) continue;
     const mine = [], bq = book[q.name] || {}, better = (c, o) => !o || c.tier < o.tier || (c.tier === o.tier && (c.p > o.p + 0.005 || (Math.abs(c.p - o.p) <= 0.005 && c.cost < o.cost)));
-    for (const k of ['pts', 'reb', 'ast', 'tpm', 'pra']) { if (!kp[k] || !q.st[k]) continue; let bestY = null, bestN = null; const bk = bq[k] || null;
+    const every = [];
+    for (const k of ['pts', 'reb', 'ast', 'tpm', 'pra']) { if (!kp[k] || !q.st[k]) continue; let bestY = null, bestN = null; const bk = bq[k] || null, cs = [];
       for (const [L, ask, bid] of kp[k]) { const l10 = G.slice(-10).filter(x => val(x, k) >= L).length, se = G.filter(x => val(x, k) >= L).length / G.length;
         const my = chanceFor(q.st[k].lines, L, 'yes'), mn = chanceFor(q.st[k].lines, L, 'no');
         const by = bookChance(q.st[k].lines, bk, my), bn0 = bookChance(q.st[k].lines, bk, mn), bn = bn0 == null ? null : +(1 - bn0).toFixed(3);
         if (my != null && q.min >= YESMIN && ask > 0 && ask <= MAXCOST && ask >= my - GAP) { const p = by == null ? my : Math.min(my, by), tier = p >= MINP && l10 >= 9 && se >= 0.9 ? 1 : p >= WEAKP && l10 >= 8 && se >= 0.8 ? 2 : 0;
-          if (tier) { const c = { side: 'yes', p, tier, cost: ask, L, l10, se, bk: by }; if (better(c, bestY)) bestY = c; } }
+          if (tier) { const c = { side: 'yes', p, tier, cost: ask, L, l10, se, bk: by }; cs.push(c); if (better(c, bestY)) bestY = c; } }
         const nc = bid > 0 ? +(1 - bid).toFixed(2) : null;
         if (mn != null && nc != null && nc <= MAXCOST && nc >= 1 - mn - GAP) { const p = bn == null ? 1 - mn : Math.min(1 - mn, bn), tier = p >= MINP && l10 <= 1 && se <= 0.1 ? 1 : p >= WEAKP && l10 <= 2 && se <= 0.2 ? 2 : 0;
-          if (tier) { const c = { side: 'no', p, tier, cost: nc, L, l10, se, bk: bn }; if (better(c, bestN)) bestN = c; } } }
-      for (const c of [bestY, bestN]) if (c) mine.push({ g: game.id, game: game.name, tm: t.abbr, team: t.name, p: q.name, pos: q.pos, k, stat: STAT[k], line: c.L, side: c.side, tier: c.tier, chance: +Math.min(0.985, c.p).toFixed(3), cost: c.cost, l10: c.l10, of: Math.min(10, G.length), season: [Math.round(c.se * G.length), G.length],
-        ...(bk ? { book: { line: bk[0], lean: bk[1] >= 0.5 ? 'over' : 'under', pOver: bk[1], chance: c.bk, agrees: (bk[1] >= 0.5) === (c.side === 'yes') ? 1 : 0 } } : {}) }); }
+          if (tier) { const c = { side: 'no', p, tier, cost: nc, L, l10, se, bk: bn }; cs.push(c); if (better(c, bestN)) bestN = c; } } }
+      const mk = c => ({ g: game.id, game: game.name, tm: t.abbr, team: t.name, p: q.name, pos: q.pos, k, stat: STAT[k], line: c.L, side: c.side, tier: c.tier, chance: +Math.min(0.985, c.p).toFixed(3), cost: c.cost, l10: c.l10, of: Math.min(10, G.length), season: [Math.round(c.se * G.length), G.length],
+        ...(bk ? { book: { line: bk[0], lean: bk[1] >= 0.5 ? 'over' : 'under', pOver: bk[1], chance: c.bk, agrees: (bk[1] >= 0.5) === (c.side === 'yes') ? 1 : 0 } } : {}) });
+      for (const c of [bestY, bestN]) if (c) mine.push(mk(c)); if (all) for (const c of cs) every.push(mk(c)); }
+    if (all) { out.push(...every); continue; }
     mine.sort((a, b) => a.tier - b.tier || b.chance - a.chance || a.cost - b.cost); out.push(...mine.slice(0, PERPLAYER)); }
   return out; }
 // Combos from a pool of legs. Normal legs first; weaker fill-in legs only after every normal leg is used (each combo says how many). Then the 25 / 37 / 50
 // safest legs (a size is skipped when the pool has no more legs than the size below). A pool that cannot reach 25 gives one combo with
 // everything it has, flagged short, so the app can say so instead of padding it with bad legs.
-export function buildCombos(legs) { const srt = (a, b) => b.chance - a.chance || a.cost - b.cost, t1 = legs.filter(l => l.tier !== 2).sort(srt), t2 = legs.filter(l => l.tier === 2).sort(srt);
-  const pool = [...t1, ...t2], out = []; let last = 0; // normal legs always come first, so a size only reaches into the weaker legs when the normal ones run out
+export const legKey = l => [l.g, l.p, l.k, l.side, l.line].join('|');
+export function orderPool(legs) { const srt = (a, b) => b.chance - a.chance || a.cost - b.cost; return [...legs.filter(l => l.tier !== 2).sort(srt), ...legs.filter(l => l.tier === 2).sort(srt)]; }
+// v12.48 (Salim: "not rebuilt, just updated if anything changes"): keep the combo as it is from run to run.
+//  - a leg already in the pool STAYS, in its place, as long as it still passes (its numbers are refreshed),
+//  - a leg that no longer passes (injury report, Kalshi dropped the line, chance or price moved) is taken out,
+//  - new legs are only added at the end (a better-looking new line never pushes out a leg that still passes),
+//  - normal legs stay ahead of weaker ones. Returns the new ordered pool and what went out / came in.
+// prev = the saved ordered pool, passing = every line that passes now (pickLegs all = true), picks = the best new legs (pickLegs).
+export function updatePool(prev, passing, picks) { const ok = new Map(passing.map(l => [legKey(l), l])), kept = [], out = [];
+  for (const l of prev) { const n = ok.get(legKey(l)); if (n) kept.push(n); else out.push(l); }
+  const slot = l => [l.g, l.p, l.k, l.side].join('|'), used = new Set(kept.map(slot)), per = {}; for (const l of kept) per[l.g + '|' + l.p] = (per[l.g + '|' + l.p] || 0) + 1;
+  const add = []; for (const l of orderPool(picks)) { const pk = l.g + '|' + l.p; if (used.has(slot(l)) || (per[pk] || 0) >= PERPLAYER) continue; used.add(slot(l)); per[pk] = (per[pk] || 0) + 1; add.push(l); }
+  const all = [...kept, ...add]; return { pool: [...all.filter(l => l.tier !== 2), ...all.filter(l => l.tier === 2)], out, add }; }
+export function buildCombos(legs, keepOrder = false) {
+  const pool = keepOrder ? legs : orderPool(legs), out = []; let last = 0; // normal legs always come first, so a size only reaches into the weaker legs when the normal ones run out
   const mk = (id, pick, short) => { const said = pick.reduce((a, l) => a * l.chance, 1), cost = pick.reduce((a, l) => a * l.cost, 1); return { size: id, name: pick.length + ' legs', legs: pick, weak: pick.filter(l => l.tier === 2).length, ...(short ? { short: 1 } : {}), said: +said.toFixed(4), cost: +cost.toFixed(4), pays: +(1 / cost).toFixed(2) }; };
   if (pool.length < MINLEGS) return pool.length >= 2 ? [mk(SIZES[0].id, pool, 1)] : [];
   for (const s of SIZES) { const pick = pool.slice(0, s.n); if (pick.length <= last) continue; last = pick.length; out.push(mk(s.id, pick)); }
