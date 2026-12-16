@@ -55,6 +55,14 @@
   up in all 6 periods. Pairs now average ~11 legs, so a DAY group ("All games tonight", group.day = 1, top 25 / 37 / 50 of every open game,
   one per day, frozen at the first tip) gives him 25-50 sure legs. Star = the 25 surest. NEXT: grade the first day group; past test of the
   day combo (top 25 of a whole night: expected ~40%); Salim asks single legs by chat: answer from prob.json + the distance table, short.
+- Dec 16 (v12.59, PR #47): DAY COMBO PAST TEST (was the NEXT above). research/nba_prob/combo_test.mjs now also tests "All games tonight"
+  (10 / 15 / 25 / 37 / 50 surest normal legs of a night with 3+ games, walk-forward, nightly in learn.yml) -> kalshi_combo_test.json 'day' ->
+  kalshi_combo.json past.day -> box inside the open day combo. 180 nights: 10 legs all hit 62.7% (said 66.0%), 15 legs 46.2%, 25 legs 31.3%
+  (said 28.7%; season-record control 24.5%, control ahead in 1 of 5 periods), 37 legs 19.1%, 50 legs 5.8%; legs 95.2%; 25 legs missed by
+  exactly one on 32% of nights. So ~1 night in 3 for 25 legs, NOT 40%. Day combo has its own live record (record.day); YES / NO leg count fixed.
+  NEXT: after the next sports run kalshi_combo.json has past.day (5 rows) and record.day; first graded day group (Dec 16 night) shows as
+  "All games, 25 legs: won x of 1". Ideas: the far lines (2c / 99c) are not in the past test (needs a wider GRID + the distance table);
+  a "10 surest of the night" size in the app if Salim wants a combo that wins most nights (62.7%).
 - TESTED so far (be honest with him): safety flags (boom, recent miss, small target, jumpy stat / minutes, seen before) are real at the leg level
   (no flag 93.6% vs flagged 90.9%, 24,538 legs) but ranking on them did not lift the 25-leg combo (16.3% -> 16.4%): shown as warnings only.
   "Due low after a big game" is not in the data (model input last1 +0.04 to +0.06, Dec 13 test). Past season: 25 legs all hit 16%, 37 legs 5%,
@@ -332,3 +340,4 @@
 - Dec 16 (1st run): all alive (kalshi_flow 06:13 UTC, lead lab 06:12 UTC leader OKX, robot.json 06:00 UTC, sports robot 05:02 UTC OK, h2h + prob + tickets + pages + combos + book_props for Dec 16; learn nightly 04:25-04:35 UTC OK: brk_replay / brk_hour_replay / open_scalps_test / prob_inputs / combo test Dec 16; watch.json 04:42 UTC). Lead lab: book-fade lead did NOT hold at 150 windows (B3-33 lighter side +1.8c, B1-60 -0.9c, B10-15 +0.3c): no BX signals. Only live leads: MG resting with the leader gap +4.0c a fill (159 windows, 4 days, both halves +, t 1.78) and G3 +1.9c (t 1.06): wait for 7 days, touch nothing. Open PRs #2 / #6 / #7 still old (Dec 7), left. Did T1/T2 sportsbook line record.
 - Dec 16 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:03 UTC + summary.ready, sports robot 09:02 UTC OK, h2h + prob + tickets + pages + combos + book_props + kalshi_props for Dec 16, 13 games; learn 04:24 UTC OK; news hourly; watch.json 10:40 UTC). Open PRs #2 / #6 / #7 still old, left. Did T4 pre-tip check.
 - Dec 16 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:10 UTC + summary.ready, sports robot 17:25 UTC OK (pre-tip timer not due yet: first start ~23:25 UTC), h2h + prob + tickets + pages + combos + book_props + kalshi_props for Dec 16; learn 04:24 UTC OK; news 17:30 UTC; watch.json 16:17 UTC). Open PRs #2 / #6 / #7 still old, left. Did T3/T5 BRK live-vs-replay check.
+- Dec 16 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 22:02 UTC, sports robot 21:25 UTC OK + one running 22:10 UTC, h2h + prob + combos + book_props (171 players' lines) + kalshi_props (16 far lines) for Dec 16; learn 19:30 UTC OK: brk_replay / brk_live_check / open_scalps_test / combo test Dec 16; news 22:09 UTC; watch.json 21:28 UTC; prob ledger 5 of 10 fresh days). Pre-tip timer first start due ~23:25 UTC: not checked yet. Open PRs #2 / #6 / #7 still old, left. Did T7 day-combo past test.

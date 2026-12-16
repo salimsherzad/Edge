@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-16 · Ultron (Fable) · Report · "All games tonight" combo tested on the past season: 25 legs all hit about 1 night in 3 (v12.59, PR #47)
+Status: done
+- **Built (runs by itself every night in the Learning robot):** `research/nba_prob/combo_test.mjs` now also tests the whole-night combo the app shows as "All games tonight" (the surest normal legs of every game of a night, same order and rules as the robot, model fitted only on earlier games). Result goes to `data/sports/kalshi_combo_test.json` (`day`), the Sports robot carries it into the combo file, and the app shows it inside the open "All games tonight" combo. Display + data only; no pick or leg rule changed.
+- **Verified (223 game days, Dec 2025 - Dec 15 2026; 180 nights with 3+ games, 37 sure legs a night on average):** every leg hit on **62.7%** of nights with the 10 surest legs (robot said 66.0%), **46.2%** with 15 (said 50.7%), **31.3%** with 25 (said 28.7%), **19.1%** with 37 (said 13.0%), **5.8%** with 50 (said 5.1%). Each leg alone hit 95.2%. With 25 legs it missed by exactly one leg on 32% of nights.
+- **Verified:** picking from season records only (no model) gave 24.5% at 25 legs and 7.7% at 37; the model was ahead in 4 of 5 periods at 25 legs (behind in one: 23.3% vs 32.4%, 30 nights), so "ahead in every period" is NOT claimed. My earlier guess of about 40% for the 25-leg day combo was too high; 31% is the measured number.
+- **Fixed:** the day combo now has its own live record (it was counted together with the pairs of games); the YES / NO leg count in the record had stopped (it looked for a size name that no longer exists).
+- **Theory:** live nights may do a little better than the test because Kalshi's far lines (2c / 99c, the safest legs) are used live but are not in the past test; unproven until graded days say so. Win rate is not profit: break-even leg price is about 95.5c and live legs cost 95-96c. Selftest PASS 153.
+
 ### 2026-12-16 · Ultron · Report · BRK's "clock can't make it" skips were really MAX on the other side (v12.58)
 Status: open
 - **Bug, Verified** (`robot.json` brkLog + lab bets, Dec 14 09:55Z - Dec 16 19:25Z): all **13 of 13** BRK skips labelled "clock can't make it" were a MAX bet already on the opposite side of that window (the shared `flipped()` guard also blocks any side another rule took). **Fixed (v12.58, label only):** the skip now says e.g. "MAX already bet DOWN". No bet rule changed. Selftest PASS 153.
