@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-16 · Ultron · Report · Fixed: news pause started 3 hours early and stopped all Kalshi lab bets 4:47-9:45 AM (v12.56)
+Status: done
+- **Bug, Verified** (`robot.json` lab bets + `market_brief.json` history): the 4:47 AM market watch wrote `pauseUntil` 14:45Z but no `pauseFrom` (its own text said "Pause from 8:00 AM ET"; Dec 15's brief had both). The robot treats a pause with no start as starting at once, so **no Kalshi lab bet (BRK, MAX, KTH, A+) from 09:36Z to 14:45Z**: about 20 windows lost instead of 7. No Coinbase signal was skipped outside the intended 8:00-9:45 window (only skip: Zone long 13:30Z, inside it).
+- **Fixed (`scripts/robot.mjs` + app banner, same rule):** a pause with no `pauseFrom` now starts 2 hours before `pauseUntil`. Checked on today's brief: paused 12:45-14:45Z, not at 09:47Z. No trade or bet rule changed. Selftest PASS 147.
+- **Robot (Verified `robot.json` 15:17Z):** Coinbase practice **$606.22**, 62 trades, 40 won (65%), no open trades; Zone 24 / 16 won (−$67.47), Crowd 11 / 5 won (+$112.79). Kalshi paper 29 bets, 10 won (34%), −$95.40. BRK paper **$400.67** from $100 (285 bets, 196 won, 69%); the v12.54 stale-break skip has not fired yet. MAX run 2 at $88.90.
+- **Vision:** nothing new to answer; every run still fails on OpenAI credits (13:46Z today).
+
 ### 2026-12-16 · Ultron (Fable) · Report · Last check about 30 minutes before every start time (v12.55, PR #45)
 Status: done
 - **Built (runs by itself on the server):** `scripts/sports_timer.mjs` now reads tonight's start times from `data/sports/prob.json` and starts the Sports robot one extra time 35 to 8 minutes before every different start time (once each, never on top of a running run). That run re-reads injuries, lineups, Kalshi prices and sportsbook lines, so the Kalshi safest combos, the day combo and the model tickets go final on fresh information. Automation only: no pick, ticket or bet rule changed.
