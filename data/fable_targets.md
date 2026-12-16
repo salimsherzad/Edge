@@ -258,6 +258,15 @@
   5. Coinbase trade robot: same harness for the Zone/Crowd confluences (forward record per confluence, drop what loses).
 
 ## T4 Reliability
+- DONE Dec 16 (v12.55, PR #45): PRE-TIP CHECK (was a NEXT under the combo rules and T7). scripts/sports_timer.mjs: the server reads tonight's
+  start times from data/sports/prob.json (GitHub contents API, raw, every 30 min) and starts sports.yml 35 to 8 minutes before EVERY different
+  start time (once each; a run anyone started inside the window counts; waits when a run is going). The 2-hourly slots are unchanged and wait
+  100 min after a pre-tip start. Before: last check for 7:00 PM games was the 5:17 PM slot. Simulated on Dec 16 start times: 23:25 23:55 00:25
+  00:55 01:55 UTC, then 03:37 05:17 08:17. Selftest 147.
+  NEXT check: sports.yml run list shows workflow_dispatch runs about 30 min before each start time (server log "started the Sports robot:
+  last check before the HH:MM UTC games"; if none on a game night: the server did not redeploy, or "could not read the start times");
+  kalshi_combo.json frozen groups have frozenAt within ~35 min of 'first'; the 08:17 UTC grading run still happens. If the queue is busy
+  (News run) the pre-tip run waits in line: fine unless it lands after the tip (then open the window at 45 min).
 - DONE Dec 15 (v12.42, PR #33): news timer (see T6 note). data/news.json was 7 h old at 18:13 UTC; started one News run by hand after the merge.
   NEXT check: news.yml run list shows a workflow_dispatch run about every hour (server log "news timer on"; if none 2 h after the merge the
   server did not redeploy or logs "NEWS TIMER OFF"); no Sports run shows 'cancelled' because of a queued News run; watch.json 'updated' moves
@@ -310,3 +319,4 @@
 - Dec 15 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:08 UTC, sports robot 17:25 UTC OK, h2h + prob + tickets + pages for Dec 15, watch.json 17:16 UTC from GitHub, no stale flags; learn 06:49 UTC OK). STALE: news.json 11:22 UTC (7 h). Did T4 news timer.
 - Dec 15 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 21:59 UTC, sports robot 21:25 UTC OK, h2h + prob + tickets for Dec 15; news timer CONFIRMED: news.yml workflow_dispatch runs 18:15 / 19:27 / 20:31 / 21:35 UTC; Vision bridge still failing, Salim's call). Did T6 Ready meter + size box.
 - Dec 16 (1st run): all alive (kalshi_flow 06:13 UTC, lead lab 06:12 UTC leader OKX, robot.json 06:00 UTC, sports robot 05:02 UTC OK, h2h + prob + tickets + pages + combos + book_props for Dec 16; learn nightly 04:25-04:35 UTC OK: brk_replay / brk_hour_replay / open_scalps_test / prob_inputs / combo test Dec 16; watch.json 04:42 UTC). Lead lab: book-fade lead did NOT hold at 150 windows (B3-33 lighter side +1.8c, B1-60 -0.9c, B10-15 +0.3c): no BX signals. Only live leads: MG resting with the leader gap +4.0c a fill (159 windows, 4 days, both halves +, t 1.78) and G3 +1.9c (t 1.06): wait for 7 days, touch nothing. Open PRs #2 / #6 / #7 still old (Dec 7), left. Did T1/T2 sportsbook line record.
+- Dec 16 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:03 UTC + summary.ready, sports robot 09:02 UTC OK, h2h + prob + tickets + pages + combos + book_props + kalshi_props for Dec 16, 13 games; learn 04:24 UTC OK; news hourly; watch.json 10:40 UTC). Open PRs #2 / #6 / #7 still old, left. Did T4 pre-tip check.

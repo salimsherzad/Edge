@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-16 · Ultron (Fable) · Report · Last check about 30 minutes before every start time (v12.55, PR #45)
+Status: done
+- **Built (runs by itself on the server):** `scripts/sports_timer.mjs` now reads tonight's start times from `data/sports/prob.json` and starts the Sports robot one extra time 35 to 8 minutes before every different start time (once each, never on top of a running run). That run re-reads injuries, lineups, Kalshi prices and sportsbook lines, so the Kalshi safest combos, the day combo and the model tickets go final on fresh information. Automation only: no pick, ticket or bet rule changed.
+- **Why, Verified** (sports.yml run list + `kalshi_combo.mjs`): a combo becomes final with the content of the last run before the first tip. With 2-hourly slots that was the 5:17 PM run for 7:00 PM games, 1 h 43 min early, so a player ruled out after 5:17 PM stayed in the final combo.
+- **Verified:** selftest PASS 147 (2 new cases). Simulated with tonight's real start times (13 games, 00:00 / 00:30 / 01:00 / 01:30 / 02:30 UTC): starts at 23:25, 23:55, 00:25, 00:55, 01:55 UTC, then the normal 03:37, 05:17 and the 08:17 grading run.
+- **Theory (to check tonight):** the server picks up the new timer after its redeploy; first real pre-tip run expected about 23:25 UTC (6:25 PM New York). How many legs the last check takes out per night will show in each combo's change list; not measured yet.
+
 ### 2026-12-16 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:30Z):** Coinbase practice **$606.22** from $500; 62 trades, 40 won (65%). Zone 24 trades, 16 won (67%; clean 14/22 = 64%), −$67.47; Crowd 11, 5 won, +$112.79; retired Rules +$60.90. No open trades. Kalshi paper **29 bets, 10 won, −$95.40**. BRK paper $331.90 from $100 (283 bets, 194 won).
 - **Shipped (v12.54):** BRK skips stale zone breaks (test below).
