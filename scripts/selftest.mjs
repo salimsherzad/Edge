@@ -267,4 +267,29 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!rob.includes("try { L.summary.ready = readyMeter(L, now, { risk: RISK, retired: RETIRED }); } catch")) throw new Error('robot does not write summary.ready (or not inside try/catch)');
     if (!app.includes('function readyHTML(r)') || !app.includes('${(() => { try { return readyHTML(r); } catch (e) { return \'\'; } })()}') || !app.includes("import('./scripts/ready_lib.mjs")) throw new Error('app meter missing');
     if (!app.includes('Risks ' + Math.round(+rob.match(/RISK = ([\d.]+)/)[1] * 100) + '% of its balance per trade')) throw new Error('app note and robot RISK differ'); }); }
+// Sportsbook line record (v12.49): lines saved before the game, graded from the box score, frozen paper tests that cannot be "proven" early.
+{ const Br = await import('./book_record_lib.mjs');
+  t('book record: snapshot, grading, honest tests', () => {
+    const book = { date: '2026-12-16', games: { g1: { players: { A: { pts: [10.5, 0.6, 1.6, 2.3], reb: [4.5, 0.4, 2.4, 1.55] }, B: { pts: [20.5, 0.5, 1.9, 1.9] } } } } };
+    const prob = { date: '2026-12-16', games: [{ id: 'g1', time: '2026-12-17T00:00Z', teams: [{ players: [{ name: 'A', st: { pts: { lines: { 10: 0.8, 12: 0.6 } }, reb: { lines: { 4: 0.5, 6: 0.2 } } } }] }] }] };
+    const before = Date.parse('2026-12-16T20:00Z'), rows = Br.snapshot(book, prob, [], before); if (rows.length !== 3) throw new Error('rows ' + rows.length);
+    const a = rows.find(r => r[1] === 'A' && r[2] === 'pts'); if (!(a[7] > 0.6 && a[7] < 0.8)) throw new Error('model at 11+ must sit between the 10+ and 12+ rows: ' + a[7]);
+    if (rows.find(r => r[1] === 'B')[7] !== null) throw new Error('no model row -> null');
+    const moved = { ...book, games: { g1: { players: { A: { pts: [12.5, 0.5, 1.9, 1.9] } } } } }, after = Br.snapshot(moved, prob, rows, Date.parse('2026-12-17T01:00Z'));
+    if (JSON.stringify(after) !== JSON.stringify(rows)) throw new Error('a started game must keep its pre-game rows');
+    const by = new Map([['g1', new Map([['A', { pts: 14, reb: 3, ast: 2 }]])]]), g = Br.gradeRows(rows, by);
+    if (g.find(r => r[1] === 'A' && r[2] === 'pts')[8] !== 14 || g.find(r => r[1] === 'B')[8] !== null) throw new Error('grading / void');
+    const b1 = Br.betFor('LEAN55', g.find(r => r[1] === 'A' && r[2] === 'pts')); if (!b1 || b1.side !== 'over' || b1.win !== 1 || Math.abs(b1.pnl - 0.6) > 1e-9 || b1.ctl !== -1) throw new Error('lean bet');
+    const b2 = Br.betFor('LEAN55', g.find(r => r[1] === 'A' && r[2] === 'reb')); if (!b2 || b2.side !== 'under' || b2.win !== 1 || Math.abs(b2.pnl - 0.55) > 1e-9) throw new Error('lean under bet');
+    if (Br.betFor('E5', g.find(r => r[1] === 'B')) !== null || Br.betFor('LEAN55', [0, 0, 'pts', 10, 0.6, 1.6, 2.3, null, 10]) !== null) throw new Error('void / push must not be a bet');
+    const R = Br.buildRecord([{ date: '2026-12-16', rows: g }]); if (R.legs !== 2 || R.voids !== 1 || R.lean.hit !== 2 || R.days !== 1) throw new Error('record ' + JSON.stringify(R.lean));
+    // 400 winning bets on ONE day must not be "proven" (needs 10 days); 12 good days may be
+    const mk = (d, n, got) => ({ date: d, rows: Array.from({ length: n }, (_, i) => ['g' + d, 'P' + i, 'pts', 10.5, 0.6, 1.6, 2.3, 0.7, got(i)]) });
+    if (Br.buildRecord([mk('2026-12-01', 400, () => 12)]).tests.some(x => x.status !== 'testing')) throw new Error('proven on one day');
+    const many = Array.from({ length: 12 }, (_, d) => mk('2026-12-' + String(d + 1).padStart(2, '0'), 40, i => i % 4 ? 12 : 8)), T = Br.buildRecord(many).tests.find(x => x.id === 'LEAN55');
+    if (T.status !== 'proven' || !(T.roi > 0) || T.n !== 480) throw new Error('a clear 12-day winner must read proven: ' + JSON.stringify(T));
+    const lose = Array.from({ length: 12 }, (_, d) => mk('2026-12-' + String(d + 1).padStart(2, '0'), 40, i => i % 4 ? 8 : 12)); if (Br.buildRecord(lose).tests.find(x => x.id === 'LEAN55').status !== 'dropped') throw new Error('a clear loser must be dropped');
+    if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/book_record.mjs')) throw new Error('not in the sports robot');
+    const j = JSON.parse(fs.readFileSync('data/sports/book_record.json', 'utf8')); for (const x of j.tests) if (x.status === 'proven' && !(x.n >= 300 && x.days >= 10 && x.roi > 0 && x.t >= 2)) throw new Error('proven too early: ' + x.id);
+    const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function bookRecHTML(B)') || !app.includes("try { return bookRecHTML(BKR); } catch (e) { return ''; }")) throw new Error('app box missing'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
