@@ -48,6 +48,12 @@
   chance >= 90%, chance shown = lower of model / book; app shows the book line per leg. Forward record only (no saved book history).
   NEXT for it: check book_props.json count > 0 on a game day and legs carry 'book'; save graded book lines daily (like prob_prices) so a
   test can say whether the book check improves hit rate; try the book line as a model input (T1).
+- DONE Dec 16 (v12.47, PR #38, Salim: "25 to 50 legs, not less; update every 2 hours; sportsbook under -> best NO"): sizes c25 / c37 / c50;
+  tier 1 legs 90%+ (strict log check), tier 2 fill-ins 85-90% only after tier 1 runs out (marked 'weaker', counted as combo.weak); threes added;
+  6 legs a player; rebuilt every run until the first tip (no early freeze); leg.book.agrees + lean shown. Dec 15 data: 34 tier-1 + 39 tier-2 legs
+  from 2 games -> 25 legs 21% all-hit, 37 legs 7%, 50 legs 1.6%. The Dec 15 combo (old sizes s8 / m16) is graded but not in the new size record.
+  NEXT for it: first graded day under new sizes; hit rate of tier 2 vs tier 1 legs in the ledger (if tier 2 is under ~88%, tell Salim the number);
+  a sports-robot run ~45 min before the first tip (server timer) so the final combo has confirmed lineups.
 - NEXT: (1) check the first graded day (ledger record.sizes; Dec 15 pair froze at the 03:25Z run) and that kalshi_combo.json has 'past' after the
   next sports run and kalshi_combo_test.json 'updated' = today after the nightly learn run (09:23 UTC); (2) the only way these combos earn is
   CHEAPER legs: rank legs by chance / cost and build a "best value" size from legs priced under their fair price (test on data/sports/prob_prices
