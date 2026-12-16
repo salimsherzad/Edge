@@ -39,7 +39,10 @@ function readAt(m, o, mm) { const Tn = o + mm * 60, j = bi.get(Tn - 60); if (j =
   let up3 = 0; for (let q = j - 2; q <= j; q++) if (Math.sign(m1[q].c - m1[q].o) === lean) up3++;
   const ck = { pressure: press * lean > 0.1, continuation: up3 >= 2 && mom === lean, trend: st15[lb(c15, Tn, 900)] === lean, line: (px - strike) * lean > 0 };
   const nOk = Object.values(ck).filter(Boolean).length;
-  const gr = brk ? (nOk >= 3 ? 'A' : nOk === 2 ? 'B' : null) : nOk === 4 ? 'B' : nOk === 3 && mm >= 6 ? 'C' : null;
+  // v12.54 stale break (same as scripts/robot.mjs): skip a break bet after a bounce of more than 0.5 hourly moves off the 45-min extreme against it
+  let ext = lean > 0 ? -Infinity : Infinity; for (let q = Math.max(0, r0); q <= j; q++) ext = lean > 0 ? Math.max(ext, m1[q].h) : Math.min(ext, m1[q].l);
+  const stale = brk && (lean > 0 ? ext - px : px - ext) / aZ > 0.5;
+  const gr = stale ? null : brk ? (nOk >= 3 ? 'A' : nOk === 2 ? 'B' : null) : nOk === 4 ? 'B' : nOk === 3 && mm >= 6 ? 'C' : null;
   const side = lean > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(3), opp = side === 'yes' ? +(1 - yb).toFixed(3) : ya;
   const flipped = side === 'yes' ? pUp < 0.35 : pUp > 0.65;
   const askNext = kn && kn[1] && kn[2] ? (side === 'yes' ? kn[1] : +(1 - kn[2]).toFixed(3)) : null;

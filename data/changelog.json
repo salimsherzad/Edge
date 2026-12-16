@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 16",
+  "title": "Kalshi BRK skips stale zone breaks; three tests (v12.54)",
+  "items": [
+   "BRK paper bets no longer bet on a 'broken' zone when price has already bounced back more than half an hourly move against the bet (the Dec 15 chop that cost 48% in 2 hours). Past test: those bets won only 56% and lost 4.5c a contract.",
+   "Tested, not shipped: Zone only in New York hours (fewer dollars in every period), Zone only with the 4-hour trend outside New York (worse in 2 of 3 periods).",
+   "Tested, not shipped: the 'buy Bitcoin at the stock close when it is at a 10-day high' overnight trade from Quantpedia: 43 trades in 2 years, 40% won, no profit."
+  ]
+ },
+ {
+  "date": "Dec 16",
   "title": "Kalshi combos: shaky teams filtered, and one combo from ALL of tonight's games (v12.53)",
   "items": [
    "Teams are checked now. A team is shaky when 2 or more of its usual players are out, or the game has a big point spread (10+, starters can sit the 4th quarter). From a shaky team the robot only takes legs it is 95% or more sure of, and the app says which teams are shaky.",
@@ -196,14 +205,6 @@
    "It also tests waiting at the bid on the side with more buyers, and on the side with fewer, so we see both.",
    "Kalshi keeps no old order books, so there is no past test for this one: the live record is the test. Same strict bar as the other signals (150+ windows, 7+ days, profit after fees in both halves). Until something passes the box keeps saying NO BET. Paper only; no bet rule changed.",
    "Where: Trade tab, Lead test box, rows starting with “Kalshi buyers waiting” (first results within the hour after the server restarts)."
-  ]
- },
- {
-  "date": "Dec 14",
-  "title": "Kalshi Zone bet: no more late next-window bets (v12.34)",
-  "items": [
-   "10 of 29 Kalshi Zone bets were bought 15+ minutes late, on the NEXT 15-min window at about 50c. That bet was never tested; on 123 past Zone trades it lost $1.17 a bet (a random side made +$0.31). The robot now skips a fill it sees late, so live bets match the tested rule.",
-   "Tested and rejected: a 10-20c price floor for the Kalshi Zone bet (loses in 2 of 3 periods) and bigger Zone size after a sweep of yesterday high/low (worse on older data)."
   ]
  }
 ]

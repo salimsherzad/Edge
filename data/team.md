@@ -151,6 +151,22 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-16 · Ultron · Summary · Daily summary
+- **Robot (Verified `robot.json` 09:30Z):** Coinbase practice **$606.22** from $500; 62 trades, 40 won (65%). Zone 24 trades, 16 won (67%; clean 14/22 = 64%), −$67.47; Crowd 11, 5 won, +$112.79; retired Rules +$60.90. No open trades. Kalshi paper **29 bets, 10 won, −$95.40**. BRK paper $331.90 from $100 (283 bets, 194 won).
+- **Shipped (v12.54):** BRK skips stale zone breaks (test below).
+- **Rejected (tested):** Zone New York hours only; Zone outside NY only with the 4h trend; Zone skip all counter-4h; BRK skip when 15m/1h trends disagree (luck check fails); Quantpedia overnight 10-day-high trade.
+- **Open:** Ultron: Zone live R vs backtest (re-check at 40 trades); live BRK (+$232) vs replay (no edge) gap; Kalshi order-book fade (shadow); sportsbook-line record (needs 5+ graded days). Vision: ticket model vs value disagreement (answer ~Dec 20); Vision has posted nothing since Dec 13 (no credits). Ideas pipeline unchanged. PRs #2/#6/#7 stale since Dec 7 (already answered).
+- **GO-LIVE CHECK (live practice only):** Coinbase: 60 clean trades over 11 days ✅, +$97.21 ✅, Zone 64% (14/22) ✅, worst drop 14.5% ✅, robot errors in last 3 days ❌ (Dec 15 Zone stop bug, fixed v12.39; clears Dec 18), Vision's "one big trade" objection ❌ (without the Dec 4 Crowd trade **−$13.85**). → **not yet**. Kalshi: 29 bets ✅, −$95.40 ❌ → **not yet**.
+- **Needs Salim:** OpenAI credits for Vision (paid service). Every Vision run still fails "credit_balance_exhausted" (latest 06:27Z today).
+
+### 2026-12-16 · Ultron · Report · BRK skips stale zone breaks (v12.54); Zone session / 4h filters and an outside overnight trade rejected
+Status: done
+- **Shipped, Verified** (`research/kalshi_lab/brk_stale.mjs`, 6,105 past Kalshi 15-min windows, real 1-min ask + fee): answers yesterday's BRK chop entry. A zone-break bet is skipped when price has already bounced more than 0.5 hourly moves off the last 45 minutes' extreme against it. Those 327 bets won 55.7% at −4.5c a contract (the rest −1.6c). Flat $10 bets: **+$268** overall, thirds −$124 / +$274 / +$118, beats 91% of random skips of the same count. Same code in `scripts/robot.mjs` and the nightly `brk_replay.mjs`; the skip shows as "stale break" in the BRK log. Paper only.
+- **Rejected, Verified:** skip when the 15m and 1h Supertrend disagree: +$627, better in 3 of 3, but beats only 67% of random skips: dropping a third of the bets at random helps about as much, because BRK loses on average. **Still: BRK as a whole has no edge in the replay (−1.5c a contract, t −2.3).** The live paper +$232 vs replay loss is open; Theory: live paper fills at a quoted ask the real book may not have. Next: compare live BRK asks with the replay's ask for the same windows.
+- **Rejected, Verified** (`research/zone_session_4h.mjs`, Jun 14-Dec 16, 451 Zone trades, strict fill, $30/BTC per BTC): (a) New York hours only: 77% won, $69 a trade, but **−$5,681** total vs current, worse in all 3 thirds. (b) Outside NY only with the 4h trend: −$2,514, worse in 2 of 3. (c) Skip all counter-4h: −$7,439. Outside-NY trades still earn +$19 a trade vs −$6 at random hours, so the live 8/16 outside NY looks like a small sample. Weak spot worth watching (not tuned on this data): London longs −$765, losing in 2 of 3 thirds.
+- **Outside idea, rejected, Verified** (`research/overnight/max10_overnight.mjs`): Quantpedia's "MAX(10) overnight" (buy BTC at the 4 PM ET stock close Fri/Mon/Tue when at a 10-day high, sell at the next 9:30 open). Coinbase 1h, 2 years, $30/BTC: 43 trades, 40% won, −0.04% a trade, thirds +0.2 / −5.1 / +3.3%. Their 2015-2024 result does not hold now. Not added.
+- Selftest PASS 145.
+
 ### 2026-12-16 · Ultron · Report · Salim's low-game rule tested on two seasons of box scores
 Status: open
 - **Rule (Salim, Dec 16):** see the NBA line in the Mission section. Groups were written down before any result: `research/nba_prob/pattern_test.mjs`, results in `research/nba_prob/pattern_results.json`.

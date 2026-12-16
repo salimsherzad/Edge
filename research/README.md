@@ -198,3 +198,13 @@ with the player's plain season hit rate in place of the model. Output `data/spor
 - Money: break-even leg price 94.8c; live legs cost 95-96c (Dec 15: $1 brings back $0.94-0.96). Safe, honest, NOT underpriced: no edge.
 - `LIST=all` (far-away lines Kalshi does not usually list): Safest 8 94.1% (said 87.9%), legs 96.8-99%; shows the cap at 98.5% understates far lines.
 - Limits: listed-line range measured on one day (Dec 15); past days hold only players who played; no injury tags; win rate, not profit.
+
+## Dec 16 upgrade tests
+- `zone_session_4h.mjs` (live: Zone 8/8 in New York hours, 8/16 outside). Jun 14-Dec 16, 451 Zone trades, strict fill, $30/BTC. NY only: 77% won, $69 a trade
+  but $5,681 less in total (worse in all 3 thirds); outside NY only with the 4h trend: -$2,514 (worse in 2 of 3); skip all counter-4h: -$7,439. All FAIL:
+  outside-NY trades still make +$19 a trade vs -$6 at random hours. Results in `zone_session_4h_results.json`. Not shipped.
+- `kalshi_lab/brk_stale.mjs`: skip a BRK zone-break bet after price bounced 0.5+ hourly moves off the 45-min extreme against it: 327 of 5,465 bets
+  skipped (won 55.7%, -4.5c a contract), +$268 on flat $10 bets, better in 2 of 3 thirds, beats 91% of random skips. SHIPPED v12.54 (robot + replay).
+  15m/1h trend disagree skip: better in 3 of 3 but beats only 67% of random skips (generic fewer-bets effect): not shipped. BRK as a whole still has no edge.
+- `overnight/max10_overnight.mjs` (Quantpedia "MAX(10) overnight": long at the 4 PM ET close Fri/Mon/Tue at a 10-day high, out at the next 9:30 open).
+  Coinbase 1h, Dec 2024-Dec 2026, $30/BTC: 43 trades, 40% won, -0.04% a trade, thirds +0.2 / -5.1 / +3.3%. FAIL (random hours -0.21%). Not added.
