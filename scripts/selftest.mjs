@@ -93,6 +93,12 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const ch1 = Kc.updatePool(prevP, [prevP[0], prevP[2], U('g', 'D', 'pts', 'no', 25, 1, 0.99)], [prevP[0], prevP[2], U('g', 'D', 'pts', 'no', 25, 1, 0.99)]);
     if (ch1.out.length !== 1 || ch1.out[0].p !== 'B' || ch1.add.length !== 1 || ch1.pool.map(l => l.p).join('') !== 'ADC') throw new Error('update ' + ch1.pool.map(l => l.p).join(''));
     if (Kc.buildCombos(ch1.pool, true)[0].legs.map(l => l.p).join('') !== 'ADC') throw new Error('order not kept');
+    // v12.49: "whatever fits the games, 25 or more": the all-normal-legs combo is added and starred; sizes used by the past test are untouched
+    const cb = Kc.buildCombos(L40, false, true); if (cb.map(c => c.legs.length).join() !== '25,30,37,40' || cb.filter(c => c.best).length !== 1 || cb.find(c => c.best).legs.length !== 30 || cb.find(c => c.best).weak !== 0) throw new Error('best combo ' + cb.map(c => c.legs.length + (c.best ? '*' : '')));
+    if (Kc.buildCombos(L40, false).some(c => c.best || c.size === 'best')) throw new Error('past-test sizes changed');
+    const few = Kc.buildCombos(L40.slice(20), false, true); if (few.length !== 1 || !few[0].short || !few[0].best) throw new Error('short best');
+    const wk = Kc.buildCombos(L40.slice(10), false, true); if (wk[0].legs.length !== 25 || !wk[0].best || wk[0].weak !== 5) throw new Error('weak best'); // 20 normal + 10 weaker -> the 25 is shown first
+    { const h = fs.readFileSync('index.html', 'utf8'); if (h.indexOf('id="nbaCombo"') > h.indexOf('id="nbaOvers"') || h.indexOf('id="nbaCombo"') < h.indexOf('id="v-sports"')) throw new Error('Kalshi combos are not at the top of the Sports tab'); }
     const j = JSON.parse(fs.readFileSync('data/sports/kalshi_combo.json', 'utf8')); for (const g of j.groups) for (const c of g.combos) { if (c.said > 0.999 || c.legs.some(l => l.chance > 0.985)) throw new Error('a combo claims 100%'); }
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/kalshi_combo.mjs')) throw new Error('not in the sports robot');
     // v12.45 past-season test: the file exists, is a real walk-forward (100+ nights, 300+ combos), never claims 100%, and re-runs nightly

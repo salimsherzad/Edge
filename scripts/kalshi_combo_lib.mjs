@@ -67,11 +67,16 @@ export function updatePool(prev, passing, picks) { const ok = new Map(passing.ma
   const slot = l => [l.g, l.p, l.k, l.side].join('|'), used = new Set(kept.map(slot)), per = {}; for (const l of kept) per[l.g + '|' + l.p] = (per[l.g + '|' + l.p] || 0) + 1;
   const add = []; for (const l of orderPool(picks)) { const pk = l.g + '|' + l.p; if (used.has(slot(l)) || (per[pk] || 0) >= PERPLAYER) continue; used.add(slot(l)); per[pk] = (per[pk] || 0) + 1; add.push(l); }
   const all = [...kept, ...add]; return { pool: [...all.filter(l => l.tier !== 2), ...all.filter(l => l.tier === 2)], out, add }; }
-export function buildCombos(legs, keepOrder = false) {
+// withBest (v12.49, Salim: "it does not have to be a specific number, whatever fits the games, as long as it is 25 or more"): also make
+// the combo of ALL normal legs when there are 25-50 of them, and flag the one to show first (best = the biggest combo with no weaker
+// leg in it; if the games have fewer than 25 normal legs, the smallest combo).
+export function buildCombos(legs, keepOrder = false, withBest = false) {
   const pool = keepOrder ? legs : orderPool(legs), out = []; let last = 0; // normal legs always come first, so a size only reaches into the weaker legs when the normal ones run out
   const mk = (id, pick, short) => { const said = pick.reduce((a, l) => a * l.chance, 1), cost = pick.reduce((a, l) => a * l.cost, 1); return { size: id, name: pick.length + ' legs', legs: pick, weak: pick.filter(l => l.tier === 2).length, ...(short ? { short: 1 } : {}), said: +said.toFixed(4), cost: +cost.toFixed(4), pays: +(1 / cost).toFixed(2) }; };
-  if (pool.length < MINLEGS) return pool.length >= 2 ? [mk(SIZES[0].id, pool, 1)] : [];
+  if (pool.length < MINLEGS) return pool.length >= 2 ? [{ ...mk(SIZES[0].id, pool, 1), ...(withBest ? { best: 1 } : {}) }] : [];
   for (const s of SIZES) { const pick = pool.slice(0, s.n); if (pick.length <= last) continue; last = pick.length; out.push(mk(s.id, pick)); }
+  if (withBest) { const n1 = pool.filter(l => l.tier !== 2).length; if (n1 >= MINLEGS && n1 <= SIZES[SIZES.length - 1].n && !out.some(c => c.legs.length === n1)) { out.push(mk('best', pool.slice(0, n1))); out.sort((a, b) => a.legs.length - b.legs.length); }
+    const clean = out.filter(c => !c.weak); (clean.length ? clean[clean.length - 1] : out[0]).best = 1; }
   return out; }
 // Grade one combo from the box scores. byGame = Map(game id -> Map(player -> row with pts / reb / ast)). No row = did not play = void leg.
 export function gradeCombo(c, byGame) { let miss = 0, live = 0, cost = 1; const legs = c.legs.map(l => { const r = byGame.get(l.g) && byGame.get(l.g).get(l.p); if (!r) return { ...l, got: null, hit: null };

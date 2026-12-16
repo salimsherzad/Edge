@@ -37,10 +37,11 @@ if (prev && prev.groups && prev.date && !L.days[prev.date]) L.days[prev.date] = 
 for (const d of Object.keys(L.days)) for (const g of L.days[d].groups) { if (g.graded || !g.frozen || !g.games.every(x => done.has(x.id))) continue;
   for (const c of g.combos) Object.assign(c, gradeCombo(c, byGame)); g.graded = 1; }
 for (const d of Object.keys(L.days)) L.days[d].groups = L.days[d].groups.filter(g => g.frozen); // a pair that never froze was never a real ticket
-const rec = Object.fromEntries(SIZES.map(s => [s.id, { name: s.name, combos: 0, won: 0, lost: 0, legs: 0, legsHit: 0, said: 0, pnl: 0 }])), side = { yes: [0, 0], no: [0, 0] };
+const RS = [...SIZES, { id: 'best', name: 'All normal legs' }];
+const rec = Object.fromEntries(RS.map(s => [s.id, { name: s.name, combos: 0, won: 0, lost: 0, legs: 0, legsHit: 0, said: 0, pnl: 0 }])), side = { yes: [0, 0], no: [0, 0] };
 for (const d of Object.keys(L.days)) for (const g of L.days[d].groups) if (g.graded) for (const c of g.combos) { const r = rec[c.size]; if (!r || c.result === 'void') continue; r.combos++; r.won += c.result === 'won' ? 1 : 0; r.lost += c.result === 'lost' ? 1 : 0; r.said += c.said; r.pnl = +(r.pnl + (c.pnl || 0)).toFixed(2);
   for (const l of c.legs) if (l.hit != null) { r.legs++; r.legsHit += l.hit; if (c.size === 'max') { side[l.side][0]++; side[l.side][1] += l.hit; } } }
-L.record = { sizes: Object.values(rec).map((r, i) => ({ id: SIZES[i].id, ...r, said: r.combos ? +(r.said / r.combos).toFixed(3) : null })), yes: { legs: side.yes[0], hit: side.yes[1] }, no: { legs: side.no[0], hit: side.no[1] }, days: Object.keys(L.days).filter(d => L.days[d].groups.some(g => g.graded)).length };
+L.record = { sizes: Object.values(rec).map((r, i) => ({ id: RS[i].id, ...r, said: r.combos ? +(r.said / r.combos).toFixed(3) : null })), yes: { legs: side.yes[0], hit: side.yes[1] }, no: { legs: side.no[0], hit: side.no[1] }, days: Object.keys(L.days).filter(d => L.days[d].groups.some(g => g.graded)).length };
 const ds = Object.keys(L.days).sort(); while (ds.length > 60) delete L.days[ds.shift()];
 // 2) build tonight's combos
 let out = prev;
@@ -63,7 +64,7 @@ if (P && K && PG && P.date === K.date && (P.games || []).length) { const now = D
     if (was) { const u = updatePool(was.legs, pair.flatMap(g => pickLegs(g, K.props, PG.players, BOOK, true)), picks); pool = u.pool;
       if (u.out.length || u.add.length) changes = [{ at: new Date().toISOString(), out: u.out.map(l => ({ ...brief(l), why: whyOut(l, pair) })), in: u.add.map(brief) }, ...changes].slice(0, 8); }
     else pool = orderPool(picks);
-    groups.push({ games: pair.map(g => ({ id: g.id, name: g.name, time: g.time })), first: new Date(first).toISOString(), frozen: 0, built, checked: new Date().toISOString(), pool: pool.length, legs: pool, changes, combos: buildCombos(pool, true) }); }
+    groups.push({ games: pair.map(g => ({ id: g.id, name: g.name, time: g.time })), first: new Date(first).toISOString(), frozen: 0, built, checked: new Date().toISOString(), pool: pool.length, legs: pool, changes, combos: buildCombos(pool, true, true) }); }
   groups.sort((a, b) => Date.parse(a.first) - Date.parse(b.first));
   out = { updated: new Date().toISOString(), date: P.date, mode: 'paper', priceAt: K.updated, book: BKP && BKP.date === P.date ? { src: BKP.src, players: BKP.count, at: BKP.updated } : null, groups, record: L.record, past,
     note: 'Safest YES / NO legs for Kalshi combos, built by the robot from the player model, each player\'s own games and Kalshi\'s price. No leg is 100%: the chance that ALL legs hit is written on every combo. Paper only, graded every day.' };
