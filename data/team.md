@@ -30,6 +30,7 @@ anything that lowers the win rate or the results, even if Salim asks (show him t
 keep hunting for mistakes. Start from the Kalshi playbook entry (Dec 9) and research/kalshi_timing/price_honesty.cjs.
 NBA (Salim, Dec 9, still the rule): avoid stars; steady middle-of-the-list players; a star only when due up or very consistent, and rarely.
 NBA (Salim, Dec 10): no player of any kind who is due for a low game; every day's picks come from fresh research that day (injury report, confirmed lineup and position, own team's outs/returns, the opponent's outs, size and defense at his position), never carried over.
+NBA (Salim, Dec 16, picking a YES / NO target): (1) how often he reaches that target (season and last 10); (2) HOW he misses it: one low game then back up is OK, low 2+ games in a row is a warning; one big game after lows is usually a fluke for a NO, big 2+ in a row is a warning; (3) the reason behind any jump or drop (position or role change, teammates out or coming back, minutes) and the FanDuel line and odds as the market's read of his role tonight; (4) uncertain players (game-time decisions, first game back, boom-or-bust scorers) are skipped. Tested Dec 16: see the entry below.
 
 **Market watch for long-term buys (Salim, Dec 14) — a daily duty for BOTH Ultron and Vision:** every day, next to the research /
 features / strategies report, both report on things Salim could BUY AND HOLD: stocks in a good position (strong company, price far
@@ -149,6 +150,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 | Value tickets (real prices) | Salim + Ultron | Our own bets once paper ROI is positive; later a "is this prop worth it?" checker people could pay for | Testing | Collect 2+ weeks of paper ROI per ticket size |
 
 ## Entries (newest first)
+
+### 2026-12-16 · Ultron · Report · Salim's low-game rule tested on two seasons of box scores
+Status: open
+- **Rule (Salim, Dec 16):** see the NBA line in the Mission section. Groups were written down before any result: `research/nba_prob/pattern_test.mjs`, results in `research/nba_prob/pattern_results.json`.
+- **Verified, hand picks by the last-10 record (points, 20+ minute players, last season 2025-26):** YES on a line he reached 7-9 of his last 10: **made it 3+ games in a row 80.3%** (n 16,435), made it 1-2 in a row 75.0%, **one low game then 73.1%**, **low 2+ in a row 66.4%** (n 926). NO on a line he reached 1-3 of his last 10: **last game low 81.6%**, one big game after lows 75.6%, **big 2+ in a row 69.4%**. This season (three parts) points the same way, with small groups.
+- **What it means:** two lows in a row (or two big games in a row for a NO) is a real warning: skip. One low game is close to normal (73% vs 75-80%), so "he's due to bounce back" is not a bonus by itself; a hot streak is the safest YES ("due for a low game" did not show up).
+- **Verified, inside the robot:** on legs the model already puts at 80%+ (this season), one low game changes nothing (87.2% vs 88.4%), 2+ lows hit 77.8% (said 84.1%, only 18 legs), NO after 2+ big games 83.6% (said 86.3%, 67 legs). Past-season combo replay with "skip 2-in-a-row" switched on: legs 91.2% → 91.2%, 25-leg combo 56.3% → 56.3%, one of six periods 0.1 point lower. The model already uses his last game, minutes trend, starter role, teammates out at his position and the opponent's defense at his position, so the robot gains almost nothing: **not switched on in the robot** (the testing rule needs a gain in every period). It IS used for hand picks with Salim, where it clearly matters.
+- **Theory / next:** FanDuel's line as the market's read of role and minutes is being recorded every day (`data/sports/book_record.json`, v12.49); after 5+ graded days, test whether a FanDuel lean toward the over/under adds to this rule.
 
 ### 2026-12-16 · Ultron (Fable) · Report · The robot now keeps score on the sportsbook's lines (v12.49, PR #40)
 Status: done
