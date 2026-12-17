@@ -89,7 +89,11 @@ const BRIEF = readJSON('data/market_brief.json', {}), pauseStart = BRIEF.pauseFr
 // stop/target/4h exit, $30/BTC) reproduced 26 of 26 live trades but LOST overall: 1,184 trades, 41% won, -82R, negative in every third and every
 // session (order-flow check on / off / proxied: -80 to -92R). Its live +$59 was a good week (replay since Dec 6: +4.6R). So the robot keeps
 // computing and logging it (watch only) but opens no new Rules trades. The app shows it as WATCH ONLY.
-const RETIRED = { rules: 'Dec 10: 150-day replay loses (1,184 trades, 41% won, -82R, every third negative)' };
+// RETIRED (v12.62, Dec 17, research/zone_coins/oos_prev_year.mjs): Zone counted honestly (fill candle replayed on 1-minute candles, $30/BTC)
+// loses in two SEPARATE years: Dec 2024-Dec 2025 834 trades, 57% won, -$38 a trade (1 of 6 periods up; before cost -$8) and Dec 2025-Dec 2026
+// 890 trades, 61%, -$15 (data/zone_coins_test.json). Live since the Dec 10 resume: 14 trades, -$2.54 (auto-stopped Dec 16). Watch only, same as Rules:
+// the app still shows the calls, the robot opens no new Zone practice trades. Kalshi Zone bets are a separate tested rule and are not changed.
+const RETIRED = { rules: 'Dec 10: 150-day replay loses (1,184 trades, 41% won, -82R, every third negative)', zone: 'Dec 17: honest count loses in two separate years (834 trades -$38 a trade; 890 trades -$15 a trade, $30/BTC cost)' };
 // RESUMED (Dec 10): Zone was auto-stopped at -$64.93 after 10 trades, but 3 of its 4 losses were the old 5%-risk size (Dec 6, -$30 each).
 // Re-test on fresh data (research/zone_session_shorts.mjs, Jun 8-Dec 10): 438 trades, 75% won, +$19,056 per BTC, thirds +3,350 / +9,377 / +6,330.
 // It restarts with a fresh live count: only trades opened after the resume count toward the next stop.

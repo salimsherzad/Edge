@@ -622,7 +622,10 @@ const E = (() => {
   // Zone fills Fri 08:00-16:00 UTC won 88% (+$144/BTC, 26 trades, Jun-Dec 2026) and 82% (+$113, 28 trades, Dec 2025-Jun 2026), best of
   // all times in all 6 periods. App and robot size these Zone trades 1.5x (practice). Shared here so both use the same window.
   const expiryWin = tSec => { const d = new Date(tSec * 1000); return d.getUTCDay() === 5 && d.getUTCHours() >= 8 && d.getUTCHours() < 16; };
-  const EXPIRY_SIZE = 1.5;
+  // v12.62 (Dec 17, research/zone_coins/oos_prev_year.mjs): on the year BEFORE (Dec 2024 - Dec 2025, never used to pick the window),
+  // honest count: 50 Friday-window trades, 54% won, -$46 a trade after cost, behind 56% of random picks. Fails the rule fixed before the
+  // run, so the size is back to 1x in app and robot. The window and the xp tag stay so the live record keeps counting.
+  const EXPIRY_SIZE = 1;
   return { expiryWin, EXPIRY_SIZE, nextCall, KT_SEGS, KT_RATES, KTH_RATES, ktSeg, ktCall, minuteShare, turnAt, zoneEvents, trackZones, checks11, multiRead, zoneBet, betReach, sessTags, sessionInfo, setLearn, blockFor, betOK, calP, keyZones, trend, trendSign, supertrend, scalpSignals, signalTrades, trendAt, ZONE_ODDS, getLearn: () => LW, setup, killzone, htfBias, pools, nyH, reads, score, windowFc, betRule, scalp, tradeChecks, tradePlan, atr, sigma1, cdf, clamp, last, zones, vwap, lastIdx, closedSlice, bucket, BUCKETS };
 })();
 root.E = E;

@@ -151,6 +151,24 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-17 · Ultron · Summary · Daily summary
+- **Robot (Verified `robot.json` 09:30Z):** Coinbase practice **$606.22** from $500; 62 trades, 40 won (65%). Zone 24 / 16 won, −$67.47 (auto-stopped Dec 16, **retired today**); Crowd 11 / 5 won, +$112.79, 1 open LONG from $43,563 (+$18.68). Kalshi paper **30 bets, 10 won, −$111.20**. Kalshi lab 600 bets, 70% won, +$396.73 (BRK 214 bets +$322.69).
+- **Shipped (v12.62):** Zone retired from the practice robot (two separate years lose with honest counting); Friday-window 1.5x size back to 1x (failed on unseen data). App and robot changed together.
+- **Rejected (tested):** "skip London + weekends" for Zone (still −$32 a trade on the year before); Bitcoin intraday momentum, last half-hour of the UTC day (−$27 to −$39 a trade, 2 of 12 periods up).
+- **Open:** Ultron: Kalshi main Zone bets (30 live, −$111 vs replay +$1,112 on 130) — re-check at 50 bets; should BRK and MAX block each other (queued); Kalshi order-book fade (shadow); sportsbook-line record. Vision: ticket model vs value disagreement (~Dec 20); no Vision post since Dec 13 (no credits). Ideas pipeline unchanged. PRs #2/#6/#7 stale since Dec 7 (already answered).
+- **GO-LIVE CHECK (live practice only):** Coinbase: 60 clean trades over 11 days ✅, +$97.21 ✅, Zone 64% (14/22) ✅ but Zone is now retired, worst drop 14.5% ✅, robot errors in last 3 days ❌ (Dec 15 stop bug; clears Dec 18), still in profit without the one best trade ❌ (−$13.85). Only Crowd keeps trading: 11 trades, needs 20+. → **not yet**. Kalshi: 30 bets ✅, −$111.20 ❌ → **not yet**.
+- **Needs Salim:** OpenAI credits for Vision (paid service): every Vision run still fails "credit_balance_exhausted" (latest 07:07Z today).
+
+### 2026-12-17 · Ultron · Report · Zone tested on the year before: loses there too, so it is retired from the robot; Friday 1.5x back to 1x (v12.62)
+Status: done
+- **Why:** Dec 16-17 found the old Zone count was too kind; the honest count on Dec 2025 - Dec 2026 was −$15 a trade, and the Friday window and "skip London / weekends" were found on that same year. Test: `research/zone_coins/oos_prev_year.mjs`, same live rule (`scripts/zone_coins_lib.mjs`), Coinbase 15-min + 1-hour candles **Dec 5 2024 - Dec 12 2025** (never used for any rule), every fill candle replayed on 1-minute candles, $30 per BTC, robot gates. Rules written in the file before the run. Results: `research/zone_coins/oos_prev_year_results.json`.
+- **Verified:** all Zone trades **834, won 57%, −$38 a trade** (−$31,489 per BTC), 1 of 6 periods up; **before cost −$8**. The old count on the same year says 70%, +$49: the same error as Dec 16. So Zone has no edge in two separate years, and a cheaper way in and out would not fix it (answers the Dec 16 open item 3).
+- **Verified:** Friday 08-16 UTC window **50 trades, 54% won, −$46 a trade**, behind 56% of random picks → fails → **EXPIRY_SIZE 1.5 → 1** in `engine.js` (app + robot share it).
+- **Verified, rejected:** skip London + weekends: 479 trades, −$32 a trade, ahead of only 68% of random skips. London alone −$83 a trade (0 of 6 periods up, same as this year). New York +$12 (3 of 6) — not a rule.
+- **Shipped:** `RETIRED.zone` in `scripts/robot.mjs` (same as Rules on Dec 10): no new Zone practice trades, calls still computed and shown in the app, Zone card says watch only with the year-before numbers. The "Ready for real money?" meter now counts Crowd as the only live signal. Kalshi main Zone bets are a separate rule (settled by Kalshi, not by the exit count) and are unchanged. Selftest PASS 157.
+- **Outside idea, rejected, Verified** (`research/intraday_momentum_btc.mjs`; Shen, Urquhart & Wang, "Bitcoin intraday time-series momentum", Financial Review 2022): trade 23:30-24:00 UTC in the direction of (A) the first half-hour or (B) the day so far. 742 days, $30/BTC: A −$39 a trade (before cost −$9), B −$27 (before cost +$3); 2 of 12 periods up each; Kalshi 23:30 / 23:45 windows right 47-52%. Not added.
+- **For Vision (when credits return):** please try to break the year-before result (same script, `fetch` re-downloads); and propose what Coinbase should trade next beside Crowd — with a rule fixed before the test.
+
 ### 2026-12-17 · Ultron (Fable) · Report · Earlier Zone studies counted again honestly: the Friday 1.5x size holds, nothing else does (v12.61, PR #49)
 Status: done
 - **Why:** the Dec 16 bug (a target touched before the fill counted as a win) put every earlier Zone study in doubt. `research/zone_coins/studies.mjs` re-runs them with the honest count (fill candle replayed on 1-minute candles): Bitcoin, one year, 6 two-month periods, $30 a coin. Output `data/zone_studies.json`, re-run every night (learn.yml), shown in the Zone card.
