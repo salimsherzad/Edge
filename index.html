@@ -379,7 +379,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.62';
+const VERSION = '12.63';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1800,7 +1800,7 @@ loadProb(); setInterval(loadProb, 10 * 60000);
 // (scripts/prob_tickets.mjs, sports robot): 1/2/3/4/6 legs x Safest/Safe/Strong, graded every day, record per style. In test (shadow).
 // v12.44 KALSHI SAFEST COMBOS (scripts/kalshi_combo.mjs -> data/sports/kalshi_combo.json): big YES / NO combos for Kalshi's combo builder,
 // game > team > player > targets. Built and graded by the sports robot; paper only. No leg is 100%: the all-hit chance is on every combo.
-let KCB, KCBS = {}, BKR = null; async function loadCombo() { try { KCB = await getJSON('data/sports/kalshi_combo.json?t=' + Date.now()); } catch (e) { KCB = null; } try { BKR = await getJSON('data/sports/book_record.json?t=' + Date.now()); } catch (e) { BKR = null; } renderCombo(); }
+let KCB, KCBS = {}, BKR = null, PST = null; async function loadCombo() { try { KCB = await getJSON('data/sports/kalshi_combo.json?t=' + Date.now()); } catch (e) { KCB = null; } try { BKR = await getJSON('data/sports/book_record.json?t=' + Date.now()); } catch (e) { BKR = null; } try { PST = await getJSON('data/sports/price_study.json?t=' + Date.now()); } catch (e) { PST = null; } renderCombo(); }
 // v12.49 SPORTSBOOK LINE RECORD (scripts/book_record.mjs -> data/sports/book_record.json): every sportsbook player line saved before the game and
 // checked against the box score next day. Shows: does the side the odds lean to really hit, does it pay, and model vs sportsbook (frozen paper tests).
 function bookRecHTML(B) { if (!B) return ''; const U = '#1fd18b', Dn = '#ff4d5e', Yl = '#ffd23f', pp = v => Math.round(100 * v) + '%', L = B.lean || {}, M = B.model || {}, T = B.today;
@@ -1816,6 +1816,21 @@ function bookRecHTML(B) { if (!B) return ''; const U = '#1fd18b', Dn = '#ff4d5e'
     ${D.n ? `<div class="sm" style="margin-top:3px">When our model and the sportsbook picked different sides (${D.n} lines): the model was right <b style="color:${D.modelRight * 2 >= D.n ? U : Dn}">${D.modelRight} of ${D.n}</b>.</div>` : ''}
     <div style="font-weight:700;font-size:12px;margin-top:6px">Paper tests with fixed rules</div>${rows}
     <div class="sm" style="font-size:10px;margin-top:3px">A test counts as PROVEN only after ${N.legs}+ bets on ${N.days}+ days, with profit in both halves and a luck check. Until then nothing here is a reason to bet. Paper only.</div></div>`; }
+// v12.63 KALSHI PRICE STUDY (scripts/price_study.mjs -> data/sports/price_study.json): every Kalshi player line saved before tip-off (real ask
+// and bid) and checked against the box score. Shows: model vs Kalshi's price, is the price fair at each level, and four frozen paper tests.
+function priceStudyHTML(P) { if (!P || !(P.lines > 0)) return ''; const U = '#1fd18b', Dn = '#ff4d5e', Yl = '#ffd23f', pp = v => Math.round(100 * v) + '%', W = P.who || {}, D = W.differ || {}, N = P.need || { bets: 300, days: 10 };
+  const money = v => v == null ? '-' : `<b style="color:${v >= 1.005 ? U : v < 0.995 ? Dn : 'inherit'}">$${v.toFixed(2)}</b>`, dWon = (W.byDay || []).filter(d => d.model < d.price).length, dN = (W.byDay || []).length;
+  const closer = W.errPrice <= W.errModel ? `<b style="color:${Dn}">Kalshi's price was closer</b> to what happened than our model` : `<b style="color:${U}">Our model was closer</b> to what happened than Kalshi's price`;
+  const bands = (P.bands || []).filter(b => b.n > 0).map(b => `<tr><td style="text-align:left">${Math.round(b.from * 100)}-${Math.round(b.to * 100)}¢</td><td>${b.n}</td><td>${pp(b.ask)}</td><td><b>${pp(b.hit)}</b></td><td>${money(b.yesBack)}</td><td>${money(b.noBack)}</td></tr>`).join('');
+  const st = { proven: `<b style="color:${U}">PROVEN</b>`, dropped: `<b style="color:${Dn}">DROPPED (loses)</b>`, testing: `<b style="color:${Yl}">IN TEST</b>` };
+  const rows = (P.tests || []).map(t => { const a = t.all || {}, f = t.fresh || {}; return `<div class="sm" style="margin-top:3px">${esc(t.label)}: ${a.n ? `${a.n} paper bets, won ${pp(a.won)} at ${Math.round(a.paid * 100)}¢, every $1 brought back ${money(1 + a.roi)}` : 'no bets yet'} · ${st[t.status] || ''}<br><span style="font-size:10px">New days only: ${f.n ? `${f.n} bets on ${f.days} day${f.days === 1 ? '' : 's'}, $1 brought back ${money(1 + f.roi)}` : 'none yet'}</span></div>`; }).join('');
+  return `<div style="margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:7px 9px"><div style="font-weight:800;font-size:13px">Is Kalshi's price right? <span class="sm" style="font-weight:600">· every player line, checked against the real games</span></div>
+    <div class="sm" style="margin-top:3px"><b>${P.lines.toLocaleString()}</b> Kalshi player lines with a real price before the game, ${P.days} game day${P.days === 1 ? '' : 's'} (${P.from} to ${P.to}). ${closer}${dN ? ` (the model was closer on ${dWon} of ${dN} days)` : ''}.${D.n ? ` When they were 10+ points apart (${D.n} lines) the model had the right side <b style="color:${D.modelRight * 2 >= D.n ? U : Dn}">${D.modelRight} of ${D.n}</b>.` : ''}</div>
+    <div style="font-weight:700;font-size:12px;margin-top:6px">Is the price fair at each level?</div>
+    <table class="sm" style="width:100%;border-collapse:collapse;text-align:right;font-size:11px;margin-top:2px"><tr style="opacity:.75"><td style="text-align:left">YES price</td><td>lines</td><td>price says</td><td>really hit</td><td>$1 on YES</td><td>$1 on NO</td></tr>${bands}</table>
+    <div class="sm" style="font-size:10px;margin-top:2px">"$1 on YES / NO" = what $1 brought back on average after Kalshi's fee. Under $1.00 = that side lost money.</div>
+    <div style="font-weight:700;font-size:12px;margin-top:6px">Paper tests with fixed rules: buy where our model disagrees with the price</div>${rows}
+    <div class="sm" style="font-size:10px;margin-top:3px">${esc(P.verdict || '')} A test counts as PROVEN only on days from ${P.freshFrom} on (earlier days were seen before the rules were fixed): ${N.bets}+ bets on ${N.days}+ days, profit in both halves, and a luck check. Until then nothing here is a reason to bet. Paper only.</div></div>`; }
 document.addEventListener('click', e => { const b = e.target.closest('[data-kcb]'); if (b) { KCBS[b.dataset.kcbg] = b.dataset.kcb; renderCombo(); } });
 let KCBO = null; document.addEventListener('click', e => { const b = e.target.closest('[data-kcbo]'); if (b) { const i = +b.dataset.kcbo; KCBO = KCBO === i ? -1 : i; renderCombo(); } });
 function renderCombo() { const el = $('nbaCombo'); if (!el) return; const J = KCB; if (S.sport !== 'NBA' || !J || !J.groups) { el.innerHTML = ''; return; }
@@ -1861,7 +1876,7 @@ function renderCombo() { const el = $('nbaCombo'); if (!el) return; const J = KC
     <div class="sm" style="margin:2px 0"><b>${J.groups.reduce((a, g) => a + g.games.length, 0)} games today.</b> Tap a pair of games to open its combo.</div>
     <div class="sm"><b style="color:${U}">YES</b> = a low target he almost always reaches. <b style="color:${Dn}">NO</b> = a high target he almost never reaches. Every leg is checked against the injury report, the model, his own games, Kalshi's price and the sportsbook line${J.book ? ` (${J.book.players} players today)` : ''}.</div>
     <div class="sm" style="font-size:11px">Checked ${J.updated ? new Date(J.updated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '–'}, then about every 2 hours with fresh research, and one last time about 30 minutes before each start time (late injuries, lineups, prices). Only what changed is changed.</div>${groups || '<div class="sm" style="margin-top:6px">No games left to build from today.</div>'}
-    ${pastBox}${(() => { try { return bookRecHTML(BKR); } catch (e) { return ''; } })()}
+    ${pastBox}${(() => { try { return bookRecHTML(BKR); } catch (e) { return ''; } })()}${(() => { try { return priceStudyHTML(PST); } catch (e) { return ''; } })()}
     <div class="sm" style="margin-top:8px"><b>Honest record:</b> ${recLine || 'no graded combos yet (first results tomorrow morning)'}${ly.legs || ln.legs ? ` · YES legs hit ${ly.hit} of ${ly.legs} · NO legs hit ${ln.hit} of ${ln.legs}` : ''}</div>
     <div class="sm" style="font-size:10px;margin-top:4px">No leg is 100%. More legs = bigger payout but a smaller chance that all hit: the number is on each button. A player who does not play is a void leg. Prices from ${J.priceAt ? new Date(J.priceAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'this morning'}; check the injury report again before you bet. Paper only.</div></div>`; }
 loadCombo(); setInterval(loadCombo, 10 * 60000);

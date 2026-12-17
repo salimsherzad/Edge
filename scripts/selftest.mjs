@@ -360,6 +360,26 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/book_record.mjs')) throw new Error('not in the sports robot');
     const j = JSON.parse(fs.readFileSync('data/sports/book_record.json', 'utf8')); for (const x of j.tests) if (x.status === 'proven' && !(x.n >= 300 && x.days >= 10 && x.roi > 0 && x.t >= 2)) throw new Error('proven too early: ' + x.id);
     const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function bookRecHTML(B)') || !app.includes("try { return bookRecHTML(BKR); } catch (e) { return ''; }")) throw new Error('app box missing'); }); }
+// Kalshi price study (v12.63): YES costs the ask, NO costs 1 - bid, fee on both; voids are no bet; nothing is "proven" on days already seen.
+{ const Ps = await import('./price_study_lib.mjs');
+  t('price study: both sides priced right, voids, honest tests', () => {
+    const s = Ps.sides(['A', 'pts', 10, 0.7, 0.5, 0.48, 12]); if (!s || s.hit !== 1 || Math.abs(s.yes.cost - 0.5175) > 1e-9 || Math.abs(s.yes.pnl - (1 / 0.5175 - 1)) > 1e-9 || s.no.pnl !== -1 || Math.abs(s.no.cost - (0.52 + 0.07 * 0.52 * 0.48)) > 1e-9) throw new Error('sides ' + JSON.stringify(s));
+    if (Ps.sides(['A', 'pts', 10, 0.7, 0.5, 0.48, null]) !== null) throw new Error('did not play must be a void');
+    if (Ps.sides(['A', 'pts', 10, 0.7, 0.5, null, 9]).no !== null) throw new Error('no bid -> NO cannot be bought');
+    const T = id => Ps.TESTS.find(x => x.id === id);
+    if (!Ps.betFor(T('Y10'), ['A', 'pts', 10, 0.7, 0.5, 0.48, 12]) || Ps.betFor(T('Y10'), ['A', 'pts', 10, 0.6, 0.5, 0.48, 12]) || !Ps.betFor(T('Y5'), ['A', 'pts', 10, 0.6, 0.5, 0.48, 12])) throw new Error('YES edge must count the fee');
+    const n = Ps.betFor(T('N10'), ['A', 'pts', 10, 0.2, 0.5, 0.48, 9]); if (!n || n.win !== 1 || n.ctl !== -1 || Ps.betFor(T('N5'), ['A', 'pts', 10, 0.45, 0.5, 0.48, 9])) throw new Error('NO bet');
+    // 12 clearly winning days: PROVEN only when they are fresh days; the same days before the rules were fixed stay IN TEST
+    const mk = (d, got) => ({ date: d, rows: Array.from({ length: 40 }, (_, i) => ['P' + i, 'pts', 10, 0.7, 0.5, 0.48, got(i)]) });
+    const dec = Array.from({ length: 12 }, (_, d) => mk('2026-12-' + String(d + 1).padStart(2, '0'), i => i % 4 ? 12 : 8)), jan = Array.from({ length: 12 }, (_, d) => mk('2027-01-' + String(d + 1).padStart(2, '0'), i => i % 4 ? 12 : 8));
+    const y = S => S.tests.find(x => x.id === 'Y10'); if (y(Ps.buildStudy(dec)).status !== 'testing' || !(y(Ps.buildStudy(dec)).all.roi > 0)) throw new Error('days already seen must not prove a test');
+    const J = Ps.buildStudy(jan); if (y(J).status !== 'proven' || y(J).fresh.n !== 480 || J.lines !== 480) throw new Error('a clear fresh winner must read proven: ' + JSON.stringify(y(J)));
+    if (y(Ps.buildStudy([mk('2027-01-01', () => 12), mk('2027-01-02', () => 12)])).status !== 'testing') throw new Error('proven on two days');
+    const lose = Array.from({ length: 12 }, (_, d) => mk('2027-01-' + String(d + 1).padStart(2, '0'), i => i % 4 ? 8 : 12)); if (y(Ps.buildStudy(lose)).status !== 'dropped') throw new Error('a clear loser must be dropped');
+    if (Ps.FRESH_FROM !== '2026-12-17') throw new Error('the fresh-day line must not move (a new rule = a new id)');
+    if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/price_study.mjs')) throw new Error('not in the sports robot');
+    const j = JSON.parse(fs.readFileSync('data/sports/price_study.json', 'utf8')); for (const x of j.tests) if (x.status === 'proven' && !(x.fresh.n >= 300 && x.fresh.days >= 10 && x.fresh.roi > 0 && x.fresh.t >= 2)) throw new Error('proven too early: ' + x.id);
+    const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function priceStudyHTML(P)') || !app.includes("try { return priceStudyHTML(PST); } catch (e) { return ''; }")) throw new Error('app box missing'); }); }
 // BRK live check (v12.57): live paper bets vs Kalshi's price record and the replay in the same windows; the verdict must be the honest one.
 { const Bl = await import('../research/kalshi_lab/brk_live_lib.mjs');
   const mkW = (n, liveP, recP) => { const M = [], C = {}, live = [], rep = []; for (let i = 0; i < n; i++) { const o = 1797000000 + i * 900, tk = 'W' + i, win = i % 10 < 7; M.push({ t: tk, o: new Date(o * 1000).toISOString(), res: win ? 'yes' : 'no' });
