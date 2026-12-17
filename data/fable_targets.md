@@ -22,6 +22,24 @@
 - MORE TRADES (4-5 a day, 1h / 4h set-ups): the robot already makes 5.5 a day; the trading signals are about break-even without one Crowd trade.
   Work: find a SECOND signal that earns on 4-6 months (1h / 4h set-ups in research/trade_search.mjs + strategy library), test per the team rule,
   run it as its own practice stream. Do NOT raise the count with untested scalps (5-min scalper -$323, lab -$375, open scalps no edge).
+  TRIED Dec 16 (v12.60, PR #48): THE ZONE RULE ON OTHER COINS (ETH / SOL / XRP, nothing tuned) as a second stream -> NO COIN PASSED, and the
+  test exposed a counting error in EVERY Zone past test and in the robot's books: the exit check starts on the candle that filled the order,
+  so a target touched BEFORE the fill counted as a win. research/zone_coins/test.mjs + scripts/zone_coins_lib.mjs (zoneTrades same: 'robot' /
+  'm1' / 'close'; fetch.mjs + fetch_m1.mjs, nightly in learn.yml) -> data/zone_coins_test.json. A year, 6 periods: Bitcoin old count 74% won,
+  +$50 a trade -> honest (1-minute replay of the fill candle) 61%, -$15 after $30 cost (+$15 before); ETH 0.0 bp, SOL -1.6, XRP -0.1 (cost 4 bp);
+  501 of 765 same-candle "targets" were not real. ZONE HAS NO TESTED EDGE. Shipped: honest counting (zone_exit.mjs fillBarTarget with 1-minute
+  candles, robot rebuilt list, app zoneCalc), red box on the Zone card, ready-meter row 'zonetest' (meter now x of 10).
+  NEXT check: zone_coins_test.json 'updated' = today after the nightly learn run (step takes ~4 min; the 1-minute cache in
+  research/zone_coins/data/*_m1.json.gz is committed once, new fill candles are fetched each night but not saved: if the step gets slow,
+  save the cache from the workflow); robot.json summary.ready.rows has 'zonetest' after the server redeploys; live Zone trades no longer close
+  "target" 15 min after a fill unless the candle closed past it.
+  NEXT work (in order): (1) re-run the Zone studies that changed the robot with honest counting (zoneTrades same 'm1'): the Friday-expiry
+  1.5x window (E.expiryWin), US-open, one-at-a-time, heavy-volume approach; undo the 1.5x size if the window fails; (2) look for what is
+  still real: before cost Zone makes +$15 a trade vs about +$1 at random times, so a cheaper way in and out (maker orders both sides, a
+  resting target order is already a maker fill) could leave a small edge: test with real Coinbase maker fees, never assume; (3) audit the
+  other streams for the same error (any test whose exit loop starts on the entry candle: open_scalps_lib tradeAt, strategy_lib, scalper
+  replay, lab); (4) the Kalshi bet on a Zone fill (kalshi_zone_bet.mjs) settles on Kalshi's result so it is not hit by this, but re-check.
+  The second signal for "more trades" is still open: nothing tested so far earns after costs.
 - SIZE GROWS WITH THE BALANCE + READY METER: DONE Dec 15 (v12.43, PR #34). scripts/ready_lib.mjs (readyMeter: go-live list + stricter checks:
   profit without the best trade, live signals together, each live signal 20+ trades and in profit without its best) -> robot.mjs writes
   summary.ready every run (try/catch); app Trade tab > Coinbase robot box: "Ready for real money?" bar + rows + "Trade size grows with the
