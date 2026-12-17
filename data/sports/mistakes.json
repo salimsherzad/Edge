@@ -1,14 +1,14 @@
 {
- "updated": "2026-12-16",
+ "updated": "2026-12-17",
  "rules": [
   "SEASON AVERAGE RULE (tracker, 17,497 graded targets, DNPs void): lines under 60% of the player's SEASON average hit 85%, 60-70% hit 76%, 80-90% hit 66%, above his average 51%. Safest must be at or under ~65% of season average, Safe under ~85% (publish_board caps this). Each facts line has season.avg; use it, not only the last 10.",
   "CUSHION (code + you): verifyPicks lowers Solid lines above 80% of the 10-game avg and Safe above 90%; on top of that set Safest picks below the listed solid line (pts -2/-3, reb -1, ast -1, PRA -3/-4). Dec 2: Solid under 80% of avg hit 23/27, at 80%+ hit 4/11.",
   "FANDUEL STATS ONLY (Salim, Dec 7): picks are points, rebounds, assists, threes or PRA. pts+reb, pts+ast and reb+ast are over/under-only on FanDuel, so they can't go on tickets (publish_board drops them); use the player's PRA or a single stat instead. PRA in Safe/Elevated only well under his average (PRA near average went 9/17).",
   "STARS (Salim, Dec 9 - top priority): each team's top 2 scorers are AVOIDED by default (their points/PRA lines sank 66% of lost tickets; star points hit 65% vs 69% for the 3rd-4th options). Use a star only on a stat where he is DUE UP (bad last game / BOUNCE-BACK) or VERY CONSISTENT (9/10+ at the line, swing <= 25%); never a due-down star. publish_board, parlays and value.mjs enforce it (lib.mjs playerRule).",
-  "MINUTES (Salim, Dec 9): players whose minutes jump around are avoided COMPLETELY: under 28 min a night (last 5), a minutes drop last game, or 2+ drops in the last 10 (code enforces). Role-player misses were 58% minute collapses (Jalen Smith 18, Klay 19, Buzelis 21, Missi 13). Target steady middle-of-the-list players (3rd-7th option, 28+ min). Bench guards with a recent injury history (Dylan Harper Dec 8: hurt in 1st qtr, 8 min) sank 8 of 9 tickets: no bench players on tickets.",
+  "MINUTES (Salim, Dec 9): players whose minutes jump around are avoided COMPLETELY: under 28 min a night (last 5), a minutes drop last game, or 2+ drops in the last 10 (code enforces). Role-player misses were 58% minute collapses (Jalen Smith 18, Klay 19, Buzelis 21, Missi 13). Target steady middle-of-the-list players (3rd-7th option, 28+ min). Bench guards with a recent injury history (Dylan Harper Dec 8: hurt in 1st qtr, 8 min) sank 8 of 9 tickets: no bench players on tickets. Dec 16: all 4 misses were 19-28 min players; every 30+ min starter hit.",
   "PATTERN RULE (Salim, Dec 7 - top priority): follow each player's pattern. DUE DOWN = HOT tag on the stat or any part of a combo, last game 15%+ above his 10-game avg, or last 3 games all above it -> no pick on that stat (publish_board and value.mjs drop it). DUE UP = BOUNCE-BACK or last game 15%+ below avg on normal minutes -> look for these first (tickets rank them first).",
-  "ASSISTS, THREES + GUARD REBOUNDS: assists only for true point guards on lines UNDER their normal level (Maxey 3+ ast got 2 Dec 12 and sank 4 tickets; White 2 Dec 11). Threes only for high-volume shooters (2.5+ a game, 6+ tries); Quickley missed threes legs Dec 13 AND Dec 14. Rebounds on guards/wings only on Safest lines well under average, never Safe/Elevated (Daniels 8+/6+, McDaniels 5+, Edgecombe 5+ all missed Dec 10-12, Dybantsa 6+ Dec 14; Daniels' 8+ sank all 5 value tickets). Prefer rebounds/PRA legs on big men and steady starters.",
-  "MATCHUP + GAME SCRIPT (Salim, Dec 9): check every opponent: size and physicality (bigs vs small lineups for rebounds), who is out or back on both teams, pace and game total (low total = lower points lines), back-to-backs and late news before tip. Tracker study (Oct 20-Dec 8): players lose most when their team gets BLOWN OUT (stars' points 48%, role players 58% when losing by 15+). Stars hit more when their team is clearly better than the opponent (70%) than in even games (60%); middle players do best when their team wins big (74-76%). So: skip players on big underdogs, prefer middle players on favored teams vs weak opponents.",
+  "ASSISTS, THREES + GUARD REBOUNDS: assists only for true point guards on lines UNDER their normal level (Maxey 3+ ast got 2 Dec 12 and sank 4 tickets; White 2 Dec 11). Threes only for high-volume shooters (2.5+ a game, 6+ tries); Quickley missed threes legs Dec 13 AND Dec 14. Rebounds on guards/wings only on Safest lines well under average, never Safe/Elevated (Daniels 8+/6+, McDaniels 5+, Edgecombe 5+ all missed Dec 10-12, Dybantsa 6+ Dec 14, Castle 3+ Dec 16; Daniels' 8+ sank all 5 value tickets). Prefer rebounds/PRA legs on big men and steady starters.",
+  "MATCHUP + GAME SCRIPT (Salim, Dec 9): check every opponent: size and physicality (bigs vs small lineups for rebounds), who is out or back on both teams, pace and game total (low total = lower points lines), back-to-backs and late news before tip. Tracker study (Oct 20-Dec 8): players lose most when their team gets BLOWN OUT (stars' points 48%, role players 58% when losing by 15+). Stars hit more when their team is clearly better than the opponent (70%) than in even games (60%); middle players do best when their team wins big (74-76%). So: skip players on big underdogs, prefer middle players on favored teams vs weak opponents. Trade day (Dec 17 DEN): skip players whose role a same-day trade changes.",
   "TEAMMATES RETURNING (Salim, Dec 4: Maxey 24+ pts missed with 15 when Embiid and LeBron came back): when 1+ high-usage teammates return from injury/rest, a player's recent numbers were inflated by their absence. No Elevated/Safe points or PRA on him that night; Safest only with a lower line. Also lower lines for a player coming off 3+ big games (due for a low game).",
   "TRACKER: a player's past hit record does NOT predict his next game (90%+ record -> 61% next game; hot streaks cool off). Don't pick someone just for a good record; pick a low line vs season average. Check each game's unexplainedDrops: a player with 2+ in two weeks gets a news/Reddit/X look before any pick. Dec 13: VanVleet had 4 legs and all died in one 3-point night (HOU upset at CHI): max 2 legs per player, spread legs across games. Dec 14: PHI@ORL had 7 legs and 5 missed (LeBron, Edgecombe, Carter): cap one game at ~4 legs and avoid a team that just got routed by the same opponent. Big-man rebounds were the most reliable leg type (Dec 12-14).",
   "VALUE LEGS (Dec 5: value singles 6/15, -42%; all 6 value tickets lost): when Kalshi prices a bench/role player far below our box-score chance (gap 15+ pts) and a teammate is back, the market is right; don't trust that edge. Prefer value legs on starters with no teammate change.",
@@ -1101,6 +1101,56 @@
    "actual": null,
    "min": null,
    "reason": "SA @ CLE went 11/11 on low lines for steady starters (Castle, Vassell, Champagnie, Harden low lines). All 3 Safest+Safe tickets WON (15/15), first clean sweep; Elevated tickets all lost on one leg (Clingan 11+ reb). Lesson again: keep one leg per player-stat, no Elevated rebounds on sub-30-min bigs",
+   "game": "all"
+  },
+  {
+   "date": "2026-12-16",
+   "player": "Rui Hachimura",
+   "pick": "14+ PRA / 11+ points",
+   "tier": "solid/safe",
+   "actual": 12,
+   "min": 19,
+   "reason": "only 19 min (he was then traded LAC->DEN Dec 17); two legs on one player on unsteady minutes died together",
+   "game": "LAC @ CHA"
+  },
+  {
+   "date": "2026-12-16",
+   "player": "Moussa Diabate",
+   "pick": "23+ PRA",
+   "tier": "elevated",
+   "actual": 21,
+   "min": 25,
+   "reason": "25 min (under the 28-min rule); Elevated PRA near his average missed by 2; his 15+ PRA Safest hit",
+   "game": "LAC @ CHA"
+  },
+  {
+   "date": "2026-12-16",
+   "player": "Stephon Castle",
+   "pick": "3+ rebounds",
+   "tier": "solid",
+   "actual": 2,
+   "min": 28,
+   "reason": "guard rebounds again (also missed Dec 15 list); sank Safest+Safe B and every Best ticket from 5 to 20 legs",
+   "game": "SA @ TOR"
+  },
+  {
+   "date": "2026-12-16",
+   "player": "Jabari Smith Jr.",
+   "pick": "1+ threes",
+   "tier": "solid",
+   "actual": 0,
+   "min": 24,
+   "reason": "low-volume shooter on 24 min; threes legs need 2.5+ makes a game and 28+ min",
+   "game": "MIL @ HOU"
+  },
+  {
+   "date": "2026-12-16",
+   "player": "(hits)",
+   "pick": "Solid 28/31, Safe 7/8, Elevated 2/3 (Pritchard void)",
+   "tier": "all",
+   "actual": null,
+   "min": null,
+   "reason": "All 4 misses were players on 19-28 min; every 30+ min starter hit. Big-man rebounds (Kessler 7+/11+, Towns, Adebayo, Carter, Poeltl) and low lines for steady starters again near perfect. Safest+Safe A won 6/6; B lost only on Castle guard rebounds; Best 3 won. Value tickets lost on Kessler 10+ pts (Luka back) and Luka 6+ ast",
    "game": "all"
   }
  ],
