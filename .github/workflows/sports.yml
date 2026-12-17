@@ -63,6 +63,8 @@ jobs:
       - name: Model tickets (target T2, Dec 11 - tickets only from the highest model chances, 15 styles, graded daily, Kalshi price check; shadow mode)
         run: node scripts/prob_tickets.mjs
         continue-on-error: true
+      - name: Kalshi price moves (targets T2 / T7, Dec 17 - first price of the day vs last price before each game, same lines - buy early or late, 4 frozen paper tests)
+        run: timeout 120 node scripts/price_moves.mjs || echo "price moves failed (kept the last file)"
       - name: Kalshi price study (targets T2 / T7, Dec 17 - every saved Kalshi player line vs the box score - is the price fair, model vs price, 4 frozen paper tests on YES and NO)
         run: timeout 120 node scripts/price_study.mjs || echo "price study failed (kept the last file)"
       - name: Sportsbook player lines (Salim, Dec 16 - DraftKings over/under lines and which side the odds lean to, free via ESPN; third opinion for the combos)
