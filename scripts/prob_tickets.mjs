@@ -71,7 +71,7 @@ if (P && P.date === today && (P.games || []).length && PL) { const mu = new Map(
   // every Kalshi line for today's games (scripts/value.mjs saves them, v12.25); the 80 legs in value.json are the fallback
   if (KP && KP.date === today && Date.now() - Date.parse(KP.updated) < 6 * 3600e3) { priceSrc = 'all Kalshi lines'; for (const [name, st] of Object.entries(KP.props || {})) for (const k of KEYS) for (const [line, a, b] of st[k] || []) if (a > 0 && a < 1) put(name, k, line, a, b); }
   if (!ask.size && V && V.date === today) { priceSrc = 'value legs only'; for (const l of V.allLegs || []) if (KSTAT[l.stat] && l.ask > 0 && l.ask < 1) put(l.player, KSTAT[l.stat], l.line, l.ask, l.bid); }
-  const ch = (p, k, line) => recal(PL.cal[k], chance(mu.get(p)[k], kOf(PL.k[k], mu.get(p)[k]), line));
+  const dvOf = new Map(PL.players.map(x => [x.p, x.dv])); const ch = (p, k, line) => recal(PL.cal[k], chance(mu.get(p)[k], kOf(PL.k[k], mu.get(p)[k], dvOf.get(p) && dvOf.get(p)[k]), line));
   const players = [], priced = []; let skipped = 0;
   for (const g of P.games) for (const side of g.teams) { const opp = g.teams.find(x => x !== side); for (const pl of side.players) { if (!mu.has(pl.name)) continue;
     for (const k of KEYS) for (const ln of byPK.get(nk(pl.name) + '|' + k) || []) { const key = nk(pl.name) + '|' + k + '|' + ln, b = bidOf.get(key); priced.push({ p: pl.name, k, line: ln, chance: r3(ch(pl.name, k, ln)), ask: ask.get(key), ...(b ? { bid: b } : {}) }); }

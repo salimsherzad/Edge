@@ -25,7 +25,8 @@ export function snapshot(day, KP, P, PL) { if (!KP || !P || KP.date !== day.date
   const tips = {}, canon = new Map(); for (const g of P.games || []) for (const s of g.teams || []) for (const pl of s.players || []) { canon.set(nk(pl.name), pl.name); if (g.time) tips[pl.name] = g.time; }
   const props = {}; for (const [name, st] of Object.entries(KP.props || {})) { const c = canon.get(nk(name)); if (c) props[c] = st; }
   const mu = PL && PL.players ? new Map(PL.players.map(x => [x.p, x.mu])) : null;
-  const model = (p, k, line) => { try { const m = mu && mu.get(p); return m && m[k] != null && PL.k && PL.k[k] ? recal(PL.cal && PL.cal[k], chance(m[k], kOf(PL.k[k], m[k]), line)) : null; } catch (e) { return null; } };
+  const dvOf = PL && PL.players ? new Map(PL.players.map(x => [x.p, x.dv])) : null;
+  const model = (p, k, line) => { try { const m = mu && mu.get(p), dv = dvOf && dvOf.get(p); return m && m[k] != null && PL.k && PL.k[k] ? recal(PL.cal && PL.cal[k], chance(m[k], kOf(PL.k[k], m[k], dv && dv[k]), line)) : null; } catch (e) { return null; } };
   return addSnapshot(day, KP.updated, props, tips, model); }
 export const loadDay = (dir, date) => { try { return gz(`${dir}/${date}.json.gz`); } catch (e) { return { date, snaps: 0, tips: {}, lines: {} }; } };
 export const saveDay = (dir, day) => { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(`${dir}/${day.date}.json.gz`, zlib.gzipSync(JSON.stringify({ ...day, cols: ['open', 'close', 'runs that saw the line'], point: ['hours before his tip-off', 'YES ask', 'YES bid', 'model chance at that moment'] }))); };

@@ -9,9 +9,11 @@
 // together ("keep") must pass the same rule and stay ahead of the board rule in every period. "all" (all six) is shown for comparison.
 // Dec 14: three more, from the sportsbook's real game lines (scripts/game_odds.mjs -> data/sports/tracker/odds.json, ESPN closing lines):
 //   tot (his team's expected points) | spr (real spread as blowout risk) | sprSt (real spread for a starter). Same rule.
+// Dec 17: five more, from Salim's Dec 16 pattern rules (his normal day not his average, low / high two games in a row, boom-or-bust players):
+//   med | floor | run2 | jumpy (move his expected number) and boom (makes HIS curve wider or narrower: the first input on the spread). Same rule.
 // BASE=a,b env: test against a base that already has inputs a,b switched on (used after a switch-over to re-check the rest).
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-import { buildSamples, fit, predict, lineChance, KEYS, LINES, STAT, OPT, XTRA, XNAME } from '../../scripts/prob_model.mjs';
+import { buildSamples, fit, predict, lineChance, KEYS, LINES, STAT, OPT, XTRA, XNAME, SPREADX } from '../../scripts/prob_model.mjs';
 import { allRows, gameOdds } from '../../scripts/prob_rows.mjs';
 const MIN_AVG = { pts: 8, reb: 4, ast: 3, tpm: 1.5, pra: 15 }, NP = 6, REFIT = 7, START = '2025-12-01', TMP = path.join(os.tmpdir(), 'edge_inputs_test');
 const avg = a => a.reduce((s, x) => s + x, 0) / (a.length || 1), r3 = x => +x.toFixed(3), r5 = x => +x.toFixed(5);
@@ -25,9 +27,9 @@ function walk(list) { OPT.x = Object.fromEntries(list.map(n => [n, true])); cons
       for (const k of KEYS) { const vals = s.l10.map(STAT[k]);
         for (const L of LINES[k]) { if (L < 0.35 * s.base[k] || L > 1.9 * s.base[k]) continue; grid.push(pr[k].lines[L]); meta.g.push([i, s.y[k] >= L ? 1 : 0]); }
         if (n >= 6) { const sv = vals.slice().sort((x, y) => x - y); if (avg(sv) >= MIN_AVG[k]) { const tg = sv[Math.floor(0.3 * n)]; if (tg > 0) { board.push(lineChance(M, s, k, tg)); meta.b.push([i, s.y[k] >= tg ? 1 : 0, vals.filter(v => v >= tg).length / n, s.p + k]); } } } } } });
-  return { grid, board, meta, beta: M.beta }; }
+  return { grid, board, meta, beta: M.beta, k: M.k }; }
 if (process.env.VARIANT != null) { const name = process.env.VARIANT, list = name === 'base' ? BASE : [...new Set([...BASE, ...name.split('+')])]; const W = walk(list);
-  fs.mkdirSync(TMP, { recursive: true }); fs.writeFileSync(path.join(TMP, name + '.json'), JSON.stringify({ list, grid: W.grid.map(r5), board: W.board.map(r5), meta: name === 'base' ? W.meta : null, beta: W.beta })); process.exit(0); }
+  fs.mkdirSync(TMP, { recursive: true }); fs.writeFileSync(path.join(TMP, name + '.json'), JSON.stringify({ list, grid: W.grid.map(r5), board: W.board.map(r5), meta: name === 'base' ? W.meta : null, beta: W.beta, k: W.k })); process.exit(0); }
 const runV = name => new Promise((ok, no) => { const c = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, VARIANT: name }, stdio: 'inherit' }); c.on('exit', code => code ? no(new Error(name + ' failed')) : ok()); });
 async function pool(names, n = Math.max(1, Math.min(4, os.cpus().length))) { const q = names.slice(); await Promise.all(Array.from({ length: n }, async () => { while (q.length) { const v = q.shift(); await runV(v); process.stdout.write(v + ' done. '); } })); }
 const load = name => JSON.parse(fs.readFileSync(path.join(TMP, name + '.json')));
@@ -46,7 +48,8 @@ function compare(name) { const V = load(name), rows = []; if (V.grid.length !== 
   const P = rows.slice(0, NP); const pass = { brierLower: P.filter(p => p.brier < p.brierBase).length, logLower: P.filter(p => p.log < p.logBase).length, best20NotWorse: P.filter(p => p.best20 >= p.best20Base - 0.005).length, aheadOfBoardRule: P.filter(p => p.best20 > p.boardRule20).length };
   const kept = pass.brierLower === NP && pass.logLower === NP && pass.best20NotWorse === NP;
   // size of each added input in the last fit (PRA): + means more, - means less
-  const eff = Object.fromEntries(V.list.map((n, i) => [n, Object.fromEntries(KEYS.map(k => [k, r3(V.beta[k][14 + i])]))]));
+  // (a spread input has no column: its size is the fitted strength g, 0 = the fit chose no effect)
+  const cols = V.list.filter(n => !SPREADX.includes(n)), eff = Object.fromEntries(V.list.map(n => [n, Object.fromEntries(KEYS.map(k => [k, r3(SPREADX.includes(n) ? (V.k && V.k[k].g) || 0 : V.beta[k][14 + cols.indexOf(n)])]))]));
   console.log(`\n${name}: error lower in ${pass.brierLower}/${NP} (squared) ${pass.logLower}/${NP} (log) periods | best-20% not worse in ${pass.best20NotWorse}/${NP} | all: error ${rows[NP].brierBase} -> ${rows[NP].brier}, best 20% ${rows[NP].best20Base} -> ${rows[NP].best20} (board rule ${rows[NP].boardRule20}) | ${kept ? 'KEPT' : 'not kept'}`);
   return { name, inputs: V.list, kept, pass, weights: eff, periods: rows }; }
 const R = { ran: new Date().toISOString().slice(0, 10), from: days[0], to: days[days.length - 1], days: days.length, legs: g.length, boardLegs: b.length, base: BASE, rule: 'kept = both errors lower than base in every one of 6 periods and best 20% of board legs not worse by more than 0.5 pt in any period', singles: [], keep: null, all: null };
