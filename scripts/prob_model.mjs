@@ -37,10 +37,17 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 //   Dec 14, from the sportsbook's real lines for the game (data/sports/tracker/odds.json, scripts/game_odds.mjs; when a game has no line the
 //   model's own stand-in is used): tot = his team's expected points (game total / 2, moved by half the spread) vs the league's usual |
 //   spr = the real spread as blowout risk | sprSt = the real spread for a starter (starters sit early in a blowout).
-export const XTRA = ['layoff', 'oppOut', 'blowSt', 'fav', 'last1', 'early', 'tot', 'spr', 'sprSt'];
-export const XNAME = { layoff: 'games he just missed', oppOut: 'opponent players out', blowSt: 'blowout risk for a starter', fav: 'his team is the favorite', last1: 'last game vs his level', early: 'early-season form', tot: 'his team\'s expected points (real game total + spread)', spr: 'real spread (blowout risk)', sprSt: 'real spread for a starter' };
+//   Dec 17, Salim's Dec 16 pattern rules ("his normal day, NOT an average carried by a few big nights"; "low 2+ games in a row is a warning";
+//   "skip boom-or-bust players"), all from his last 10 games: med = his middle game vs his level | floor = his 2nd-lowest game vs his level |
+//   run2 = his last TWO games both above (or both below) his level | jumpy = how much his minutes jump around |
+//   boom = how wide HIS OWN results are spread compared with a usual player at his level. boom is a SPREAD input (SPREADX): it does not
+//   move his expected number, it makes his curve wider or narrower (see kOf), so a boom-or-bust player's "90%" is not a steady player's "90%".
+export const XTRA = ['layoff', 'oppOut', 'blowSt', 'fav', 'last1', 'early', 'tot', 'spr', 'sprSt', 'med', 'floor', 'run2', 'jumpy', 'boom'];
+export const SPREADX = ['boom'];
+export const XNAME = { layoff: 'games he just missed', oppOut: 'opponent players out', blowSt: 'blowout risk for a starter', fav: 'his team is the favorite', last1: 'last game vs his level', early: 'early-season form', tot: 'his team\'s expected points (real game total + spread)', spr: 'real spread (blowout risk)', sprSt: 'real spread for a starter', med: 'his middle game (not his average)', floor: 'his low nights', run2: 'two games in a row above / below his level', jumpy: 'minutes that jump around', boom: 'boom-or-bust: how wide his own results are' };
 export const OPT = { vsN: 5, vsFull: 2, defKeep: 0.3, short: false, shortCut: 0.5, iso: true, x: {} };
-export const xOn = () => XTRA.filter(n => OPT.x[n]);
+export const xOn = () => XTRA.filter(n => OPT.x[n] && !SPREADX.includes(n)); // inputs that move his expected number (one column each, in XTRA order)
+export const xAll = () => XTRA.filter(n => OPT.x[n]);
 
 // ---------- rolling state: everything known BEFORE a given day ----------
 export class State {
@@ -70,6 +77,8 @@ export class State {
     const vs = g.filter(x => x.opp === opp).slice(-OPT.vsN), pace = Math.log(this.pace(tm) * this.pace(opp));
     const missed = last.tm === tm ? tg.filter(x => x.d > last.d).length : 0; // team games he just missed (0 = played the last one)
     const common = { em, pos, b2b, rest, expMg, missed, missNames: miss.names, l10: g.slice(-10).filter(x => !this.ss || x.d >= this.ss) }; const X = {}, base = {};
+    // his own last 10 games per stat: [average, spread (variance)] -> read only by the boom input (kOf)
+    const t10 = g.slice(-10), dv = {}; for (const k of KEYS) { const v = t10.map(STAT[k]), m = v.reduce((a, x) => a + x, 0) / v.length; dv[k] = [+m.toFixed(3), +(v.reduce((a, x) => a + (x - m) ** 2, 0) / (v.length - 1)).toFixed(3)]; }
     for (const k of KEYS) { const f = STAT[k], mb = em * this.rate(p, k, pos); base[k] = mb;
       X[k] = [1, Math.log(mb + 0.25), Math.log(this.defF(opp, pos, k)), pace, home ? 1 : 0, b2b, Math.abs(expMg) / 10,
         clamp((miss.all - pm) / 48, -1.5, 1.5), clamp((miss[pos] - pmp) / 48, -1.5, 1.5),
@@ -82,10 +91,13 @@ export class State {
       // real lines for this game: ln = { sp: his team's spread (minus = favorite), ou: game total }; without a line, the stand-in from team records
       const lt = this.lgTot.n ? this.lgTot.s / this.lgTot.n : 225, hasLn = ln && ln.ou > 0, sp = hasLn ? ln.sp : -expMg, ou = hasLn ? ln.ou : lt * this.pace(tm) * this.pace(opp);
       const xTot = clamp(Math.log(Math.max(lt / 4, ou / 2 - sp / 2) / (lt / 2)), -0.4, 0.4), xSpr = Math.min(Math.abs(sp), 25) / 10;
-      for (const k of KEYS) { const f = STAT[k], mb = base[k]; for (const n of on) X[k].push(
+      const mn10 = t10.map(x => x.min), mAv = mn10.reduce((a, x) => a + x, 0) / mn10.length, xJump = clamp(Math.sqrt(mn10.reduce((a, x) => a + (x - mAv) ** 2, 0) / (mn10.length - 1)) / Math.max(em, 10), 0, 1);
+      for (const k of KEYS) { const f = STAT[k], mb = base[k], sv = t10.map(f).sort((a, b) => a - b), rel = v => Math.log((v + 1) / (mb + 1)), ra = rel(f(last)), rb = rel(f(g[g.length - 2]));
+        for (const n of on) X[k].push(
+        n === 'med' ? rel((sv[Math.floor((sv.length - 1) / 2)] + sv[Math.ceil((sv.length - 1) / 2)]) / 2) : n === 'floor' ? rel(sv[1]) : n === 'run2' ? (ra < 0 && rb < 0 ? Math.max(ra, rb) : ra > 0 && rb > 0 ? Math.min(ra, rb) : 0) : n === 'jumpy' ? xJump :
         n === 'tot' ? xTot : n === 'spr' ? xSpr : n === 'sprSt' ? xSpr * stSh : n === 'layoff' ? Math.min(missed, 6) / 6 : n === 'oppOut' ? clamp(((oppMiss ? oppMiss.all : om) - om) / 48, -1.5, 1.5) : n === 'blowSt' ? Math.abs(expMg) / 10 * stSh : n === 'fav' ? clamp(expMg / 10, -2.5, 2.5)
         : n === 'last1' ? Math.log((f(last) + 1) / (mb + 1)) : Math.max(0, 1 - tgS / 10) * Math.log((l3.reduce((a, x) => a + f(x), 0) / l3.length + 1) / (mb + 1))); } }
-    return { X, base, ...common }; }
+    return { X, base, dv, ...common }; }
   // add one finished day (all rows of that date, DNP rows included). Call AFTER features for that day were taken.
   ingest(rows) { const byG = new Map(); for (const r of rows) { if (!byG.has(r.g)) byG.set(r.g, []); byG.get(r.g).push(r); }
     for (const [, gr] of byG) { const teams = [...new Set(gr.map(r => r.tm))]; const pts = {}; for (const t of teams) pts[t] = gr.filter(r => r.tm === t && !r.dnp).reduce((a, r) => a + (r.pts || 0), 0);
@@ -129,7 +141,12 @@ export function pmf(mu, k, max) { const out = new Array(max + 1); const q = mu /
 export function chance(mu, k, line) { const pr = pmf(mu, k, Math.max(0, line - 1)); let c = 0; for (let y = 0; y < line; y++) c += pr[y]; return clamp(1 - c, 0, 1); }
 // spread: how wide the curve is around the expected number. Measured on the season: the variance grows about in line with the
 // expected number (points: about 3x it for a 20-point scorer, 4x for a 6-point one), so k = c * mu^e (c and e fitted on earlier games).
-export const kOf = (K, mu) => Math.max(0.5, K.c * Math.pow(Math.max(mu, 0.2), K.e));
+// boom input (K.g, fitted on earlier games; 0 or missing = off): dv = [his last-10 average, his last-10 variance] for this stat. His own
+// variance is compared with what the usual curve expects at that average (zOf, 0 = a usual player after taking off the league's middle
+// value K.zb); a wider-than-usual player gets a wider curve (smaller k), a steady one a narrower curve. Without dv the usual curve is used.
+const kBase = (K, mu) => Math.max(0.5, K.c * Math.pow(Math.max(mu, 0.2), K.e));
+export const zRaw = (K, dv) => Math.log((dv[1] + 1) / (dv[0] + dv[0] * dv[0] / kBase(K, dv[0]) + 1));
+export const kOf = (K, mu, dv) => K.g && dv ? Math.max(0.5, kBase(K, mu) * Math.exp(-K.g * clamp(zRaw(K, dv) - K.zb, -1.5, 1.5))) : kBase(K, mu);
 // minutes mix: S = one list per minutes group (under 18 / 18-26 / 26+ expected minutes) of [weight, share of his expected minutes].
 // 'cut' = normal night + 3 typical cut-short nights (under shortCut of his minutes); 'full' = 8 equally likely nights from the whole
 // spread of "minutes played / minutes expected" seen in earlier games (so a 60%-minutes night has its real weight too).
@@ -142,10 +159,15 @@ function fitShort(samples) { const R = [[], [], []]; for (const x of samples) R[
   return R.map(a => { const v = (a.length >= 400 ? a : all).slice().sort((x, y) => x - y); return qs(v, 0, v.length, NAT).map(r => [1 / NAT, Math.max(r, 0.03)]); }); }
 const atoms = (S, em, mu) => { const A = S[sGroup(em)]; let m = 0; for (const [w, r] of A) m += w * r; return [A, mu / m]; };
 // chance of reaching a line with the minutes mix (S null = plain curve). mu stays his overall expected number.
-export function chanceS(mu, K, line, S, em) { if (!S) return chance(mu, kOf(K, mu), line); const [A, mn] = atoms(S, em, mu); let p = 0; for (const [w, r] of A) p += w * chance(mn * r, kOf(K, mn * r), line); return clamp(p, 0, 1); }
-function likeS(mu, K, y, S, em) { if (!S) return pmf(mu, kOf(K, mu), y)[y]; const [A, mn] = atoms(S, em, mu); let p = 0; for (const [w, r] of A) p += w * pmf(mn * r, kOf(K, mn * r), y)[y]; return p; }
+export function chanceS(mu, K, line, S, em, dv) { if (!S) return chance(mu, kOf(K, mu, dv), line); const [A, mn] = atoms(S, em, mu); let p = 0; for (const [w, r] of A) p += w * chance(mn * r, kOf(K, mn * r), line); return clamp(p, 0, 1); }
+function likeS(mu, K, y, S, em, dv) { if (!S) return pmf(mu, kOf(K, mu, dv), y)[y]; const [A, mn] = atoms(S, em, mu); let p = 0; for (const [w, r] of A) p += w * pmf(mn * r, kOf(K, mn * r), y)[y]; return p; }
 const CG = [0.04, 0.07, 0.1, 0.15, 0.25, 0.4, 0.6, 0.9, 1.3, 2, 3, 4.5, 7, 10, 15, 25, 40], EG = [0, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 function fitK(mus, ys, S, ems) { let best = { c: 4, e: 0 }, bl = -Infinity; for (const e of EG) for (const c of CG) { let ll = 0; for (let i = 0; i < mus.length; i++) { ll += Math.log(Math.max(likeS(mus[i], { c, e }, ys[i], S, ems[i]), 1e-300)); } if (ll > bl) { bl = ll; best = { c, e }; } } return best; }
+// boom: with c and e fixed, the strength g is picked the same way (best fit on earlier games; 0 = no effect is one of the choices)
+const GG = [0, 0.1, 0.2, 0.3, 0.4, 0.55, 0.7, 0.85, 1];
+function fitBoom(K, mus, ys, dvs) { let zb = 0; for (const d of dvs) zb += zRaw(K, d); zb /= dvs.length || 1; let best = 0, bl = -Infinity;
+  for (const g of GG) { const Kg = { ...K, g, zb }; let ll = 0; for (let i = 0; i < mus.length; i++) ll += Math.log(Math.max(pmf(mus[i], kOf(Kg, mus[i], dvs[i]), ys[i])[ys[i]], 1e-300)); if (ll > bl) { bl = ll; best = g; } }
+  return { ...K, g: best, zb: +zb.toFixed(4) }; }
 // recalibration per stat: p' = sigmoid(a + b * logit(p)), fitted on the same earlier games (the count curve alone is a bit too wide
 // for points and PRA: "85%" legs really hit about 90%). Lines far from his level (under 0.35x or over 1.9x) are left out of the fit.
 const logit = p => Math.log(clamp(p, 1e-4, 1 - 1e-4) / (1 - clamp(p, 1e-4, 1 - 1e-4))), sig = z => 1 / (1 + Math.exp(-z));
@@ -165,12 +187,12 @@ function iso(xs, ys, p) { const n = xs.length; if (p <= xs[0]) return p * ys[0] 
 export const recal = (c, p) => { if (!c) return p; const q = sig(c[0] + c[1] * logit(p)); return c.length > 2 ? iso(c[2], c[3], q) : q; };
 // fit on a list of samples (all earlier than whatever will be predicted). Returns { beta{stat}, k{stat}, cal{stat}, n }.
 export function fit(samples) { const M = { beta: {}, k: {}, cal: {}, n: samples.length, short: OPT.short ? fitShort(samples) : null }; const ems = samples.map(x => x.em);
-  for (const s of KEYS) { const X = samples.map(x => x.X[s]), y = samples.map(x => x.y[s]); const beta = poisson(X, y); M.beta[s] = beta; const mus = X.map(x => mean(beta, x)); M.k[s] = fitK(mus, y, M.short, ems);
-    const ps = [], ys = []; samples.forEach((x, i) => { for (const L of LINES[s]) { if (L < 0.35 * x.base[s] || L > 1.9 * x.base[s]) continue; ps.push(chanceS(mus[i], M.k[s], L, M.short, x.em)); ys.push(y[i] >= L ? 1 : 0); } }); M.cal[s] = ps.length > 200 ? platt(ps, ys) : null; if (M.cal[s] && OPT.iso) { const c = M.cal[s], f = fitIso(ps.map(p => recal(c, p)), ys); if (f) M.cal[s] = [c[0], c[1], f[0], f[1]]; } }
+  for (const s of KEYS) { const X = samples.map(x => x.X[s]), y = samples.map(x => x.y[s]); const beta = poisson(X, y); M.beta[s] = beta; const mus = X.map(x => mean(beta, x)); M.k[s] = fitK(mus, y, M.short, ems); if (OPT.x.boom && !M.short) M.k[s] = fitBoom(M.k[s], mus, y, samples.map(x => x.dv[s]));
+    const ps = [], ys = []; samples.forEach((x, i) => { for (const L of LINES[s]) { if (L < 0.35 * x.base[s] || L > 1.9 * x.base[s]) continue; ps.push(chanceS(mus[i], M.k[s], L, M.short, x.em, x.dv[s])); ys.push(y[i] >= L ? 1 : 0); } }); M.cal[s] = ps.length > 200 ? platt(ps, ys) : null; if (M.cal[s] && OPT.iso) { const c = M.cal[s], f = fitIso(ps.map(p => recal(c, p)), ys); if (f) M.cal[s] = [c[0], c[1], f[0], f[1]]; } }
   return M; }
 // chance of one line when his expected number (mu) and expected minutes (em) are known: the ONE place every script gets a chance from
-export const pLine = (M, s, mu, em, L) => recal(M.cal[s], chanceS(mu, M.k[s], L, M.short, em));
+export const pLine = (M, s, mu, em, L, dv) => recal(M.cal[s], chanceS(mu, M.k[s], L, M.short, em, dv));
 // chance of one line for one sample (any whole-number line)
-export const lineChance = (M, f, s, L) => pLine(M, s, mean(M.beta[s], f.X[s]), f.em, L);
+export const lineChance = (M, f, s, L) => pLine(M, s, mean(M.beta[s], f.X[s]), f.em, L, f.dv && f.dv[s]);
 // chances for one sample: { stat: { mu, lines: { line: chance } } }
-export function predict(M, f) { const out = {}; for (const s of KEYS) { const mu = mean(M.beta[s], f.X[s]); const lines = {}; for (const L of LINES[s]) lines[L] = pLine(M, s, mu, f.em, L); out[s] = { mu, lines }; } return out; }
+export function predict(M, f) { const out = {}; for (const s of KEYS) { const mu = mean(M.beta[s], f.X[s]); const lines = {}; for (const L of LINES[s]) lines[L] = pLine(M, s, mu, f.em, L, f.dv && f.dv[s]); out[s] = { mu, lines }; } return out; }
