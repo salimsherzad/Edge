@@ -55,6 +55,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: node research/nba_prob/combo_test.mjs
+      - name: Zone past test, honest count (Bitcoin + ETH / SOL / XRP, a year of candles, fill candles replayed minute by minute)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: node research/zone_coins/fetch.mjs 370 && node research/zone_coins/fetch_m1.mjs && node research/zone_coins/test.mjs  # v12.60 -> data/zone_coins_test.json (app Zone card + ready meter row)
       - name: Save results
         run: |
           git config user.name "edge-robot"

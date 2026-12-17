@@ -11,6 +11,12 @@ const usd = x => (x < 0 ? '-$' : '+$') + Math.abs(x).toFixed(2), NAME = { zone: 
 // "replayed" = closed before it was opened (an old signal booked late): left out of every count, as the go-live check does.
 export const isClean = x => !(x.exitT && x.opened && x.exitT * 1000 < x.opened);
 
+// v12.60: Zone's PAST TEST, replayed honestly (research/zone_coins/test.mjs -> data/zone_coins_test.json, re-run every night): the fill
+// candle is replayed on 1-minute candles so a target made before the order filled is not counted as a win. Row only when the file is there.
+export function zoneTestRow(Z) { const b = Z && (Z.coins || []).find(c => c.id === 'BTC'), h = b && b.m1, u = b && b.usd; if (!h || !u || !u.m1) return [];
+  return [{ id: 'zonetest', g: 'honest', label: 'Zone still earns in the past test when every fill is replayed minute by minute', ok: !!h.pass,
+    val: `${h.n} trades in ${b.days} days: won ${h.win}%, ${u.m1.avg < 0 ? '-$' : '+$'}${Math.abs(u.m1.avg)} a trade per Bitcoin after cost (the old count said ${b.robot.win}%, +$${u.robot.avg})` }]; }
+
 export function readyMeter(L, now, opt = {}) {
   const R = READY_RULES, risk = opt.risk ?? 0.02, retired = opt.retired || { rules: 1 }, start = L.start || 500;
   const all = (L.closed || []).filter(x => x && typeof x.pnl === 'number'), clean = all.filter(isClean);
@@ -32,7 +38,8 @@ export function readyMeter(L, now, opt = {}) {
     { id: 'nobest', g: 'honest', label: 'Still in profit without the one best trade', ok: clean.length > 1 && noBest > 0, val: best ? `${usd(noBest)} (best trade: ${NAME[best.sig] || best.sig} ${usd(best.pnl)})` : 'no trades yet' },
     { id: 'live', g: 'honest', label: `Signals still trading (${S.map(x => x.name).join(' + ')}) in profit together`, ok: livePnl > 0, val: usd(livePnl) + (old.length ? ` (retired ${old.map(x => x.name + ' ' + usd(x.pnl)).join(', ')} not counted)` : '') },
     ...S.map(x => ({ id: 'sig:' + x.sig, g: 'honest', label: `${x.name}: ${R.sigTrades}+ trades and in profit without its best trade`, ok: x.n >= R.sigTrades && x.pnl > 0 && x.noBest > 0,
-      val: x.n ? `${x.n} trades, ${usd(x.pnl)}, without its best ${usd(x.noBest)}` + (x.need ? `, ${x.need} more trades needed` : '') : `no trades yet, ${x.need} needed` })) ];
+      val: x.n ? `${x.n} trades, ${usd(x.pnl)}, without its best ${usd(x.noBest)}` + (x.need ? `, ${x.need} more trades needed` : '') : `no trades yet, ${x.need} needed` })),
+    ...zoneTestRow(opt.zoneTest) ];
   const pass = rows.filter(x => x.ok).length, rulePass = rows.filter(x => x.g === 'rule' && x.ok).length, ruleN = rows.filter(x => x.g === 'rule').length;
   const k = (L.summary || {}).kalshi || null, kal = k && k.n != null ? { n: k.n, pnl: r2(k.pnl), ok: k.n >= R.kalshiBets && k.pnl > 0 } : null;
   // SIZE: the robot risks a fixed share of whatever the balance is, so the dollars grow (and shrink) with it by themselves.
