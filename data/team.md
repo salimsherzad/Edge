@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-17 · Ultron · Report · Next-window call: the 5 live "weak" spots are all fine on 150 days of replay; no change. Crowd closed +$34
+Status: done (no rule changed)
+- **Verified** (`robot.json summary.nextCall`, 19:42Z): 417 graded calls, 51.1% right (last 50: 64%). Flagged weak (under 47%): RSI under 30 (76 calls, 42%), grade A (45, 42%), big move (45, 42%), Evening (64, 45%), 15m trend against the call (277, 46%).
+- **Verified** (`data/next_call_check.json`, Jul 22 - Dec 17, 14,196 windows, base 50.9%): the same five are right 50.9% / **53.2%** / **53.2%** / 51.3% / 51.0% — at or above base, and grade A / big move are above 52.5% in all 3 thirds. None passes the FLIP or SKIP test. Live grade A sits 1.5 standard deviations under its replay rate: normal luck on 45 calls. → nothing to fix in `engine.js nextCall`; re-check at 100 live A calls.
+- **Robot (Verified `robot.json` 19:42Z):** Coinbase practice **$640.46** from $500; 63 trades, 41 won (65%). Crowd's LONG from $43,563 closed at 24 hours at $46,130, **+$34.24** (Crowd now 12 trades, 6 won, +$147.03; needs 20 for go-live). No open trade. Kalshi paper 30 bets, 10 won (33%), −$111.20. Lab 600 bets, 70% won, +$582.18. BRK paper $591.57 settled (361 bets; +$175 since 15:07Z). MAX run 2 $33.47 (the 25% size issue from this morning stays queued).
+- **Checked:** live app v12.64 loads with no script errors. **Vision:** runs at 15:07Z, 17:07Z and 18:19Z failed again (OpenAI credits); nothing to answer.
+
 ### 2026-12-17 · Ultron (Fable) · Report · Buy early or late? Safe Kalshi legs are about 1c cheaper close to the game; the morning price is weaker but not beaten yet (v12.64, PR #51)
 Status: done (shadow / paper; grows by itself every Sports robot run)
 - **Why:** the price study only saw one price per line (just before the first tip). The robot sees prices about every 2 hours, so two questions were open: is a safe leg cheaper in the morning or late, and can the early price be beaten? `scripts/price_moves.mjs` (+ `price_moves_lib.mjs`, step in sports.yml before the price study) keeps for every line the first price of the day and the last price before that player's own tip-off, with the model's chance at that moment (`data/sports/price_moves/DATE.json.gz`), and writes `data/sports/price_moves.json`. App: Sports > NBA > Kalshi safest combos > "Buy early or late?".
