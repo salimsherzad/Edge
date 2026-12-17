@@ -380,6 +380,29 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/price_study.mjs')) throw new Error('not in the sports robot');
     const j = JSON.parse(fs.readFileSync('data/sports/price_study.json', 'utf8')); for (const x of j.tests) if (x.status === 'proven' && !(x.fresh.n >= 300 && x.fresh.days >= 10 && x.fresh.roi > 0 && x.fresh.t >= 2)) throw new Error('proven too early: ' + x.id);
     const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function priceStudyHTML(P)') || !app.includes("try { return priceStudyHTML(PST); } catch (e) { return ''; }")) throw new Error('app box missing'); }); }
+// Kalshi price moves (v12.64): first price of the day vs last price before each player's game; prices after tip-off never count; honest tests.
+{ const Pm = await import('./price_moves_lib.mjs');
+  t('price moves: open / close kept right, after tip-off ignored, costs, honest tests', () => {
+    const day = { date: '2027-01-05' }, tips = { A: '2027-01-06T00:00:00Z' }, pr = (ask, bid) => ({ A: { pts: [[10, ask, bid]], stl: [[1, 0.5, 0.4]] } });
+    Pm.addSnapshot(day, '2027-01-05T10:00:00Z', pr(0.50, 0.46), tips, () => 0.7); Pm.addSnapshot(day, '2027-01-05T16:00:00Z', pr(0.55, 0.53), tips, () => 0.6); Pm.addSnapshot(day, '2027-01-05T23:00:00Z', pr(0.60, 0.59), tips, () => 0.65);
+    if (Pm.addSnapshot(day, '2027-01-06T00:30:00Z', pr(0.99, 0.98), tips, () => 0.9) !== 0) throw new Error('a price after tip-off was used');
+    const L = day.lines['A|pts|10']; if (Object.keys(day.lines).length !== 1 || !L || L[0][0] !== 14 || L[0][1] !== 0.5 || L[0][3] !== 0.7 || L[1][0] !== 1 || L[1][1] !== 0.6 || L[1][2] !== 0.59 || L[2] !== 3 || day.snaps !== 3) throw new Error('open / close ' + JSON.stringify(day));
+    if (Math.abs(Pm.costOf(L[0], 'yes') - 0.5175) > 1e-9 || Math.abs(Pm.costOf(L[0], 'no') - (0.54 + 0.07 * 0.54 * 0.46)) > 1e-9 || Pm.costOf([5, 0.5, null, null], 'no') !== null) throw new Error('cost');
+    // 12 days x 40 players: model 70% in the morning at a 50c ask, price rises to 60c, 3 of 4 hit
+    const mk = d => ({ date: d, lines: Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['P' + i + '|pts|10', [[14, 0.50, 0.46, 0.7], [1, 0.60, 0.59, 0.65], 3]])) });
+    const got = (d, p) => +p.slice(1) % 4 ? 12 : 8, T = (S, id) => S.tests.find(x => x.id === id);
+    const dec = Pm.buildMoves(Array.from({ length: 12 }, (_, d) => mk('2026-12-' + String(d + 1).padStart(2, '0'))), got), jan = Pm.buildMoves(Array.from({ length: 12 }, (_, d) => mk('2027-01-' + String(d + 1).padStart(2, '0'))), got);
+    if (T(dec, 'OY10').status !== 'testing' || !(T(dec, 'OY10').all.roi > 0)) throw new Error('days already seen must not prove a test');
+    if (T(jan, 'OY10').status !== 'proven' || T(jan, 'OY10').fresh.n !== 480 || !(T(jan, 'OY10').all.mark > 0) || T(jan, 'OY10').all.markOur !== 1) throw new Error('a clear fresh winner must read proven: ' + JSON.stringify(T(jan, 'OY10')));
+    if (T(jan, 'MU5').all.n !== 480 || T(jan, 'MD5').all.n !== 0 || T(jan, 'ON10').all.n !== 0) throw new Error('move tests');
+    if (jan.both !== 480 || !(jan.drift.errClose < jan.drift.errOpen) || Math.abs(jan.drift.move - 0.115) > 1e-9) throw new Error('drift ' + JSON.stringify(jan.drift));
+    const v = Pm.buildMoves([mk('2027-01-01')], (d, p) => p === 'P0' ? null : p === 'P1' ? undefined : 12); if (v.voids !== 1 || v.waiting !== 1 || v.graded !== 38) throw new Error('void / not graded yet');
+    // a line seen only close to the game has no "early" price: it must not enter the early-vs-late numbers
+    const late = Pm.buildMoves([{ date: '2027-01-01', lines: { 'A|pts|10': [[2.5, 0.5, 0.46, 0.7], [1, 0.6, 0.59, 0.65], 2] } }], () => 12); if (late.both !== 0 || T(late, 'OY10').all.n !== 0) throw new Error('late-only line counted as early');
+    if (Pm.FRESH_FROM !== '2026-12-18' || Pm.TESTS.map(x => x.id).join() !== 'OY10,ON10,MU5,MD5') throw new Error('the frozen rules must not move (a new rule = a new id)');
+    if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/price_moves.mjs')) throw new Error('not in the sports robot');
+    const j = JSON.parse(fs.readFileSync('data/sports/price_moves.json', 'utf8')); for (const x of j.tests) if (x.status === 'proven' && !(x.fresh.n >= 300 && x.fresh.days >= 10 && x.fresh.roi > 0 && x.fresh.t >= 2)) throw new Error('proven too early: ' + x.id);
+    const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function priceMovesHTML(M)') || !app.includes("try { return priceMovesHTML(PMV); } catch (e) { return ''; }")) throw new Error('app box missing'); }); }
 // BRK live check (v12.57): live paper bets vs Kalshi's price record and the replay in the same windows; the verdict must be the honest one.
 { const Bl = await import('../research/kalshi_lab/brk_live_lib.mjs');
   const mkW = (n, liveP, recP) => { const M = [], C = {}, live = [], rep = []; for (let i = 0; i < n; i++) { const o = 1797000000 + i * 900, tk = 'W' + i, win = i % 10 < 7; M.push({ t: tk, o: new Date(o * 1000).toISOString(), res: win ? 'yes' : 'no' });
