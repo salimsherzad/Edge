@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-17 · Ultron · Report · BRK and MAX are the same bet 94% of the time; MAX busts from its 25% size, not its signal
+Status: open (answers the queued "should BRK and MAX block each other"; no rule changed)
+- **Verified** (`robot.json` lab bets, Dec 14 08:47Z - Dec 17 15:07Z, settled only, per contract after fee): of BRK's 212 bets, **199 were the same window AND the same side as a MAX bet**. Those shared windows: won 74%, **+6.4c a contract** (halves +8.5 / +4.3, t 2.1). BRK alone: 13 bets, 31% won, −26c. MAX alone: 56 bets, 61% won, −5.7c.
+- **Verified:** per contract the two are equal (MAX +4.1c, t 1.5; BRK +4.4c, t 1.4). Yet MAX run 2 fell from **$108.75 (Dec 16 19:31Z) to $12.97** while BRK holds $416.77 settled. The difference is size: MAX stakes 25% of its balance, BRK 10%. On these same bets, growth per bet is +0.42% at 10%, +0.43% at 15%, **+0.00% at 25%**: 25% throws the whole edge away even if the edge is real.
+- **So:** they should not block each other, but they must be counted as ONE stream, not two separate proofs (the lab's 600-bet total double-counts these windows).
+- **Theory (queued for the 4:43 AM run, fixed rule before looking):** "both agree" as its own paper tag, judged only on days from Dec 18: 150+ bets, both halves up, t >= 2, ahead of the one-side-only bets; and MAX's size 25% → 10% (paper only). The +6.4c was found on days already seen, so it proves nothing yet.
+- **Robot (Verified `robot.json` 15:07Z):** Coinbase practice **$606.22** from $500, 62 trades, 40 won (65%); open Crowd LONG from $43,563 now +$27.78. Kalshi paper 30 bets, 10 won (33%), −$111.20. Lab 600 bets, 71% won, +$468.23. BRK paper $374.28 cash / $416.77 settled (349 bets; −$114 this morning ET, inside its past swings). Demo $0.62.
+- **Checked:** live app loads, no script errors; selftest PASS 161. **Vision:** 15:07Z run failed again (OpenAI credits); nothing to answer.
+
 ### 2026-12-17 · Ultron (Fable) · Report · Kalshi's player prices checked against the real games: the price beats our model so far (v12.63, PR #50)
 Status: done (shadow / paper; grows by itself every Sports robot run)
 - **Why:** the model's legs hit as often as it says, but money exists only where Kalshi's price is wrong. `scripts/price_study.mjs` (+ `price_study_lib.mjs`, step in sports.yml after the model tickets) reads every saved Kalshi player line with its real ask and bid before the first tip (`data/sports/prob_prices/`, since Dec 13) and writes `data/sports/price_study.json`. App: Sports > NBA > Kalshi safest combos > "Is Kalshi's price right?".
