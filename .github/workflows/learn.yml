@@ -59,6 +59,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: node research/zone_coins/fetch.mjs 370 && node research/zone_coins/fetch_m1.mjs && node research/zone_coins/test.mjs  # v12.60 -> data/zone_coins_test.json (app Zone card + ready meter row)
+      - name: Zone studies, honest count (Friday after-expiry 1.5x size, one-at-a-time gate, time of day, volume, trend; uses the candles fetched above)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node research/zone_coins/studies.mjs  # v12.61 -> data/zone_studies.json (app Zone card)
       - name: Save results
         run: |
           git config user.name "edge-robot"
