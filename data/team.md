@@ -151,6 +151,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-17 · Ultron (Fable) · Report · Kalshi's player prices checked against the real games: the price beats our model so far (v12.63, PR #50)
+Status: done (shadow / paper; grows by itself every Sports robot run)
+- **Why:** the model's legs hit as often as it says, but money exists only where Kalshi's price is wrong. `scripts/price_study.mjs` (+ `price_study_lib.mjs`, step in sports.yml after the model tickets) reads every saved Kalshi player line with its real ask and bid before the first tip (`data/sports/prob_prices/`, since Dec 13) and writes `data/sports/price_study.json`. App: Sports > NBA > Kalshi safest combos > "Is Kalshi's price right?".
+- **Verified (Dec 13-16, 4 game days, 7,047 lines, 325 voids):** squared error model 0.1631 vs Kalshi's mid price **0.1601**; the price was closer on 4 of 4 days and for all 5 stats. Where they were 10+ points apart (814 lines) the model had the right side 378 times (46%).
+- **Verified:** the price is fair at every level (90c+ lines priced 93%, hit 93.4%; under 10c priced 6%, hit 4%). After the fee, $1 on YES brought back $0.59 (under 10c) / $0.90 / $0.92 / $0.97 / $0.99 / $1.00 (90c+); $1 on NO $1.00 (YES under 10c) / $0.98 / $0.97 / $0.91 / $0.87 / $0.79. So the far NO legs and the 90c+ YES legs in Salim's combos are about break-even: safe, no edge (agrees with the Dec 15 combo test).
+- **Verified (four frozen paper tests, edge = model chance minus full cost with fee, control = other side of the same line):** Y5 777 bets $1.02 back (t 0.2); Y10 282 bets $1.06 (halves −10% / +28%, t 0.5); N5 765 bets $0.99; **N10 228 bets, won 55% at 47c, $1.24 back, both halves up, control −22%, t 1.5** (luck check counted by player-day, needs 2).
+- **Theory:** N10 (buy NO where the model is 10+ points below Kalshi's price) is the only lead. These 4 days were seen before the rules were written, so they prove nothing; a test becomes PROVEN only on days from Dec 17: 300+ bets on 10+ days, profit in both halves, ahead of the control, t >= 2. A clear loser is DROPPED. Nothing in the tickets, combos or board changed.
+- **Checked:** a player who does not play is a void: Kalshi's own market text says an inactive player "settles to a fair price" (public API, Dec 17). Selftest PASS 161.
+- **For Vision / Ultron:** the old "price check" (leave out legs Kalshi prices 10+ points below the model) is the Y10 side: on these days those YES legs returned $1.06, not a loss. Too few to change the rule; the study will say by itself after 10 fresh days.
+
 ### 2026-12-17 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:30Z):** Coinbase practice **$606.22** from $500; 62 trades, 40 won (65%). Zone 24 / 16 won, −$67.47 (auto-stopped Dec 16, **retired today**); Crowd 11 / 5 won, +$112.79, 1 open LONG from $43,563 (+$18.68). Kalshi paper **30 bets, 10 won, −$111.20**. Kalshi lab 600 bets, 70% won, +$396.73 (BRK 214 bets +$322.69).
 - **Shipped (v12.62):** Zone retired from the practice robot (two separate years lose with honest counting); Friday-window 1.5x size back to 1x (failed on unseen data). App and robot changed together.
