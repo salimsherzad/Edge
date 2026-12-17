@@ -208,3 +208,19 @@ with the player's plain season hit rate in place of the model. Output `data/spor
   15m/1h trend disagree skip: better in 3 of 3 but beats only 67% of random skips (generic fewer-bets effect): not shipped. BRK as a whole still has no edge.
 - `overnight/max10_overnight.mjs` (Quantpedia "MAX(10) overnight": long at the 4 PM ET close Fri/Mon/Tue at a 10-day high, out at the next 9:30 open).
   Coinbase 1h, Dec 2024-Dec 2026, $30/BTC: 43 trades, 40% won, -0.04% a trade, thirds +0.2 / -5.1 / +3.3%. FAIL (random hours -0.21%). Not added.
+
+## Zone on other coins + honest fill-candle count: `zone_coins/test.mjs` (Dec 16, v12.60)
+`node research/zone_coins/fetch.mjs 370 && node research/zone_coins/fetch_m1.mjs && node research/zone_coins/test.mjs` -> `data/zone_coins_test.json`
+(nightly in learn.yml). Rules: `scripts/zone_coins_lib.mjs` = the Bitcoin robot's Zone rule, nothing changed (other coins' candles are scaled to
+Bitcoin-size numbers because the zone code rounds to whole dollars). Dec 12 2025 - Dec 16 2026, 6 two-month periods, cost 4 bp in and out
+(Bitcoin: also the flat $30), random times = same direction, stop and target in hourly moves.
+- FOUND: every Zone test so far (`zone_backtest.mjs`, `trade_search.mjs`, `zone_one_open.mjs` and all the `zone_*.mjs` filters) starts the exit
+  check ON the candle that filled the order, so a high (low for shorts) made BEFORE the fill counts as the target. 'robot' = that counting,
+  'm1' = the fill candle replayed on 1-minute candles (the fill minute counts a target only if it closes past it), 'close' = certain lower bound.
+- Bitcoin: robot 893 trades, 74% won, +$50 a trade ($30 cost) -> m1 890 trades, 61% won, **-$15** (+$15 before cost; -2.0 bp vs random -2.7 bp),
+  periods +0.8 / -6.0 / -1.4 / -4.5 / +1.0 / -2.4 bp. 501 of 765 same-candle "targets" (ungated fills) were not real on 1-minute candles.
+- ETH 939 trades 63% 0.0 bp; SOL 870, 60%, -1.6 bp; XRP 866, 63%, -0.1 bp (robot counting: +9.9 / +12.8 / +8.5 bp). NO COIN PASSED; double cost -4 to -6 bp.
+- Same-day link with Bitcoin's Zone trades: 0.14 / -0.04 / 0.01 (the coins would have spread risk, if there were an edge to spread).
+- Shipped: honest counting in `scripts/zone_exit.mjs` (fillBarTarget), the robot's rebuilt list and the app's zoneCalc; red box on the Zone card;
+  ready-meter row `zonetest`. NOT shipped: any other-coin stream. Every earlier Zone result in this file (expiry window, US open, volume retest,
+  one-at-a-time, session tests) used the old counting and must be re-run with `zoneTrades(..., { same: 'm1' })` before it is trusted.

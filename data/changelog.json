@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 16",
+  "title": "Zone's past test was too kind: honest count shows no edge (v12.60)",
+  "items": [
+   "Found while testing the Zone trade on other coins (ETH, SOL, XRP) for more trades a day: the old Zone test counted a win when the target was touched in the same 15-minute candle that filled the order, even when that touch came BEFORE the order filled.",
+   "Checked minute by minute on a year of Bitcoin: 501 of 765 of those quick wins never happened. Old count: won 74%, +$50 a trade. Honest count: won 61%, -$15 a trade after the $30 cost (+$15 before cost). ETH, SOL and XRP give the same answer: about break-even before cost, a loss after.",
+   "So Zone has no tested edge right now, and no other-coin stream was added. The Zone card shows the honest numbers in a red box, and \"Ready for real money?\" has a new red row for it.",
+   "Fixed the counting in the practice robot and the app: a target inside the fill candle only counts when it clearly came after the fill. The practice record from here on is honest. The test re-runs by itself every night. Paper only."
+  ]
+ },
+ {
+  "date": "Dec 16",
   "title": "\"All games tonight\" combo: tested on the past season (v12.59)",
   "items": [
    "Open the \"All games tonight\" combo (Sports > NBA > Kalshi combos): a new box shows how often EVERY leg hit on past nights the robot had never seen, when it took the surest legs of a whole night.",
@@ -185,15 +195,6 @@
    "Today: 75 big companies checked, 31 are 25% or more below their high (the market is down hard); the 6 biggest drops that still earn a profit are Oracle, Lam Research, Applied Materials, Intuit, Lululemon and ServiceNow, all still falling. No real company is listing this week (only one blank-check shell, left out). No new coin yet: the Coinbase list was saved today, new listings show from tomorrow.",
    "Honest record: every idea shown is saved with its price that day and checked again daily, next to simply buying the S&P 500 (or Bitcoin for coins). The record starts tomorrow.",
    "Runs inside the News robot about 4 times a day. Free public sources only (Nasdaq IPO calendar, Yahoo Finance, Coinbase, news feeds). No trading or bet rule changed."
-  ]
- },
- {
-  "date": "Dec 15",
-  "title": "Crowd trades now also close on their own stop (v12.40)",
-  "items": [
-   "Safety fix: if a Crowd trade ever drops out of the robot's rebuilt signal list, it now closes on its own stop, trend flip or 24-hour limit instead of sitting open and being dropped after 3 days with no result booked. Same fix the Zone signal got in v12.39. No signal, size or bet rule changed.",
-   "Tested and rejected: moving the Zone stop to breakeven after price goes 50% or 75% of the way to the target. On 439 trades (Jun-Dec) it lowered the win rate from 75% to 53-66% and did not beat the current rule in 2 of 3 periods.",
-   "Next-window call: the grade numbers on the card are updated from last night's 14,196-window re-test (A 53%, B 51%, C 50% = coin flip, never bet)."
   ]
  }
 ]

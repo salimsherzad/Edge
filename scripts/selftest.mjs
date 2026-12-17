@@ -248,7 +248,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const short = Z.settleOpen({ ...P, d: -1, stop: 45400, tp: 44700 }, undefined, c15, Tn, now); if (!short.close || short.close.how !== 'target' || short.close.exitPx !== 44700) throw new Error('short target ' + JSON.stringify(short));
     const crowd = { sig: 'crowd', t: T0, d: 1, e: 45125, stop: 44000, tp: null, opened: now - 4 * 86400e3 }; if (!Z.settleOpen(crowd, undefined, c15, Tn, now).drop || Z.settleOpen({ ...crowd, opened: now - 3600e3 }, undefined, c15, Tn, now).drop) throw new Error('3-day safety drop');
     const cr = Z.settleOpen(crowd, { how: '24 hours', exitT: T0 + 900, exitPx: 45050 }, c15, Tn, now); if (!cr.close || cr.close.exitPx !== 45050) throw new Error('crowd close from the rebuild');
-    const rb = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'); if (!rb.includes('settleOpen(P, T, c15, Tn, now, st15)') || !rb.includes('L.dropped')) throw new Error('robot does not use settleOpen'); }); }
+    const rb = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'); if (!rb.includes('settleOpen(P, T, c15, Tn, now, st15, zm1)') || !rb.includes('L.dropped')) throw new Error('robot does not use settleOpen'); }); }
 // Crowd own exit (v12.40): a Crowd trade that vanished from the rebuild closes on its own stop / trend flip / 24 h, not dropped.
 { const Z = await import('./zone_exit.mjs');
   t('crowd exit: vanished Crowd trade judged on its own stop and trend flip', () => {
@@ -283,6 +283,31 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!y.includes('scripts/watch.mjs') || !y.includes('data/watch.json data/watch_ledger.json data/watch_state.json')) throw new Error('watch not in the News robot');
     if (!app.includes('id="watchCard"') || !app.includes("data/watch.json?t=") || !app.includes('loadWatch()')) throw new Error('app card missing');
     if (/\bbuy now\b|guarantee/i.test(src + app.slice(app.indexOf('function renderWatch'), app.indexOf('// MARKET BRIEF')))) throw new Error('watch must never read like a tip'); }); }
+// Fill-candle target (v12.60): a target touched inside the candle that filled a Zone order counts only when it is certain it came AFTER the fill.
+{ const Z = await import('./zone_exit.mjs'), ZL = await import('./zone_coins_lib.mjs'), M = await import('./ready_lib.mjs'), fs = await import('node:fs');
+  t('zone exit: no win from a high made before the fill (fill candle)', () => {
+    const mk = (t, o, h, l, c) => ({ t, o, h, l, c }), T0 = 1797307200;
+    // long: candle opens high (86,400), falls through the fill (85,700) and closes at 85,930; target 86,150 was only touched on the way down
+    const c15 = [mk(T0 - 900, 86500, 86600, 86400, 86420), mk(T0, 86420, 86500, 85650, 85930), mk(T0 + 900, 85930, 86000, 85000, 85100)];
+    const P = { sig: 'zone', t: T0, d: 1, e: 85746, stop: 85050, tp: 86147, opened: (T0 + 600) * 1000 }, Tn = T0 + 1800 + 5;
+    const a = Z.zoneOwnExit(P, c15, T0 + 900 + 5); if (a.how) throw new Error('phantom same-candle target booked ' + JSON.stringify(a));
+    const b = Z.zoneOwnExit(P, c15, Tn); if (b.how !== 'stop' || b.exitT !== T0 + 1800) throw new Error('should stop out next candle ' + JSON.stringify(b));
+    const m1ok = [{ t: T0 + 660, h: 86200, l: 85800, c: 86000 }], m1early = [{ t: T0 + 60, h: 86400, l: 86200, c: 86250 }];
+    if (Z.zoneOwnExit(P, c15, T0 + 905, m1ok).how !== 'target') throw new Error('a 1-minute candle after the open that reaches the target must count');
+    if (Z.zoneOwnExit(P, c15, T0 + 905, m1early).how) throw new Error('a 1-minute candle from before the open must not count');
+    const cl = [c15[0], mk(T0, 86420, 86500, 85650, 86200)]; if (Z.zoneOwnExit(P, cl, T0 + 905).how !== 'target') throw new Error('fill candle closing past the target must count');
+    if (Z.zoneOwnExit({ ...P, opened: (T0 + 1000) * 1000 }, cl, T0 + 905).how) throw new Error('opened after the candle closed: its high is history');
+    const later = [c15[0], mk(T0, 86420, 86500, 85650, 85930), mk(T0 + 900, 85930, 86200, 85900, 86100)]; if (Z.zoneOwnExit(P, later, Tn).how !== 'target') throw new Error('later candles count as before');
+    // shared rule code: robot-style counts it, honest styles do not
+    const r = ZL.exitOf(c15, 1, 1, 85746, 85050, 86147, T0, 'robot'), h = ZL.exitOf(c15, 1, 1, 85746, 85050, 86147, T0, 'close');
+    if (r.how !== 'target' || h.how !== 'stop') throw new Error('lib exit styles ' + r.how + ' / ' + h.how);
+    const mm = new Map([[T0, [{ t: T0, o: 86420, h: 86500, l: 86100, c: 86120 }, { t: T0 + 60, o: 86120, h: 86130, l: 85650, c: 85900 }, ...Array.from({ length: 13 }, (_, i) => ({ t: T0 + 120 + i * 60, o: 85900, h: 85990, l: 85850, c: 85930 }))]]]);
+    if (ZL.exitOf(c15, 1, 1, 85746, 85050, 86147, T0, 'm1', mm, 85706).how !== 'stop') throw new Error('1-minute replay must not count the early high');
+    const row = M.zoneTestRow({ coins: [{ id: 'BTC', days: 370, robot: { win: 74 }, m1: { n: 890, win: 61, pass: false }, usd: { robot: { avg: 50 }, m1: { avg: -15 } } }] });
+    if (row.length !== 1 || row[0].ok || !row[0].val.includes('-$15') || M.zoneTestRow(null).length) throw new Error('ready row for the honest Zone test');
+    const rb = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'), app = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), wf = fs.readFileSync(new URL('../.github/workflows/learn.yml', import.meta.url), 'utf8');
+    const rule = '(k > j || (d > 0 ? x.c >= tp : x.c <= tp))'; if (!rb.includes(rule) || !app.includes(rule)) throw new Error('robot / app still count a fill-candle target without the close check');
+    if (!app.includes('function zctHTML()') || !app.includes("data/zone_coins_test.json?t=") || !wf.includes('research/zone_coins/test.mjs')) throw new Error('honest Zone test not wired (app box / nightly step)'); }); }
 // Ready meter (v12.43): go-live list + stricter checks from the robot's own record; display only, written by the robot every run.
 { const M = await import('./ready_lib.mjs');
   t('ready meter: go-live rows, best-trade check, replayed trades out, size, wired in', () => {
@@ -301,7 +326,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     let b2 = 500; const good = []; for (let i = 0; i < 25; i++) for (const sg of ['zone', 'crowd']) { b2 += 5; good.push({ sig: sg, pnl: 5, opened: t0 + i * D / 4, exitT: (t0 + i * D / 4) / 1000 + 600, e: 50000, size: 0.02, balanceAfter: b2 }); }
     if (!M.readyMeter({ start: 500, balance: b2, closed: good }, now).ready) throw new Error('a clean winning record must read ready');
     const rob = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'), app = fs.readFileSync('index.html', 'utf8');
-    if (!rob.includes("try { L.summary.ready = readyMeter(L, now, { risk: RISK, retired: RETIRED }); } catch")) throw new Error('robot does not write summary.ready (or not inside try/catch)');
+    if (!rob.includes("try { L.summary.ready = readyMeter(L, now, { risk: RISK, retired: RETIRED, zoneTest: readJSON('data/zone_coins_test.json', null) }); } catch")) throw new Error('robot does not write summary.ready (or not inside try/catch)');
     if (!app.includes('function readyHTML(r)') || !app.includes('${(() => { try { return readyHTML(r); } catch (e) { return \'\'; } })()}') || !app.includes("import('./scripts/ready_lib.mjs")) throw new Error('app meter missing');
     if (!app.includes('Risks ' + Math.round(+rob.match(/RISK = ([\d.]+)/)[1] * 100) + '% of its balance per trade')) throw new Error('app note and robot RISK differ'); }); }
 // Sportsbook line record (v12.49): lines saved before the game, graded from the box score, frozen paper tests that cannot be "proven" early.
