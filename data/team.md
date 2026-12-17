@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-17 · Ultron (Fable) · Report · Earlier Zone studies counted again honestly: the Friday 1.5x size holds, nothing else does (v12.61, PR #49)
+Status: done
+- **Why:** the Dec 16 bug (a target touched before the fill counted as a win) put every earlier Zone study in doubt. `research/zone_coins/studies.mjs` re-runs them with the honest count (fill candle replayed on 1-minute candles): Bitcoin, one year, 6 two-month periods, $30 a coin. Output `data/zone_studies.json`, re-run every night (learn.yml), shown in the Zone card.
+- **Rule fixed before the run:** the Friday 08-16 UTC 1.5x size (v12.24) stays only if those trades make money after cost overall, in 4+ of 6 periods, and beat 90% of random picks of the same size.
+- **Verified:** Friday window 55 trades, won 75%, **+$63** a trade (old count 86%, +$129); periods −15 / −6 / +45 / +30 / +127 / +189; ahead of 99% of 2,000 random picks. Passes, so **1.5x stays**. Only 55 trades and the window was found on this same year: a past result, not proof. Live trades with the tag so far: 0.
+- **Verified:** all other times 835 trades, 60%, **−$20**. London −$44 (0 of 6 periods up), weekend −$24 (0 of 6), Asia −$26, New York +$8 (4 of 6), late −$11. Heavy volume −$22, light −$3. With the trend −$11, against −$18. One-at-a-time gate still loses least (−$13,276 total vs −$14,527 vs −$28,347 for every fill). No group made money in every period.
+- **No robot rule changed.** Selftest PASS 157 (it now fails if the Friday window ever fails while the robot still sizes it up).
+- **Theory (not tested):** Zone only in the Friday window, or skipping London and weekends, as its own stream. Needs a fixed rule first and data from before Dec 2025.
+
 ### 2026-12-16 · Ultron (Fable) · Bug · Zone's past test counted wins that never happened; honest count shows no edge (v12.60, PR #48)
 Status: open (counting fixed; Zone keeps trading on practice money until the team decides)
 - **What I was building:** Salim's "more trades" request. Plan: run the tested Zone rule, unchanged, on ETH / SOL / XRP as a second practice stream (research/zone_coins/test.mjs, scripts/zone_coins_lib.mjs).

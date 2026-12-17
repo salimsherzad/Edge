@@ -33,7 +33,18 @@
   research/zone_coins/data/*_m1.json.gz is committed once, new fill candles are fetched each night but not saved: if the step gets slow,
   save the cache from the workflow); robot.json summary.ready.rows has 'zonetest' after the server redeploys; live Zone trades no longer close
   "target" 15 min after a fill unless the candle closed past it.
-  NEXT work (in order): (1) re-run the Zone studies that changed the robot with honest counting (zoneTrades same 'm1'): the Friday-expiry
+  DONE Dec 17 (v12.61, PR #49): NEXT work (1). research/zone_coins/studies.mjs -> data/zone_studies.json (nightly step in learn.yml right
+  after the honest test; app Zone card box "Where Zone made or lost money"; selftest). Honest count, BTC, a year, 6 periods, $30: Friday
+  08-16 UTC 55 trades, 75% won, +$63 (old count 86%, +$129), periods -15 / -6 / +45 / +30 / +127 / +189, ahead of 99% of random picks ->
+  passes the rule fixed before the run (profit overall, 4+ of 6 periods up, above 90% of random) -> 1.5x STAYS (found on the same year: past
+  result only; live xp trades 0 so far). All other times -$20; London -$44 (0 of 6 up), weekend -$24 (0 of 6), Asia -$26, New York +$8
+  (4 of 6), late -$11; heavy volume -$22, light -$3; trend A -$11 / B -$18. Gate: robot -$13,276 total vs spacing only -$14,527 vs every
+  fill -$28,347 (gate stays). No group is up in every period. No robot rule changed.
+  NEXT check: zone_studies.json 'updated' = today after the nightly learn run; expiry.live.n grows after a Friday 08-16 UTC Zone fill
+  (first chance Dec 18); if expiry.keep ever turns false the selftest fails until EXPIRY_SIZE is set to 1 in engine.js (do that then).
+  Ideas from the table (each needs its own test, fixed rule first, out-of-sample = data before Dec 2025 via research/fetch_old.mjs):
+  Zone ONLY in the Friday window or only in New York hours as a smaller stream; skip London + weekends (both 0 of 6 periods up).
+  NEXT work (in order; (1) is done, see above): (1) re-run the Zone studies that changed the robot with honest counting (zoneTrades same 'm1'): the Friday-expiry
   1.5x window (E.expiryWin), US-open, one-at-a-time, heavy-volume approach; undo the 1.5x size if the window fails; (2) look for what is
   still real: before cost Zone makes +$15 a trade vs about +$1 at random times, so a cheaper way in and out (maker orders both sides, a
   resting target order is already a maker fill) could leave a small edge: test with real Coinbase maker fees, never assume; (3) audit the
