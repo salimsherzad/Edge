@@ -379,7 +379,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.60';
+const VERSION = '12.61';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2196,6 +2196,22 @@ function zctHTML() { const b = ZCT && (ZCT.coins || []).find(c => c.id === 'BTC'
     <div class="sm" style="font-size:11px;opacity:.85">Per 1 Bitcoin after the $30 cost. Before cost it is ${money(u.m1.beforeCost)} a trade: the trade is about a coin flip that pays the fees.</div>
     ${others ? `<div style="margin-top:6px;font-size:11px;font-weight:800;opacity:.75">SAME RULE ON OTHER COINS (nothing tuned)</div>${others}` : ''}
     <div class="sm" style="font-size:11px;margin-top:5px;opacity:.85">${ok ? '' : 'So Zone has <b>no tested edge</b> right now. The practice robot keeps trading it with honest counting; the "Ready for real money?" box has a red row for this. '}Re-tested every night${ZCT.updated ? ' · last ' + new Date(ZCT.updated).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}.</div></div>`; }
+// v12.61 (Dec 17): the earlier Zone studies re-counted honestly (research/zone_coins/studies.mjs -> data/zone_studies.json, nightly):
+// which parts of Zone made or lost money after cost, and whether the Friday after-expiry 1.5x size (v12.24) still stands.
+let ZST = null;
+function zstHTML() { const S = ZST; if (!S || !S.expiry || !Array.isArray(S.session)) return '';
+  const G = '#1fd18b', Rd = '#ff4d5e', money = v => (v < 0 ? '−$' : '+$') + Math.abs(v), x = S.expiry;
+  const row = (name, g, bold) => g && g.n ? `<div class="row sm" style="margin:2px 0"><span>${bold ? '<b>' + esc(name) + '</b>' : esc(name)} · ${g.n} trades</span><span style="white-space:nowrap">won <b>${g.win}%</b> · <b style="color:${g.usd > 0 ? G : Rd}">${money(g.usd)}</b> · up ${g.periodsUp} of ${S.periods}</span></div>` : '';
+  const short = n => String(n).replace(/ \(.*\)$/, '');
+  return `<div style="margin:8px 0;padding:9px 10px;border:1px solid var(--line,#2a3140);border-radius:12px">
+    <b style="font-size:13px">Where Zone made or lost money (honest count)</b>
+    <div class="sm" style="font-size:11px;opacity:.85;margin:2px 0 5px">A year of Bitcoin, a trade's average result per 1 Bitcoin after the $30 cost, and in how many of ${S.periods} two-month periods it made money ("up"). Friday after expiry = Friday 3-11 AM New York, right after Bitcoin options expire.</div>
+    ${row('Friday after expiry', x, true)}
+    <div class="sm" style="font-size:11px;margin:1px 0 5px;color:${x.keep ? G : Rd}">${x.keep ? `The robot's ${x.size}x size on these trades stays: still a profit with honest counting (old count said won ${x.oldCount.win}%, ${money(x.oldCount.usd)}). Only ${x.n} trades in a year, so it is a past result, not proof.` : `With honest counting these trades no longer pass, so the robot's ${x.size}x size on them is not supported.`}${x.live && x.live.n ? ` Live practice so far: ${x.live.won} of ${x.live.n} won, ${x.live.pnl < 0 ? '−$' : '+$'}${Math.abs(x.live.pnl).toFixed(2)}.` : ' No live practice trade in this window yet.'}</div>
+    ${row('All other times', x.rest && { ...x.rest, periodsUp: null }, false).replace(/ · up null of \d+/, '')}
+    ${S.session.map(g => row(short(g.name) + ' hours', g)).join('')}${row('Weekend', S.weekend)}
+    ${(S.grade || []).map((g, i) => row(i ? 'Against the trend' : 'With the trend', g)).join('')}
+    <div class="sm" style="font-size:11px;margin-top:5px;opacity:.85">${S.leads && S.leads.length ? 'Made money in every period: ' + esc(S.leads.join(', ')) + ' (a lead to test on new days, nothing switched on).' : 'No time of day, trend side or volume group made money in every period. Nothing was changed in the robot.'} Re-counted every night${S.updated ? ' · last ' + new Date(S.updated).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}.</div></div>`; }
 const ZS_TEST = { win: '74% · 77% · 73%', avg: '+$28 · +$50 · +$50', a: 'similar', rnd: '−$28 to −$35 (54–59% won)' }; // retest with the strict fill rule (Vision's audit, Dec 4) // deduped retest, about 2.7 trades a day
 let ZS = { trades: [], wait: [] };
 function zoneCalc() {
@@ -2240,6 +2256,7 @@ function renderZoneSig() {
     ${open.length && w ? `<div style="margin-top:6px">${w}</div>` : ''}
     <div class="sm" style="margin-top:6px;opacity:.8">Last 7 days: ${done.length ? `<b>${wn} of ${done.length} won</b>, ${tot >= 0 ? '+' : ''}${fmt(tot)}` : 'no finished trades yet'}</div>
     ${(() => { try { return zctHTML(); } catch (e) { return ''; } })()}
+    ${(() => { try { return zstHTML(); } catch (e) { return ''; } })()}
     <details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">How it works and record ▸</summary>
       ${list ? `<div class="sm" style="display:grid;gap:2px;margin-bottom:6px">${list}</div>` : ''}
       <div class="note">Buys the first touch of a strong demand zone, sells the first touch of a strong supply zone. It only counts as filled when price trades a little THROUGH the edge (a touch alone may not fill a real order). Stop just past the zone, target half a normal hourly move. <b>Old 6-month test (too kind, see the box above):</b> won ${ZS_TEST.win}, ${ZS_TEST.avg} a trade after $30 cost; those numbers counted targets touched before the order filled and are no longer trusted. Grade A = the 1-hour trend agrees. <b>Friday after options expiry (8 AM-4 PM UTC = 3-11 AM ET):</b> the robot uses 1.5x size there; that window was picked with the old count and has to be re-tested.${E.expiryWin(Math.floor(Date.now()/1000)) ? ' <b style="color:#4ade80">That window is open now.</b>' : ''} Per 1 BTC; a Micro contract is 1/10.</div></details></div>`;
@@ -2347,7 +2364,7 @@ function brkLiveHTML(L) { if (!L || !L.live || !L.live.bets || !L.price || !L.sa
     + ((L.byDay || []).length ? `Day by day (live / past test): ${L.byDay.slice(-6).map(d => `${d.day.slice(5)} ${cc(d.liveCents)} / ${cc(d.replayCents)}`).join(' · ')}<br>` : '')
     + `<span style="color:var(--mut,#8a93a6)">${L.plain || ''}${L.paper && L.paper.notChecked ? ` ${L.paper.notChecked} early bets were no longer on the robot's list and are not in this check.` : ''} Checked every night. Updated ${new Date(L.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })}.</span></div>`; }
 let BRKR = null; // v12.18: BRK past-price test (research/kalshi_lab/brk_replay.mjs -> data/brk_replay.json, refreshed every night)
-async function loadRobotLog() { loadScalper(); try { ROBOT = await getJSON('data/robot.json?t=' + Date.now()); } catch (e) { } if (!BRKR) { try { BRKR = await getJSON('data/brk_replay.json?t=' + Date.now()); } catch (e) { } } if (!BRKL) { try { BRKL = await getJSON('data/brk_live_check.json?t=' + Date.now()); } catch (e) { } } if (!BRKH) { try { BRKH = await getJSON('data/brk_hour_replay.json?t=' + Date.now()); } catch (e) { } } if (!ZCT) { try { ZCT = await getJSON('data/zone_coins_test.json?t=' + Date.now()); renderZoneSig(); } catch (e) { } } try { CONN = await getJSON('data/connect.json?t=' + Date.now()); } catch (e) { } try { CONNS = await getJSON('data/connect_server.json?t=' + Date.now()); } catch (e) { CONNS = null; } renderRobot(); }
+async function loadRobotLog() { loadScalper(); try { ROBOT = await getJSON('data/robot.json?t=' + Date.now()); } catch (e) { } if (!BRKR) { try { BRKR = await getJSON('data/brk_replay.json?t=' + Date.now()); } catch (e) { } } if (!BRKL) { try { BRKL = await getJSON('data/brk_live_check.json?t=' + Date.now()); } catch (e) { } } if (!BRKH) { try { BRKH = await getJSON('data/brk_hour_replay.json?t=' + Date.now()); } catch (e) { } } if (!ZCT) { try { ZCT = await getJSON('data/zone_coins_test.json?t=' + Date.now()); renderZoneSig(); } catch (e) { } } if (!ZST) { try { ZST = await getJSON('data/zone_studies.json?t=' + Date.now()); renderZoneSig(); } catch (e) { } } try { CONN = await getJSON('data/connect.json?t=' + Date.now()); } catch (e) { } try { CONNS = await getJSON('data/connect_server.json?t=' + Date.now()); } catch (e) { CONNS = null; } renderRobot(); }
 function renderRules() {
   const el = $('rulesCard'); if (!el) return; const R_ = ROBOT && ROBOT.rules; if (!R_ || !R_.sig) { el.innerHTML = ''; return; } const g = R_.sig, h = (R_.hist || []).slice(-6).reverse(), ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
   const live = g.grade, col = !live ? 'var(--mut,#8a99ab)' : g.grade === 'A' ? '#ffd23f' : '#39c6f4', dirTxt = g.d > 0 ? 'LONG ▲' : 'SHORT ▼';

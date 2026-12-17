@@ -307,7 +307,13 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (row.length !== 1 || row[0].ok || !row[0].val.includes('-$15') || M.zoneTestRow(null).length) throw new Error('ready row for the honest Zone test');
     const rb = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'), app = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), wf = fs.readFileSync(new URL('../.github/workflows/learn.yml', import.meta.url), 'utf8');
     const rule = '(k > j || (d > 0 ? x.c >= tp : x.c <= tp))'; if (!rb.includes(rule) || !app.includes(rule)) throw new Error('robot / app still count a fill-candle target without the close check');
-    if (!app.includes('function zctHTML()') || !app.includes("data/zone_coins_test.json?t=") || !wf.includes('research/zone_coins/test.mjs')) throw new Error('honest Zone test not wired (app box / nightly step)'); }); }
+    if (!app.includes('function zctHTML()') || !app.includes("data/zone_coins_test.json?t=") || !wf.includes('research/zone_coins/test.mjs')) throw new Error('honest Zone test not wired (app box / nightly step)');
+    // v12.61: the honest re-count of the Zone studies is wired (nightly step, app box) and its output keeps its shape
+    if (!app.includes('function zstHTML()') || !app.includes("data/zone_studies.json?t=") || !wf.includes('research/zone_coins/studies.mjs')) throw new Error('honest Zone studies not wired (app box / nightly step)');
+    const zs = JSON.parse(fs.readFileSync(new URL('../data/zone_studies.json', import.meta.url), 'utf8')), xw = zs.expiry;
+    if (!xw || typeof xw.keep !== 'boolean' || !(xw.n > 0) || xw.periods.length !== zs.periods || zs.session.length !== 4 || !(zs.all.n > 300)) throw new Error('zone_studies.json shape');
+    if (xw.keep !== (xw.usd > 0 && xw.periodsUp >= 4 && xw.aheadOfRandom >= 0.9)) throw new Error('zone_studies keep does not follow its fixed rule');
+    if (!xw.keep && ZL.E.EXPIRY_SIZE !== 1) throw new Error('Friday window failed the honest count but the robot still sizes it up'); }); }
 // Ready meter (v12.43): go-live list + stricter checks from the robot's own record; display only, written by the robot every run.
 { const M = await import('./ready_lib.mjs');
   t('ready meter: go-live rows, best-trade check, replayed trades out, size, wired in', () => {
