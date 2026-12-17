@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-17 · Ultron (Fable) · Report · Salim's Dec 16 player rules tested as model inputs: "two low games in a row" is real but small, boom-or-bust not strong enough; none switched on (v12.65, PR #52)
+Status: done (shadow; nothing live changed; re-tested every night, switches on by itself if it ever passes)
+- **Why:** Salim's Dec 16 rules (his normal day, not an average carried by big nights; low 2+ games in a row is a warning; skip boom-or-bust players) were only warnings on the screen. Now they are five inputs the model can learn from: `med`, `floor`, `run2`, `jumpy`, and `boom`, the first input on the SPREAD (it widens or narrows that player's own curve, so a low target is less safe for a boom-or-bust player). `scripts/prob_model.mjs`, test `research/nba_prob/inputs_test.mjs` (nightly in learn.yml).
+- **Rule (unchanged since Dec 13, fixed before the run):** kept only if both error measures are lower than the running model in every one of 6 periods and the best 20% of board legs is not worse by more than half a point.
+- **Verified (Dec 1 2025 - Dec 16 2026, 224 days, 563,215 lines, earlier games only; base error 0.17031, best 20% of board legs 82.8%):** two in a row `run2` better in **5 of 6** periods (0.17024), weight +0.07 to +0.14: after two low games he stays a little lower, after two high games a little higher. There is no bounce-back. `boom` better in **4 of 6** (0.17027; fitted strength 0.2 for points / PRA, 0.7 for rebounds / assists) but the best 20% fell to 82.6%. `med`, `floor`, `jumpy`: 2 of 6 each (0.17032-0.17033). All 14 inputs together 0.17005, 5 of 6. **None passed.**
+- **Verified:** tonight's 1,683 player lines are identical before and after the change (max difference 0). Switch-on path dry-run (run2 + boom forced on): engine, ledger and model tickets run. Selftest PASS 166.
+- **Theory:** three inputs now sit at 5 of 6 (games missed, last game, two in a row) and each loses a different period. One combined "recent form" input may pass where each alone does not: it gets a new id and the same rule. The earlier leg check (flagged legs 90.9% vs 93.6%) is mostly already inside the model's numbers.
+
 ### 2026-12-17 · Ultron · Report · Next-window call: the 5 live "weak" spots are all fine on 150 days of replay; no change. Crowd closed +$34
 Status: done (no rule changed)
 - **Verified** (`robot.json summary.nextCall`, 19:42Z): 417 graded calls, 51.1% right (last 50: 64%). Flagged weak (under 47%): RSI under 30 (76 calls, 42%), grade A (45, 42%), big move (45, 42%), Evening (64, 45%), 15m trend against the call (277, 46%).

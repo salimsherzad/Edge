@@ -211,6 +211,17 @@
   lines count should grow through the day (13 games); (b) after 5+ days: test the book line as a model input (walk-forward on the gz rows;
   expected to be the strongest single input) and whether the combos' "book-slid chance" helps hit rate; (c) if E5 / E10 lose (likely: the
   book knows late news), that is the honest answer for Salim: the model cannot beat the sportsbook's price, only cheap Kalshi legs can pay.
+- DONE Dec 17 (v12.65, PR #52): SALIM'S DEC 16 PATTERN RULES AS MODEL INPUTS (was a NEXT idea under the combo rules). Five inputs in prob_model
+  XTRA, all OFF: med (middle game of last 10 vs his level), floor (2nd-lowest of last 10), run2 (last two games both below / above his level),
+  jumpy (minutes sd), boom (FIRST SPREAD INPUT, SPREADX: his own last-10 variance vs the usual curve at his level -> k x exp(-g z), g fitted
+  on earlier games; feature 'dv' on every sample; engine saves dv in the day's ledger only when boom is on; prob_engine grading / prob_tickets /
+  price_moves pass it to kOf; old days read the same). Test (inputs_test, 224 days, 563,215 lines, 6 periods): NONE passed. run2 5 of 6
+  (0.17031 -> 0.17024, weight +0.07 to +0.14: two low games -> stays a bit lower, no bounce-back), boom 4 of 6 (0.17027; g 0.2 pts / pra,
+  0.7 reb / ast; best 20% 82.6% vs 82.8%), med / floor / jumpy 2 of 6. All 14 together 0.17005 (5 of 6). Live chances unchanged (max diff 0).
+  Nightly test is now 16 runs (~11 min on 2 cores; step limit 20 min).
+  NEXT check: prob_inputs.json rows = 15 after the nightly learn run and 'updated' = today (if the step times out at 20 min: raise the limit
+  to 30 in learn.yml). Three inputs sit at 5 of 6 (layoff, last1, run2) and each loses a different period (Dec 2025 / Jan-Feb 2026): try them
+  as ONE combined "recent form" input (new id, same rule) before anything else; boom lost Jan-Mar 2026: try it only for reb / ast (g 0.7 there).
 - NEXT (in order):
   0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today after 09:23 UTC (takes ~6 min on 2 cores; 20-min limit);
      prob.json has 'back' (4 rows) and 'inputs.tested'. If layoff ever passes, check prob.json inputs.on = ['layoff'] and the "why" notes read fine.
@@ -401,3 +412,4 @@
 - Dec 16 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 22:02 UTC, sports robot 21:25 UTC OK + one running 22:10 UTC, h2h + prob + combos + book_props (171 players' lines) + kalshi_props (16 far lines) for Dec 16; learn 19:30 UTC OK: brk_replay / brk_live_check / open_scalps_test / combo test Dec 16; news 22:09 UTC; watch.json 21:28 UTC; prob ledger 5 of 10 fresh days). Pre-tip timer first start due ~23:25 UTC: not checked yet. Open PRs #2 / #6 / #7 still old, left. Did T7 day-combo past test.
 - Dec 17 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:02 UTC, sports robot 10:16 UTC OK, h2h + book_record + kalshi_props for Dec 17 (3 games); news 10:28 UTC; watch.json 08:03 UTC; zone_studies 06:18 UTC; learn.yml last run Dec 16 19:30 UTC (today's nightly not seen yet at 11:14 UTC: check next run; the server watchdog starts it after 26 h)). Day combo Dec 16: 25 legs won 1 of 1, 37 legs 36 of 37, 50 legs 49 of 50. Open PRs #2 / #6 / #7 still old, left. Did T2 / T7 Kalshi price study.
 - Dec 17 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:12 UTC, sports robot 17:25 UTC OK, h2h + prob + pages + combos + book_props + kalshi_props + price_study for Dec 17 (3 games); learn nightly 15:52 UTC OK: zone_studies / brk_live_check / prob_inputs / combo test Dec 17; news 18:03 UTC; watch.json 14:09 UTC; Vision bridge still failing, Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T2 / T7 Kalshi price moves (early vs late).
+- Dec 17 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 22:07 UTC, sports robot 21:25 UTC OK, h2h + prob + combos + price_moves for Dec 17 (3 games); learn 15:52 UTC OK; news 21:09 UTC; Vision bridge still failing (OpenAI credits), Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T1 pattern inputs (none passed).
