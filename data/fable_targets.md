@@ -247,6 +247,22 @@
   Dec 15 file has 249 voids of 455 (lines for players who did not play that day): harmless, but look at why. Ideas: the Kalshi price as a
   model input (T2 NEXT 4) now has a ready data reader; a "today" list of lines where N10 fires only AFTER it is proven; same study at the
   pre-tip run's prices (are legs cheaper in the morning?): needs a second saved snapshot per day.
+- DONE Dec 17 (v12.64, PR #51): KALSHI PRICE MOVES, "buy early or late?" (was the idea "are legs cheaper in the morning?" here and in T7 NEXT 2).
+  scripts/price_moves.mjs + price_moves_lib.mjs in the sports robot right before price_study.mjs: every run adds that run's kalshi_props prices
+  to data/sports/price_moves/DATE.json.gz (per line: first price of the day + last price before HIS tip-off, each with the model chance then)
+  and rebuilds data/sports/price_moves.json (drift: early vs late price error; cost: same legs early vs late; tests: frozen OY10 / ON10 = buy
+  at the open where the model is 10+ points past the full cost, MU5 / MD5 = follow a 5+ point move at the close; control = other side).
+  Early = 4+ h before his game, late = inside 3 h, 3+ h apart. Dec 13-17 rebuilt from the 85 saved commits of kalshi_props.json
+  (research/nba_prob/price_moves_backfill.mjs; needs git fetch --shallow-since=2026-12-12). FRESH_FROM Dec 18. App: Kalshi safest combos >
+  "Buy early or late?". First read (Dec 13-16, 6,521 lines with both prices): late price closer on 4 of 4 days (0.1588 vs 0.1619); buy / sell
+  gap 2.9c -> 1.9c; safe YES legs 93.8c early vs 92.8c late ($0.985 vs $0.996 back, t -10), safe NO 96.5c vs 95.9c ($0.993 vs $1.000):
+  COMBOS ARE CHEAPER CLOSE TO THE GAME. Tests: OY10 $0.91 (195 bets), ON10 $1.31 (296 bets, t 2.1, both halves; same days and mostly the
+  same lines as the price study's N10: ONE lead, not two), MU5 $1.05, MD5 $1.05 (t under 1). NOTHING PROVEN.
+  NEXT check: price_moves.json 'updated' moves every sports run; data/sports/price_moves/TODAY.json.gz 'snaps' grows by 1 a run until the
+  last tip; 'waiting' drops to 0 and gradedDays grows the morning after; freshDays counts from Dec 18. Ideas: tell Salim "place combos in the
+  last 1-2 hours" inside the combo box once 10 days agree; freeze the combos' price check at the late price; a middle snapshot (which hour
+  does the gap close?); ON10 as an alert list only AFTER it is proven; resting buy orders at the morning bid (would the safe legs fill
+  cheaper than the late ask?) needs Kalshi trade prints.
 - NEXT (in order):
   1. Check Dec 13 graded: data/sports/prob_prices/2026-12-13.json.gz exists (~1,000+ rows with "got"), record.priced buckets jumped by
      hundreds of legs, record.veto n up; today.priceSrc = "all Kalshi lines" (if "value legs only": kalshi_props.json was stale or missing).
@@ -384,3 +400,4 @@
 - Dec 16 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:10 UTC + summary.ready, sports robot 17:25 UTC OK (pre-tip timer not due yet: first start ~23:25 UTC), h2h + prob + tickets + pages + combos + book_props + kalshi_props for Dec 16; learn 04:24 UTC OK; news 17:30 UTC; watch.json 16:17 UTC). Open PRs #2 / #6 / #7 still old, left. Did T3/T5 BRK live-vs-replay check.
 - Dec 16 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 22:02 UTC, sports robot 21:25 UTC OK + one running 22:10 UTC, h2h + prob + combos + book_props (171 players' lines) + kalshi_props (16 far lines) for Dec 16; learn 19:30 UTC OK: brk_replay / brk_live_check / open_scalps_test / combo test Dec 16; news 22:09 UTC; watch.json 21:28 UTC; prob ledger 5 of 10 fresh days). Pre-tip timer first start due ~23:25 UTC: not checked yet. Open PRs #2 / #6 / #7 still old, left. Did T7 day-combo past test.
 - Dec 17 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:02 UTC, sports robot 10:16 UTC OK, h2h + book_record + kalshi_props for Dec 17 (3 games); news 10:28 UTC; watch.json 08:03 UTC; zone_studies 06:18 UTC; learn.yml last run Dec 16 19:30 UTC (today's nightly not seen yet at 11:14 UTC: check next run; the server watchdog starts it after 26 h)). Day combo Dec 16: 25 legs won 1 of 1, 37 legs 36 of 37, 50 legs 49 of 50. Open PRs #2 / #6 / #7 still old, left. Did T2 / T7 Kalshi price study.
+- Dec 17 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:12 UTC, sports robot 17:25 UTC OK, h2h + prob + pages + combos + book_props + kalshi_props + price_study for Dec 17 (3 games); learn nightly 15:52 UTC OK: zone_studies / brk_live_check / prob_inputs / combo test Dec 17; news 18:03 UTC; watch.json 14:09 UTC; Vision bridge still failing, Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T2 / T7 Kalshi price moves (early vs late).
