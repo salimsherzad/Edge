@@ -379,7 +379,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.67';
+const VERSION = '12.68';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2174,6 +2174,7 @@ function renderCrowd() {
     <div class="sm" style="margin-top:6px;opacity:.8">${rec}</div>
     <details style="margin-top:8px" ${window.CROWDMORE ? 'open' : ''} ontoggle="window.CROWDMORE = this.open"><summary class="sm" style="cursor:pointer;padding:6px 0">Why, crowd data and record ▸</summary>
       <div class="sm" style="margin-bottom:8px">${why}</div>
+      <div class="sm" style="margin-bottom:8px;color:var(--mut,#8a93a6)">Re-checked Dec 18 on 6 months of real prices (Jun 16 - Dec 18, $30 a coin cost): 174 trades, 36% won, about +$161 a trade per Bitcoin; first third of the time lost, last two won. Tested "only trade with the past week's move": made less, so not added.</div>
       <div style="display:grid;gap:4px" class="sm">${rows.map(([k, v]) => `<div><span style="opacity:.7">${k}:</span> ${v}</div>`).join('')}</div>
       ${list ? `<div class="sm" style="margin-top:8px;display:grid;gap:2px">${list}</div>` : ''}
       <div class="note" style="margin-top:8px">6-month test: ${CS_TEST.n} trades, ${CS_TEST.wr}% won, +$${CS_TEST.avg} a trade after costs, worst losing streak ${CS_TEST.streak} (${CS_TEST.thirds.join(' · ')}). About 2 of 3 trades lose small; the winners pay for them. It lost money in the choppy summer, so size small. Dollar figures are per 1 BTC; a Micro contract is 1/10.</div>

@@ -54,6 +54,8 @@ for (const [a, b] of [[4, 8], [8, 12], [12, 16]]) rep(`  ${a}-${b} min left`, r 
 // random check: same side, same minutes left, random markets
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const R = [];
 for (const r of live) for (let k = 0; k < 20; k++) { const m = M[Math.floor(rnd() * M.length)], ts = Date.parse(m.c) / 1000 - Math.round(r.left) * 60; const b = bet(m, ts, r.d); if (b && !b.skip) R.push({ ...b, t: r.t, pnl: b.pnl }); }
+// v12.68 (Dec 18): FORWARD CHECK. The rule was fixed on Dec 11; bets from then on were never used to choose it.
+{ const F = Date.parse('2026-12-11') / 1000, fw = live.filter(r => r.t >= F); console.log('FORWARD (signals from Dec 11, unseen)'.padEnd(34), '|', 'ALL', S(fw)); }
 console.log('RANDOM same side + minutes left'.padEnd(34), '|', 'ALL', S(R));
 // day bootstrap of CURRENT $/bet
 const days = {}; for (const r of live) (days[Math.floor(r.t / 86400)] ||= []).push(r.pnl); const dv = Object.values(days); let neg = 0;
