@@ -42,3 +42,23 @@ export function restVerdict(stats) { const base = {}; for (const s of STREAMS) b
     const ctl = s.pair ? base[s.pair].ev : 0, enough = v.wnd >= MINWIN && v.days >= MINDAYS;
     return { id: s.id, label: s.label, posted: T.o, n: v.n, fill: T.o ? r4(v.n / T.o) : null, wnd: v.wnd, days: v.days, won: v.won, price: v.price, ev: v.ev, per: T.o ? r4(v.ev * v.n / T.o) : 0, half: v.half, ctl: r4(ctl), t: v.t,
       status: judge(enough, v.ev, v.half, ctl, v.t), queue: T.o ? Math.round(T.qs / T.o) : null, easy: { n: T.ln, fill: T.o ? r4(T.ln / T.o) : null, won: T.ln ? r4(T.lw / T.ln) : null, ev: T.ln ? r4(T.lpnl / T.ln) : 0 } }; }); }
+
+// SPEED CHECK (v12.71, Dec 18, Fable builder, T3): what the paper record above cannot know - how much of a resting stream's result is left
+// when our order arrives LATE. The paper order joins the queue 0.3 s after the signal; a real one needs a round trip to Kalshi, and other
+// robots see the same gap. So for every "leader gap" moment (MG / MGx) the lab also keeps three more paper orders on the same side:
+// '+0' = a copy of the on-time order (so all three cover the same moments), '+1' and '+3' = a NEW order left about 1 and 3 seconds later
+// at the best bid of THAT moment, behind the queue of THAT moment (the book is read again). Same fill rules, same grading.
+// Measurement only: these ids are not in STREAMS, so they can never be PROVEN, followed or called, and MG's own record is not touched.
+export const RACE = [0, 1, 3], RACEOF = ['MG', 'MGx'], RACEMIN = 100, raceId = (v, late) => `${v}+${late}`;
+// Extra columns on a race day row: lt = seconds after the on-time order (sum), mv = how far the best bid had moved by then (sum, dollars),
+// up / dn = orders where the bid was already higher / lower.
+export function addRace(r, orders) { for (const o of orders) { r.lt = r4((r.lt || 0) + (o.lt || 0)); r.mv = r4((r.mv || 0) + (o.mv || 0)); if (o.mv > EPS) r.up = (r.up || 0) + 1; else if (o.mv < -EPS) r.dn = (r.dn || 0) + 1; } return r; }
+export function raceVerdict(stats, started) { const c = v => (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '¢';
+  const rows = []; for (const base of RACEOF) for (const late of RACE) { const days = (stats || {})[raceId(base, late)] || {}, v = verdict(days), T = Object.values(days).reduce((a, r) => (a.o += r.o || 0, a.lt += r.lt || 0, a.mv += r.mv || 0, a.up += r.up || 0, a.dn += r.dn || 0, a), { o: 0, lt: 0, mv: 0, up: 0, dn: 0 });
+    rows.push({ id: raceId(base, late), base, late, posted: T.o, n: v.n, fill: T.o ? r4(v.n / T.o) : null, wnd: v.wnd, days: v.days, won: v.won, price: v.price, ev: v.ev, t: v.t, lateS: T.o ? +(T.lt / T.o).toFixed(2) : null, move: T.o ? r4(T.mv / T.o) : null, up: T.o ? r4(T.up / T.o) : null, dn: T.o ? r4(T.dn / T.o) : null }); }
+  const [a, b, d] = RACE.map(l => rows.find(r => r.base === RACEOF[0] && r.late === l)), ready = [a, b, d].every(r => r.n >= RACEMIN);
+  const text = !a.posted ? 'No orders yet. The first ones come with the next leader gap.'
+    : !ready ? `Still collecting: ${a.n} / ${b.n} / ${d.n} filled orders (on time / 1 s / 3 s late). ${RACEMIN} of each are needed before this says anything.`
+    : a.ev <= 0 ? `Since this check began the on-time order itself made ${c(a.ev)} a fill (${a.n} fills), so there is nothing to keep yet; 1 s late ${c(b.ev)}, 3 s late ${c(d.ev)}.`
+    : `On time ${c(a.ev)} a fill; about 1 second late ${c(b.ev)}; about 3 seconds late ${c(d.ev)} (same moments, ${a.n} / ${b.n} / ${d.n} fills). ${b.ev >= 0.01 ? (d.ev >= 0.01 ? 'The result does not depend on being first: it holds even 3 seconds late.' : 'It holds when 1 second late, not when 3 seconds late.') : 'A 1-second delay takes it away: this would need a very fast connection to be real.'}`;
+  return { started: started || null, need: RACEMIN, rows, ready, verdict: text }; }

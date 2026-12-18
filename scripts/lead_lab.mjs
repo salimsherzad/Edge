@@ -23,7 +23,7 @@
 // to buy one side than the other? B<L>-<TH> = the buyers waiting within the top L price steps are TH% or more heavier on one side. It
 // paper-buys the heavier side at the real ask (the lighter side is the control) and also rests at the bid with / against it (MB / MBx).
 // Kalshi keeps no old order books, so this cannot be tested on past data: the live record is the only test. Same PROVEN bar, SHADOW mode.
-import { bidFromBook, applyTrade, addOrders, newRow, restVerdict, makerFee, gradeFill, STREAMS, LIVE } from './rest_lab.mjs';
+import { bidFromBook, applyTrade, addOrders, newRow, restVerdict, makerFee, gradeFill, STREAMS, LIVE, RACE, raceId, addRace, raceVerdict } from './rest_lab.mjs';
 const API = 'https://api.elections.kalshi.com/trade-api/v2';
 export const fee = p => Math.ceil(0.07 * p * (1 - p) * 100) / 100;
 const r4 = v => +(+v).toFixed(4);
@@ -112,10 +112,11 @@ export function followVerdict(F) { const v = verdict(F.days), enough = v.wnd >= 
 export const REST_TEST = { windows: 190, days: 6, orders: 3128, taker: -2.76, bid: 0.95, fills: [-0.57, -1.14], fillRate: [0.85, 0.91], blocks: [[-0.41, -0.81], [-0.23, -1.38], [-0.99, -1.22]],
   note: '190 windows on 6 days (Nov 18 - Dec 12), an order on each side every minute (3,128 orders): 85-91% were filled within the minute and lost 0.6¢ to 1.1¢ a fill, in all three date blocks. Paying the ask at the same moments lost 2.8¢. The bid would be worth +1.0¢ if every order filled, but the ones that fill are more often the losers. So waiting saves about 2¢ a bet and is still not a profit. One lead, found after the fact and not proven: resting only on the side the Kalshi price moved toward in the last minute, +0.7¢ to +1.4¢ a fill, but it lost in one of the three blocks.' };
 export function createLead(prev) {
-  const S = Object.assign({ started: new Date().toISOString(), stats: {}, pending: [], recent: [], mstats: {}, mpend: [], mstarted: null, follow: {} }, prev && prev.stats ? { started: prev.started, stats: prev.stats, pending: prev.pending || [], recent: prev.recent || [], mstats: prev.mstats || {}, mpend: prev.mpend || [], mstarted: prev.mstarted || null, follow: prev.fstate || {} } : {});
+  const S = Object.assign({ started: new Date().toISOString(), stats: {}, pending: [], recent: [], mstats: {}, mpend: [], mstarted: null, rstarted: null, follow: {} }, prev && prev.stats ? { rstarted: prev.rstarted || null, started: prev.started, stats: prev.stats, pending: prev.pending || [], recent: prev.recent || [], mstats: prev.mstats || {}, mpend: prev.mpend || [], mstarted: prev.mstarted || null, follow: prev.fstate || {} } : {});
   if (!S.mstarted) S.mstarted = new Date().toISOString();
   // Resting orders left over from before a restart could not be watched while the server was down: they are dropped, never graded.
   S.mpend = S.mpend.filter(o => o.done);
+  const raceQ = []; // speed check: orders still to be left 1 s / 3 s after a leader gap (in memory only; lost on a restart, never guessed)
   const mcool = {}; let lastTr = 0, trSeen = 0, feeType = null, feeAt = 0, lastClock = null, mvoid = 0;
   const lead = [], cb = [], cool = {}; let lastSrc = 'OKX', M = null, lastMk = 0, lastGrade = 0, dirty = true, src = 'OKX', okxFails = 0, health = { lead: 0, cb: 0, kalshi: 0, err: '' }, lastFire = null;
   const leaderPx = async () => {
@@ -145,11 +146,19 @@ export function createLead(prev) {
       const d = day(mine[0].close), mf = makerFee(feeType);
       for (const v of [...new Set(mine.map(o => o.v))]) { const st = S.mstats[v] || (S.mstats[v] = {}); const mineV = mine.filter(o => o.v === v && o.done).sort((x, y) => x.t - y.t), F = S.follow[v];
         if (F && F.kind === 'rest') followAdd(F, d, mineV.filter(o => o.s && o.t >= F.t0).map(o => gradeFill(o, res, mf))); // only orders left after the proof
-        addOrders(st[d] || (st[d] = newRow()), mineV, res, mf); }
+        addOrders(st[d] || (st[d] = newRow()), mineV, res, mf); if (v.includes('+')) addRace(st[d], mineV); }
       S.mpend = S.mpend.filter(o => o.tk !== tk); dirty = true; }
     for (const v in S.mstats) { const ds = Object.keys(S.mstats[v]).sort(); while (ds.length > 90) delete S.mstats[v][ds.shift()]; }
     // Follow stage: anything that just passed the PROVEN bar gets its own fresh record from this moment on.
     if (followStart(S.follow, SIGNALS.map(s => ({ id: s.id, ...verdict(S.stats[s.id]) })), restVerdict(S.mstats), now).length) dirty = true; }
+
+  // Speed check (rest_lab.mjs RACE): the late copies of a leader-gap order. The book is read AGAIN at that moment: the order goes to the
+  // best bid of then, behind the queue of then. A read that comes more than 2.5 s after its due time is dropped, not guessed.
+  async function raceDue() { const now = Date.now() / 1000, due = raceQ.filter(j => j.due <= now); if (!due.length) return; for (const j of due) raceQ.splice(raceQ.indexOf(j), 1);
+    const live = due.filter(j => M && j.tk === M.ticker && now - j.due < 2.5 && M.close - now >= 60); if (!live.length) return;
+    const book = await gj(`${API}/markets/${M.ticker}/orderbook?depth=${BOOKDEPTH}`, 4000); if (!book) return; const bid = bidFromBook(book), t3 = Date.now() / 1000;
+    for (const j of live) { const b = bid[j.side]; if (!b || b.p < 0.1 || b.p > 0.9 || t3 - j.due > 2.5) continue;
+      S.mpend.push({ v: raceId(j.v, j.late), tk: j.tk, close: j.close, t: +t3.toFixed(2), until: +(t3 + LIVE).toFixed(2), side: j.side, p: b.p, q0: Math.round(b.q), cum: 0, s: 0, e: 0, lt: +(t3 - j.t0).toFixed(2), mv: r4(b.p - j.p0) }); dirty = true; } }
 
   async function gradePending(now) { lastGrade = now; const tks = [...new Set(S.pending.filter(b => b.close + 20 < now).map(b => b.tk))].slice(0, 3);
     for (const tk of tks) { const j = await gj(`${API}/markets/${tk}`, 8000); const res = j && j.market && j.market.result; const old = S.pending.find(b => b.tk === tk).close + 3600 < now;
@@ -169,6 +178,7 @@ export function createLead(prev) {
     while (lead.length && lead[0][0] < t - 90) lead.shift(); while (cb.length && cb[0][0] < t - 90) cb.shift();
     if (!M || now >= M.close || now - lastMk > 45) await market(now);
     if ((S.pending.length || S.mpend.length) && now - lastGrade > 20) { await gradePending(now); await gradeMaker(now); }
+    if (raceQ.length) await raceDue();
     if (S.mpend.some(o => !o.done) && now - lastTr > 4) await watchTrades(now);
     if (!M || !a) return; const left = M.close - t; if (left < 60 || left > 780) return;
     const fired = []; const g = gapBps(lead, cb, t);
@@ -179,9 +189,11 @@ export function createLead(prev) {
     const book = await gj(`${API}/markets/${M.ticker}/orderbook?depth=${BOOKDEPTH}`, 4000), ask = askFromBook(book), bid = bidFromBook(book); const t2 = Date.now() / 1000;
     // Book signals are read on the minute clock only (one look a minute, 2:00 or more left), from the same book the bets are priced on.
     if (clock && book) for (const s of SIGNALS) { if (s.kind !== 'book') continue; const x = bookImb(book, s.L); if (x == null || Math.abs(x) * 100 < s.TH) continue; fired.push({ s, d: x > 0 ? 1 : -1 }); }
-    if (canRest && book) { const post = (v, side) => { const b = bid[side]; if (!b || b.p < 0.1 || b.p > 0.9) return; S.mpend.push({ v, tk: M.ticker, close: M.close, t: +t2.toFixed(2), until: +(t2 + LIVE).toFixed(2), side, p: b.p, q0: Math.round(b.q), cum: 0, s: 0, e: 0 }); dirty = true; };
+    if (canRest && book) { const post = (v, side) => { const b = bid[side]; if (!b || b.p < 0.1 || b.p > 0.9) return null; const o = { v, tk: M.ticker, close: M.close, t: +t2.toFixed(2), until: +(t2 + LIVE).toFixed(2), side, p: b.p, q0: Math.round(b.q), cum: 0, s: 0, e: 0 }; S.mpend.push(o); dirty = true; return o; };
       if (clock) { lastClock = minute; post('MC', 'yes'); post('MC', 'no'); }
-      for (const [kind, id] of [['jump', 'MJ'], ['gap', 'MG'], ['book', 'MB']]) { const f = fired.find(x => x.s.kind === kind && (kind !== 'book' || x.s.id === MBSIG)); if (!f || (kind !== 'book' && mcool[id] && t - mcool[id] < 60)) continue; /* book: the minute clock already limits it to one a minute */ mcool[id] = t; post(id, f.d > 0 ? 'yes' : 'no'); post(id + 'x', f.d > 0 ? 'no' : 'yes'); }
+      for (const [kind, id] of [['jump', 'MJ'], ['gap', 'MG'], ['book', 'MB']]) { const f = fired.find(x => x.s.kind === kind && (kind !== 'book' || x.s.id === MBSIG)); if (!f || (kind !== 'book' && mcool[id] && t - mcool[id] < 60)) continue; /* book: the minute clock already limits it to one a minute */ mcool[id] = t; const made = [post(id, f.d > 0 ? 'yes' : 'no'), post(id + 'x', f.d > 0 ? 'no' : 'yes')];
+        // Speed check: the same gap moment as an on-time copy ('+0') and as new orders about 1 s and 3 s later (raceDue reads the book again).
+        if (kind === 'gap') for (const o of made) if (o) { if (!S.rstarted) S.rstarted = new Date().toISOString(); S.mpend.push({ ...o, v: raceId(o.v, 0), lt: 0, mv: 0 }); for (const late of RACE) if (late) raceQ.push({ due: t2 + late, late, v: o.v, side: o.side, tk: o.tk, close: o.close, t0: t2, p0: o.p }); } }
       if (S.mpend.length > 1500) S.mpend = S.mpend.slice(-1500); }
     for (const f of fired) { const p = f.d > 0 ? ask.yes : ask.no, po = f.d > 0 ? ask.no : ask.yes; if (p == null || p < 0.1 || p > 0.9) continue;
       const first = !S.pending.some(b => b.tk === M.ticker && b.v === f.s.id); S.pending.push({ v: f.s.id, tk: M.ticker, close: M.close, t: +t2.toFixed(1), left: Math.round(M.close - t2), d: f.d, p, po }); lastFire = { v: f.s.id, d: f.d, p, t: t2, first }; dirty = true; }
@@ -208,7 +220,7 @@ export function createLead(prev) {
       call: live ? { bet: live.d > 0 ? 'UP' : 'DOWN', p: live.p, v: live.v, ...(live.rest ? { rest: 1, until: live.until } : {}) } : { bet: 'NO BET', why: proven.length || frows.some(f => f.status !== 'failed') ? 'No proven signal is firing right now.' : 'No signal has proven an edge yet.' },
       follow: { rows: frows, stake: STAKE, tests: TESTS(), need: { wnd: MINWIN, days: MINDAYS } }, fstate: S.follow,
       verdict: proven.length ? `${proven.length} signal${proven.length > 1 ? 's' : ''} proven on fresh bets (best ${proven[0].label}: ${(proven[0].ev * 100).toFixed(1)}c a bet on ${proven[0].n}).` : all.n ? `No proven edge yet: ${all.n} paper bets in ${wnd} windows, ${(all.pnl / all.n * 100).toFixed(1)}c a bet after fees. Bets in one window share one result, so windows are what count (${MINWIN}+ needed).` : 'No graded paper bets yet.',
-      window: M ? { ticker: M.ticker, close: M.close } : null, waiting: S.pending.length, test: TEST, rest: restState(now), mstats: S.mstats, mpend: S.mpend, mstarted: S.mstarted, health: { leaderAgo: health.lead ? Math.round(now - health.lead) : null, coinbaseAgo: health.cb ? Math.round(now - health.cb) : null },
+      window: M ? { ticker: M.ticker, close: M.close } : null, waiting: S.pending.length, test: TEST, rest: restState(now), race: raceVerdict(S.mstats, S.rstarted), rstarted: S.rstarted, mstats: S.mstats, mpend: S.mpend, mstarted: S.mstarted, health: { leaderAgo: health.lead ? Math.round(now - health.lead) : null, coinbaseAgo: health.cb ? Math.round(now - health.cb) : null },
       stats: S.stats, pending: S.pending, recent: S.recent }; }
   return { tick, state, get dirty() { return dirty; }, clean() { dirty = false; } };
 }
