@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 18",
+  "title": "New speed check: is the best Kalshi 15-min paper result still there if our order arrives 1 or 3 seconds late? (v12.71)",
+  "items": [
+   "The closest thing to a winner in the Kalshi 15-min tests is an order left at the buyers' price when the big exchange is ahead of Coinbase: +3.2¢ a filled order on 689 fills, 6 days. It needs one more day before it can pass the first test.",
+   "But on paper our order is always in line right away. A real order needs time to reach Kalshi, and other robots see the same thing.",
+   "So from now on, at every such moment, the robot also leaves the same paper order about 1 second and 3 seconds later, at the buyers' price of that moment and behind everyone waiting by then. Same fill rules, graded by Kalshi's result.",
+   "It says nothing until each row has 100 filled orders (about 1-2 days). Then it tells you plainly: the result holds when late, or a 1-second delay takes it away.",
+   "Where: Kalshi 15 MIN > Lead test > \"Speed check · what if our order arrives late?\". Runs by itself on the server. It only measures: no call, bet or rule changed. Paper only."
+  ]
+ },
+ {
+  "date": "Dec 18",
   "title": "New test: does our player model know anything Kalshi's price does not? So far: almost nothing (v12.70)",
   "items": [
    "A bet only has value if our model knows something the price does not. The robot now mixes Kalshi's price with our model, learns the mix on earlier days only, and checks it on later days it never saw.",
@@ -186,16 +197,6 @@
    "Found a mistake and fixed it: the robot was throwing away the lines Kalshi prices at 1-2¢ or 99¢. Those are the safest legs (a NO far above his number, a YES far below). They are kept now and marked \"far from his number\".",
    "Your rule tested (\"book says 20 points, say YES to 10\"): half his number hits only 93% for points. For 99% a NO has to be 2.5 times his number for points and PRA, 3 times for rebounds, 4 times for assists; a YES has to be a quarter of his number. The robot now uses this table.",
    "\"0%\" now reads \"under 1%\". The chance on each combo is the real one from the test, not a guess."
-  ]
- },
- {
-  "date": "Dec 16",
-  "title": "Kalshi combos: yellow warnings on risky legs, from each player's own pattern (v12.51)",
-  "items": [
-   "Each combo leg now shows a yellow warning when his own games say be careful: an up-and-down player (a few big nights carry his average, so it is not a real daily level), a target he missed or reached in one of his last 5 games, a small target on a side stat (like 2+ assists), minutes that jump around, or a teammate out or back tonight that changes his role.",
-   "You can drop a warned leg yourself. The robot keeps the combo at 25 or more legs.",
-   "Tested on last season (223 nights): legs with no warning hit 93.6%, legs with a warning 90.9%. But moving warned legs to the back did not make the 25-leg combo win more often (16.3% vs 16.4%), because the model's chance already counts most of it. So the warnings are shown, and the ranking stays by chance.",
-   "Honest number from the same test: a 25-leg combo hit every leg 16% of the time, 37 legs 5%, 50 legs 3%. Single legs hit 92%."
   ]
  }
 ]

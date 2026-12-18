@@ -56,7 +56,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const good = fill(0.18, 0), bad = fill(-0.12, 0); if (good.status !== 'confirmed' || good.wnd !== 240 || bad.status !== 'failed') throw new Error('confirm / fail ' + good.status + ' ' + bad.status);
     const src = fs.readFileSync('scripts/lead_lab.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
     if (!src.includes('o.t >= F.t0') || !src.includes('b.t >= F.t0') || !src.includes('fstate: S.follow') || !src.includes('follow: prev.fstate || {}')) throw new Error('follow record not wired into grading / saving');
-    if (!app.includes('Second check · does a winner keep winning?') || !app.includes('${restHtml}${followHtml}${perpHtml}')) throw new Error('app box missing'); }); }
+    if (!app.includes('Second check · does a winner keep winning?') || !app.includes('${restHtml}${followHtml}${raceHtml}${perpHtml}')) throw new Error('app box missing'); }); }
 // Perp lab (v12.38): the futures reads must use finished minutes only, and the nightly test file must keep its honest shape.
 { const Pl = await import('./perp_lab.mjs');
   t('perp lab: premium, volume and open-interest reads', () => { const rows = []; for (let i = 0; i < 61; i++) rows.push([i * 60, 50000 + 5, 50000, 10, 50000 + 5]);
@@ -157,7 +157,19 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     // 240 windows of fills on 8 days: with-the-jump wins, against loses -> MJ proven, MJx dropped
     const day = (ev, i) => { const x = Rl.newRow(); for (let k = 0; k < 30; k++) { const win = (k * 7 + i) % 10 < (0.5 + ev) * 10 ? 'yes' : 'no'; Rl.addOrders(x, [{ ...O('yes', 0.5, 0), s: 1, e: 1 }, O('yes', 0.5, 0)], win, () => 0); } return x; };
     const W = {}, X = {}; for (let i = 1; i <= 8; i++) { W['2026-12-0' + i] = day(0.2, i); X['2026-12-0' + i] = day(-0.2, i); } const vv = Rl.restVerdict({ MJ: W, MJx: X });
-    if (vv[1].status !== 'proven' || vv[2].status !== 'dropped' || vv[1].fill !== 0.5) throw new Error('proven/dropped ' + JSON.stringify(vv.slice(1, 3))); }); }
+    if (vv[1].status !== 'proven' || vv[2].status !== 'dropped' || vv[1].fill !== 0.5) throw new Error('proven/dropped ' + JSON.stringify(vv.slice(1, 3))); });
+  // Speed check (v12.71): late copies of the leader-gap order are measured only; they must never join the streams that can be PROVEN / followed.
+  t('rest lab: speed check (late orders) measures only', () => { const O = (p, lt, mv, s) => ({ side: 'yes', p, q0: 10, t: 100, until: 160, cum: 0, s, e: s, lt, mv });
+    if (Rl.RACE.join() !== '0,1,3' || Rl.RACEOF.join() !== 'MG,MGx' || Rl.raceId('MG', 1) !== 'MG+1' || Rl.STREAMS.some(x => x.id.includes('+'))) throw new Error('race ids');
+    const mk = (p, lt, mv, wins) => { const x = Rl.newRow(); for (let k = 0; k < 120; k++) { const ord = [O(p, lt, mv, 1)]; Rl.addOrders(x, ord, k < wins ? 'yes' : 'no', () => 0); Rl.addRace(x, ord); } return x; };
+    const st = { 'MG+0': { '2026-12-19': mk(0.5, 0, 0, 66) }, 'MG+1': { '2026-12-19': mk(0.51, 1.2, 0.01, 60) }, 'MG+3': { '2026-12-19': mk(0.52, 3.3, 0.02, 60) } }, R = Rl.raceVerdict(st, '2026-12-18T22:00:00Z'), g = l => R.rows.find(r => r.id === 'MG+' + l);
+    if (R.rows.length !== 6 || !R.ready || g(0).ev !== 0.05 || g(1).ev !== -0.01 || g(1).lateS !== 1.2 || g(1).move !== 0.01 || g(1).up !== 1 || g(3).ev !== -0.02 || g(0).up !== 0) throw new Error('race rows ' + JSON.stringify(R.rows.slice(0, 3)));
+    if (!/1-second delay takes it away/.test(R.verdict)) throw new Error('race verdict ' + R.verdict);
+    const young = Rl.raceVerdict({ 'MG+0': { '2026-12-19': Rl.addOrders(Rl.newRow(), [O(0.5, 0, 0, 1)], 'yes', () => 0) } }); if (young.ready || !/Still collecting/.test(young.verdict)) throw new Error('young race record must not conclude');
+    if (Rl.restVerdict(st).some(r => r.posted) ) throw new Error('race orders leaked into the real streams');
+    const src = fs.readFileSync('scripts/lead_lab.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
+    if (!src.includes("if (v.includes('+')) addRace(st[d], mineV)") || !src.includes('race: raceVerdict(S.mstats, S.rstarted)') || !src.includes('rstarted: prev.rstarted || null') || !src.includes('raceQ.push(')) throw new Error('speed check not wired into the lab');
+    if (!app.includes('Speed check · what if our order arrives late?')) throw new Error('app box missing'); }); }
 // Session-open scalps (v12.20): open times follow daylight saving, same-candle stop+target = stop, cost charged, and the live stream
 // gives the same trade no matter how often it runs (no double counting).
 { const O = await import('./open_scalps_lib.mjs'), St = await import('./open_scalps.mjs');
