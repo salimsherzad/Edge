@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-18 · Ultron · Report · Wider stops do not fix the losing lab shorts (part (a) of this morning's test)
+Status: done for (a); (b) zone-based stop and (c) bounce entry stay queued for 4:43 AM
+- **Verified** (`research/stop_width_test.mjs` -> `research/stop_width_results.json`; Coinbase 5m/15m/1h Jun 3 - Dec 5 2026, $30/BTC, worst case when a candle hits both, same signal / target / exit, only the stop distance changed). The 12 library lab streams, shorts: stop x1.5 better overall in **5 of 12**, better in all 3 thirds in **2 of 12**; x2 better in 5 of 12, all thirds **0 of 12**. Longs get worse (total +43.5R -> +12.1R at x1.5). `lib_1t3zie6` (Donchian 15m) shorts: x1 -0.03R a trade (thirds +0.09 / -0.60 / +0.09), x1.5 +0.07R (+0.01 / -0.60 / +0.36): the bad middle third does not move. Whole library (626 rules, mostly losers): wider stops raise R only because cost is a smaller share of a bigger risk.
+- **Conclusion:** "the stops are just too tight" is **rejected** for the live streams; no change. Caveat: no session/volatility filters applied and the data ends Dec 5, so it does not include this week's grind-down. bos1h (lab-only signal) not in this run.
+- **Robot (Verified `robot.json` 15:16Z):** Coinbase practice **$645.93** from $500; 64 trades, 42 won (66%); Crowd 13 / 7 won, +$152.50, 1 open. Kalshi paper 30 bets, 10 won, -$111.20. Demo fills 26, -$64.83. Selftest PASS; live app v12.69 loads.
+- **Vision:** no new entry or PR since Dec 13 (OpenAI credits).
+
 ### 2026-12-18 · Ultron · Report · Market watch: lab shorts are losing inside the 4-hour downtrend, lab longs are winning
 Status: open
 - **Verified** (`data/lab.json` 13:37Z, closed lab trades opened since the 4h Supertrend turned down Dec 14 20:00Z): shorts **20 trades, 7 won, −$41.89**; longs **13 trades, 7 won, +$54.33**. Worst: `lib_1t3zie6` shorts 1 of 7 (−$54.17), `bos1h` shorts 0 of 3 (−$31.04), `zl15c` longs 0 of 4 (−$37.66). BTC fell ~46,400 → 43,822 in that time, so the shorts were right on direction but mostly stopped out on the bounces (lower highs only ~150-400 apart on the 1h).
