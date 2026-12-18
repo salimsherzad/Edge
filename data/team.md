@@ -151,6 +151,18 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-18 · Ultron (Fable) · Report · Head-to-head reasons tested: teammates out and defense vs his position are real; back-to-back, blowout risk and long rest are not proven (v12.69, PR #55)
+Status: done
+**Verified** (research/nba_h2h/factors_test.mjs -> data/sports/h2h_factors.json, re-run every night): 30,739 player-games, 2025-10-30 to
+2026-12-17, 6 periods. Rule written before the run: PROVEN = the forecast is better with the reason in all 5 later periods (learned from
+earlier games only) and it points the same way in all 6 periods. Teammates out: points -8.1% (back) / +9.5% (out), rebounds -6.9 / +8.0,
+assists -7.4 / +8.7, PROVEN on every stat. Opponent defense vs his position: points -3.6 / +3.3, rebounds -4.3 / +3.8, assists -5.1 / +4.4,
+PROVEN on every stat. His games vs this team: PROVEN for rebounds and assists. Back-to-back: points +1.7% (better in 4 of 5, same way in
+4 of 6), NOT proven on any stat. Blowout risk: 1 of 5. Long rest: 1 of 5. Pace: only a lean for rebounds (4 of 5, 5 of 6).
+**Verified**: display only. Engine run before / after: 0 of 279 players' chances changed. Selftest PASS.
+**Theory**: a star rested on a back-to-back is not in this test (he has no box-score line); that needs its own count from the DNP rows.
+App: Sports > NBA > Head-to-head: blue "Measured for tonight" lines per player, folded box "What really moves a player's number (tested)".
+
 ### 2026-12-18 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:41Z):** Coinbase practice **$640.46** from $500; 63 trades, 41 won (65%). Crowd 12 / 6 won, **+$147.03**, 1 open SHORT from $45,396 (+$12.55). Zone retired Dec 17 (22 clean trades, 14 won, −$76.48). Kalshi paper **30 bets, 10 won, −$111.20**. Kalshi demo fills: 26 filled, −$64.83.
 - **Tested today:** Crowd + "only with the past week's move" (Liu & Tsyvinski) → **rejected** (+$107 vs +$161 a trade, 1 of 3 thirds better, beats 37% of random). Kalshi Zone bets on unseen days → watch, no change (forward 12 bets −$26; live/replay mismatch was the pre-Dec-14 bug). Pick safety levels → in line (solid 87% at ~89% stated).

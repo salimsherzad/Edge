@@ -170,7 +170,19 @@
 
 ## T0 Head-to-head for every game
 - DONE: built and merged (scripts/h2h.mjs -> data/sports/h2h.json; weak spots, good/max lines, matchup leans). Dec 11 check: file is for today, 1 game.
-- NEXT: more "what changed" reasons (rest days, pace vs his usual) only where a test shows they matter; other leagues with ESPN box scores (NFL, NHL, WNBA, college).
+- DONE Dec 18 (v12.69, PR #55): REASONS TEST (was the NEXT here). research/nba_h2h/factors_test.mjs -> data/sports/h2h_factors.json (nightly step
+  in learn.yml, 8 s): every reason the model reads (FEATS 2-13) x 5 stats, 30,739 player-games, 6 periods; PROVEN = better forecast with it in
+  all 5 later periods (fit on earlier only) + same sign in all 6; LEANS = 4+ of 5 and 5+ of 6. PROVEN: defense vs his position (-4% / +4%),
+  teammates out (-8% / +9%), his games vs this team (reb, ast, pra), minutes trend (pra). LEANS: home (pts, ast), out at his position, pace
+  (rebounds only). NOT SHOWN on any stat: back-to-back (pts +1.7%), blowout risk, long rest. scripts/h2h_factors_lib.mjs: movesOf -> prob.json
+  players[].moves ([label, {stat: pct}, proven 1/0], top 4, display only, chances unchanged) + unproven -> h2h.mjs b2b / blowout notes grey
+  "no drop found (tested)". App: blue "Measured for tonight" on each H2H card, folded table "What really moves a player's number (tested)",
+  "no clear matchup edge" notes folded. Selftest "H2H measured reasons".
+  NEXT check: h2h_factors.json 'ran' = today after the nightly learn run; prob.json players have 'moves' after the next sports run (if not:
+  the file was missing when the engine ran); h2h.json b2b notes read "(tested)". Only players who PLAYED are counted: a "star rested on a
+  back-to-back" test needs DNP rows (how often 30+ min players sit on a b2b, and who gets the minutes) -> that is the next real T0 reason.
+- NEXT: (1) rest-on-back-to-back from DNP rows (above); (2) the per-stat sizes could replace the rules of thumb in h2h.mjs up / dn notes
+  ("X out -> more shots") with the measured size; (3) other leagues with ESPN box scores (NFL, NHL, WNBA, college).
 
 ## T1 Player-probability engine (main)
 - DONE Dec 11 (v12.02, PR #11): scripts/prob_model.mjs + scripts/prob_engine.mjs in the sports robot (after head-to-head), SHADOW mode.
