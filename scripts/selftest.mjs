@@ -428,6 +428,36 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/price_moves.mjs')) throw new Error('not in the sports robot');
     const j = JSON.parse(fs.readFileSync('data/sports/price_moves.json', 'utf8')); for (const x of j.tests) if (x.status === 'proven' && !(x.fresh.n >= 300 && x.fresh.days >= 10 && x.fresh.roi > 0 && x.fresh.t >= 2)) throw new Error('proven too early: ' + x.id);
     const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function priceMovesHTML(M)') || !app.includes("try { return priceMovesHTML(PMV); } catch (e) { return ''; }")) throw new Error('app box missing'); }); }
+// Price + model mix (v12.70): the mix is fitted on earlier days only; a useless model gets no weight; nothing is proven on days already seen.
+{ const Pb = await import('./price_blend_lib.mjs');
+  t('price mix: walk-forward, model weight honest, frozen tests, proven only on new days', () => {
+    let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648, cl = p => Math.min(0.97, Math.max(0.03, p));
+    // truth = the "true" chance; the price sees it with a little noise; the model is either pure noise (knows nothing) or sees truth too
+    const mk = (date, n, modelKnows, flip) => ({ date, rows: Array.from({ length: n }, (_, i) => { const tr = 0.1 + 0.8 * rnd(), pr = cl(tr + (rnd() - 0.5) * (modelKnows ? 0.3 : 0.04)), m = modelKnows ? cl(tr + (rnd() - 0.5) * 0.04) : cl(0.1 + 0.8 * rnd()), hit = rnd() < tr ? 1 : 0; return ['P' + (i % 60), 'pts', 10, +m.toFixed(3), +(pr + 0.005).toFixed(3), +(pr - 0.005).toFixed(3), (flip ? 1 - hit : hit) ? 12 : 8]; }) });
+    const dd = (mo, k) => mo + String(k + 1).padStart(2, '0');
+    seed = 7; const dumb = Pb.buildBlend(Array.from({ length: 12 }, (_, k) => mk(dd('2027-01-', k), 600, false)));
+    if (!dumb.now || dumb.now.share > 0.08 || dumb.now.t >= 2 || dumb.status === 'proven') throw new Error('a model that knows nothing must get no weight: ' + JSON.stringify(dumb.now) + ' ' + dumb.status);
+    seed = 7; const smart = Pb.buildBlend(Array.from({ length: 13 }, (_, k) => mk(dd('2027-01-', k), 600, true)));
+    if (smart.status !== 'proven' || !(smart.now.share > 0.6) || !(smart.fresh.mix < smart.fresh.price) || smart.freshDays !== 10) throw new Error('a model that knows more must read proven: ' + smart.status + ' ' + JSON.stringify(smart.now) + ' ' + smart.freshDays);
+    seed = 7; const seen = Pb.buildBlend(Array.from({ length: 13 }, (_, k) => mk(dd('2026-12-', k), 600, true)));
+    if (seen.status !== 'testing' || seen.freshDays !== 0 || seen.tests.some(x => x.status !== 'testing')) throw new Error('days already seen must not prove anything');
+    // walk-forward: the forecast for a day must not depend on that day's own results
+    seed = 7; const A = Array.from({ length: 5 }, (_, k) => mk(dd('2027-01-', k), 600, true)); seed = 7; const B2 = Array.from({ length: 5 }, (_, k) => mk(dd('2027-01-', k), 600, true, k === 4));
+    const la = Pb.buildBlend(A).byDay.at(-1), lb = Pb.buildBlend(B2).byDay.at(-1); if (la.date !== '2027-01-05' || la.c !== lb.c || la.share !== lb.share) throw new Error('the mix used the day it was scored on');
+    if (Pb.buildBlend(A).byDay[0].date !== '2027-01-04') throw new Error('the mix must wait for ' + Pb.MIN_FIT + ' earlier lines');
+    // a bet must clear the fee: mix 0.53 vs ask 0.50 -> cost 0.5175 -> M1 fires, M3 does not; and it takes the better side
+    const T = id => Pb.TESTS.find(x => x.id === id), r = ['A', 'pts', 10, 0.6, 0.5, 0.48, 12];
+    const b1 = Pb.betFor(T('M1'), r, 0.53); if (!b1 || b1.side !== 'yes' || b1.win !== 1 || Pb.betFor(T('M3'), r, 0.53) || Pb.betFor(T('M1'), r, 0.5)) throw new Error('bet must count the fee');
+    const bn = Pb.betFor(T('M3'), r, 0.3); if (!bn || bn.side !== 'no' || bn.win !== 0 || bn.pnl !== -1) throw new Error('NO side');
+    if (Pb.sample('d', ['A', 'pts', 10, 0.6, 0.5, 0.48, null]) || Pb.sample('d', ['A', 'pts', 10, 0.6, 0.5, null, 9])) throw new Error('void / unpriced rows must be left out');
+    if (Pb.FRESH_FROM !== '2026-12-18' || Pb.TESTS.map(x => x.id + x.need).join() !== 'M10.01,M30.03') throw new Error('the frozen rules must not move (a new rule = a new id)');
+    const tn = Pb.tonight({ a: 0, b: 1, c: 0 }, { 'A B': { pts: [[10, 0.5, 0.48], [15, 0.3, 0]] } }, () => 0.9); if (tn.length !== 1 || tn[0].edge > 0) throw new Error('tonight list');
+    if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/price_blend.mjs')) throw new Error('not in the sports robot');
+    const src = fs.readFileSync('scripts/price_blend.mjs', 'utf8'); if (!src.includes('list: proven ?')) throw new Error("tonight's list must wait for a proven test");
+    const j = JSON.parse(fs.readFileSync('data/sports/price_blend.json', 'utf8')); if (j.status === 'proven' && !(j.freshDays >= 10 && j.fresh.mix < j.fresh.price && j.now.t >= 2)) throw new Error('mix proven too early');
+    for (const x of j.tests) if (x.status === 'proven' && !(x.fresh.n >= 300 && x.fresh.days >= 10 && x.fresh.roi > 0 && x.fresh.t >= 2)) throw new Error('proven too early: ' + x.id);
+    if ((j.tonight && j.tonight.list || []).length && !j.tests.some(x => x.status === 'proven')) throw new Error('an unproven list is published');
+    const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function priceBlendHTML(P)') || !app.includes("try { return priceBlendHTML(PBL); } catch (e) { return ''; }")) throw new Error('app box missing'); }); }
 // BRK live check (v12.57): live paper bets vs Kalshi's price record and the replay in the same windows; the verdict must be the honest one.
 { const Bl = await import('../research/kalshi_lab/brk_live_lib.mjs');
   const mkW = (n, liveP, recP) => { const M = [], C = {}, live = [], rep = []; for (let i = 0; i < n; i++) { const o = 1797000000 + i * 900, tk = 'W' + i, win = i % 10 < 7; M.push({ t: tk, o: new Date(o * 1000).toISOString(), res: win ? 'yes' : 'no' });

@@ -67,6 +67,8 @@ jobs:
         run: timeout 120 node scripts/price_moves.mjs || echo "price moves failed (kept the last file)"
       - name: Kalshi price study (targets T2 / T7, Dec 17 - every saved Kalshi player line vs the box score - is the price fair, model vs price, 4 frozen paper tests on YES and NO)
         run: timeout 120 node scripts/price_study.mjs || echo "price study failed (kept the last file)"
+      - name: Price + model mix (targets T1 / T2, Dec 18 - does the model know anything Kalshi's price does not - mix fitted on earlier days only, scored on later days, 2 frozen paper tests; shadow)
+        run: timeout 120 node scripts/price_blend.mjs || echo "price mix failed (kept the last file)"
       - name: Sportsbook player lines (Salim, Dec 16 - DraftKings over/under lines and which side the odds lean to, free via ESPN; third opinion for the combos)
         run: timeout 180 node scripts/book_props.mjs || echo "book lines failed (combos run without them)"
       - name: Sportsbook line record (targets T1 / T2, Dec 16 - saves every sportsbook player line, grades it from the box score next day, frozen paper tests of model vs sportsbook)
