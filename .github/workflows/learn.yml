@@ -17,7 +17,7 @@ concurrency:
 jobs:
   learn:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,7 +49,7 @@ jobs:
         run: node research/fetch_1m.mjs 150 /tmp/btc1m.json.gz && node research/next_window/mistake_check.mjs /tmp/btc1m.json.gz
       - name: Player model - test the extra inputs again on every game so far (an input is switched on only if it passes in every period)
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: node research/nba_prob/inputs_test.mjs
       - name: Kalshi safest combos - past-season test (how often ALL legs really hit on nights the model never saw)
         continue-on-error: true
