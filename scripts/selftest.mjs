@@ -42,6 +42,21 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (L.SIGNALS.filter(s => s.kind === 'book').length !== 3 || !L.SIGNALS.some(s => s.id === L.MBSIG)) throw new Error('book signals missing');
     const buf = []; for (let i = 0; i <= 10; i++) buf.push([100 + i, 50000 * (1 + i * 1e-4)]); const r = L.retBps(buf, 110, 5); if (!(r > 4.9 && r < 5.1)) throw new Error('ret ' + r); if (L.retBps(buf, 120, 5) !== null) throw new Error('stale price used'); }); }
 // Rest lab (v12.26): a resting paper order fills only when real trades would have filled it; no fill = no bet; restarts never invent fills.
+// Follow stage (v12.66): PROVEN starts a second record from zero by itself; only bets after that moment count; it is never restarted;
+// CONFIRMED needs the full bar again on the new record alone, and a record at or below zero by then has FAILED.
+{ const L = await import('./lead_lab.mjs');
+  t('lead lab: follow stage (second record after PROVEN)', () => { if (L.TESTS() !== 25 || L.STAKE !== 5) throw new Error('tests ' + L.TESTS());
+    const pr = { id: 'G3', status: 'proven', n: 500, wnd: 200, days: 8, ev: 0.03, t: 2.4, first: { status: 'testing', n: 200, days: 8, ev: 0.01, t: 0.5 } }, fo = { id: 'G5', status: 'testing', n: 400, wnd: 180, days: 8, ev: 0.005, t: 0.4, first: { status: 'proven', n: 180, days: 8, ev: 0.04, t: 2.2 } }, no = { id: 'J3-8', status: 'testing', first: { status: 'dropped' } };
+    const rest = [{ id: 'MG', status: 'proven', n: 680, wnd: 330, days: 7, ev: 0.041, t: 2.65 }, { id: 'MGx', status: 'dropped', n: 600, wnd: 330, days: 7, ev: -0.04, t: -2.7 }], F = {};
+    const st = L.followStart(F, [pr, fo, no], rest, 1000); if (st.join() !== 'G3,G5,MG' || F.G3.kind !== 'all' || F.G5.kind !== 'first' || F.G5.at.wnd !== 180 || F.MG.kind !== 'rest' || F.MG.t0 !== 1000 || F.MGx || F['J3-8']) throw new Error('start ' + JSON.stringify(F));
+    L.followAdd(F.MG, '2026-12-19', [{ win: 1, p: 0.52, pnl: 0.48 }, { win: 0, p: 0.4, pnl: -0.4 }]); if (F.MG.bets !== 2 || F.MG.usd !== -0.48 || F.MG.peak !== 4.32 || F.MG.dd !== 4.8) throw new Error('wallet ' + JSON.stringify(F.MG));
+    if (L.followStart(F, [pr, fo], rest, 2000).length || F.MG.t0 !== 1000 || F.MG.bets !== 2) throw new Error('follow record restarted');
+    if (L.followVerdict(F.MG).status !== 'confirming' || L.followVerdict(F.G3).n !== 0) throw new Error('verdict on a young record');
+    const fill = (ev, seed) => { const X = L.newFollow('rest', {}, 0); for (let d = 1; d <= 8; d++) for (let i = 0; i < 30; i++) { const win = (i * 7 + d + seed) % 10 < (0.52 + ev) * 10 ? 1 : 0; L.followAdd(X, '2026-12-0' + d, [{ win, p: 0.5, pnl: win - 0.5 }]); } return L.followVerdict(X); };
+    const good = fill(0.18, 0), bad = fill(-0.12, 0); if (good.status !== 'confirmed' || good.wnd !== 240 || bad.status !== 'failed') throw new Error('confirm / fail ' + good.status + ' ' + bad.status);
+    const src = fs.readFileSync('scripts/lead_lab.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
+    if (!src.includes('o.t >= F.t0') || !src.includes('b.t >= F.t0') || !src.includes('fstate: S.follow') || !src.includes('follow: prev.fstate || {}')) throw new Error('follow record not wired into grading / saving');
+    if (!app.includes('Second check · does a winner keep winning?') || !app.includes('${restHtml}${followHtml}${perpHtml}')) throw new Error('app box missing'); }); }
 // Perp lab (v12.38): the futures reads must use finished minutes only, and the nightly test file must keep its honest shape.
 { const Pl = await import('./perp_lab.mjs');
   t('perp lab: premium, volume and open-interest reads', () => { const rows = []; for (let i = 0; i < 61; i++) rows.push([i * 60, 50000 + 5, 50000, 10, 50000 + 5]);

@@ -91,3 +91,14 @@ Question: does the Bitcoin perpetual future (the leveraged market) know somethin
   the information is real, but it is already in Kalshi's price.
 - Forward test built in: `fresh` in the output grades each signal on days from Dec 16 only (150+ windows, 7+ days, +1c, both halves, ahead of the
   opposite side, t >= 2 = PROVEN). Nothing in the live lab follows it until then.
+
+## Follow stage (v12.66, Dec 17): a second, fresh record after PROVEN
+- Why: 25 tests run side by side (9 signals x 2 records + 7 resting streams), so one can pass the PROVEN bar by luck. Live at the time:
+  resting stream MG ("with the leader gap", order at the bid) 580 fills, 278 windows, 6 days, +4.4c a fill, halves +4.6 / +4.2, t 2.57,
+  opposite side -5.0c; taker G3 on the same signal +1.25c after the fee (t 0.9). Only the 7th day was missing.
+- Rule (fixed before any signal passed): the moment a test is PROVEN, `followStart` opens a new record from zero (`fstate` in
+  data/lead_lab.json on 'live'); only bets / orders made after that moment are added (`followAdd`), $5 paper bets, whole contracts.
+  CONFIRMED = the same bar again on the new record alone (150+ windows, 7+ days, +1c, both halves up, t >= 2). FAILED = enough data and
+  at or below zero: never called again. A follow record is never restarted or deleted.
+- Not modelled by the paper order: the race against other resting orders that react to the same gap (we assume our place in the line is
+  right behind what the book showed 0.3 s earlier). Real money stays Salim's call and only after CONFIRMED.
