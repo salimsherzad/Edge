@@ -222,6 +222,15 @@
   NEXT check: prob_inputs.json rows = 15 after the nightly learn run and 'updated' = today (if the step times out at 20 min: raise the limit
   to 30 in learn.yml). Three inputs sit at 5 of 6 (layoff, last1, run2) and each loses a different period (Dec 2025 / Jan-Feb 2026): try them
   as ONE combined "recent form" input (new id, same rule) before anything else; boom lost Jan-Mar 2026: try it only for reb / ast (g 0.7 there).
+- DONE Dec 18 (v12.67, PR #54): RECENT-FORM BUNDLE (was "try them as ONE combined input"). research/nba_prob/inputs_test.mjs BUNDLE { form3:
+  layoff + last1 + run2 } = one candidate, own id, same rule; if it passes, prob_inputs.json switchOn lists the three members (engine unchanged).
+  Test (225 days, 564,397 lines, 6 periods): squared error lower 6 of 6, log error 5 of 6 (period 0, Dec 1 2025 - Jan 8 2026: 0.51132 ->
+  0.51133), all 0.17031 -> 0.17005, best 20% 83.0% vs 82.9%. NOT KEPT, nothing on. Singles today: layoff 0.17015, last1 0.17020, run2 0.17024
+  (5 of 6 each). learn.yml: inputs step limit 30 min, job 45 min (17 model runs; ~14 min on 2 cores here).
+  NEXT check: prob_inputs.json rows = 16 and 'updated' = today after the nightly learn run; the form3 row shows in the app list after the
+  next sports run (prob.json inputs.tested.rows). Do NOT loosen the rule or try more bundles until one wins (each extra try = more luck).
+  If form3 passes one night: prob.json inputs.on = [layoff, last1, run2]; check the "why" notes and the ledger grade the next day.
+  Period 0 is the weak spot for every input (first weeks, only one season of history then): that is T1 NEXT 2 (early-season handling).
 - NEXT (in order):
   0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today after 09:23 UTC (takes ~6 min on 2 cores; 20-min limit);
      prob.json has 'back' (4 rows) and 'inputs.tested'. If layoff ever passes, check prob.json inputs.on = ['layoff'] and the "why" notes read fine.
@@ -378,6 +387,7 @@
   NEXT check: robot.json closed has zone:1:1797307200 (how stop, gone 1) and balance ~613.86 (if still open: the server did not pick up the new
   robot.mjs); 'dropped' stays empty. Open: give Crowd trades the same own-level check (read how its stop is judged first).
   Then back to T6 (stock + coin watch DONE Dec 15; next T6 items: Ready meter / size line on the Trade tab, second trade signal search).
+- Dec 18 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:05 UTC, lead lab 06:13 UTC, sports robot 05:57 UTC OK, h2h + prob + combos + price study / moves for Dec 18, watch 05:57 UTC; nightly learn Dec 17 OK, 15 min). MG follow record not started yet (7th day comes Dec 19 UTC). Did T1 recent-form bundle.
 - Dec 17 (5th run): all alive (kalshi_flow 02:13 UTC Dec 18, robot.json 02:07 UTC, lead lab 02:10 UTC leader OKX, sports robot 01:25 UTC OK, h2h + prob + combos + price study / moves for Dec 17, watch 00:24 UTC). Vision bridge still fails (OpenAI credits, Salim's call). Did T3 follow stage.
 - Dec 11 check: server alive (live branch kalshi_flow committed every minute; robot.json 10:47 UTC), sports robot last run OK, h2h for today.
 - Dec 11 (2nd run): all alive (kalshi_flow 18:12 UTC, robot.json 18:04 UTC, h2h + prob.json for today).
