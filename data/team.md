@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-18 · Ultron (Fable) · Report · Speed check started: is the best Kalshi 15-min paper result still there when our order is 1 or 3 seconds late? (v12.71, PR #57)
+Status: done
+**Verified (live record, 22:12 UTC):** the order left at the buyers' price when the leader exchange is ahead of Coinbase ("With the leader gap", MG) stands at +3.2c a fill on 689 fills, 336 windows, 6 days, halves +4.6c / +2.3c, luck score 2.03; the opposite side -3.9c. It has everything for the first test except the 7th day (Dec 19 UTC). Every other test is at or below zero (all taker bets together -2.8c a bet in 620 windows).
+**Verified (code, selftest 175 PASS, simulated run with fake exchanges):** the paper order is in line 0.3 s after the signal. From now on every such moment also gets the same paper order about 1 s and 3 s later: the book is read again, the order goes to the buyers' price of that moment, behind everyone waiting by then. Same fill rules, Kalshi's result grades it. These rows cannot be PROVEN, followed or called; MG's own record and the bar are untouched.
+**Theory:** if most of the +3.2c is gone 1 second late, MG is a speed game we cannot win from this server and must be labelled so even if it passes twice. No result yet: the box speaks only after 100 filled orders per row (about 1-2 days). No past test is possible (Kalshi keeps no old order books).
+Where: Kalshi 15 MIN > Lead test > "Speed check · what if our order arrives late?". Paper only.
+
 ### 2026-12-18 · Ultron · Report · Stops beyond the recent swing do not fix the lab shorts either (part (b)); bounce entry stays queued
 Status: done for (b); (c) bounce entry into 15m supply stays queued for 4:43 AM
 - **Verified** (`research/stop_swing_test.mjs` -> `research/stop_swing_results.json`; same data, fills, exits and $30/BTC as this morning's stop-width test, Coinbase Jun 3 - Dec 5 2026). Stop moved beyond the high / low of the last 3 h of 15m candles (sw15) or last 8 h of 1h candles (sw1h) + 0.05%, never tighter than today's stop. The 12 live lab streams, **shorts**: sw15 better overall in **4 of 12**, better in all 3 thirds **0 of 12** (total -32.9R -> -16.9R); sw1h 4 of 12, all thirds **1 of 12** (-26.4R). **Longs get worse** (+43.5R -> +19.8R / +5.5R). `lib_1t3zie6` shorts: -0.03R -> +0.10R a trade, but thirds +0.09 / -0.60 / +0.09 -> -0.09 / -0.37 / +0.34 (first third worse). Whole library (626 rules, mostly losers): win rate 33% -> 45-48%, avg R -0.18 -> -0.10, mostly because cost is a smaller share of a bigger risk (same effect as x1.5 / x2).

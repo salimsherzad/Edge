@@ -373,6 +373,18 @@
   moment, n growing ~100 fills a day. Do NOT touch MG's numbers or the bar. If MG stays under the bar (t < 2 on day 7) nothing starts: fine.
   Then (only while MG is in its second check): measure what paper cannot: how fast the bid moves after a gap fires (book 1 s and 3 s
   later, is our price still the best bid?) as extra columns on the MG orders, to say how much of the +4.4c survives a real queue race.
+- DONE Dec 18 (v12.71, PR #57): SPEED CHECK (was the "then" under the follow stage; built before MG passes so the data is there when it does).
+  scripts/rest_lab.mjs RACE / raceId / addRace / raceVerdict + scripts/lead_lab.mjs raceQ / raceDue: at every leader-gap moment (MG / MGx
+  posted) three more paper orders: '+0' (copy, same moments), '+1' and '+3' (book read AGAIN about 1 s / 3 s later, order at the best bid of
+  then, behind the queue of then; a read 2.5 s+ late is dropped). Day rows live in mstats under 'MG+0' ... 'MGx+3' with extra lt / mv / up / dn;
+  NOT in STREAMS (never PROVEN / followed / called). Saved as 'race' {rows, ready, verdict, need 100} + 'rstarted' in data/lead_lab.json
+  on 'live'. App: Lead test box > "Speed check · what if our order arrives late?". Selftest 175. Simulated end to end (fake APIs) OK.
+  Live at this run: MG 689 fills, 336 windows, 6 days, +3.2c a fill (halves +4.6 / +2.3), t 2.03, MGx -3.9c: still over the bar, day 7 = Dec 19 UTC.
+  NEXT check: git show origin/live:data/lead_lab.json -> 'race'.rows MG+0 / MG+1 / MG+3 posted grows ~130 a day each (if 'race' is missing:
+  the server did not redeploy; if +1 / +3 posted is far under +0: reads come late, look at lateS and the 2.5 s cut). MG+0 must match MG's
+  new fills. When ready (100 fills each, ~1-2 days): tell Salim the three numbers in plain words. If 1 s late keeps it: next = real round-trip
+  time from the server to Kalshi (time a harmless public read) on the box. If 1 s late kills it: say MG is "paper only, needs speed we do not
+  have" on the follow row, even if it gets CONFIRMED. Do NOT change RACE / thresholds after seeing results.
 - NEXT (in order):
   000. Check the nightly futures step ran: data/perp_test.json 'updated' = today after 09:23 UTC, 'to' = yesterday, oiDays[1] within 2 days;
      from Dec 17 fresh.days grows by 1 a night. If OKX is unreachable from GitHub the file still updates from the snapshot (then 'to' stops moving:
@@ -463,3 +475,4 @@
 - Dec 17 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:02 UTC, sports robot 10:16 UTC OK, h2h + book_record + kalshi_props for Dec 17 (3 games); news 10:28 UTC; watch.json 08:03 UTC; zone_studies 06:18 UTC; learn.yml last run Dec 16 19:30 UTC (today's nightly not seen yet at 11:14 UTC: check next run; the server watchdog starts it after 26 h)). Day combo Dec 16: 25 legs won 1 of 1, 37 legs 36 of 37, 50 legs 49 of 50. Open PRs #2 / #6 / #7 still old, left. Did T2 / T7 Kalshi price study.
 - Dec 17 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:12 UTC, sports robot 17:25 UTC OK, h2h + prob + pages + combos + book_props + kalshi_props + price_study for Dec 17 (3 games); learn nightly 15:52 UTC OK: zone_studies / brk_live_check / prob_inputs / combo test Dec 17; news 18:03 UTC; watch.json 14:09 UTC; Vision bridge still failing, Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T2 / T7 Kalshi price moves (early vs late).
 - Dec 17 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 22:07 UTC, sports robot 21:25 UTC OK, h2h + prob + combos + price_moves for Dec 17 (3 games); learn 15:52 UTC OK; news 21:09 UTC; Vision bridge still failing (OpenAI credits), Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T1 pattern inputs (none passed).
+- Dec 18 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 21:58 UTC, sports robot 21:25 UTC OK, h2h + prob + combos + book_props for Dec 18; learn 15:50 UTC OK: zone_studies / combo test Dec 18; news 21:33 UTC; watch.json 17:23 UTC). Open PRs #2 / #6 / #7 still old, left. Did T3 speed check.
