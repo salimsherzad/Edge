@@ -295,13 +295,27 @@
   last 1-2 hours" inside the combo box once 10 days agree; freeze the combos' price check at the late price; a middle snapshot (which hour
   does the gap close?); ON10 as an alert list only AFTER it is proven; resting buy orders at the morning bid (would the safe legs fill
   cheaper than the late ask?) needs Kalshi trade prints.
+- DONE Dec 18 (v12.70, PR #56): PRICE + MODEL MIX (was NEXT 4 "use the Kalshi price as a model input"). scripts/price_blend.mjs +
+  price_blend_lib.mjs in the sports robot right after price_study.mjs -> data/sports/price_blend.json. Per day: logistic mix a + b logit(price
+  mid) + c logit(model), fitted on EARLIER days only (needs 1,500 lines), scored on that day (error price / model / mix), model share =
+  c / (b + c), luck check on c by player-day. Frozen tests M1 / M3 = buy the side the mix puts 1 / 3+ points above its full cost (fee in),
+  control = other side. FRESH_FROM Dec 18; mix PROVEN = 10+ fresh days, error under the price overall + both halves + 7 of 10 days + t >= 2;
+  DROPPED = no better and 3 or fewer of 10 days. App: Kalshi safest combos > "Does our model know more than the price?". Selftest 174.
+  First run (Dec 13-17, 7,756 lines): share 15% (b 0.88, c 0.16, t 1.01); forward 3 days price 0.1544 / model 0.1574 / mix 0.1546, mix
+  ahead 1 of 3 days; M1 137 bets $1.06 (t 0.4), M3 12 bets $1.17 (t 0.6), seen days. THE MODEL ADDS NOTHING PROVEN ON TOP OF THE PRICE.
+  tonight.list (lines passing a rule) stays empty until a test is PROVEN, then fills by itself (36 of 2,656 lines would pass M1 on Dec 18).
+  NEXT check: price_blend.json 'updated' moves every sports run; freshDays = 1 on Dec 19 (after Dec 18 is graded), tests[].fresh.n ~45 a
+  day for M1. If the mix is DROPPED after 10 days: show Kalshi's price as the leg chance wherever a price exists (combos / player pages)
+  and stop calling model-vs-price gaps "value". If PROVEN: use the mix chance for combo legs (a logic change: needs the combo past test
+  re-run with it). Ideas: a third input (sportsbook line from book_lines, 2 days saved so far); the mix per stat (pts looked best);
+  the late price (price_moves) instead of the run's price; does the model matter more on lines whose price moved (late news)?
 - NEXT (in order):
   1. Check Dec 13 graded: data/sports/prob_prices/2026-12-13.json.gz exists (~1,000+ rows with "got"), record.priced buckets jumped by
      hundreds of legs, record.veto n up; today.priceSrc = "all Kalshi lines" (if "value legs only": kalshi_props.json was stale or missing).
   2. After 5+ days of full prices: research test on data/sports/prob_prices (model vs ask vs result, by bucket, by stat, split days):
      is there any value side at all, and is the 10-point price check right or too wide now that it fires on ~50 legs?
   3. Watch the "model 0-5 pts above the price" bucket live (+10.4% in the test, found after the fact, 8 days): only a theory until fresh days agree.
-  4. Use the Kalshi price as a model input (market knows late news) and re-run the walk-forward; correct "model said" for legs moving together.
+  4. (first part DONE Dec 18, see above) Still open: correct "model said" for legs moving together.
   5. DONE Dec 13 (v12.31, PR #24): player pages. scripts/player_pages.mjs (+ player_pages_lib.mjs) in the sports robot after the engine ->
      data/sports/player_pages.json (135 players, ~150 KB, loaded on tap). App: tap an underlined name (Best overs, Model chances, Model tickets)
      -> full-screen page: stat + line picker, model chance, last 10 games as bars, hit rate L5/L10/L20/season/vs opponent/home-away/teammates

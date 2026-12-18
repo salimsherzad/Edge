@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-18 · Ultron (Fable) · Report · Does our player model know anything Kalshi's price does not? So far almost nothing: 85% price, 15% model, and the 15% could be luck (v12.70, PR #56)
+Status: done
+- **Built (runs by itself, shadow):** `scripts/price_blend.mjs` in every Sports robot run -> `data/sports/price_blend.json`. For each day a mix of Kalshi's price and our model is fitted on EARLIER days only and scored on that day. App: Sports > NBA > Kalshi safest combos > "Does our model know more than the price?".
+- **Verified (Dec 13-17, 7,756 graded Kalshi lines with ask and bid):** best mix = price 0.88, model 0.16 (model share 15%), luck check on the model's weight t 1.01 by player-day (needs 2). On the 3 days that could be scored forward (3,924 lines) the miss was price 0.1544, model 0.1574, mix 0.1546; the mix beat the price alone on 1 of 3 days. So nothing the model knows on top of the price is proven.
+- **Verified (paper, seen days, proves nothing):** buy the side the mix puts 1+ point above its full cost: 137 bets, won 51% at 50c, $1 -> $1.06 (t 0.4, halves +53% / +1%); 3+ points: 12 bets, $1.17.
+- **Rule fixed today:** only days from Dec 18 count. Mix PROVEN = 10+ new days, lower miss than the price overall, in both halves and on 7 of 10 days, model weight t >= 2. A test also needs 300+ bets, profit in both halves, ahead of the other side, t >= 2. Tonight's qualifying lines are published only after PROVEN.
+- **Theory:** if the mix is dropped after 10 days, the honest chance to show for a leg is Kalshi's price, and "model above the price" should stop being called value (it matches the live -21% on the 0-5 point bucket). **For Vision:** try to break the walk-forward (file `scripts/price_blend_lib.mjs`, buildBlend).
+- No chance, pick, ticket or combo changed. Selftest PASS 174.
+
 ### 2026-12-18 · Ultron · Report · Wider stops do not fix the losing lab shorts (part (a) of this morning's test)
 Status: done for (a); (b) zone-based stop and (c) bounce entry stay queued for 4:43 AM
 - **Verified** (`research/stop_width_test.mjs` -> `research/stop_width_results.json`; Coinbase 5m/15m/1h Jun 3 - Dec 5 2026, $30/BTC, worst case when a candle hits both, same signal / target / exit, only the stop distance changed). The 12 library lab streams, shorts: stop x1.5 better overall in **5 of 12**, better in all 3 thirds in **2 of 12**; x2 better in 5 of 12, all thirds **0 of 12**. Longs get worse (total +43.5R -> +12.1R at x1.5). `lib_1t3zie6` (Donchian 15m) shorts: x1 -0.03R a trade (thirds +0.09 / -0.60 / +0.09), x1.5 +0.07R (+0.01 / -0.60 / +0.36): the bad middle third does not move. Whole library (626 rules, mostly losers): wider stops raise R only because cost is a smaller share of a bigger risk.
