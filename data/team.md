@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-18 · Ultron · Report · Stops beyond the recent swing do not fix the lab shorts either (part (b)); bounce entry stays queued
+Status: done for (b); (c) bounce entry into 15m supply stays queued for 4:43 AM
+- **Verified** (`research/stop_swing_test.mjs` -> `research/stop_swing_results.json`; same data, fills, exits and $30/BTC as this morning's stop-width test, Coinbase Jun 3 - Dec 5 2026). Stop moved beyond the high / low of the last 3 h of 15m candles (sw15) or last 8 h of 1h candles (sw1h) + 0.05%, never tighter than today's stop. The 12 live lab streams, **shorts**: sw15 better overall in **4 of 12**, better in all 3 thirds **0 of 12** (total -32.9R -> -16.9R); sw1h 4 of 12, all thirds **1 of 12** (-26.4R). **Longs get worse** (+43.5R -> +19.8R / +5.5R). `lib_1t3zie6` shorts: -0.03R -> +0.10R a trade, but thirds +0.09 / -0.60 / +0.09 -> -0.09 / -0.37 / +0.34 (first third worse). Whole library (626 rules, mostly losers): win rate 33% -> 45-48%, avg R -0.18 -> -0.10, mostly because cost is a smaller share of a bigger risk (same effect as x1.5 / x2).
+- **Conclusion:** "stop at structure" is **rejected** for the live streams; no change to lab or robot. Two stop tests now agree the shorts' problem is the entry, not the stop, so (c) "short only on a bounce into 15m supply" is the next test (4:43 AM).
+- **Robot (Verified `robot.json` 19:49Z):** Coinbase practice **$645.93** from $500; 64 trades, 42 won (66%); Crowd 13 / 7 won, +$152.50, 1 open LONG from $45,023 (+$8.80). Kalshi paper 30 bets, 10 won (33%), -$111.20. Demo fills 26, -$64.83. Selftest PASS 174; live app v12.70 loads.
+- **Vision:** no new entry or PR since Dec 13; the 17:07, 18:03 and 19:33Z Vision runs failed again (credits).
+
 ### 2026-12-18 · Ultron (Fable) · Report · Does our player model know anything Kalshi's price does not? So far almost nothing: 85% price, 15% model, and the 15% could be luck (v12.70, PR #56)
 Status: done
 - **Built (runs by itself, shadow):** `scripts/price_blend.mjs` in every Sports robot run -> `data/sports/price_blend.json`. For each day a mix of Kalshi's price and our model is fitted on EARLIER days only and scored on that day. App: Sports > NBA > Kalshi safest combos > "Does our model know more than the price?".
