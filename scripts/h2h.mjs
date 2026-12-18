@@ -12,6 +12,8 @@
 // Free ESPN data, no key. Box scores of finished games never change, so they are cached in data/sports/h2h_cache.json (reruns are fast).
 // Run: node scripts/h2h.mjs   (the sports robot runs it after the tracker). Output: data/sports/h2h.json
 import { readJSON, writeJSON, getJSON, sleep } from './lib.mjs';
+import { unproven } from './h2h_factors_lib.mjs';
+const FX = readJSON('data/sports/h2h_factors.json', null); // nightly reasons test: which 'what changed' reasons really move a player
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 const today = /^\d{4}-\d{2}-\d{2}$/.test(process.argv[2] || '') ? process.argv[2] : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); // optional date arg: tomorrow's slate
 const OUTF = process.argv[2] ? `data/sports/h2h_${today}.json` : 'data/sports/h2h.json';
@@ -90,7 +92,7 @@ for (const ev of (sb && sb.events) || []) {
   for (const S of sides) { const O = sides.find(x => x !== S), mineOut = outs(S), theirOut = outs(O), b2b = (teamDates.get(S.abbr) || new Set()).has(yday);
     const fav = odds && odds.spread ? ((odds.fav === 'home') === S.home) : null;
     S.out = S.players.filter(p => p.status).map(p => `${p.name} (${p.status})`);
-    S.context = [b2b ? 'Played yesterday (back-to-back): legs can be tired, stars may rest or play fewer minutes' : null,
+    S.context = [b2b ? (unproven(FX, 'b2b') ? 'Played yesterday (back-to-back): stars may be rested (watch the injury report); players who did play showed no drop in past games (tested)' : 'Played yesterday (back-to-back): legs can be tired, stars may rest or play fewer minutes') : null,
       odds && odds.spread >= 9 ? (fav ? `Big favorite (${odds.line}): if it becomes a blowout, starters can sit the 4th quarter` : `Big underdog (${odds.line}): blowout risk, starters may play fewer minutes`) : null,
       odds && odds.total ? (odds.total >= 232 ? `High game total ${odds.total}: fast game, more points for both teams` : odds.total <= 214 ? `Low game total ${odds.total}: slow game, fewer points` : `Game total ${odds.total} (normal)`) : null,
       mineOut.length ? `Out tonight: ${mineOut.map(o => `${o.name} (${o.pts} pts, ${o.reb} reb, ${o.ast} ast)`).join(', ')}` : null,
@@ -140,9 +142,10 @@ for (const ev of (sb && sb.events) || []) {
           else if (o.role === 'rebounds' && myPg !== 'G') { up(`${o.name} out (main rebounder, ${o.reb} reb) → more rebounds possible`); if (exp !== 'rebounds' && avg(r, 'reb') >= 6) { exp = 'rebounds'; why.push(`${o.name} out`); } }
           else if (o.pts >= 14) up(`${o.name} out (${o.pts} pts) → more shots for him possible`); }
         for (const o of theirOut) { if (o.role === 'rebounds' && myPg !== 'G') up(`${O.abbr} missing ${o.name} (${o.reb} reb) → easier rebounds`); else if (o.pts >= 16 && o.pos === myPg) up(`${O.abbr} missing ${o.name} at his position → softer matchup`); }
-        if (b2b && mins >= 30) dn('Back-to-back tonight: tired legs, possible rest or fewer minutes');
-        if (odds && odds.spread >= 9 && fav === false && mins >= 28) dn(`Team is a big underdog (${odds.line}): blowout risk`);
-        if (odds && odds.spread >= 11 && fav === true && mins >= 28) dn(`Team is a big favorite (${odds.line}): starters may sit if it gets out of hand`); }
+        // Dec 18 (research/nba_h2h/factors_test.mjs, nightly): a reason the test could not prove is said in plain words as unproven (grey), not as a red risk
+        if (b2b && mins >= 30) { if (unproven(FX, 'b2b')) nt('Back-to-back tonight: he could be rested (watch the injury report). If he plays: no drop found in past games (tested)'); else dn('Back-to-back tonight: tired legs, possible rest or fewer minutes'); }
+        if (odds && odds.spread >= 9 && fav === false && mins >= 28) { if (unproven(FX, 'blow')) nt(`Team is a big underdog (${odds.line}): starters can sit late in a blowout, but lopsided games did not lower players' numbers in past games (tested)`); else dn(`Team is a big underdog (${odds.line}): blowout risk`); }
+        if (odds && odds.spread >= 11 && fav === true && mins >= 28) { if (unproven(FX, 'blow')) nt(`Team is a big favorite (${odds.line}): starters may sit if it gets out of hand, but lopsided games did not lower players' numbers in past games (tested)`); else dn(`Team is a big favorite (${odds.line}): starters may sit if it gets out of hand`); } }
       // EVERY PLAYER, EVERY STAT (Salim, Dec 11): form lately even without games vs this team (last 5 vs last 10), a bench player getting
       // the minutes of a teammate out at his position, and the opponent's defense vs his position AND overall for each stat, with a lean.
       if (playing && r10.length >= 3) { const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' };

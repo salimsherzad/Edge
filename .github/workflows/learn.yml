@@ -51,6 +51,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 30
         run: node research/nba_prob/inputs_test.mjs
+      - name: Head-to-head reasons test (which "what changed" reasons really move a player - every reason, every stat, 6 periods; data/sports/h2h_factors.json)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node research/nba_h2h/factors_test.mjs
       - name: Kalshi safest combos - past-season test (how often ALL legs really hit on nights the model never saw)
         continue-on-error: true
         timeout-minutes: 10
