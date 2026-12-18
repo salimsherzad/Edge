@@ -10,6 +10,7 @@
 // one season; on those hand-picked board lines its "85%" legs hit 81.6%; no sportsbook prices yet, so this is hit rate, not profit.
 // Run: node scripts/prob_engine.mjs   Output: data/sports/prob.json + data/sports/prob_ledger.json. Free ESPN data, no key.
 import { readJSON, writeJSON } from './lib.mjs';
+import { movesOf } from './h2h_factors_lib.mjs';
 import { allRows, gameOdds } from './prob_rows.mjs';
 import { buildSamples, fit, predict, lineChance, recal, chance, kOf, KEYS, LINES, STAT, NAMES, OPT, XTRA, XNAME, xOn, xAll } from './prob_model.mjs';
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -74,6 +75,8 @@ const H = readJSON('data/sports/h2h.json', null); const out = { updated: new Dat
   inputs: { on: xAll(), tested: INP ? { ran: INP.ran, days: INP.days, passed: !!INP.passed, rows: INP.rows || [] } : null }, back: backTab, record: rec, top: [], games: [] };
 const plain = { 2: v => `opponent ${v > 0 ? 'gives up a lot' : 'is tough'} vs his position`, 3: v => v > 0 ? 'fast game' : 'slow game', 4: v => 'home', 5: v => 'back-to-back', 6: v => 'blowout risk', 7: v => v > 0 ? 'teammates out (more for him)' : 'teammates back (less for him)', 8: v => v > 0 ? 'out at his position' : 'back at his position', 9: v => v > 0 ? 'hot last 3' : 'cold last 3', 10: v => v > 0 ? 'minutes going up' : 'minutes going down', 11: v => 'starter role', 12: v => 'long rest', 13: v => v > 0 ? 'played well vs this team' : 'played badly vs this team' };
 xOn().forEach((n, i) => { plain[14 + i] = () => XNAME[n]; });
+// MEASURED REASONS for the Head-to-head box (target T0, Dec 18): only reasons the nightly test proved, with tonight's size per stat (display only)
+const FX = readJSON('data/sports/h2h_factors.json', null);
 if (H && H.date === today && (H.games || []).length) { const ledPlayers = [], ledLegs = [], cands = [], mcands = [];
   for (const g of H.games) { const G = { id: g.id, name: g.name, time: g.time, odds: g.odds || null, teams: [] };
     for (const T of g.teams) { const O = g.teams.find(x => x !== T); const ok = new Set(T.players.filter(p => !/out|doubtful/i.test(p.status || '')).map(p => p.name));
@@ -84,7 +87,8 @@ if (H && H.date === today && (H.games || []).length) { const ledPlayers = [], le
         const st = {}; for (const k of KEYS) st[k] = { exp: r1(pr[k].mu), lines: Object.fromEntries(Object.entries(pr[k].lines).filter(([ln, v]) => v >= 0.03 && (v <= 0.995 || +ln >= 0.35 * pr[k].mu)).map(([ln, v]) => [ln, r3(v)])) };
         // reasons: what moves tonight's number away from his usual level (PRA model), in plain words, biggest first
         const why = M.beta.pra.map((b, i) => [i, b * f.X.pra[i]]).filter(([i, e]) => i >= 2 && i !== 11 && Math.abs(e) >= 0.02).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([i, e]) => `${plain[i](i === 6 || i === 4 || i === 5 || i === 12 ? e : f.X.pra[i])} ${e > 0 ? '+' : ''}${Math.round(100 * (Math.exp(e) - 1))}%`);
-        side.players.push({ name: p.name, pos: p.pos, status: p.status || null, min: Math.round(f.em), st, why, ...(back ? { back } : {}) });
+        let moves = []; try { moves = movesOf(FX, M.beta, f.X); } catch { moves = []; }
+        side.players.push({ name: p.name, pos: p.pos, status: p.status || null, min: Math.round(f.em), st, why, ...(moves.length ? { moves } : {}), ...(back ? { back } : {}) });
         // MATCHUP OVER/UNDER (v12.15, Salim Dec 12: "every day at the top, players with the best chance to go over or under, by what the opponent
         // gives up or takes away at his position"): the model's own opponent-vs-position effect per stat (log-linear: x(1+eff)), and the
         // FanDuel-style half lines where the over (or under) is a 58%+ chance. No FanDuel prices here: Salim compares with the app's line.

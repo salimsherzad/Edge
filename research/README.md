@@ -224,3 +224,16 @@ Bitcoin-size numbers because the zone code rounds to whole dollars). Dec 12 2025
 - Shipped: honest counting in `scripts/zone_exit.mjs` (fillBarTarget), the robot's rebuilt list and the app's zoneCalc; red box on the Zone card;
   ready-meter row `zonetest`. NOT shipped: any other-coin stream. Every earlier Zone result in this file (expiry window, US open, volume retest,
   one-at-a-time, session tests) used the old counting and must be re-run with `zoneTrades(..., { same: 'm1' })` before it is trusted.
+
+## Head-to-head reasons test (Dec 18, v12.69) — `research/nba_h2h/factors_test.mjs` -> `data/sports/h2h_factors.json` (nightly, learn.yml)
+- Question: which "what changed" reasons in the Head-to-head box really move a player's number? Every reason the player model reads
+  (FEATS 2-13), every stat, 30,739 player-games (2025-10-30 -> 2026-12-17), 6 equal periods. Rule fixed before the run: PROVEN = leaving the
+  reason out makes the forecast (Poisson deviance) worse in all 5 later periods (fit on earlier periods only) AND its sign is the same when
+  fitted inside each of the 6 periods alone; LEANS = 4+ of 5 and 5+ of 6; else NOT SHOWN.
+- Result: PROVEN on all 5 stats: opponent defense vs his position (-4% / +4% at the 10th / 90th percentile), teammates out (-8% / +9%).
+  PROVEN on some: his games vs this team (reb, ast, pra), minutes trend (pra), starter (threes -6%, pra +3%). LEANS: home (pts +1.3%, ast
+  +2.4%), teammates out at his position (reb, ast, pra), pace (rebounds only). NOT SHOWN on any stat: back-to-back (points +1.7%, 4 of 5
+  / 4 of 6), blowout risk (team-strength stand-in; the real spread also failed the nightly inputs test), long rest.
+- Limits: only players who played are counted (a rested star is a DNP, not a low game); sizes are "all else equal" from one fit on all
+  games; the same reasons stay in the model either way (this test changes no chance). Display only: `scripts/h2h_factors_lib.mjs`
+  (movesOf -> prob.json players[].moves; unproven -> grey wording in h2h.mjs).

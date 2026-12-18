@@ -130,7 +130,7 @@ function solve(A, b) { const n = b.length; A = A.map(r => r.slice()); b = b.slic
   const x = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--) { let s = b[i]; for (let c = i + 1; c < n; c++) s -= A[i][c] * x[c]; x[i] = s / (A[i][i] || 1e-12); } return x; }
 const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 export const mean = (beta, x) => Math.exp(clamp(dot(beta, x), -4, 5));
-function poisson(X, y, ridge = 2) { const n = X[0].length; let beta = new Array(n).fill(0); beta[1] = 1;
+export function poisson(X, y, ridge = 2) { const n = X[0].length; let beta = new Array(n).fill(0); beta[1] = 1;
   for (let it = 0; it < 25; it++) { const A = Array.from({ length: n }, () => new Array(n).fill(0)), b = new Array(n).fill(0);
     for (let i = 0; i < X.length; i++) { const x = X[i], eta = clamp(dot(beta, x), -4, 5), mu = Math.exp(eta), z = eta + (y[i] - mu) / mu; for (let a = 0; a < n; a++) { const wa = mu * x[a]; b[a] += wa * z; for (let c = a; c < n; c++) A[a][c] += wa * x[c]; } }
     for (let a = 0; a < n; a++) { for (let c = 0; c < a; c++) A[a][c] = A[c][a]; if (a > 1) A[a][a] += ridge; }
