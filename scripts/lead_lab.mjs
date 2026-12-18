@@ -23,7 +23,7 @@
 // to buy one side than the other? B<L>-<TH> = the buyers waiting within the top L price steps are TH% or more heavier on one side. It
 // paper-buys the heavier side at the real ask (the lighter side is the control) and also rests at the bid with / against it (MB / MBx).
 // Kalshi keeps no old order books, so this cannot be tested on past data: the live record is the only test. Same PROVEN bar, SHADOW mode.
-import { bidFromBook, applyTrade, addOrders, newRow, restVerdict, makerFee, LIVE } from './rest_lab.mjs';
+import { bidFromBook, applyTrade, addOrders, newRow, restVerdict, makerFee, gradeFill, STREAMS, LIVE } from './rest_lab.mjs';
 const API = 'https://api.elections.kalshi.com/trade-api/v2';
 export const fee = p => Math.ceil(0.07 * p * (1 - p) * 100) / 100;
 const r4 = v => +(+v).toFixed(4);
@@ -86,11 +86,33 @@ export function verdict(days) { const ds = Object.keys(days || {}).sort(); const
   return { n: T.n, wnd: T.wn, days: ds.length, won: T.n ? r4(T.w / T.n) : null, price: T.n ? r4(T.p / T.n) : null, ev: r4(ev), half: h.map(x => x == null ? null : r4(x)), ctl: r4(ctl), t: +t.toFixed(2), status: judge(enough, ev, h, ctl, t), old,
     first: { n: T.fn, days: fdays, won: T.fn ? r4(T.fw / T.fn) : null, price: T.fn ? r4(T.fp / T.fn) : null, ev: r4(fev), half: fh.map(x => x == null ? null : r4(x)), ctl: r4(fctl), t: +ft.toFixed(2), status: judge(T.fn >= MINWIN && fdays >= MINDAYS, fev, fh, fctl, ft) } }; }
 
+// FOLLOW STAGE (v12.66, Dec 17, Fable builder, T3 "switch-over hook"). About 25 tests run side by side here (every signal twice + the resting
+// streams), so one of them can pass the PROVEN bar by luck alone. So PROVEN is only the first gate: the moment a test passes it, the lab
+// starts a SECOND record for it by itself, from zero, with only the bets made after that moment, plus a paper wallet ($5 a bet). That fresh
+// record must pass the same bar again (150+ windows, 7+ days, +1c, both halves up, t >= 2) to be CONFIRMED; if it is at or below zero by
+// then it has FAILED and is never called again. A follow record is never restarted or deleted (no second chances by re-rolling).
+// Paper only, SHADOW mode: nothing here places an order. Real money stays Salim's call, and only for a CONFIRMED signal.
+export const STAKE = 5, TESTS = () => SIGNALS.length * 2 + STREAMS.length;
+// kind: 'all' (every bet of a taker signal), 'first' (only the first bet of each window), 'rest' (a resting stream's filled orders)
+export const newFollow = (kind, at, now) => ({ since: new Date(now * 1000).toISOString(), t0: Math.round(now), kind, at, days: {}, usd: 0, peak: 0, dd: 0, bets: 0 });
+// Start a follow record for every test that is PROVEN right now and has none yet. Returns the ids started.
+export function followStart(follow, sigRows, restRows, now) { const out = [];
+  for (const r of sigRows || []) { if (follow[r.id]) continue; const k = r.status === 'proven' ? 'all' : r.first && r.first.status === 'proven' ? 'first' : null; if (!k) continue; const x = k === 'all' ? r : r.first;
+    follow[r.id] = newFollow(k, { n: x.n, wnd: k === 'all' ? r.wnd : x.n, days: x.days, ev: x.ev, t: x.t }, now); out.push(r.id); }
+  for (const r of restRows || []) { if (follow[r.id] || r.status !== 'proven') continue; follow[r.id] = newFollow('rest', { n: r.n, wnd: r.wnd, days: r.days, ev: r.ev, t: r.t }, now); out.push(r.id); }
+  return out; }
+// Add one settled window's bets (already graded: {win, p, pnl} per contract, oldest first) to a follow record. $5 a bet, whole contracts.
+export function followAdd(F, d, graded) { if (!graded.length) return F; const r = F.days[d] || (F.days[d] = { n: 0, w: 0, p: 0, pnl: 0, q: 0, c: 0, cn: 0, wn: 0, gs2: 0, gsn: 0, gn2: 0 }); addWindow(r, graded);
+  for (const g of graded) { const k = Math.max(1, Math.floor(STAKE / g.p)); F.usd = +(F.usd + k * g.pnl).toFixed(2); F.bets++; if (F.usd > F.peak) F.peak = F.usd; if (F.peak - F.usd > F.dd) F.dd = +(F.peak - F.usd).toFixed(2); }
+  return F; }
+export function followVerdict(F) { const v = verdict(F.days), enough = v.wnd >= MINWIN && v.days >= MINDAYS, j = judge(enough, v.ev, v.half, -1, v.t);
+  return { n: v.n, wnd: v.wnd, days: v.days, won: v.won, price: v.price, ev: v.ev, half: v.half, t: v.t, status: j === 'proven' ? 'confirmed' : j === 'dropped' ? 'failed' : 'confirming' }; }
+
 // Result of the past-data resting-order test (research/kalshi_lead/maker_test.mjs). Filled in by the builder, shown next to the live record.
 export const REST_TEST = { windows: 190, days: 6, orders: 3128, taker: -2.76, bid: 0.95, fills: [-0.57, -1.14], fillRate: [0.85, 0.91], blocks: [[-0.41, -0.81], [-0.23, -1.38], [-0.99, -1.22]],
   note: '190 windows on 6 days (Nov 18 - Dec 12), an order on each side every minute (3,128 orders): 85-91% were filled within the minute and lost 0.6¢ to 1.1¢ a fill, in all three date blocks. Paying the ask at the same moments lost 2.8¢. The bid would be worth +1.0¢ if every order filled, but the ones that fill are more often the losers. So waiting saves about 2¢ a bet and is still not a profit. One lead, found after the fact and not proven: resting only on the side the Kalshi price moved toward in the last minute, +0.7¢ to +1.4¢ a fill, but it lost in one of the three blocks.' };
 export function createLead(prev) {
-  const S = Object.assign({ started: new Date().toISOString(), stats: {}, pending: [], recent: [], mstats: {}, mpend: [], mstarted: null }, prev && prev.stats ? { started: prev.started, stats: prev.stats, pending: prev.pending || [], recent: prev.recent || [], mstats: prev.mstats || {}, mpend: prev.mpend || [], mstarted: prev.mstarted || null } : {});
+  const S = Object.assign({ started: new Date().toISOString(), stats: {}, pending: [], recent: [], mstats: {}, mpend: [], mstarted: null, follow: {} }, prev && prev.stats ? { started: prev.started, stats: prev.stats, pending: prev.pending || [], recent: prev.recent || [], mstats: prev.mstats || {}, mpend: prev.mpend || [], mstarted: prev.mstarted || null, follow: prev.fstate || {} } : {});
   if (!S.mstarted) S.mstarted = new Date().toISOString();
   // Resting orders left over from before a restart could not be watched while the server was down: they are dropped, never graded.
   S.mpend = S.mpend.filter(o => o.done);
@@ -121,15 +143,20 @@ export function createLead(prev) {
     for (const tk of tks) { const j = await gj(`${API}/markets/${tk}`, 8000); const res = j && j.market && j.market.result; const mine = S.mpend.filter(o => o.tk === tk);
       if (res !== 'yes' && res !== 'no') { if (mine[0].close + 3600 < now) { S.mpend = S.mpend.filter(o => o.tk !== tk); dirty = true; } continue; }
       const d = day(mine[0].close), mf = makerFee(feeType);
-      for (const v of [...new Set(mine.map(o => o.v))]) { const st = S.mstats[v] || (S.mstats[v] = {}); addOrders(st[d] || (st[d] = newRow()), mine.filter(o => o.v === v && o.done).sort((x, y) => x.t - y.t), res, mf); }
+      for (const v of [...new Set(mine.map(o => o.v))]) { const st = S.mstats[v] || (S.mstats[v] = {}); const mineV = mine.filter(o => o.v === v && o.done).sort((x, y) => x.t - y.t), F = S.follow[v];
+        if (F && F.kind === 'rest') followAdd(F, d, mineV.filter(o => o.s && o.t >= F.t0).map(o => gradeFill(o, res, mf))); // only orders left after the proof
+        addOrders(st[d] || (st[d] = newRow()), mineV, res, mf); }
       S.mpend = S.mpend.filter(o => o.tk !== tk); dirty = true; }
-    for (const v in S.mstats) { const ds = Object.keys(S.mstats[v]).sort(); while (ds.length > 90) delete S.mstats[v][ds.shift()]; } }
+    for (const v in S.mstats) { const ds = Object.keys(S.mstats[v]).sort(); while (ds.length > 90) delete S.mstats[v][ds.shift()]; }
+    // Follow stage: anything that just passed the PROVEN bar gets its own fresh record from this moment on.
+    if (followStart(S.follow, SIGNALS.map(s => ({ id: s.id, ...verdict(S.stats[s.id]) })), restVerdict(S.mstats), now).length) dirty = true; }
 
   async function gradePending(now) { lastGrade = now; const tks = [...new Set(S.pending.filter(b => b.close + 20 < now).map(b => b.tk))].slice(0, 3);
     for (const tk of tks) { const j = await gj(`${API}/markets/${tk}`, 8000); const res = j && j.market && j.market.result; const old = S.pending.find(b => b.tk === tk).close + 3600 < now;
       if (res !== 'yes' && res !== 'no') { if (old) { S.pending = S.pending.filter(b => b.tk !== tk); dirty = true; } continue; } // no result an hour later: dropped, not graded
       const mine = S.pending.filter(x => x.tk === tk).sort((x, y) => x.t - y.t), d = day(mine[0].close);
       for (const v of [...new Set(mine.map(b => b.v))]) { const bets = mine.filter(b => b.v === v), st = S.stats[v] || (S.stats[v] = {}), r = st[d] || (st[d] = { n: 0, w: 0, p: 0, pnl: 0, q: 0, c: 0, cn: 0, wn: 0, gs2: 0, gsn: 0, gn2: 0 });
+        const F = S.follow[v]; if (F && F.kind !== 'rest') followAdd(F, d, (F.kind === 'first' ? bets.slice(0, 1) : bets).filter(b => b.t >= F.t0).map(b => ({ ...grade(b, res), p: b.p })));
         addWindow(r, bets.map(b => ({ ...grade(b, res), p: b.p }))); }
       for (const b of mine) { const g = grade(b, res); S.recent.unshift({ v: b.v, t: Math.round(b.t), left: b.left, d: b.d, p: b.p, win: g.win, pnl: g.pnl }); }
       S.recent = S.recent.slice(0, 30); S.pending = S.pending.filter(b => b.tk !== tk); dirty = true; }
@@ -170,9 +197,16 @@ export function createLead(prev) {
     const all = rows.reduce((a, r) => (a.n += r.n, a.pnl += r.ev * r.n, a.c += r.ctl * r.n, a), { n: 0, pnl: 0, c: 0 });
     // Windows with at least one bet by any signal (a window is shared by all signals): the most windows any one signal has seen.
     const wnd = rows.reduce((m, r) => Math.max(m, r.wnd), 0);
-    const live = lastFire && now - lastFire.t < 20 && (provenAll.some(r => r.id === lastFire.v) || (lastFire.first && provenFirst.some(r => r.id === lastFire.v))) ? lastFire : null;
+    // Follow stage rows + the call. A signal whose second record FAILED is never called; a followed resting stream calls while its order waits.
+    const restRows = restVerdict(S.mstats), labels = Object.fromEntries([...rows.map(r => [r.id, r.label]), ...restRows.map(r => [r.id, r.label + ' (order waiting at the bid)'])]), nowSt = Object.fromEntries([...rows.map(r => [r.id, r.status === 'proven' || r.first.status === 'proven' ? 'proven' : r.status]), ...restRows.map(r => [r.id, r.status])]);
+    const frows = Object.entries(S.follow).map(([id, F]) => ({ id, label: (labels[id] || id) + (F.kind === 'first' ? ' (first bet of the window)' : ''), kind: F.kind, since: F.since, at: F.at, ...followVerdict(F), usd: F.usd, dd: F.dd, bets: F.bets, first: nowSt[id] || null })).sort((x, y) => x.since < y.since ? -1 : 1);
+    const failed = id => (frows.find(f => f.id === id) || {}).status === 'failed';
+    const liveT = lastFire && now - lastFire.t < 20 && !failed(lastFire.v) && (provenAll.some(r => r.id === lastFire.v) || (lastFire.first && provenFirst.some(r => r.id === lastFire.v))) ? lastFire : null;
+    const ro = liveT ? null : S.mpend.filter(o => !o.done && now < o.until && S.follow[o.v] && S.follow[o.v].kind === 'rest' && !failed(o.v)).sort((x, y) => y.t - x.t)[0];
+    const live = liveT || (ro ? { d: ro.side === 'yes' ? 1 : -1, p: ro.p, v: ro.v, rest: 1, until: Math.round(ro.until) } : null);
     return { updated: new Date().toISOString(), mode: 'shadow', started: S.started, leader: src, signals: rows, all: { n: all.n, wnd, ev: all.n ? r4(all.pnl / all.n) : 0, ctl: all.n ? r4(all.c / all.n) : 0 }, need: { wnd: MINWIN, days: MINDAYS },
-      call: live ? { bet: live.d > 0 ? 'UP' : 'DOWN', p: live.p, v: live.v } : { bet: 'NO BET', why: proven.length ? 'No proven signal is firing right now.' : 'No signal has proven an edge yet.' },
+      call: live ? { bet: live.d > 0 ? 'UP' : 'DOWN', p: live.p, v: live.v, ...(live.rest ? { rest: 1, until: live.until } : {}) } : { bet: 'NO BET', why: proven.length || frows.some(f => f.status !== 'failed') ? 'No proven signal is firing right now.' : 'No signal has proven an edge yet.' },
+      follow: { rows: frows, stake: STAKE, tests: TESTS(), need: { wnd: MINWIN, days: MINDAYS } }, fstate: S.follow,
       verdict: proven.length ? `${proven.length} signal${proven.length > 1 ? 's' : ''} proven on fresh bets (best ${proven[0].label}: ${(proven[0].ev * 100).toFixed(1)}c a bet on ${proven[0].n}).` : all.n ? `No proven edge yet: ${all.n} paper bets in ${wnd} windows, ${(all.pnl / all.n * 100).toFixed(1)}c a bet after fees. Bets in one window share one result, so windows are what count (${MINWIN}+ needed).` : 'No graded paper bets yet.',
       window: M ? { ticker: M.ticker, close: M.close } : null, waiting: S.pending.length, test: TEST, rest: restState(now), mstats: S.mstats, mpend: S.mpend, mstarted: S.mstarted, health: { leaderAgo: health.lead ? Math.round(now - health.lead) : null, coinbaseAgo: health.cb ? Math.round(now - health.cb) : null },
       stats: S.stats, pending: S.pending, recent: S.recent }; }
