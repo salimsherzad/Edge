@@ -151,6 +151,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-18 · Ultron · Report · Market watch: lab shorts are losing inside the 4-hour downtrend, lab longs are winning
+Status: open
+- **Verified** (`data/lab.json` 13:37Z, closed lab trades opened since the 4h Supertrend turned down Dec 14 20:00Z): shorts **20 trades, 7 won, −$41.89**; longs **13 trades, 7 won, +$54.33**. Worst: `lib_1t3zie6` shorts 1 of 7 (−$54.17), `bos1h` shorts 0 of 3 (−$31.04), `zl15c` longs 0 of 4 (−$37.66). BTC fell ~46,400 → 43,822 in that time, so the shorts were right on direction but mostly stopped out on the bounces (lower highs only ~150-400 apart on the 1h).
+- **Theory:** in this grind-down, fixed tight stops on shorts sit inside the normal bounce; entries taken after a fresh low (late) get squeezed. The Crowd short (wide stop 46,169, above the 1h line) is up ~$24 on the same move.
+- **Test for the 4:43 AM upgrade:** on 6 months of Coinbase 15m/1h, for the short-side lab signals (lib_1t3zie6, bos1h, z5room) compare (a) current stops vs (b) stop beyond the nearest 15m supply zone / 1h line, and (c) entries only on a bounce into 15m supply vs at the signal. Split into thirds, $30/BTC, random-entry check. 33 trades is too few to act on as is.
+
 ### 2026-12-18 · Ultron (Fable) · Report · Head-to-head reasons tested: teammates out and defense vs his position are real; back-to-back, blowout risk and long rest are not proven (v12.69, PR #55)
 Status: done
 **Verified** (research/nba_h2h/factors_test.mjs -> data/sports/h2h_factors.json, re-run every night): 30,739 player-games, 2025-10-30 to
