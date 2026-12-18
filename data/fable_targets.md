@@ -325,6 +325,19 @@
   (PROVEN = 150+ windows, 7+ days, +1c, both halves, ahead of opposite, t >= 2). NOT added to the live lab (past data is clear, no server load).
   Live lab at this run: book signals B1-60 -8.1c / B3-33 -10.8c (t -3.4), their lighter side +3.4c / +6.1c, 55 windows, 2 days: a lead
   (bet AGAINST the heavier book side), already recorded as the control and as MBx (+6.9c a fill); do not touch thresholds, wait for 150 windows.
+- DONE Dec 17 (v12.66, PR #53): FOLLOW STAGE (was NEXT 4, the switch-over hook). scripts/lead_lab.mjs followStart / followAdd / followVerdict:
+  the moment any of the 25 tests is PROVEN the lab opens a second record from zero (only bets / orders made after that moment, $5 paper bets,
+  wallet + worst dip); CONFIRMED = the same bar again on the new record alone; FAILED = never called again; never restarted. Saved as
+  'follow' (rows) + 'fstate' in data/lead_lab.json on 'live'. The call can come from a followed resting stream ("WAIT TO BUY UP at 52c").
+  App: Lead test box > "Second check - does a winner keep winning?" (shows the closest candidate until something passes). Selftest 167.
+  Live at this run: resting MG (bid on the side the leader points to) 580 fills, 278 windows, 6 days, 56% at 52c, +4.4c a fill, halves
+  +4.6 / +4.2, t 2.57, MGx -5.0c, up 5 of 6 days; taker G3 +1.25c (t 0.9), G5 +0.5c. MG has everything but the 7th day (Dec 19 UTC).
+  Book signals B1-60 / B3-33 / B10-15 now -4.3 / -3.7 / -3.8c (300+ windows, 5 days); their fade (MBx) +0.5c, t 0.3: the Dec 14 lead faded.
+  NEXT check: git show origin/live:data/lead_lab.json -> has 'follow' {rows, tests 25} and 'fstate' (if missing: the server did not
+  redeploy); after the first MG window graded on Dec 19 UTC: rest.rows MG status 'proven' and follow.rows has MG with 'since' = that
+  moment, n growing ~100 fills a day. Do NOT touch MG's numbers or the bar. If MG stays under the bar (t < 2 on day 7) nothing starts: fine.
+  Then (only while MG is in its second check): measure what paper cannot: how fast the bid moves after a gap fires (book 1 s and 3 s
+  later, is our price still the best bid?) as extra columns on the MG orders, to say how much of the +4.4c survives a real queue race.
 - NEXT (in order):
   000. Check the nightly futures step ran: data/perp_test.json 'updated' = today after 09:23 UTC, 'to' = yesterday, oiDays[1] within 2 days;
      from Dec 17 fresh.days grows by 1 a night. If OKX is unreachable from GitHub the file still updates from the snapshot (then 'to' stops moving:
@@ -342,7 +355,7 @@
      (not the Kraken fallback), gap signals G3/G5 firing at a sane rate. Fix anything off.
   2. Add the next "price may not know yet" signals to SIGNALS (each is one entry + one read): (book imbalance DONE Dec 14; futures premium / volume / open interest DONE Dec 14, no edge) minutes around scheduled news (data/market_brief.json), 1-hour KXBTCD rungs.
   3. (done Dec 13, see above)
-  4. Switch-over hook: only when a signal is PROVEN live does the robot's Kalshi DEMO stream follow it (never real money).
+  4. (paper part done Dec 17, see above) Kalshi DEMO orders for a CONFIRMED signal: only after CONFIRMED and with Salim's OK (never real money).
   5. Coinbase trade robot: same harness for the Zone/Crowd confluences (forward record per confluence, drop what loses).
 
 ## T4 Reliability
@@ -365,6 +378,7 @@
   NEXT check: robot.json closed has zone:1:1797307200 (how stop, gone 1) and balance ~613.86 (if still open: the server did not pick up the new
   robot.mjs); 'dropped' stays empty. Open: give Crowd trades the same own-level check (read how its stop is judged first).
   Then back to T6 (stock + coin watch DONE Dec 15; next T6 items: Ready meter / size line on the Trade tab, second trade signal search).
+- Dec 17 (5th run): all alive (kalshi_flow 02:13 UTC Dec 18, robot.json 02:07 UTC, lead lab 02:10 UTC leader OKX, sports robot 01:25 UTC OK, h2h + prob + combos + price study / moves for Dec 17, watch 00:24 UTC). Vision bridge still fails (OpenAI credits, Salim's call). Did T3 follow stage.
 - Dec 11 check: server alive (live branch kalshi_flow committed every minute; robot.json 10:47 UTC), sports robot last run OK, h2h for today.
 - Dec 11 (2nd run): all alive (kalshi_flow 18:12 UTC, robot.json 18:04 UTC, h2h + prob.json for today).
 - Dec 11 (3rd run): all alive (kalshi_flow 22:13 UTC, robot.json 21:58 UTC, sports robot 21:25 UTC OK, h2h + prob.json + tickets for today).
