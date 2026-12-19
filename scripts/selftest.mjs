@@ -493,4 +493,20 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!fs.readFileSync('.github/workflows/learn.yml', 'utf8').includes('research/nba_h2h/factors_test.mjs')) throw new Error('nightly step missing');
     if (!fs.readFileSync('scripts/prob_engine.mjs', 'utf8').includes('movesOf(FX, M.beta, f.X)') || !fs.readFileSync('scripts/h2h.mjs', 'utf8').includes("unproven(FX, 'b2b')")) throw new Error('robot not wired');
     const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function h2hMovesHTML(mv)') || !app.includes('function h2hFactorsHTML(F)') || !app.includes('return h2hFactorsHTML(H2HF)')) throw new Error('app box missing'); }); }
+{ const T = await import('../research/nba_h2h/rest_test.mjs'), fs = await import('node:fs'); // back-to-back rest (v12.72): sits are read from the box scores; the note only speaks when the test says it is real
+  t('H2H back-to-back rest: cases + rule + note + wired', () => { const row = (g, d, p, tm, min) => ({ g, d, p, tm, min, pts: 1 }), R = [];
+    for (let i = 0; i < 6; i++) for (const p of ['A', 'B', 'C']) R.push(row('g' + i, '2026-11-' + String(1 + 2 * i).padStart(2, '0'), p, 'XX', p === 'C' ? 10 : 34)); // 6 games every other day, A and B regulars, C bench
+    R.push(row('g6', '2026-11-12', 'A', 'XX', 30)); // back-to-back (11th -> 12th): A plays, B sits, C (bench) is no case
+    R.push(row('g7', '2026-11-14', 'A', 'YY', 30)); // A traded: his XX game on the 15th is not a sit
+    R.push(row('g8', '2026-11-15', 'C', 'XX', 12));
+    const C = T.casesOf(R), b = C.filter(c => c.d === '2026-11-12'); if (b.length !== 2 || !b.every(c => c.b2b === 1) || b.find(c => c.p === 'A').sat !== 0 || b.find(c => c.p === 'B').sat !== 1 || C.some(c => c.p === 'C') || C.some(c => c.d === '2026-11-15')) throw new Error('cases ' + JSON.stringify(C.slice(-4)));
+    if (C.filter(c => c.d === '2026-11-11').length !== 2 || C.some(c => c.d === '2026-11-11' && (c.b2b || c.sat))) throw new Error('rested night');
+    if (T.verdictOf(6) !== 'real' || T.verdictOf(5) !== 'leans' || T.verdictOf(4) !== 'no') throw new Error('rule');
+    const RJ = { verdict: 'real', all: { b2b: { pct: 13.4 }, rest: { pct: 5.9 } }, habit: { real: true }, players: { Sit: [6, 3, 2, 1, ''], Play: [8, 1, 0, 0, ''], New: [2, 2, 2, 2, ''] } };
+    const a = T.restNote(RJ, 'Sit'), p = T.restNote(RJ, 'Play'), n = T.restNote(RJ, 'New'), u = T.restNote(RJ, 'Nobody');
+    if (a.risk !== 1 || !/sat 3 of his 6/.test(a.t) || !/confirmed in/.test(a.t) || p.risk !== 0 || !/sat 1 of his 8/.test(p.t) || n.risk !== 0 || /he sat/.test(n.t) || u.risk !== 0 || !/13%/.test(u.t)) throw new Error('note');
+    if (T.restNote({ ...RJ, verdict: 'no' }, 'Sit') !== null || T.restNote(null, 'Sit') !== null) throw new Error('note must stay silent when unproven');
+    const j = JSON.parse(fs.readFileSync('data/sports/h2h_rest.json', 'utf8')); if (!(j.cases > 5000) || j.periods !== 6 || j.per.length !== 6 || j.verdict !== T.verdictOf(j.up) || j.minVerdict !== T.verdictOf(j.minDn) || !(j.all.b2b.n > 500) || !(Object.keys(j.players).length > 50)) throw new Error('file shape');
+    if (!fs.readFileSync('.github/workflows/learn.yml', 'utf8').includes('research/nba_h2h/rest_test.mjs') || !fs.readFileSync('scripts/h2h.mjs', 'utf8').includes('restNote(RJ, p.name)')) throw new Error('not wired');
+    const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function h2hRestHTML(R, J)') || !app.includes('return h2hRestHTML(H2HR, J)')) throw new Error('app box missing'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
