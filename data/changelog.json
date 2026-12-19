@@ -4,7 +4,7 @@
   "title": "Robot now stops when Coinbase stops trading (v12.76)",
   "items": [
    "Today Coinbase stopped Bitcoin trading for 2 hours (an upgrade, 11:04 AM to 1:13 PM New York). The robot's price stayed frozen at $47,160 while other exchanges fell about 1%. Its old safety check never noticed, because Coinbase kept sending price candles (flat, with zero trades).",
-   "New check, every 30 seconds: if Coinbase's last trade is more than 3 minutes old, the robot opens nothing: no trades, no Kalshi bets. After a stop it waits for 45 minutes of real trading. Open trades keep their stops and targets. The Strategy lab waits too.",
+   "New check, every 30 seconds: if Coinbase's last trade is more than 3 minutes old, the robot opens nothing: no trades, no Kalshi bets. After a stop it waits for 30 to 45 minutes of real trading. Open trades keep their stops and targets. The Strategy lab waits too.",
    "Honest numbers: nothing was opened during today's stop (the market-watch pause, set by hand, covered it). In the past year this happened twice (May 8, about 6 hours; today). The new check would have blocked 0.1% of the year and nothing outside those two stops.",
    "This is a safety stop, not a new signal: it does not claim any profit.",
    "Where: Trade tab > Coinbase robot box > \"Price feed: LIVE\" line (turns into a red box when the feed stops). It shows after the robot server restarts with the new code."
