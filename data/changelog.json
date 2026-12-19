@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 19",
+  "title": "Robot now stops when Coinbase stops trading (v12.76)",
+  "items": [
+   "Today Coinbase stopped Bitcoin trading for 2 hours (an upgrade, 11:04 AM to 1:13 PM New York). The robot's price stayed frozen at $47,160 while other exchanges fell about 1%. Its old safety check never noticed, because Coinbase kept sending price candles (flat, with zero trades).",
+   "New check, every 30 seconds: if Coinbase's last trade is more than 3 minutes old, the robot opens nothing: no trades, no Kalshi bets. After a stop it waits for 45 minutes of real trading. Open trades keep their stops and targets. The Strategy lab waits too.",
+   "Honest numbers: nothing was opened during today's stop (the market-watch pause, set by hand, covered it). In the past year this happened twice (May 8, about 6 hours; today). The new check would have blocked 0.1% of the year and nothing outside those two stops.",
+   "This is a safety stop, not a new signal: it does not claim any profit.",
+   "Where: Trade tab > Coinbase robot box > \"Price feed: LIVE\" line (turns into a red box when the feed stops). It shows after the robot server restarts with the new code."
+  ]
+ },
+ {
+  "date": "Dec 19",
   "title": "Zone scalps: thousands of versions re-counted honestly, none passes (v12.75)",
   "items": [
    "On Dec 4 we tried thousands of versions of the Zone limit order and three became Strategy lab streams. That search had the counting mistake found on Dec 16: a target touched before the order filled counted as a win.",
@@ -194,14 +205,6 @@
    "New nightly check in the BRK box (Trade tab): were the paper prices really on Kalshi's screen, do the results match Kalshi, and what did the past test do in the very same days.",
    "First answer: prices real (paid 64.1c, Kalshi's record 64.8c), all 220 results match. The past test made money in the same days too (+2.3c a contract, live +5.7c). So it is a good stretch, not a new edge: about 8 in 100 past stretches were this good, and the rules lost a little right after them.",
    "The same bets at a flat $10 each made about +$246; the paper balance looks bigger because each bet stakes 10% of a growing balance. Paper only, no bet rule changed."
-  ]
- },
- {
-  "date": "Dec 16",
-  "title": "News pause no longer starts hours early (v12.56)",
-  "items": [
-   "This morning's market watch set the news pause to end at 9:45 AM but left out when it starts, so the robot paused at once: no Kalshi practice bets from 4:47 AM to 9:45 AM (5 hours instead of 8:00-9:45 AM).",
-   "Now, when a pause has no start time, it starts 2 hours before its end. The app's pause banner follows the same rule. No trade or bet rule changed."
   ]
  }
 ]

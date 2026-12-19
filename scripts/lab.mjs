@@ -83,7 +83,10 @@ const need = BACKTEST ? { 60: 2880, 300: 900, 900: 400, 3600: 400 } : { 60: 300,
 const LAB_DATA = process.env.LAB_DATA; let WALK = 60;
 const C = {}; if (LAB_DATA) { const { default: fs } = await import('fs'); const D = JSON.parse(fs.readFileSync(LAB_DATA, 'utf8')); C[900] = D.c15; C[3600] = D.c60; C[60] = D.c15; C[300] = D.c15; WALK = 900; }
 else for (const g of [60, 300, 900, 3600]) C[g] = await cb(g, need[g]);
-const live = BACKTEST ? C[60].at(-1).c : (await getJSON('https://api.exchange.coinbase.com/products/BTC-USD/ticker')).price * 1;
+const TICK = BACKTEST ? null : await getJSON('https://api.exchange.coinbase.com/products/BTC-USD/ticker'), live = BACKTEST ? C[60].at(-1).c : TICK.price * 1;
+// v12.76 STALE-FEED GUARD (scripts/feed_guard.mjs): while Coinbase is not trading (last trade over 3 minutes old) the price here is frozen, so
+// nothing can be decided or closed honestly: this pass does nothing and the lab file is left as it is.
+if (TICK && TICK.time && now - Date.parse(TICK.time) > 180e3) { console.log(`lab: Coinbase is not trading (last trade ${Math.round((now - Date.parse(TICK.time)) / 60000)} min ago): waiting`); process.exit(0); }
 // CROWD streams (Dec 7, Salim: "we won the first Crowd trade, do more Crowd trades"): same Hyperliquid funding read as scripts/robot.mjs.
 let FUND = []; if (!BACKTEST && !LAB_DATA) { try { let st0 = now - 32 * 86400e3; for (let k = 0; k < 4; k++) { const r = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'fundingHistory', coin: 'BTC', startTime: st0 }) }); const a = await r.json(); if (!a.length) break; for (const x of a) FUND.push({ t: Math.floor(x.time / 1000), f: +x.fundingRate }); if (a.length < 500) break; st0 = a.at(-1).time + 1; } } catch (e) { console.log('lab funding error', e.message); } }
 const FAVG8 = FUND.map((x, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 7); k <= i; k++) { s += FUND[k].f; n++; } return s / n; });

@@ -379,7 +379,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.75';
+const VERSION = '12.76';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2509,6 +2509,15 @@ function readyHTML(r) {
     ${size}
     <div class="sm" style="font-size:10px;margin-top:6px;opacity:.75">Practice money only${M.replayed ? ` · ${M.replayed} replayed old trades left out` : ''} · worked out by the robot ${M.at ? tStr(Date.parse(M.at)) : ''}. Robot errors and Vision's objections are judged in the nightly summary (Team tab).</div></div>`;
 }
+// PRICE FEED GUARD (v12.76, scripts/feed_guard.mjs -> robot.json feed / feedLog): on Dec 19 Coinbase stopped trading for 2 hours and the robot kept
+// reading the frozen price. The robot now checks the feed every run and opens nothing while it is stopped or just back. This shows that check.
+function feedHTML(r) {
+  const F = r.feed; if (!F) return ''; const log = r.feedLog || [], dur = (a, b) => { const m = Math.round((Date.parse(b) - Date.parse(a)) / 60000); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
+  const past = `<details style="margin-top:2px"><summary class="sm" style="font-size:11px;opacity:.8">What is this?</summary><div class="sm" style="font-size:11px">On Dec 19 Coinbase stopped Bitcoin trading for 2 hours (an upgrade). Its price stayed frozen at $47,160 while other exchanges fell about 1%, and it jumped down the moment trading came back. The robot now checks every 30 seconds that Coinbase is really trading. If the last trade is over 3 minutes old it opens nothing (no trades, no Kalshi bets), and after a stop it waits for 45 minutes of real trading. Open trades keep their stops and targets. In the past year this happened twice (May 8, about 6 hours; Dec 19, about 2 hours).${log.length ? '<br><b>Stops the robot caught:</b> ' + log.slice(-3).reverse().map(x => `${tStr(Date.parse(x.from))}, ${dur(x.from, x.to)}${x.move != null ? `, price moved <b class="${x.move >= 0 ? 'up' : 'down'}">${x.move >= 0 ? '+' : ''}${x.move}%</b> meanwhile` : ''}`).join(' · ') : ''}</div></details>`;
+  if (F.ok) return `<div class="sm" style="font-size:11px;margin-top:2px">Price feed: <b class="up">LIVE ✓</b> Coinbase is trading (checked every 30 seconds)</div>${past}`;
+  const msg = F.why === 'halt' ? `Coinbase is NOT trading right now (stopped since ${tStr(Date.parse(F.since))}). The price shown is frozen${F.px0 ? ' at ' + fmt(F.px0) : ''}.` : F.why === 'reopen' ? 'Coinbase just came back after a stop. The robot waits for 45 minutes of real trading first.' : 'Coinbase is not sending new prices.';
+  return `<div class="warnbox" style="border-color:#ff5d5d;background:rgba(255,93,93,.12);margin:6px 0"><b class="down">⏸ Price feed stopped</b><div class="sm">${msg} The robot opens <b>nothing</b> until it is back: no trades, no Kalshi bets. Open trades keep their stops and targets.</div></div>${past}`;
+}
 function renderRobot() {
   try { renderRules(); } catch (e) { }
   const el = $('robotCard'); if (!el || !ROBOT) return; const r = ROBOT, sm = r.summary || {}, K = r.kalshi || {}, C = CONN || {};
@@ -2523,6 +2532,7 @@ function renderRobot() {
   const learn = r.learn && r.learn.by ? `<div class="sm" style="margin-top:6px"><b>Win rate by situation</b>${Object.entries({ ...r.learn.by.signalGrade, ...r.learn.by.session }).filter(([, v]) => v.n >= 3).map(([k, v]) => `<div class="row" style="margin:1px 0"><span>${esc(k)}</span><span>${v.won}/${v.n} · ${v.pnl >= 0 ? '+' : ''}${fmt2(v.pnl)}</span></div>`).join('') || '<div>Needs a few finished trades first.</div>'}</div>` : '';
   const cb = `<div class="card" style="border:2px solid #3773f5"><h3>🟦 Coinbase robot <span class="pill">practice money</span></h3>
     <div class="sm">Bitcoin futures · Zone + Crowd signals · started ${fmt(r.start || 100)}</div>${big(r.balance, ch)}
+    ${(() => { try { return feedHTML(r); } catch (e) { return ''; } })()}
     ${line('Zone signal', sm.zone)}${line('Crowd signal', sm.crowd)}
     ${(() => { try { return readyHTML(r); } catch (e) { return ''; } })()}
     ${op ? `<div style="margin-top:6px"><b class="sm">Open now</b>${op}</div>` : '<div class="sm" style="margin-top:6px">No open trade right now.</div>'}
