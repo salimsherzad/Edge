@@ -19,6 +19,27 @@ for (const f of ['engine.js', ...fs.readdirSync('scripts').filter(x => x.endsWit
 for (const f of fs.readdirSync('data').filter(x => x.endsWith('.json'))) t('data/' + f + ' is valid JSON', () => JSON.parse(fs.readFileSync('data/' + f, 'utf8')));
 for (const f of fs.readdirSync('data/sports').filter(x => x.endsWith('.json'))) t('data/sports/' + f + ' is valid JSON', () => JSON.parse(fs.readFileSync('data/sports/' + f, 'utf8')));
 t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { n: 500, k: 0.8 }, 5: { n: 500, k: 1.1 } } }); if (Math.abs(E.calP(15, 0.7) - 0.66) > 1e-9) throw new Error('no shrink'); if (E.calP(5, 0.7) !== 0.7) throw new Error('stretched'); if (E.calP(60, 0.7) !== 0.7) throw new Error('missing calib changed p'); E.setLearn({}); });
+// Stale-feed guard (v12.76): the Dec 19 Coinbase halt (flat candles, zero volume, fresh timestamps) must stop the robot; a normal market must not.
+{ const F = await import('./feed_guard.mjs');
+  t('feed guard: halt, reopen wait, normal market, record', () => { const T0 = 1797696000, mk = (k, v) => ({ t: T0 + k * 900, v }); // T0 = Dec 19 16:00 UTC
+    const pre = [mk(-3, 49.9), mk(-2, 56.3), mk(-1, 38.9)], halt = [mk(0, 0.0002), mk(1, 0), mk(2, 0), mk(3, 0), mk(4, 0), mk(5, 0), mk(6, 0), mk(7, 0)], post = [mk(8, 12.5), mk(9, 31), mk(10, 28), mk(11, 30)];
+    const at = (min, n, tick) => F.feedState({ now: (T0 + min * 60) * 1000, tickerTime: new Date(tick * 1000).toISOString(), c15: pre.concat(halt, post).slice(0, 3 + n) }), last = T0 + 291;
+    if (!at(4, 0, T0 + 239).ok) throw new Error('blocked a live market');
+    const h1 = at(9, 0, last); if (h1.ok || h1.why !== 'halt') throw new Error('halt not seen after 4 min: ' + JSON.stringify(h1));
+    const h2 = at(100, 6, last); if (h2.ok || h2.why !== 'halt' || h2.age < 5000) throw new Error('2-hour halt not seen (the Dec 19 miss)');
+    const r1 = at(136, 9, T0 + 136 * 60 - 1); if (r1.ok || r1.why !== 'reopen') throw new Error('traded 3 minutes after the reopen');
+    const r2 = at(166, 10, T0 + 166 * 60 - 1); if (r2.ok || r2.why !== 'reopen') throw new Error('traded with a zero-volume candle still in the last 3'); });
+  t('feed guard: free again after 3 real candles, gap, unknown ticker, log', () => { const T0 = 1797696000, mk = (k, v) => ({ t: T0 + k * 900, v });
+    const c = [mk(7, 0), mk(8, 12.5), mk(9, 31), mk(10, 28)], now = (T0 + 11 * 900 + 20) * 1000, tick = new Date(now - 2000).toISOString();
+    if (!F.feedState({ now, tickerTime: tick, c15: c }).ok) throw new Error('not free after 3 real candles');
+    if (F.feedState({ now, tickerTime: tick, c15: c.slice(0, 3) }).why !== 'gap' && F.feedState({ now, tickerTime: tick, c15: c.slice(0, 3) }).ok) throw new Error('flat candle in the last 3 not blocked');
+    if (F.feedState({ now: now + 3600e3, tickerTime: null, c15: c }).why !== 'gap') throw new Error('old candles not seen as a gap');
+    if (!F.feedState({ now, tickerTime: null, c15: c.map(b => ({ t: b.t })) }).ok) throw new Error('candles without volume data must not block');
+    const L = {}; F.feedRecord(L, { ok: false, why: 'halt', age: 300 }, now, 47159.99); const since = L.feed.since; F.feedRecord(L, { ok: false, why: 'reopen', age: 1 }, now + 60e3, 46700);
+    if (L.feed.since !== since || L.feed.px0 !== 47159.99 || L.feedLog) throw new Error('halt start lost'); F.feedRecord(L, { ok: true, age: 1 }, now + 120e3, 46700);
+    if (!L.feed.ok || L.feedLog.length !== 1 || L.feedLog[0].move !== -0.98 || L.feedLog[0].from !== since) throw new Error('halt not logged ' + JSON.stringify(L.feedLog)); });
+  t('feed guard is wired into the robot and the lab', () => { const r = fs.readFileSync('scripts/robot.mjs', 'utf8'), l = fs.readFileSync('scripts/lab.mjs', 'utf8');
+    if (!/stale = !FEED\.ok/.test(r) || !/feedRecord\(L, FEED, now, live\)/.test(r)) throw new Error('robot.mjs does not use the guard'); if (!/Coinbase is not trading/.test(l)) throw new Error('lab.mjs does not wait during a halt'); }); }
 // Lead lab (v12.04): the paper-bet math must stay honest (ask from the book, fee rounded up, proven only with enough fresh bets).
 { const L = await import('./lead_lab.mjs');
   t('lead lab: ask, fee, grading, verdict', () => { const a = L.askFromBook({ orderbook_fp: { yes_dollars: [['0.68', '10'], ['0.70', '5']], no_dollars: [['0.27', '9'], ['0.29', '3']] } });

@@ -7,6 +7,13 @@ Everything Ultron reports on the Team board can be re-run from here. Node 20+, n
   Hyperliquid BTC hourly funding, OKX daily long/short ratio. Unzip: `gunzip -k research/data.json.gz`
 - Or rebuild fresh (same sources, newer dates): `node research/fetch_data.mjs`
 
+## Stale-feed guard `feed_guard/halts.mjs` (Dec 19) — safety stop, shipped (v12.76)
+`node research/feed_guard/halts.mjs` -> `feed_guard/halts.json`. A year of Coinbase BTC-USD 15-min candles (35,100): 32 zero-volume candles,
+all inside 2 trading stops (May 8 2026, 01:30-07:45 UTC, reopened flat; Dec 19 2026, 16:04-18:13 UTC, reopened -0.76%, first 45 min range
+0.67% vs a usual 0.44%). No missing candles: Coinbase sends flat candles during a stop, so the robot's old "candle older than 30 min" check
+never fired. Guard (`scripts/feed_guard.mjs`: last trade > 180 s old, or a zero-volume candle in the last 3 closed) blocks 35 of 35,050
+steps (0.1%), none outside the two stops. Count only: a safety stop, no profit claim.
+
 ## Lab shorts: only early in a 4h downtrend `trend_age_short_test.mjs` (Dec 19) — rejected
 Shorts kept only when the 4h Supertrend is down and turned down <= 48 / 24 / 12 h before entry (same signals, fills, exits, $30/BTC as the
 bounce test, Coinbase Jun 3 - Dec 5). 12 live streams, shorts total -33.1R (1,625) -> 48h -52.8R (299), 24h -17.5R (158, -0.11R a trade),

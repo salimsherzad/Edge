@@ -9,7 +9,7 @@
 //  - Kalshi practice: when a Zone signal fires and the open 15-min market still has 4+ minutes left, buy the zone's side
 //    (UP = yes, DOWN = no) for $5 if it costs 60c or less; settled from Kalshi's own result. Kalshi fee 7% x p x (1-p) a contract.
 // Same rules as the app (index.html crowdCalc / zoneCalc). Results: data/robot.json, shown on the app's Robot card.
-import crypto from 'crypto'; import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs'; import * as TOOLS from './tools.mjs'; import { settleOpen } from './zone_exit.mjs'; import { readyMeter } from './ready_lib.mjs';
+import crypto from 'crypto'; import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs'; import * as TOOLS from './tools.mjs'; import { settleOpen } from './zone_exit.mjs'; import { readyMeter } from './ready_lib.mjs'; import { feedState, feedRecord } from './feed_guard.mjs';
 const E = createRequire(import.meta.url)('../engine.js');
 // RISK 2% (v12.16, Salim Dec 12: "invest more and more in each Coinbase trade"): each practice trade already holds $300-$1,600 of Bitcoin
 // (more than the whole $500 on tight-stop Zone trades); what changes is how much is lost if the stop hits: 1% -> 2% of the balance (~$12).
@@ -23,7 +23,7 @@ async function cb(g, need, prod = 'BTC') { let all = [], end = now; for (let p =
 async function funding() { let st = now - 32 * 86400e3; const out = []; for (let k = 0; k < 4; k++) { const r = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'fundingHistory', coin: 'BTC', startTime: st }) }); const a = await r.json(); if (!a.length) break; for (const x of a) out.push({ t: Math.floor(x.time / 1000), f: +x.fundingRate }); if (a.length < 500) break; st = a.at(-1).time + 1; } return out; }
 
 const c15 = E.closedSlice(await cb(900, 2100), Tn, 900, 2100), c60 = E.closedSlice(await cb(3600, 300), Tn, 3600, 300), H = await funding();
-const live = (await getJSON('https://api.exchange.coinbase.com/products/BTC-USD/ticker')).price * 1;
+const TICK = await getJSON('https://api.exchange.coinbase.com/products/BTC-USD/ticker'), live = TICK.price * 1;
 const lb = (arr, t, g = 0) => { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t + g <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
 // APPROACH VOLUME (v12.01, Dec 11, research/zone_volume_retest.mjs): volume of the 3 closed 15-min candles before a Zone touch vs the 20 before them.
 // Heavy approach (>= 2x) won 93% (+0.41R) on Jun-Dec 2026 but only +0.26R with one flat third on Dec 2025-Jun 2026, so it is LOGGED for a forward test, not traded on.
@@ -72,7 +72,9 @@ let ZK = null; const zoneT = []; { const st60 = E.supertrend(c60).dir; const zon
 const key = T => T.sig + ':' + T.d + ':' + T.t;
 // SAFETY (Vision's audit, Dec 4): risk includes the $30/BTC cost; at most MAX_OPEN positions at once; no new entries when the
 // price data is stale (last closed 15-min candle older than 30 minutes).
-const MAX_OPEN = 2, stale = Tn - (c15.at(-1).t + 900) > 1800; if (stale) L.lastStale = new Date().toISOString();
+// v12.76 STALE-FEED GUARD (scripts/feed_guard.mjs): also stale when Coinbase's last trade is over 3 minutes old (exchange halt: the candles keep
+// coming, flat, with zero volume, so the candle-age check alone never fired on Dec 19) and until 3 full candles of real trading after it.
+const MAX_OPEN = 2, FEED = feedState({ now, tickerTime: TICK.time, c15 }), stale = !FEED.ok; feedRecord(L, FEED, now, live);
 // NEWS PAUSE (Dec 5, Salim: trade with the news in mind). The market-watch task (Claude, a few times a day) writes
 // data/market_brief.json; it sets pauseUntil only around big scheduled events (CPI, Fed decision, jobs report) or a major shock,
 // for at most ~2 hours. While paused the robot opens no NEW trades (open trades keep their stops/targets). Skips are counted
