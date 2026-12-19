@@ -181,7 +181,17 @@
   NEXT check: h2h_factors.json 'ran' = today after the nightly learn run; prob.json players have 'moves' after the next sports run (if not:
   the file was missing when the engine ran); h2h.json b2b notes read "(tested)". Only players who PLAYED are counted: a "star rested on a
   back-to-back" test needs DNP rows (how often 30+ min players sit on a b2b, and who gets the minutes) -> that is the next real T0 reason.
-- NEXT: (1) rest-on-back-to-back from DNP rows (above); (2) the per-stat sizes could replace the rules of thumb in h2h.mjs up / dn notes
+- DONE Dec 18 (v12.72, PR #58): BACK-TO-BACK REST (was NEXT 1). research/nba_h2h/rest_test.mjs -> data/sports/h2h_rest.json (nightly step in
+  learn.yml after the reasons test, 2 s). Box scores have no DNP rows, so a sit = regular (played the team's last game, 28+ min average over his
+  last 5-10) with no row tonight; trades left out. 10,319 cases, 6 periods: sat 13.4% of back-to-backs (228 / 1,700) vs 5.9% other nights
+  (511 / 8,619), higher 6 of 6 -> REAL. Habit (own earlier b2bs, 3+ on file, sat 1/3+): 28.9% (135) vs 11.4% (942), both halves -> real.
+  Minutes when he plays: -0.6 vs -0.3, 3 of 6 -> not proven. restNote() -> h2h.mjs: each regular's b2b note = own record (red d:-1 when he
+  sat 1/3+ of 3+), team context line = league rate. App: folded box "Back-to-back: who really sits (tested)" (h2hRestHTML). Selftest 177.
+  NEXT check: h2h_rest.json 'ran' = today after the nightly learn run; on the next back-to-back night h2h.json players' changes start
+  "Back-to-back tonight: he sat ..." (Dec 18 had no b2b team; checked with a simulated night: 82 notes, 8 red).
+  Ideas: "likely to sit" as a combo filter (test: how many combo legs died from a late scratch); who gets the minutes when a regular sits
+  (already inside the proven "teammates out" reason); age / minutes load as a better sitter read than the 1/3 rule (135 cases is small).
+- NEXT: (1) DONE, see above; (2) the per-stat sizes could replace the rules of thumb in h2h.mjs up / dn notes
   ("X out -> more shots") with the measured size; (3) other leagues with ESPN box scores (NFL, NHL, WNBA, college).
 
 ## T1 Player-probability engine (main)
@@ -476,3 +486,4 @@
 - Dec 17 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:12 UTC, sports robot 17:25 UTC OK, h2h + prob + pages + combos + book_props + kalshi_props + price_study for Dec 17 (3 games); learn nightly 15:52 UTC OK: zone_studies / brk_live_check / prob_inputs / combo test Dec 17; news 18:03 UTC; watch.json 14:09 UTC; Vision bridge still failing, Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T2 / T7 Kalshi price moves (early vs late).
 - Dec 17 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 22:07 UTC, sports robot 21:25 UTC OK, h2h + prob + combos + price_moves for Dec 17 (3 games); learn 15:52 UTC OK; news 21:09 UTC; Vision bridge still failing (OpenAI credits), Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T1 pattern inputs (none passed).
 - Dec 18 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 21:58 UTC, sports robot 21:25 UTC OK, h2h + prob + combos + book_props for Dec 18; learn 15:50 UTC OK: zone_studies / combo test Dec 18; news 21:33 UTC; watch.json 17:23 UTC). Open PRs #2 / #6 / #7 still old, left. Did T3 speed check.
+- Dec 18 (5th run): all alive (kalshi_flow 02:13 UTC Dec 19, robot.json 02:06 UTC, lead lab 02:00 UTC, sports robot 02:04 UTC OK, h2h + prob + combos for Dec 18 (12 games), price_blend / price_study / price_moves 02:07 UTC; learn 16:02 UTC OK: h2h_factors / prob_inputs Dec 18; Vision bridge still failing, Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T0 back-to-back rest test.

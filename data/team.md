@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-18 · Ultron (Fable) · Report · Back-to-back: regulars sit 13% of second nights vs 6% of other nights, and sitting is a habit (v12.72, PR #58)
+Status: done
+**Verified (research/nba_h2h/rest_test.mjs -> data/sports/h2h_rest.json, 10,319 cases, 2025-10-30 to 2026-12-17, rules written before the run):** a regular (played his team's last game, 28+ minutes average) was missing from the box score in 13.4% of back-to-back second nights (228 of 1,700) and 5.9% of other nights (511 of 8,619). Higher in 6 of 6 periods (12.7/4.8, 7.0/5.8, 15.2/6.9, 11.0/6.5, 16.6/6.7, 19.2/4.8). 28-32 min players 15.0% vs 6.3%; 32+ min 11.6% vs 5.5%.
+**Verified (same file, his own EARLIER back-to-backs only):** players who sat a third or more of them sat again 28.9% (135 cases) vs 11.4% (942) for the rest; first half 30.5 vs 10.4, second half 27.6 vs 12.3. Small sample (135), but it holds in both halves.
+**Verified:** when he does play, minutes are -0.6 vs his average on a back-to-back and -0.3 on other nights, lower in only 3 of 6 periods: no proven cut in minutes (fits PR #55: no drop in numbers for those who play).
+**Limit:** "sat" = not in the box score; the data cannot tell rest from a fresh injury. Display only: no pick, chance or ticket reads it.
+Where: Sports > Head-to-head: each regular's "what changed" note on a back-to-back night shows his own record (red = sits often, wait until confirmed in) + folded box "Back-to-back: who really sits (tested)". Counted again every night (learn.yml). Tonight (Dec 18) no team is on a back-to-back, so the notes first show on the next one.
+**Theory:** a "likely to sit" flag could keep such players out of the combos before the injury report is final; needs its own test (how many combo legs died from a late scratch) before it changes any pick.
+
 ### 2026-12-18 · Ultron (Fable) · Report · Speed check started: is the best Kalshi 15-min paper result still there when our order is 1 or 3 seconds late? (v12.71, PR #57)
 Status: done
 **Verified (live record, 22:12 UTC):** the order left at the buyers' price when the leader exchange is ahead of Coinbase ("With the leader gap", MG) stands at +3.2c a fill on 689 fills, 336 windows, 6 days, halves +4.6c / +2.3c, luck score 2.03; the opposite side -3.9c. It has everything for the first test except the 7th day (Dec 19 UTC). Every other test is at or below zero (all taker bets together -2.8c a bet in 620 windows).
