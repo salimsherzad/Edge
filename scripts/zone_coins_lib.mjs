@@ -20,7 +20,7 @@ export const atrAt = (c60, t) => { const i = lb(c60, t, 3600); const c = c60.sli
 //   'close' : counted only when that candle also CLOSES past the target (the close comes after the fill, so this is certain)
 //   'm1'    : the fill candle is replayed on its 1-minute candles (m1 = Map of 15-min start -> its 1-min candles, fillPx = the price
 //             that fills the order): the minute that fills counts a target only when it closes past it; later minutes count normally.
-export function exitOf(c15, j, d, e, stop, tp, t0, same = 'close', m1 = null, fillPx = null) {
+export function exitOf(c15, j, d, e, stop, tp, t0, same = 'close', m1 = null, fillPx = null, HOLD = 86400) { // HOLD = longest time in the trade (the robot's 24 h unless a test passes another)
   for (let k = j; k < c15.length; k++) { const x = c15[k];
     if (k === j && same === 'm1') { const mm = m1 && m1.get(x.t); if (mm && mm.length >= 10) { let f = false, done = null;
         for (const y of mm) { const was = f; if (!f && (d > 0 ? y.l <= fillPx : y.h >= fillPx)) f = true; if (!f) continue;

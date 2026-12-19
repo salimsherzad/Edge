@@ -360,7 +360,14 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const zs = JSON.parse(fs.readFileSync(new URL('../data/zone_studies.json', import.meta.url), 'utf8')), xw = zs.expiry;
     if (!xw || typeof xw.keep !== 'boolean' || !(xw.n > 0) || xw.periods.length !== zs.periods || zs.session.length !== 4 || !(zs.all.n > 300)) throw new Error('zone_studies.json shape');
     if (xw.keep !== (xw.usd > 0 && xw.periodsUp >= 4 && xw.aheadOfRandom >= 0.9)) throw new Error('zone_studies keep does not follow its fixed rule');
-    if (!xw.keep && ZL.E.EXPIRY_SIZE !== 1) throw new Error('Friday window failed the honest count but the robot still sizes it up'); }); }
+    if (!xw.keep && ZL.E.EXPIRY_SIZE !== 1) throw new Error('Friday window failed the honest count but the robot still sizes it up');
+    // v12.75: the honest re-run of the Dec 4 version search is wired (nightly step, app box), keeps its shape, and a longer hold reaches exitOf
+    if (!app.includes('function zvHTML()') || !app.includes("data/zone_variants.json?t=") || !wf.includes('research/zone_coins/variants.mjs')) throw new Error('honest Zone version search not wired (app box / nightly step)');
+    const zv = JSON.parse(fs.readFileSync(new URL('../data/zone_variants.json', import.meta.url), 'utf8'));
+    if (!(zv.tried > 4000) || zv.shown.length !== 4 || zv.shown.some(x => x.exact.periods.length !== zv.periods || x.notReal > x.sameCandleWins) || zv.count.sure.allUp > zv.count.old.allUp || (zv.leads.length === 0) !== /^NO VERSION PASSES/.test(zv.verdict)) throw new Error('zone_variants.json shape');
+    if (zv.leads.some(l => !l.beatsRandom || l.periods.some(v => !(v > 0)))) throw new Error('a Zone version is called a lead without passing its fixed rule');
+    const flat = Array.from({ length: 40 }, (_, i) => ({ t: T0 + i * 900, o: 100, h: 100.5, l: 99.5, c: 100 }));
+    if (ZL.exitOf(flat, 0, 1, 100, 90, 110, T0, 'close', null, null, 8 * 3600).exitT !== T0 + 8 * 3600 || ZL.exitOf(flat, 0, 1, 100, 90, 110, T0, 'close').how !== null) throw new Error('exitOf longest-hold argument'); }); }
 // Ready meter (v12.43): go-live list + stricter checks from the robot's own record; display only, written by the robot every run.
 { const M = await import('./ready_lib.mjs');
   t('ready meter: go-live rows, best-trade check, replayed trades out, size, wired in', () => {

@@ -379,7 +379,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.74';
+const VERSION = '12.75';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2382,7 +2382,26 @@ function renderOpenScalps() { const el = $('openScalpCard'); if (!el) return; co
       <div class="note">Every night the robot re-tests ${T.data ? T.data.days + ' days' : '6 months'} of prices. Every 30 days it re-picks the best rule for each open using past trades only${(X.pick || {}).date ? ' (last pick ' + esc(X.pick.date) + ')' : ''}. A rule moves to the real robot only if it keeps winning on NEW trades here.</div></details>
     <div class="note" style="margin-top:6px">Updated ${X.updated ? tStr(Date.parse(X.updated)) : '—'}.</div></div>`;
 }
-async function loadLab() { loadOpenScalps(); try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } renderLab(); }
+async function loadLab() { loadOpenScalps(); try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } try { ZVJ = await getJSON('data/zone_variants.json?t=' + Date.now()); } catch (e) { } renderLab(); }
+// v12.75 (Dec 19): the Dec 4 search over thousands of Zone limit-order versions (research/trade_search.mjs, source of the lab's three
+// "zone limit scalps") had the Dec 16 counting mistake. research/zone_coins/variants.mjs re-runs it honestly every night -> data/zone_variants.json.
+let ZVJ = null;
+function zvHTML() { const S = ZVJ; if (!S || !S.count || !S.count.old || !Array.isArray(S.shown)) return '';
+  const G = '#1fd18b', Rd = '#ff4d5e', money = v => (v < 0 ? '−$' : '+$') + Math.abs(v), col = v => v > 0 ? G : Rd, num = v => Number(v).toLocaleString('en-US'), ex = S.exactSubset || {};
+  const avg = a => { const b = (a || []).filter(v => v != null); return b.length ? Math.round(b.reduce((x, y) => x + y, 0) / b.length) : null; };
+  const row = x => { const h = x.exact || x.sure, rn = avg(x.random), lv = x.live;
+    return `<div style="margin:7px 0;padding-top:6px;border-top:1px solid var(--line,#2a3140)"><b>${esc(x.key === 'robot' ? 'The robot\'s own Zone rule' : x.name)}</b>
+      <div class="row sm" style="margin:2px 0"><span>Old count</span><span>won ${x.old.win}% · ${money(x.old.usd)} a trade · up ${x.old.periodsUp} of ${S.periods}</span></div>
+      <div class="row sm" style="margin:2px 0"><span><b>Honest count</b></span><span>won <b>${h.win}%</b> · <b style="color:${col(h.usd)}">${money(h.usd)}</b> a trade · up ${h.periodsUp} of ${S.periods}</span></div>
+      <div class="sm" style="font-size:11px;opacity:.85">${num(h.n)} trades. ${x.notReal} of ${x.sameCandleWins} "wins in the first candle" were not real.${rn != null ? ` The same trades at random times: ${money(rn)}.` : ''}${lv && lv.n ? ` Live practice: ${lv.won} of ${lv.n} won, ${lv.pnl < 0 ? '−$' : '+$'}${Math.abs(lv.pnl).toFixed(2)}${lv.stopped ? ' (stopped by the lab)' : ''}.` : ''}</div></div>`; };
+  const words = V => `target ${V.tpm} hourly moves, ${V.filter === 'trend15' ? 'with the 15-min trend' : V.filter === 'trend60' ? 'with the 1-hour trend' : V.filter === 'against60' ? 'against the 1-hour trend' : 'any trend'}, ${V.side === 1 ? 'buys only' : V.side === -1 ? 'sells only' : 'buys and sells'}, ${V.zones === 'all' ? 'all zones' : 'strong zones'}`;
+  const n0 = (S.nearest || [])[0], pass = (S.leads || []).length;
+  return `<details><summary class="sm" style="cursor:pointer;padding:4px 0">Zone scalps: thousands of versions re-counted honestly, ${pass ? pass + ' still pass' : 'none passes'} ▸</summary><div class="note">
+    On Dec 4 we tried thousands of versions of the Zone limit order; three became lab strategies. That search had the counting mistake found on Dec 16: a target touched <b>before</b> the order filled counted as a win. Same search again on a year of Bitcoin (${esc(S.from)} to ${esc(S.to)}), $${S.costUsd} cost per Bitcoin, ${S.periods} two-month periods.
+    <div class="row sm" style="margin:6px 0 2px"><span>Made money in all ${S.periods} periods</span><span>old count <b>${num(S.count.old.allUp)}</b> of ${num(S.tried)} → honest <b style="color:${S.honestAllUp ? G : Rd}">${num(S.honestAllUp)}</b></span></div>
+    ${ex.tried ? `<div class="row sm" style="margin:2px 0"><span>Checked minute by minute (${num(ex.tried)} versions)</span><span>old <b>${num(ex.oldAllUp)}</b> → honest <b style="color:${ex.allUp ? G : Rd}">${num(ex.allUp)}</b></span></div>` : ''}
+    ${S.shown.map(row).join('')}
+    <div class="sm" style="font-size:11px;margin-top:7px;padding-top:6px;border-top:1px solid var(--line,#2a3140);opacity:.9">${pass ? `<b style="color:${G}">${pass} version${pass > 1 ? 's' : ''} still made money in every period and beat random times.</b> With this many versions tried a few pass by luck, so it is a lead for practice money only.` : `<b>No version passes.</b>${n0 ? ` Closest: ${esc(words(n0.V))}: up ${n0.periodsUp} of ${S.periods} periods, ${money(n0.usd)} a trade over ${num(n0.n)} trades. With ${num(S.tried)} versions tried, that can be luck.` : ''}`} Zones do pick better moments than random times, but not by enough to pay the cost. Nothing changed in the robot. Re-counted every night${S.updated ? ' · last ' + new Date(S.updated).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}.</div></div></details>`; }
 function renderLab() {
   const el = $('labCard'); if (!el || !LABJ) return; const L = LABJ, Ls = LIBJ;
   const rows = Object.entries(L.strats || {}).filter(([, a]) => !a.retired).map(([k, a]) => ({ k, a, s: a.summary || {} })).sort((x, y) => (y.a.balance - y.a.start) - (x.a.balance - x.a.start));
@@ -2394,6 +2413,7 @@ function renderLab() {
   el.innerHTML = `<div class="card" style="border:2px solid #a970ff"><h3>🧪 Strategy lab <span class="pill">practice money</span></h3>
     <div class="sm">Each strategy trades its own fake $500 (2% risk, $30/BTC cost). Winners stay, losers get retired.</div>
     <details><summary class="sm" style="cursor:pointer;padding:4px 0">Why the lab shorts lose in this downtrend: 3 fixes tested, none helps ▸</summary><div class="note">Same 12 live strategies, 6 months of Bitcoin (Jun 3 - Dec 5), $30/BTC. Shorts in total: now -33R. Wider stops (1.5x): better in all 3 thirds for only 2 of 12. Stop beyond the last swing: 0 of 12. Wait for a bounce before selling (Dec 19): -95R (25% bounce) and -156R (50% bounce), because the orders that fill are mostly the trades going wrong. Nothing changed; files research/stop_width_test.mjs, stop_swing_test.mjs, bounce_entry_test.mjs.</div></details>
+    ${(() => { try { return zvHTML(); } catch (e) { return ''; } })()}
     ${rows.map(r).join('') || '<div class="sm">No strategies yet.</div>'}
     ${Ls ? `<details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">What we tested (books, ICT, ${C ? C.tested.toLocaleString('en-US') : ''} versions) ▸</summary>
       <div class="note">${Ls.library ? `${Ls.library.tested} book/ICT rules on 6 months of Bitcoin: ${Ls.library.passed} passed every period (random fake strategies pass ${Math.round(Ls.library.luck.fakePassRate * 1000) / 10}% of the time, so ~${Ls.library.luck.expectedLuckyPasses} passes are expected from luck alone).` : ''}
