@@ -273,6 +273,16 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!tix.includes('VETO = 0.10') || !tix.includes('x.chance - x.ask - fee')) throw new Error('ticket robot price check changed');
     if (!app.includes('need = ask + 0.07 * ask * (1 - ask), gap = ch - need, b = gap < 0 ? 0 : gap < 0.05 ? 1 : gap < 0.1 ? 2 : 3')) throw new Error('app price sums differ from priceRead');
     if (!app.includes("data/sports/kalshi_props.json?t=") || !app.includes('data-ppfind="1"') || !app.includes('id="ppQ"')) throw new Error('app price / find wiring missing'); }); }
+// Model tickets full-season past test (v12.73): the nightly result file is sane, the ticket robot reads it, the workflow runs it and saves under data/
+{ const fs = await import('node:fs'), L = await import('./prob_tickets_lib.mjs');
+  t('model tickets: full-season past test file + wiring', () => { const here = new URL('.', import.meta.url), T = JSON.parse(fs.readFileSync(new URL('../data/sports/prob_tickets_test.json', here), 'utf8'));
+    if (!(T.days >= 200) || T.periods.length !== 6 || T.styles.length !== L.STYLES.length) throw new Error('shape ' + T.days + ' ' + T.styles.length);
+    for (const s of T.styles) { if (!L.STYLES.some(x => x.id === s.id) || s.periods.length !== 6 || !(s.tickets >= 300) || !(s.win > 0 && s.win < 1) || !(s.ahead >= 0 && s.ahead <= 6) || s.of !== 6) throw new Error('style ' + s.id);
+      if (Math.abs(s.needsPay - 1 / s.win) > 0.01 || s.worst > s.win + 1e-9) throw new Error('sums ' + s.id); }
+    if (T.allAhead !== T.styles.filter(s => s.ahead === 6).length) throw new Error('allAhead');
+    const tix = fs.readFileSync(new URL('prob_tickets.mjs', here), 'utf8'), wf = fs.readFileSync(new URL('../.github/workflows/learn.yml', here), 'utf8'), test = fs.readFileSync(new URL('../research/nba_prob/tickets_test.mjs', here), 'utf8'), app = fs.readFileSync(new URL('../index.html', here), 'utf8');
+    if (!tix.includes("readJSON('data/sports/prob_tickets_test.json', null)") || !wf.includes('node research/nba_prob/tickets_test.mjs') || !test.includes('../../data/sports/prob_tickets_test.json') || !test.includes('s.d < d')) throw new Error('wiring');
+    if (!app.includes('function ptixTable(R, T)') || !app.includes('${ptixTable(R, T)}')) throw new Error('app table missing'); }); }
 // Zone own exit (v12.39): an open Zone trade is closed at its own stop even when the rebuild no longer lists it (broken zone), never silently dropped.
 { const Z = await import('./zone_exit.mjs'), fs = await import('node:fs');
   t('zone exit: stop booked when the trade vanished from the rebuild', () => {
