@@ -160,13 +160,15 @@ for (const S of STRATS) {
 // ---- ZONE LIMIT SCALPS (Dec 5, Salim: more scalping on 15-min/5-min zones, more trades). Same entry method as the main robot's
 // tested Zone signal: a LIMIT order waits at the zone edge and only fills when price trades THROUGH it by pen x hourly move.
 // Versions from research/trade_search.mjs (6 months, all 3 periods positive, beat random) + one untested 5-min version.
+// v12.75 (Dec 19): that search counted a target touched BEFORE the fill as a win. Honest re-run (research/zone_coins/variants.mjs, a year,
+// 6 periods): none of 4,320 versions makes money in every period; these three are -$20 / -$4 / -$21 a trade after cost. Streams stay as a record.
 const ZL = [
   { id: 'zl15a', name: '15-min zone scalp, more trades', tf: 900, src: 15, tpm: 0.5, sb: 0.25, pen: 0.05, filter: 'none', side: 0, hold: 24, space: 1,
     desc: 'Limit order at strong 15-min/1-hour demand (buy) or supply (sell) zones; target half an hourly move; stop just past the zone; up to 1 trade per side per hour.' },
   { id: 'zl15b', name: '15-min zone scalp with trend', tf: 900, src: 15, tpm: 0.5, sb: 0.5, pen: 0.05, filter: 'trend15', side: 0, hold: 24, space: 4,
-    desc: 'Same, only in the 15-min trend direction, wider stop. 6-month test: 130 trades, won 82-89% in every period.' },
+    desc: 'Same, only in the 15-min trend direction, wider stop. The Dec 4 test (won 82-89%) counted wins that happened before the order filled; honest count on a year: about 70% won and a small loss after cost (data/zone_variants.json).' },
   { id: 'zl15c', name: '15-min dip buy at demand', tf: 900, src: 15, tpm: 0.75, sb: 0.25, pen: 0.05, filter: 'against60', side: 1, hold: 24, space: 4,
-    desc: 'Buy strong demand zones when the 1-hour trend is down (buy the dip). 6-month test: 147 trades, won 65-70% in every period.' },
+    desc: 'Buy strong demand zones when the 1-hour trend is down (buy the dip). The Dec 4 test (won 65-70%) counted wins that happened before the order filled; honest count on a year: about 53% won and a loss after cost (data/zone_variants.json).' },
   { id: 'zl5', name: '5-min zone scalp (new)', tf: 300, src: 5, tpm: 0.5, sb: 0.25, pen: 0.05, filter: 'none', side: 0, hold: 6, space: 1,
     desc: 'Experimental: zones from 5-min and 15-min candles, limit at the edge, target = one 15-min move; up to 1 per side per hour. Not tested yet.' },
 ];

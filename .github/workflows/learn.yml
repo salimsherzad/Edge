@@ -75,6 +75,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: node research/zone_coins/studies.mjs  # v12.61 -> data/zone_studies.json (app Zone card)
+      - name: Zone version search, honest count (the Dec 4 search over thousands of Zone limit-order versions, re-counted; uses the candles fetched above)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node research/zone_coins/variants.mjs  # v12.75 -> data/zone_variants.json (app Strategy lab box)
       - name: Save results
         run: |
           git config user.name "edge-robot"
