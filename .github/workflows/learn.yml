@@ -63,6 +63,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: node research/nba_prob/combo_test.mjs
+      - name: Model tickets - full-season past test (every ticket style on 220+ days the model never saw, 6 periods; data/sports/prob_tickets_test.json)
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node research/nba_prob/tickets_test.mjs  # v12.73 -> the ticket robot (scripts/prob_tickets.mjs) and the app's Model tickets box read it
       - name: Zone past test, honest count (Bitcoin + ETH / SOL / XRP, a year of candles, fill candles replayed minute by minute)
         continue-on-error: true
         timeout-minutes: 15

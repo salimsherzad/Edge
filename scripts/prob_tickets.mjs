@@ -12,6 +12,9 @@
 //     above Kalshi's price the legs hit only 39% (price said 54%): the market knew something the box scores did not. Buying every
 //     leg the model liked 5+ points more than the price lost 16% after fees. So: win rate here is NOT profit, and a leg Kalshi
 //     prices 10+ points below the model is now LEFT OUT of the tickets (and graded separately, so this rule tests itself).
+// FULL SEASON (v12.73, Dec 19; same test on last season + this one, 226 days, 6 periods, re-run every night -> data/sports/prob_tickets_test.json):
+//   model ahead of the board's ranking in every period in 14 of 15 styles (2 legs safest 90% vs 75%, 4 legs 80% vs 54%, 6 legs 70% vs 40%);
+//   tickets win about what the legs multiplied say (6 legs safest: said 70.5%, won 69.7%). Still win rate, not profit.
 // Paper money appears only where a real Kalshi price exists for every leg ($10 a ticket, Kalshi fee included; multi-leg = the leg
 // prices multiplied, an estimate: FanDuel parlay prices will differ). A style becomes LEADING only with 15+ priced tickets on 7+
 // days and a profit in both halves of those days. Until then: no leader.
@@ -47,13 +50,14 @@ for (const [d, D] of Object.entries(L.days)) { if (d >= today || !haveDay.has(d)
   for (const x of D.priced || []) { const y = val(x.p, x.k); if (y == null) continue; const fee = kalshiFee(x.ask), e = x.chance - x.ask - fee, b = BUCKETS.findIndex(B => B[1](e)); const hit = y >= x.line ? 1 : 0; res.priced[b][0]++; res.priced[b][1] += hit; res.priced[b][2] = r3(res.priced[b][2] + hit / (x.ask + fee) - 1); }
   L.done[d] = res; delete L.days[d]; console.log('model tickets: graded', d, Object.entries(res.styles).map(([id, a]) => `${id} ${a[1]}/${a[0]}`).join(', ')); }
 const doneDays = Object.keys(L.done).sort(); for (const d of doneDays.slice(0, -14)) delete L.done[d].tickets; // keep the file small: ticket detail for 14 days, tallies forever
-const T = readJSON('research/nba_prob/tickets_results.json', null);
+// past test: the full-season run (research/nba_prob/tickets_test.mjs, nightly in learn.yml, v12.73); the first 28-day run is the fallback
+const T = readJSON('data/sports/prob_tickets_test.json', null) || readJSON('research/nba_prob/tickets_results.json', null);
 const rec = { days: doneDays.length, from: doneDays[0] || null, to: doneDays[doneDays.length - 1] || null, styles: [], priced: [], veto: null, lead: null };
 const half = doneDays.length >> 1;
 for (const S of STYLES) { const tot = ds => ds.reduce((a, d) => { const v = (L.done[d].styles || {})[S.id]; return v ? a.map((x, i) => x + v[i]) : a; }, [0, 0, 0, 0, 0, 0, 0]); const a = tot(doneDays), h1 = tot(doneDays.slice(0, half)), h2 = tot(doneDays.slice(half));
   const pricedDays = doneDays.filter(d => ((L.done[d].styles || {})[S.id] || [])[5] > 0).length; const t = T && T.styles.find(x => x.id === S.id);
   const row = { id: S.id, name: S.name, n: S.n, band: S.band, tickets: a[0], won: a[1], win: a[0] ? r3(a[1] / a[0]) : null, said: a[0] ? r3(a[2] / a[0]) : null, legs: a[3], legHits: a[4], needsPay: a[1] ? r2(a[0] / a[1]) : null,
-    priced: a[5], pnl: r2(a[6]), roi: a[5] ? r3(a[6] / (a[5] * STAKE)) : null, pricedDays, test: t ? { tickets: t.tickets, win: t.win, said: t.said, boardWin: t.boardWin, needsPay: t.needsPay, aheadAllThirds: t.aheadAllThirds } : null };
+    priced: a[5], pnl: r2(a[6]), roi: a[5] ? r3(a[6] / (a[5] * STAKE)) : null, pricedDays, test: t ? { tickets: t.tickets, win: t.win, said: t.said, boardWin: t.boardWin, needsPay: t.needsPay, aheadAllThirds: t.aheadAllThirds, ...(t.of ? { ahead: t.ahead, of: t.of, worst: t.worst, needsPayWorst: t.needsPayWorst } : {}) } : null };
   row.proven = a[5] >= 15 && pricedDays >= 7 && a[6] > 0 && h1[6] > 0 && h2[6] > 0; rec.styles.push(row); }
 const lead = rec.styles.filter(s => s.proven).sort((a, b) => b.roi - a.roi)[0]; rec.lead = lead ? lead.id : null;
 rec.priced = BUCKETS.map((B, i) => { const a = doneDays.reduce((s, d) => { const v = (L.done[d].priced || [])[i] || [0, 0, 0]; return [s[0] + v[0], s[1] + v[1], s[2] + v[2]]; }, [0, 0, 0]); return { name: B[0], n: a[0], hit: a[0] ? r3(a[1] / a[0]) : null, roi: a[0] ? r3(a[2] / a[0]) : null }; });
@@ -64,7 +68,7 @@ rec.verdict = !doneDays.length ? 'No graded days yet. The first results arrive a
 const P = readJSON('data/sports/prob.json', null), PL = readJSON('data/sports/prob_ledger.json', { days: {} }).days[today], V = readJSON('data/sports/value.json', null), KP = readJSON('data/sports/kalshi_props.json', null);
 const out = { updated: new Date().toISOString(), date: today, mode: 'shadow',
   note: 'Paper tickets built only from the legs with the highest model chance. In test (shadow): graded every day; win rate is not profit. Paper money is shown only where a real Kalshi price exists for every leg (multi-leg = leg prices multiplied, an estimate).',
-  test: T ? { from: T.from, to: T.to, days: T.days, prices: T.prices ? { legs: T.prices.legs, from: T.prices.from, to: T.prices.to, buckets: T.prices.buckets.map(b => ({ name: b.name, n: b.n, hit: b.hit, price: b.price, model: b.model, roi: b.roi })) } : null } : null,
+  test: T ? { from: T.from, to: T.to, days: T.days, ...(T.periods ? { updated: T.updated, periods: T.periods.length, allAhead: T.allAhead, styles: T.styles.length } : {}), prices: T.prices ? { legs: T.prices.legs, from: T.prices.from, to: T.prices.to, buckets: T.prices.buckets.map(b => ({ name: b.name, n: b.n, hit: b.hit, price: b.price, model: b.model, roi: b.roi })) } : null } : null,
   record: rec, today: null, last: null };
 if (P && P.date === today && (P.games || []).length && PL) { const mu = new Map(PL.players.map(x => [x.p, x.mu])); const ask = new Map(), bidOf = new Map(), byPK = new Map(); let priceSrc = null;
   const put = (name, k, line, a, b) => { const pk = nk(name) + '|' + k, key = pk + '|' + line; if (ask.has(key)) return; ask.set(key, a); if (b > 0) bidOf.set(key, b); if (!byPK.has(pk)) byPK.set(pk, []); byPK.get(pk).push(line); };

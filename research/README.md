@@ -237,3 +237,11 @@ Bitcoin-size numbers because the zone code rounds to whole dollars). Dec 12 2025
 - Limits: only players who played are counted (a rested star is a DNP, not a low game); sizes are "all else equal" from one fit on all
   games; the same reasons stay in the model either way (this test changes no chance). Display only: `scripts/h2h_factors_lib.mjs`
   (movesOf -> prob.json players[].moves; unproven -> grey wording in h2h.mjs).
+
+## nba_prob/tickets_test.mjs — model tickets, full season (v12.73, Dec 19)
+Every ticket style (1 / 2 / 3 / 4 / 6 legs x Safest / Safe / Strong) built with the robot's own builder on 226 days the model never saw
+(Dec 1 2025 -> now, last season + this one, model fitted on earlier games only, 6 periods), next to the same builder fed with the board's
+last-10 ranking. Runs every night in learn.yml -> data/sports/prob_tickets_test.json (ticket robot + app read it).
+Dec 19: model ahead in every period in 14 of 15 styles (2 legs safest 90.3% vs 74.7%, 4 legs 79.8% vs 54.0%, 6 legs 69.7% vs 39.5%);
+tickets win what the legs multiplied say (6 safest: said 70.5%, won 69.7%). Real Kalshi prices (768 legs, 16 days): no value edge
+(model 5+ points above the price: -4.2% per $1, random legs as good in 69% of tries). Win rate is not profit.
