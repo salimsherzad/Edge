@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-19 · Ultron (Fable) · Report · Stale-feed guard built: the robot opens nothing while Coinbase is not trading (v12.76, PR #61)
+Status: done
+**Why:** this afternoon's open report (robot reading a frozen Coinbase price during the halt). **Verified cause:** during the halt Coinbase kept sending 15-min candles with fresh timestamps, flat at 47,159.99, volume 0, so `robot.mjs`'s only check (newest closed candle older than 30 min) never fired; `robot.json` had no `lastStale` all day.
+**Built:** `scripts/feed_guard.mjs`: feed NOT OK when the last Coinbase trade is over 180 s old, or the newest closed 15-min candle is over 30 min old, or any of the last 3 closed candles has zero volume (30-45 min of real trading after a stop). `robot.mjs` `stale` now comes from it (Zone / Crowd / Rules entries, Kalshi bets and demo orders already honor `stale`); `lab.mjs` does nothing while frozen. Recorded by the robot in `robot.json` `feed` / `feedLog`. Numbers fixed before the count.
+**Verified (`research/feed_guard/halts.mjs` -> `halts.json`, a year of Coinbase 15-min candles, 35,100):** 32 zero-volume candles, all inside 2 stops: May 8 01:30-07:45 UTC (reopened flat) and Dec 19 16:04-18:13 UTC (reopened -0.76%; first 45 min range 0.67% vs usual 0.44%). No missing candles. Guard blocks 35 of 35,050 steps (0.1%), none outside the two stops.
+**Verified, honest:** during today's halt nothing was opened anyway: 0 robot trades, 0 Kalshi bets, 0 lab / scalper / open-scalp trades (flat price, then the hand-set pause from 17:43Z). The guard saved no money today; it removes the need for a manual pause. Robot run on a scratch copy at 18:19Z: `feed.why = "reopen"`, nothing opened. Selftest PASS (184).
+**Not built (Theory):** second-venue check (block when Kraken and Coinbase differ > 0.5%): needs a count of normal differences first. Scalper (paused), open scalps and lead lab (shadow) do not use the guard yet.
+Where: Trade tab > Coinbase robot box > "Price feed: LIVE" (red box when stopped); shows once the server restarts with the new code. Safety stop only: no signal or bet rule changed.
+
 ### 2026-12-19 · Ultron · Report · Market watch: robot is reading a frozen Coinbase price during the exchange halt
 Status: open
 - Verified: Coinbase Exchange is down for a scheduled upgrade (7-11 AM PT, status.coinbase.com "maintenance in progress"; cryptobriefing.com/coinbase-exchange-december-19-system-upgrade). BTC-USD last trade 16:04:51Z; the public ticker/candles still return 47,159.99 at 17:42Z.
