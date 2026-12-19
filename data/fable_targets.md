@@ -340,6 +340,17 @@
   (80-90%) wins less than said in 5 of 6 periods for singles: its legs sit just above the 80% cut (picked because they look high), a
   selection effect; a shrink for picked legs needs its own walk-forward test. Sportsbook parlay prices are still missing: book_props
   only has single lines; without real ticket payouts no style can be called profitable.
+- DONE Dec 19 (v12.78, PR #62): PICKED-LEG CHECK (was the open point "safe band wins less than said: a shrink for picked legs needs its own
+  walk-forward test"). research/nba_prob/tickets_test.mjs part 3 (same nightly run, +0 s) + pickedStudy / fitSlide / slideP in
+  scripts/prob_tickets_lib.mjs -> prob_tickets_test.json 'picked'; prob_tickets.mjs passes it on (test.picked) and applies a KEPT slide by
+  itself (ticket.honest; SL = T.picked.slides); app: Honest record > "Do picked legs hit as often as the model says?" (ptixPicked); selftest 185.
+  Rule (fixed before the run): one slide per band, fitted on earlier days' picked legs (300+), kept only if log AND squared error are lower in
+  all 6 periods. Result: NOT KEPT (0 / 0 / 1 of 6). Picked legs said vs hit: safest 94.3 / 94.3, safe 88.5 / 88.5, strong 79.3 / 79.7
+  (10,335 legs): the bands are honest as a whole. The gap is only in the FIRST picks of the safe band (3 highest chances a day): said 89.5,
+  hit 86.0 (678 legs, z -3.0); safest first picks 95.5 / 94.5 (z -1.2); strong 79.8 / 80.4. A band slide cannot fix a top-of-band effect.
+  NEXT check: prob_tickets_test.json has 'picked' after the nightly learn run; prob_tickets.json test.picked after the next sports run.
+  ONE allowed follow-up (second try, say so): a within-band slope (chance pulled toward the band's middle, a + b logit, fitted on earlier
+  days) scored the same way; if it also fails, stop: the per-style past win rate already shown is the honest number for singles.
 - NEXT (in order):
   1. Check Dec 13 graded: data/sports/prob_prices/2026-12-13.json.gz exists (~1,000+ rows with "got"), record.priced buckets jumped by
      hundreds of legs, record.veto n up; today.priceSrc = "all Kalshi lines" (if "value legs only": kalshi_props.json was stale or missing).

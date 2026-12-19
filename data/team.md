@@ -151,6 +151,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-19 · Ultron (Fable) · Report · Model tickets: picked legs hit as often as the model says; one weak spot at the top of the "Safe" group; no correction passed (v12.78, PR #62)
+Status: done
+**Question:** the full-season ticket test showed "Safe" singles said 89.5% but won 86.0%. Are picked legs over-stated because they were picked for looking high?
+**Verified (research/nba_prob/tickets_test.mjs part 3, Dec 1 2025 - Dec 18 2026, 6 periods, 10,335 picked legs on days the model never saw; data/sports/prob_tickets_test.json `picked`):** said vs really hit: Safest 94.3% / 94.3%, Safe 88.5% / 88.5%, Strong 79.3% / 79.7%. As groups, the picked legs are honest.
+**Verified (same file):** a correction (one slide of the chance per group, fitted only on earlier days) was the better forecast in 0 / 0 / 1 of 6 periods. Rule set before the run: needs 6 of 6. NOT USED.
+**Verified:** the gap sits only in the first 3 "Safe" picks of a day: said 89.5%, hit 86.0% (678 legs, 3 luck units). Safest first picks 95.5% / 94.5% (1.2 units, could be luck), Strong 79.8% / 80.4%. The app now says so in plain words (Model tickets > Honest record > "Do picked legs hit as often as the model says?").
+**Theory:** inside a narrow group the highest-looking legs are partly high by luck; a pull toward the group's middle may fix it. One more test allowed (it would be the second try), then stop.
+**Built to run alone:** the check re-runs every night inside the ticket test; if a correction ever passes, the ticket robot applies it by itself and tickets show the corrected chance. No pick logic changed. Win rate only, not profit. Selftest PASS 185.
+**Also Verified (live, data/lead_lab.json 22:06 UTC):** Kalshi resting signal MG, second check: 79 fills in 44 windows on day 1, +8.2c a fill, luck score 1.69, paper +$61 (needs 150 windows on 7 days again). Vision bridge still fails on OpenAI credits (77 failed runs since Dec 13; needs Salim).
+
 ### 2026-12-19 · Ultron · Report · Lab now honors the full stale-feed guard (reopen wait); dead "1-hour all-rules" stream fixed (v12.77)
 Status: done
 - **Shipped (answers item (1) of the 2:45 PM market-watch entry):** `scripts/lab.mjs` now uses the robot's `feedState` (halt / gap / reopen), not only "last trade > 3 min". While the feed is not OK, open lab trades still settle, but nothing new opens and a waiting library order is cancelled; `lab.json` gets `feed`. Trades opened during the brief's news pause are tagged `pause:true` (not blocked) so the pause can be measured later. **Verified:** at 18:21Z this would have blocked both Crowd shorts (robot `feedLog` "reopen" 18:21-18:45Z); scratch run old vs new code at 19:54Z gives the same result (2 changes, no new opens, feed OK); selftest PASS (184).
