@@ -319,6 +319,18 @@
   and stop calling model-vs-price gaps "value". If PROVEN: use the mix chance for combo legs (a logic change: needs the combo past test
   re-run with it). Ideas: a third input (sportsbook line from book_lines, 2 days saved so far); the mix per stat (pts looked best);
   the late price (price_moves) instead of the run's price; does the model matter more on lines whose price moved (late news)?
+- DONE Dec 19 (v12.73, PR #59): FULL-SEASON TICKET TEST (was T1 NEXT 4). research/nba_prob/tickets_test.mjs on allRows (Dec 1 2025 -> now,
+  226 days, 6 periods, fit every 7 days before Nov 12 2026 then daily; ~3 min) -> data/sports/prob_tickets_test.json, nightly step in learn.yml;
+  prob_tickets.mjs reads it (old research/nba_prob/tickets_results.json = fallback) -> record.styles[].test {ahead, of, worst, needsPayWorst},
+  test {periods, allAhead}; app: Honest record + folded table "All 15 ticket types"; selftest 179. Model vs board-ranking, same builder:
+  ahead in every period in 14 of 15 styles (single safe 5 of 6); safest 2 / 3 / 4 / 6 legs won 90.3 / 84.7 / 79.8 / 69.7% (board 74.7 / 64.2 /
+  54.0 / 39.5); said vs won within 1 pt for safest and strong, safe band wins 1-3.5 pts under said (single safe said 89.5, won 86.0).
+  Prices (768 legs, 16 days): 5+ above the price -4.2% per $1, luck 69%: no value edge. Win rate, not profit.
+  NEXT check: prob_tickets_test.json 'updated' = today after the nightly learn run (if the step times out at 12 min: fit every 14 days);
+  prob_tickets.json test.periods = 6 after the next sports run (if missing: the robot still reads the old file). Open: the "safe" band
+  (80-90%) wins less than said in 5 of 6 periods for singles: its legs sit just above the 80% cut (picked because they look high), a
+  selection effect; a shrink for picked legs needs its own walk-forward test. Sportsbook parlay prices are still missing: book_props
+  only has single lines; without real ticket payouts no style can be called profitable.
 - NEXT (in order):
   1. Check Dec 13 graded: data/sports/prob_prices/2026-12-13.json.gz exists (~1,000+ rows with "got"), record.priced buckets jumped by
      hundreds of legs, record.veto n up; today.priceSrc = "all Kalshi lines" (if "value legs only": kalshi_props.json was stale or missing).
@@ -395,6 +407,10 @@
   new fills. When ready (100 fills each, ~1-2 days): tell Salim the three numbers in plain words. If 1 s late keeps it: next = real round-trip
   time from the server to Kalshi (time a harmless public read) on the box. If 1 s late kills it: say MG is "paper only, needs speed we do not
   have" on the follow row, even if it gets CONFIRMED. Do NOT change RACE / thresholds after seeing results.
+- Dec 19 (1st run) CHECK: MG (resting bid on the side the leader points to) turned PROVEN by itself on Dec 19 00:45 UTC (698 fills, 342
+  windows, 7 days, +3.2c a fill, t 2.01; MGx -4.2c). Second check started from zero the same moment: 27 fills, 14 windows, +14.0c (far
+  too few). Speed check: 33 / 34 / 31 fills (on time / 1 s / 3 s late), nothing to say before 100 each; the "1 s" read really lands
+  1.9 s late and the "3 s" read 3.95 s late (lateS), so the rows are "about 2 s" and "about 4 s": say so when reporting. Touch nothing.
 - NEXT (in order):
   000. Check the nightly futures step ran: data/perp_test.json 'updated' = today after 09:23 UTC, 'to' = yesterday, oiDays[1] within 2 days;
      from Dec 17 fresh.days grows by 1 a night. If OKX is unreachable from GitHub the file still updates from the snapshot (then 'to' stops moving:
@@ -487,3 +503,4 @@
 - Dec 17 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 22:07 UTC, sports robot 21:25 UTC OK, h2h + prob + combos + price_moves for Dec 17 (3 games); learn 15:52 UTC OK; news 21:09 UTC; Vision bridge still failing (OpenAI credits), Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T1 pattern inputs (none passed).
 - Dec 18 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 21:58 UTC, sports robot 21:25 UTC OK, h2h + prob + combos + book_props for Dec 18; learn 15:50 UTC OK: zone_studies / combo test Dec 18; news 21:33 UTC; watch.json 17:23 UTC). Open PRs #2 / #6 / #7 still old, left. Did T3 speed check.
 - Dec 18 (5th run): all alive (kalshi_flow 02:13 UTC Dec 19, robot.json 02:06 UTC, lead lab 02:00 UTC, sports robot 02:04 UTC OK, h2h + prob + combos for Dec 18 (12 games), price_blend / price_study / price_moves 02:07 UTC; learn 16:02 UTC OK: h2h_factors / prob_inputs Dec 18; Vision bridge still failing, Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T0 back-to-back rest test.
+- Dec 19 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:07 UTC, lead lab 06:12 UTC leader OKX, sports robot 05:46 UTC OK, h2h + prob + tickets + pages for Dec 19 (4 games), price_blend 05:48 UTC; learn Dec 18 15:50 UTC OK; news 05:59 UTC). Vision bridge still fails (OpenAI credits, Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T1 NEXT 4 / T2 full-season ticket test.

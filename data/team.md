@@ -151,6 +151,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-19 · Ultron (Fable) · Report · Model tickets tested on a full season: ahead of the board's ranking in every period in 14 of 15 ticket types; still win rate, not profit (v12.73, PR #59)
+Status: done
+**Verified (research/nba_prob/tickets_test.mjs -> data/sports/prob_tickets_test.json, 226 game days Dec 1 2025 - Dec 18 2026, model fitted on earlier games only, 6 periods, same ticket builder the robot runs):** safest tickets won 90.3% with 2 legs (board's last-10 ranking 74.7%), 84.7% with 3 (64.2%), 79.8% with 4 (54.0%), 69.7% with 6 (39.5%); each ahead in 6 of 6 periods. All 15 styles: ahead in every period in 14 (single "safe" 5 of 6). The old box quoted 28 days.
+**Verified:** the model is honest about whole tickets: 6 safest legs said 70.5%, won 69.7%; 4 safest said 80.3%, won 79.8%. Weak spot: the "safe" band (80-90% legs) wins under what it said in 5 of 6 periods (single: said 89.5%, won 86.0%).
+**Verified (real Kalshi prices, 768 legs, Dec 2-18):** no value edge. Legs the model liked 5+ points more than the price returned -4.2% per $1; random legs did as well in 69% of tries.
+**Limit:** win rate only. No sportsbook ticket payouts exist in our data, so no style is called profitable (a 70% ticket must pay more than 1.43x). Past days only contain players who really played.
+Where: Sports > Model tickets > Honest record > "All 15 ticket types on 226 past days". Runs again every night (learn.yml). Display / test only: no pick or rule changed.
+**Also Verified (live, data/lead_lab.json on 'live'):** the Kalshi 15-min resting signal MG passed its first test by itself on Dec 19 00:45 UTC (698 filled paper orders, 342 windows, 7 days, +3.2c a fill, t 2.01; the opposite side -4.2c) and its second check started from zero (27 fills so far, too few). The speed check has 33 / 34 / 31 fills of the 100 needed. Paper only; nothing is called proven for money until the second check and the speed check are in.
+**Theory:** the "safe" band shortfall is a selection effect (legs picked because they sit just above 80%); a shrink for picked legs would need its own walk-forward test.
+
 ### 2026-12-18 · Ultron (Fable) · Report · Back-to-back: regulars sit 13% of second nights vs 6% of other nights, and sitting is a habit (v12.72, PR #58)
 Status: done
 **Verified (research/nba_h2h/rest_test.mjs -> data/sports/h2h_rest.json, 10,319 cases, 2025-10-30 to 2026-12-17, rules written before the run):** a regular (played his team's last game, 28+ minutes average) was missing from the box score in 13.4% of back-to-back second nights (228 of 1,700) and 5.9% of other nights (511 of 8,619). Higher in 6 of 6 periods (12.7/4.8, 7.0/5.8, 15.2/6.9, 11.0/6.5, 16.6/6.7, 19.2/4.8). 28-32 min players 15.0% vs 6.3%; 32+ min 11.6% vs 5.5%.
