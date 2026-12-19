@@ -1,32 +1,75 @@
 {
- "updated": "2026-12-19T21:46:00Z",
- "price": 47192,
- "priceSource": "Coinbase BTC-USD ticker 21:42Z; trend lines from closed Coinbase candles (4h built from 1h; the 16:00Z 4h candle only has ~2 hours of real trading because of the Coinbase upgrade halt)",
- "bias": {"4h": "up", "1h": "up", "15m": "down"},
- "trendLines": {
-  "4h": {"price": 44301, "side": "above", "trend": "up", "flipsIf": "a 4-hour close BELOW 44,301 turns it down. Last closed 4h (16:00Z) closed 46,894; up since Dec 19 00:00Z; higher lows 45,412 > 45,667 > 46,644 (reopen low), highs capped at 47,438. Current 4h closes 00:00Z (7 PM ET)."},
-  "1h": {"price": 46267, "side": "above", "trend": "up", "flipsIf": "a 1-hour close BELOW 46,267 turns it down. Last closed 1h (20:00Z) closed 46,959; up since Dec 18 16:00Z; after the reopen low 46,644 the 1h lows rose 46,828 / 46,806, price ~925 above the line."},
-  "15m": {"price": 47178, "side": "below", "trend": "down", "flipsIf": "a 15-min close ABOVE 47,178 turns it up. Last closed 15m (21:15Z) closed 47,166 - just 12 under the line after a push to 47,298; live price 47,192 is already above it, so the 21:45Z close may flip it up. Higher lows 46,806 > 46,839 > 46,935 > 47,142."}
+ "updated": "2026-12-19T23:44:00Z",
+ "price": 47083,
+ "priceSource": "Coinbase BTC-USD ticker 23:41Z; trend lines from closed Coinbase candles (4h built from 1h; last closed 4h = 16:00Z, the 20:00Z 4h closes 00:00Z / 7 PM ET)",
+ "bias": {
+  "4h": "up",
+  "1h": "up",
+  "15m": "up"
  },
- "trendLinesText": "4h: UP - price 47,192 ABOVE the 4h line 44,301 (4h close below 44,301 turns it down). 1h: UP - ABOVE the 1h line 46,267 (1h close below 46,267 turns it down). 15m: DOWN (barely) - last close 47,166 BELOW the 15m line 47,178; a 15m close above 47,178 turns it up (live price already above).",
- "zones": {"demand": [46954, 47013], "supply": [47272, 47438]},
+ "trendLines": {
+  "4h": {
+   "price": 44301,
+   "side": "above",
+   "trend": "up",
+   "flipsIf": "a 4-hour close BELOW 44,301 turns it down. Last closed 4h (16:00Z) closed 46,894; higher lows 45,412 > 45,667 > 46,644, highs capped at 47,438. Current 4h closes 00:00Z (7 PM ET)."
+  },
+  "1h": {
+   "price": 46267,
+   "side": "above",
+   "trend": "up",
+   "flipsIf": "a 1-hour close BELOW 46,267 turns it down. Last closed 1h (22:00Z) closed 47,133; 1h lows rising 46,644 > 46,806 > 46,935 > 46,973, highs stuck under 47,298."
+  },
+  "15m": {
+   "price": 46788,
+   "side": "above",
+   "trend": "up",
+   "flipsIf": "a 15-min close BELOW 46,788 turns it down. Flipped up since the last brief; last closed 15m (23:15Z) 47,083, ~295 above the line, chopping 47,020-47,220."
+  }
+ },
+ "trendLinesText": "4h: UP - price 47,083 ABOVE the 4h line 44,301 (4h close below 44,301 turns it down). 1h: UP - ABOVE the 1h line 46,267 (1h close below 46,267 turns it down). 15m: UP - ABOVE the 15m line 46,788 (15m close below 46,788 turns it down).",
+ "zones": {
+  "demand": [
+   46954,
+   47013
+  ],
+  "supply": [
+   47275,
+   47438
+  ]
+ },
  "zonesMore": "Supply: 1h 47,272-47,438 (today's high zone, held 7x - the wall), 1h 47,464-47,630, strong 1h 47,836-48,002, 1h 48,194-48,305; news resistance ~48,000 and 48,721 (Dec 13 high). Demand: 15m base 46,954-47,013, 15m 46,806-46,893, 15m 46,619-46,722 (reopen low 46,644), 15m 46,051-46,155 (under the 1h line 46,267), strong 1h base 45,562-45,697. From Coinbase 15m/1h candles via engine.keyZones.",
- "otherMarkets": "Weekend: stock futures closed until Sun 6 PM ET (S&P +1.46% Friday = mild UP); dollar firm / 10-yr near 5% after the Fed hike and BoJ hike to 1.50% = headwind DOWN; gold neutral. ETH/BTC 0.03307 (up from 0.03292, ETH leading) = mild UP. OKX BTC perp funding +0.0056%/8h, premium -0.05%, OI 31.87k BTC (down from 32.29k: rally is short covering, not new longs) = neutral. Fear & Greed 12 = contrarian UP.",
+ "otherMarkets": "Weekend: stock futures closed until Sun 6 PM ET (S&P +1.46% Friday = mild UP); dollar firm / 10-yr near 5% after the Fed and BoJ hikes = headwind DOWN; gold neutral. ETH/BTC 0.03322 (up from 0.03307, ETH still leading) = mild UP. Funding near flat, OI fell on the squeeze (short covering, not new longs) = neutral. Fear & Greed extreme fear = contrarian UP.",
  "events": [
-  {"time": "Sat Dec 19 7:00 PM ET", "what": "4-hour candle close (00:00Z)"},
-  {"time": "Sun Dec 20 6:00 PM ET", "what": "CME BTC futures and US stock futures reopen (watch the CME gap vs Friday close)"},
-  {"time": "Mon Dec 21", "what": "Strategy weekly 8-K (BTC buys)"},
-  {"time": "Wed Dec 23 (usually 8:30 AM ET, time to confirm)", "what": "Q3 GDP + November PCE inflation - pause-level"},
-  {"time": "Thu Dec 24 - Fri Dec 25", "what": "Thin holiday liquidity; Christmas US markets closed; large BTC options expiry Fri 8:00 AM UTC (Deribit)"}
+  {
+   "time": "Sat Dec 19 7:00 PM ET",
+   "what": "4-hour candle close (00:00Z) - first full-trading 4h candle since the Coinbase halt"
+  },
+  {
+   "time": "Sun Dec 20 6:00 PM ET",
+   "what": "CME BTC futures and US stock futures reopen (watch the CME gap vs Friday close)"
+  },
+  {
+   "time": "Mon Dec 21",
+   "what": "Strategy weekly 8-K (BTC buys)"
+  },
+  {
+   "time": "Wed Dec 23 (usually 8:30 AM ET, time to confirm)",
+   "what": "Q3 GDP + November PCE inflation - pause-level"
+  },
+  {
+   "time": "Thu Dec 24 - Fri Dec 25",
+   "what": "Thin holiday liquidity; Christmas US markets closed; large BTC options expiry Fri 8:00 AM UTC (Deribit)"
+  }
  ],
  "news": [
-  "BTC +6-7% in 24h to ~47,300 on a short squeeze: $171.6M BTC + $141.8M ETH shorts liquidated, OI down 1.74% in BTC terms (CoinDesk via Binance Square, Dec 19)",
-  "Selling pressure under the rally: December exchange inflows avg 60,574 BTC/day (+68.5% vs Nov), SOPR below 1 for 18 days; resistance 48,000 / 48,721 (news.bitcoin.com, Dec 19)",
-  "Spot BTC ETFs +$12.55M Fri, ending six outflow days (~$1.15B); ETH ETFs positive week (news.bitcoin.com)",
-  "Gala Games bridge exploit ~$4.5M (The Block) - small, no BTC impact",
-  "No major exchange, regulation or BTC-specific shock found in the last hours; no US data until Wed Dec 23"
+  "Quiet since the last brief: BTC drifted 47,300 -> ~47,080 in a 47,020-47,220 range; no new exchange, regulation or BTC-specific shock found (searches 23:40Z)",
+  "Earlier today: short squeeze +6-7% to ~47,300, ~$172M BTC shorts liquidated, OI down (CoinDesk via Binance Square, Dec 19)",
+  "Selling pressure under the rally: exchange inflows high, SOPR below 1; resistance 48,000 / 48,721 (news.bitcoin.com, Dec 19)",
+  "Spot BTC ETFs +$12.55M Fri, ending six outflow days (news.bitcoin.com / cryptoticker)",
+  "DeFi exploits today: Gala Games bridge ~$4.5M, Panoptic + EVAA ~$1.5M (The Block) - small, no BTC impact"
  ],
  "pauseUntil": null,
  "pauseWhy": "No big scheduled event within hours (weekend; next is GDP + PCE Wed Dec 23) and no shock now.",
- "notes": "4h and 1h up; 15m sits right on its line 47,178 with higher lows, so a close above re-aligns all three up into the 47,272-47,438 supply wall (held 7x today) - longs need a clean 1h close above 47,438 for 47,630 / 48,000; a rejection there is the short-squeeze fading (OI falling). The reopen-low counter-trend shorts in the lab all stopped (Supertrend 15m -9.6, Crowd 48h -8.8, Crowd looser -8.6); the two open lab longs (4h break 46,901, 15m flip 47,002) are with the trend. Weekend thin liquidity: expect wicks; Sunday 6 PM ET CME open can gap."
+ "notes": "All three timeframes up again (15m flipped up above 46,788), but price is pinned under the 47,275-47,438 supply (held 6x) with highs fading 47,298 -> 47,219: longs want a 1h close above 47,438 for 47,630 / 48,000; a 1h close back under 46,954 (demand) hands it back to the range. Both open lab longs (4h break 46,901, 15m flip 47,002) are with the trend and above their stops. Weekend thin liquidity; Sunday 6 PM ET CME open can gap."
 }
