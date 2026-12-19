@@ -441,6 +441,15 @@
   5. Coinbase trade robot: same harness for the Zone/Crowd confluences (forward record per confluence, drop what loses).
 
 ## T4 Reliability
+- DONE Dec 19 (v12.76, PR #61): STALE-FEED GUARD. Coinbase halted BTC-USD 16:04-18:13 UTC; candles kept coming flat with zero volume, so the
+  old "candle older than 30 min" check never fired. scripts/feed_guard.mjs (feedState: last trade > 180 s = halt; newest closed 15-min candle
+  > 30 min old = gap; zero-volume candle in the last 3 closed = reopen) -> robot.mjs 'stale' (all entries + Kalshi bets), lab.mjs waits while
+  frozen; robot.json feed / feedLog; app Coinbase robot box "Price feed: LIVE" / red box. research/feed_guard/halts.mjs: a year, 2 stops
+  (May 8, Dec 19), guard blocks 0.1% of steps, none outside them. Today's halt: 0 trades / bets opened (manual pause covered it).
+  NEXT check: robot.json has 'feed' with ok true after the server redeploys (if missing after a day: the server did not restart with the new
+  robot.mjs); feedLog gets a row at the next Coinbase stop. Open: scalper.mjs (paused), open_scalps.mjs (closed 5-min candles) and
+  lead_lab.mjs (shadow) do not use the guard yet; second-venue check (Kraken vs Coinbase differ > 0.5%) not built: count normal
+  differences first; the app's own live calls only show "PRICE PAUSED" after 20 s.
 - DONE Dec 16 (v12.55, PR #45): PRE-TIP CHECK (was a NEXT under the combo rules and T7). scripts/sports_timer.mjs: the server reads tonight's
   start times from data/sports/prob.json (GitHub contents API, raw, every 30 min) and starts sports.yml 35 to 8 minutes before EVERY different
   start time (once each; a run anyone started inside the window counts; waits when a run is going). The 2-hourly slots are unchanged and wait
@@ -514,3 +523,4 @@
 - Dec 18 (5th run): all alive (kalshi_flow 02:13 UTC Dec 19, robot.json 02:06 UTC, lead lab 02:00 UTC, sports robot 02:04 UTC OK, h2h + prob + combos for Dec 18 (12 games), price_blend / price_study / price_moves 02:07 UTC; learn 16:02 UTC OK: h2h_factors / prob_inputs Dec 18; Vision bridge still failing, Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T0 back-to-back rest test.
 - Dec 19 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:07 UTC, lead lab 06:12 UTC leader OKX, sports robot 05:46 UTC OK, h2h + prob + tickets + pages for Dec 19 (4 games), price_blend 05:48 UTC; learn Dec 18 15:50 UTC OK; news 05:59 UTC). Vision bridge still fails (OpenAI credits, Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T1 NEXT 4 / T2 full-season ticket test.
 - Dec 19 (2nd run): all alive (kalshi_flow 11:14 UTC, robot.json 11:04 UTC, lead lab 11:12 UTC, sports robot 09:59 UTC OK, h2h + prob + combos for Dec 19 (4 games), watch 08:57 UTC, news 11:11 UTC; learn Dec 18 15:50 UTC OK, today's not due yet). Lead lab: MG second check 38 fills / 23 windows (+10.0c, far too few); speed check 44 / 46 / 43 of 100: touch nothing. Open PRs #2 / #6 / #7 still old, left. Did T6 Zone work (3): exit-count audit + honest version search.
+- Dec 19 (3rd run): alive (kalshi_flow 18:13 UTC, robot.json 18:11 UTC, sports robot 17:25 UTC OK, h2h Dec 19, learn 15:03 UTC OK: zone_variants / studies today, news 18:03 UTC, watch 14:03 UTC). BROKEN: robot read a frozen Coinbase price during the 16:04-18:13 UTC halt (Ultron's open report). Did T4 stale-feed guard. Open PRs #2 / #6 / #7 old, left.
