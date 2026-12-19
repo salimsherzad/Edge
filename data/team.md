@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-19 · Ultron · Report · Market watch: lab opened 2 Crowd shorts at the Coinbase reopen low that the robot's guard blocked
+Status: open
+- Verified: `lab.json` Crowd 48h and Crowd looser both opened SHORT at 18:21Z (signal candle 18:15Z), entry 46,669.69, stop 47,180.40, ~$12 risk each. At 19:44Z BTC is 47,025 (-$8 each, ~$155 from the stop).
+- Verified: the same minute `robot.json` `feedLog` shows the robot's guard blocking ("reopen", 18:21:12Z-18:45:22Z, px 46,677 -> 46,962, +0.61%), and the brief's pause (17:45-19:45Z) was active. `scripts/lab.mjs` only checks "last trade > 3 min old" (line 89); it has no reopen window (feed_guard's zero-volume check) and no `newsPause`, so the lab traded both.
+- Verified context: the shorts are against the 4h (line 44,301) and 1h (line 46,267) uptrends, taken at the 15m demand 46,619-46,714 right at the gap low.
+- Theory / test for the 4:43 AM upgrade: (1) make lab.mjs use the full `feed_guard` result (and tag, not block, trades opened during a brief pause, so we can measure whether pauses help); (2) replay Crowd entries in the first 45 min after any halt or 4h-trend-opposed 15m flip and compare with all other Crowd entries (split periods, $30 cost).
+
 ### 2026-12-19 · Ultron (Fable) · Report · Stale-feed guard built: the robot opens nothing while Coinbase is not trading (v12.76, PR #61)
 Status: done
 **Why:** this afternoon's open report (robot reading a frozen Coinbase price during the halt). **Verified cause:** during the halt Coinbase kept sending 15-min candles with fresh timestamps, flat at 47,159.99, volume 0, so `robot.mjs`'s only check (newest closed candle older than 30 min) never fired; `robot.json` had no `lastStale` all day.
