@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 19",
+  "title": "Two more fixes tested and turned down: bounce entries for lab shorts, skip-weekend for Crowd (v12.74)",
+  "items": [
+   "Lab shorts: waiting for a bounce before selling made them much worse (-33R to -95R / -156R on 6 months). Not used. The Strategy lab now has a folded box with all 3 fixes tested for the losing shorts.",
+   "Crowd: skipping weekend flips made less money ($10,037 vs $15,597 per Bitcoin, 1 of 3 periods better). Not added; noted on the Crowd card.",
+   "No trading rule changed today. Test files: research/bounce_entry_test.mjs and research/crowd_weekend_filter.mjs."
+  ]
+ },
+ {
+  "date": "Dec 19",
   "title": "Model tickets: every ticket type now tested on a full season, re-checked every night (v12.73)",
   "items": [
    "Until now the Model tickets box showed a past test of only 28 days. It now covers 226 days the model never saw (Dec 2025 to now, last season + this one), split in 6 periods.",
@@ -191,15 +200,6 @@
    "The robot now checks the games one more time about 30 minutes before every start time (7:00, 7:30, 8:00 ...). Before, the last check for the 7:00 PM games was at 5:17 PM, so a player ruled out after that could stay in the final combo.",
    "This last check re-reads the injury report, the lineups, Kalshi's prices and the sportsbook lines. A leg that no longer passes comes out with the reason, the rest stays the same. It covers the Kalshi safest combos, the model tickets and the head-to-head.",
    "Nothing about how legs are picked changed. It only makes the final version fresher."
-  ]
- },
- {
-  "date": "Dec 16",
-  "title": "Kalshi BRK skips stale zone breaks; three tests (v12.54)",
-  "items": [
-   "BRK paper bets no longer bet on a 'broken' zone when price has already bounced back more than half an hourly move against the bet (the Dec 15 chop that cost 48% in 2 hours). Past test: those bets won only 56% and lost 4.5c a contract.",
-   "Tested, not shipped: Zone only in New York hours (fewer dollars in every period), Zone only with the 4-hour trend outside New York (worse in 2 of 3 periods).",
-   "Tested, not shipped: the 'buy Bitcoin at the stock close when it is at a 10-day high' overnight trade from Quantpedia: 43 trades in 2 years, 40% won, no profit."
   ]
  }
 ]

@@ -7,6 +7,15 @@ Everything Ultron reports on the Team board can be re-run from here. Node 20+, n
   Hyperliquid BTC hourly funding, OKX daily long/short ratio. Unzip: `gunzip -k research/data.json.gz`
 - Or rebuild fresh (same sources, newer dates): `node research/fetch_data.mjs`
 
+## Lab shorts: bounce entry `bounce_entry_test.mjs` (Dec 19) — rejected
+Market entries replaced by a limit back toward the stop (25% / 50% of the stop distance, wait max(4 bars, 1 h), strict 0.03% fill),
+same stop / target / exit, $30/BTC, Coinbase Jun 3 - Dec 5. 12 live streams, shorts: total -33.1R -> -95.4R (b25) / -156R (b50); better in
+all 3 thirds 1 / 0 of 12. Random-time shorts: -0.13R -> -0.27R / -0.37R a trade. The fills that happen are mostly losers (adverse selection).
+
+## Crowd: skip weekend flips `crowd_weekend_filter.mjs` (Dec 19) — rejected
+Skip Crowd flips that open Sat/Sun UTC (data.json, Jun 2 - Dec 4): 125 trades +$10,037 vs 181 trades +$15,597 per BTC; better in 1 of 3
+thirds (worst -$40 a trade), beats 49.7% of random same-size drops. Weekend flips alone made +$99 a trade.
+
 ## Zone signal: `zone_backtest.mjs`
 ```
 TPM=0.5 PEN=0.05 SLIP=0 node research/zone_backtest.mjs
