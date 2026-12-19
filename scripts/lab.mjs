@@ -8,7 +8,7 @@
 //  - None of these are proven. Older tests (research/) found 5-min scalps and "guess every bar" lost money after costs.
 //    The lab's job is to measure them live; Ultron keeps winners and retires losers each night (4:43 AM upgrade).
 // Results: data/lab.json. Run: node scripts/lab.mjs  |  BACKTEST=1 node scripts/lab.mjs (replays the last ~2 days, no save).
-import { getJSON, readJSON, writeJSON, sleep } from './lib.mjs';
+import { getJSON, readJSON, writeJSON, sleep } from './lib.mjs'; import { feedState } from './feed_guard.mjs';
 import { createRequire } from 'module';
 const E = createRequire(import.meta.url)('../engine.js');
 const FILE = process.env.LAB_FILE || 'data/lab.json', COST = +(process.env.LAB_COST || 30), RISK = 0.02, BACKTEST = process.env.BACKTEST === '1';
@@ -16,7 +16,7 @@ const now = Date.now(), Tn = Math.floor(now / 1000);
 
 async function cb(g, need) { let all = [], end = now; for (let p = 0; p < Math.ceil(need / 300); p++) { const start = end - g * 300 * 1000;
   const j = await getJSON(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=${g}&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`);
-  all = all.concat(j.map(r => ({ t: r[0], l: +r[1], h: +r[2], o: +r[3], c: +r[4] }))); end = start; if (p) await sleep(120); }
+  all = all.concat(j.map(r => ({ t: r[0], l: +r[1], h: +r[2], o: +r[3], c: +r[4], v: +r[5] }))); end = start; if (p) await sleep(120); }
   const m = new Map(); for (const b of all) m.set(b.t, b); return [...m.values()].sort((a, b) => a.t - b.t).filter(b => b.t + g <= Tn); } // closed candles only
 
 // ---- indicators (whole series) ----
@@ -87,6 +87,14 @@ const TICK = BACKTEST ? null : await getJSON('https://api.exchange.coinbase.com/
 // v12.76 STALE-FEED GUARD (scripts/feed_guard.mjs): while Coinbase is not trading (last trade over 3 minutes old) the price here is frozen, so
 // nothing can be decided or closed honestly: this pass does nothing and the lab file is left as it is.
 if (TICK && TICK.time && now - Date.parse(TICK.time) > 180e3) { console.log(`lab: Coinbase is not trading (last trade ${Math.round((now - Date.parse(TICK.time)) / 60000)} min ago): waiting`); process.exit(0); }
+// v12.77 FIX (Ultron Dec 19, 3 PM check): the lab only had the 'halt' half of the guard, so at 18:21Z, minutes after Coinbase reopened,
+// Crowd 48h and Crowd looser opened SHORTs that the robot's guard blocked ('reopen': one of the last 3 closed 15-min candles had no trades).
+// Now the lab uses the same feedState as the robot: while it is not OK, open trades still settle, but nothing NEW opens (and a waiting
+// library order is cancelled). Trades opened during the brief's news pause are tagged pause:true (not blocked) so the pause can be measured.
+const FEED = BACKTEST || LAB_DATA ? { ok: true } : feedState({ now, tickerTime: TICK && TICK.time, c15: C[900] }), FEED_OK = FEED.ok;
+if (!FEED_OK) console.log(`lab: price feed not OK (${FEED.why}): open trades settle, no new entries`);
+const BRIEF = readJSON('data/market_brief.json', {}), pStart = BRIEF.pauseFrom ? Date.parse(BRIEF.pauseFrom) : Date.parse(BRIEF.pauseUntil) - 2 * 3600e3,
+  PAUSE = !BACKTEST && !!BRIEF.pauseUntil && Date.parse(BRIEF.pauseUntil) > now && Date.parse(BRIEF.pauseUntil) - now < 6 * 3600e3 && !(pStart > now);
 // CROWD streams (Dec 7, Salim: "we won the first Crowd trade, do more Crowd trades"): same Hyperliquid funding read as scripts/robot.mjs.
 let FUND = []; if (!BACKTEST && !LAB_DATA) { try { let st0 = now - 32 * 86400e3; for (let k = 0; k < 4; k++) { const r = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'fundingHistory', coin: 'BTC', startTime: st0 }) }); const a = await r.json(); if (!a.length) break; for (const x of a) FUND.push({ t: Math.floor(x.time / 1000), f: +x.fundingRate }); if (a.length < 500) break; st0 = a.at(-1).time + 1; } } catch (e) { console.log('lab funding error', e.message); } }
 const FAVG8 = FUND.map((x, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 7); k <= i; k++) { s += FUND[k].f; n++; } return s / n; });
@@ -151,7 +159,7 @@ for (const S of STRATS) {
   if (A.open) { const r = walk(A.open, S); if (r) { const T = Object.assign(A.open, r); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2);
       A.closed.push(T); A.open = null; changed++; console.log(`lab ${S.id}: closed ${T.d > 0 ? 'LONG' : 'SHORT'} (${T.how}) ${T.pnl >= 0 ? '+' : ''}$${T.pnl}`); }
     else A.open.now = +(((live - A.open.e) * A.open.d - COST) * A.open.size).toFixed(2); }
-  if (!A.open && !stoppedS && !labStop(A)) for (const T of ideas(S, true)) { if (A.open) break; if (A.seen.includes(T.k) || T.t < (L.started / 1000) || Tn - T.t > S.tf + 120) continue; // only fresh signals
+  if (FEED_OK && !A.open && !stoppedS && !labStop(A)) for (const T of ideas(S, true)) { if (A.open) break; if (A.seen.includes(T.k) || T.t < (L.started / 1000) || Tn - T.t > S.tf + 120) continue; // only fresh signals
     A.seen.push(T.k); A.seen = A.seen.slice(-50);
     // Enter at the LIVE price and rebuild stop/target from it (Vision, Dec 4: they were left anchored to the candle close).
     T.signalPx = T.e; T.e = live; T.stop = live - T.d * T.sk * T.atr; T.tp = T.tk == null ? null : live + T.d * T.tk * T.atr;
@@ -199,7 +207,7 @@ if (!BACKTEST && !LAB_DATA) for (const S of ZL) {
     A.seen.push(w.key); A.seen = A.seen.slice(-200);
     const t = filled, tr15 = trend15(t), tr60 = trend60(t);
     if (S.filter === 'trend15' && tr15 !== w.d) continue; if (S.filter === 'against60' && tr60 === w.d) continue;
-    if (A.open || t < (A.lastFill[w.d] || 0) + S.space * 3600 || t * 1000 < L.started) continue;
+    if (!FEED_OK || A.open || t < (A.lastFill[w.d] || 0) + S.space * 3600 || t * 1000 < L.started) continue;
     const stop = w.far - w.d * S.sb * a, tp = w.edge + w.d * S.tpm * a, dist = Math.abs(w.edge - stop);
     const T = { sig: S.id, k: S.id + ':' + w.key, t, d: w.d, e: w.edge, stop, tp, maxH: S.hold, size: +sizeFor(A.balance, dist).toFixed(5), riskUsd: +(A.balance * RISK).toFixed(2), opened: now, zone: [Math.round(Math.min(w.edge, w.far)), Math.round(Math.max(w.edge, w.far))] };
     A.lastFill[w.d] = t; A.open = T; changed++; console.log(`lab ${S.id}: opened ${T.d > 0 ? 'LONG' : 'SHORT'} limit at ${Math.round(T.e)}`); }
@@ -218,7 +226,7 @@ if (!BACKTEST && !LAB_DATA) { const S = Z5;
   if (A.open) { const r = walk(A.open, { exitFlip: false, tf: S.tf }); if (r) { const T = Object.assign(A.open, r); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2); A.closed.push(T); A.open = null; changed++; console.log(`lab ${S.id}: closed ${T.d > 0 ? 'LONG' : 'SHORT'} (${T.how}) ${T.pnl >= 0 ? '+' : ''}$${T.pnl}`); }
     else A.open.now = +(((live - A.open.e) * A.open.d - COST) * A.open.size).toFixed(2); }
   const c5 = C[300], i = c5.length - 1, b = c5[i];
-  if (!A.open && !labStop(A) && i > 140 && Tn - (b.t + 300) <= 240 && !A.seen.includes(String(b.t))) { A.seen.push(String(b.t)); A.seen = A.seen.slice(-50);
+  if (FEED_OK && !A.open && !labStop(A) && i > 140 && Tn - (b.t + 300) <= 240 && !A.seen.includes(String(b.t))) { A.seen.push(String(b.t)); A.seen = A.seen.slice(-50);
     const c15 = C[900].filter(x => x.t + 900 <= b.t); let K = null; try { K = E.keyZones(c5.slice(i - 120, i), c15.slice(-120), c5[i - 1].c, null, null); } catch (e) { }
     let a = 0; for (let q = i - 14; q < i; q++) a += (c5[q].h - c5[q].l) / 14; const body = Math.abs(b.c - b.o); let s = null;
     if (K) { const dem = K.dem.near, sup = K.sup.near;
@@ -257,7 +265,7 @@ async function libStreams() {
   const close = (A, T, how, t, px) => { Object.assign(T, { how, exitT: t, exitPx: px }); T.pnl = +pnlOf(T).toFixed(2); A.balance = +(A.balance + T.pnl).toFixed(2); A.closed.push(T); A.open = null; changed++; console.log(`lab ${A.name}: closed ${T.d > 0 ? 'LONG' : 'SHORT'} (${how}) ${T.pnl >= 0 ? '+' : ''}$${T.pnl}`); };
   for (const P of SL.live) { const S = byId.get(P.id); if (!S) continue; const W = P.W || { win: 'any', vol: 'any', day: 'all', tp: 'keep' };
     const A = (L.strats[P.lid] ||= { name: P.name, tf: S.tf, desc: P.desc, balance: 500, start: 500, open: null, pending: null, closed: [], seen: [], lib: 1 }); Object.assign(A, { name: P.name, tf: S.tf, desc: P.desc, test: P.test, lib: 1 });
-    const stoppedL = labStop(A); if (stoppedL) A.pending = null;
+    const stoppedL = labStop(A); if (stoppedL || (!FEED_OK && A.pending)) { if (A.pending) changed++; A.pending = null; }
     // 1) pending limit/stop order: fill, expire or cancel on 1-min candles
     if (A.pending && !A.open) { const o = A.pending; let res = null;
       for (const b of m1) { if (b.t < o.from) continue; if (b.t >= o.until) { res = 'expired'; break; }
@@ -276,7 +284,7 @@ async function libStreams() {
         if (end - T.t >= T.maxH * 3600) { close(A, T, 'time', end, b.c); done = true; break; } }
       if (!done && A.open) { if (T.d > 0 ? live <= T.stop : live >= T.stop) close(A, T, 'stop', Tn, T.stop); else if (T.tp != null && (T.d > 0 ? live >= T.tp : live <= T.tp)) close(A, T, 'target', Tn, T.tp); else A.open.now = +(((live - T.e) * T.d - COST) * T.size).toFixed(2); } }
     // 3) new signal on the newest CLOSED candle of its timeframe
-    if (!A.open && !A.pending && !stoppedL && !labStop(A)) { const TT = X.tf[S.tf], i = TT.c.length - 1, tc = TT.c[i].t + S.tf, k = P.lid + ':' + tc;
+    if (FEED_OK && !A.open && !A.pending && !stoppedL && !labStop(A)) { const TT = X.tf[S.tf], i = TT.c.length - 1, tc = TT.c[i].t + S.tf, k = P.lid + ':' + tc;
       const dayOf = t => et(t).day, oneDayBusy = P.oneADay && [...A.closed, A.open].some(x => x && dayOf(x.t) === dayOf(tc)); // lesson #9: one setup a day (New York day)
       if (!oneDayBusy && Tn - tc <= S.tf + 120 && !A.seen.includes(k) && tc * 1000 >= (L.started || 0)) { A.seen.push(k); A.seen = A.seen.slice(-50); let o = null; try { o = S.sig(X, TT, i); } catch (e) { }
         const e0 = et(tc); if (o && !WIN[W.win](e0.min)) o = null; if (o && W.day === 'wkd' && (e0.dow === 0 || e0.dow === 6)) o = null; if (o && W.day === 'wke' && !(e0.dow === 0 || e0.dow === 6)) o = null;
@@ -289,6 +297,8 @@ async function libStreams() {
   // streams that dropped off the live list keep their record but stop trading
   const liveIds = new Set(SL.live.map(x => x.lid)); for (const [k, A] of Object.entries(L.strats)) if (A.lib && !liveIds.has(k)) { A.retired ||= 'Dropped from the library live list'; A.pending = null; }
 }
+if (PAUSE) for (const A of Object.values(L.strats)) if (A.open && A.open.opened === now) A.open.pause = true; // opened during the news pause
+L.feed = FEED_OK ? { ok: true } : { ok: false, why: FEED.why, at: new Date(now).toISOString() };
 L.updated = new Date(now).toISOString(); L.price = live;
 L.summary = stats(Object.values(L.strats).flatMap(a => a.closed));
 writeJSON(FILE, L);

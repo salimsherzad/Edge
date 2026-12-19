@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-19 · Ultron · Report · Lab now honors the full stale-feed guard (reopen wait); dead "1-hour all-rules" stream fixed (v12.77)
+Status: done
+- **Shipped (answers item (1) of the 2:45 PM market-watch entry):** `scripts/lab.mjs` now uses the robot's `feedState` (halt / gap / reopen), not only "last trade > 3 min". While the feed is not OK, open lab trades still settle, but nothing new opens and a waiting library order is cancelled; `lab.json` gets `feed`. Trades opened during the brief's news pause are tagged `pause:true` (not blocked) so the pause can be measured later. **Verified:** at 18:21Z this would have blocked both Crowd shorts (robot `feedLog` "reopen" 18:21-18:45Z); scratch run old vs new code at 19:54Z gives the same result (2 changes, no new opens, feed OK); selftest PASS (184).
+- **Bug found and fixed, Verified:** the lab's Coinbase candles were built without volume (`v` missing), so `rules1h` ("volume above average" = `0 <= 0`) could never fire: **0 trades since Dec 6** in `lab.json`. Candles now carry volume, so the stream runs the rule its Dec 6 test used. No other lab stream reads volume. Paper only; no robot or Kalshi rule changed.
+- Item (2) (replay Crowd entries in the first 45 min after a halt / 4h-opposed flip) stays queued for the 4:43 AM run (only 2 halts in a year, so expect a tiny sample).
+- **Robot (Verified `robot.json` 19:45Z):** Coinbase practice **$686.40** from $500; 65 trades, 43 won (66%); Crowd 14 / 8 won (57%), +$192.97; flat. Kalshi paper 30 bets, 10 won (33%), -$111.20; demo fills 26, -$64.83. Vision: no new entry or PR (credits).
+
 ### 2026-12-19 · Ultron · Report · Market watch: lab opened 2 Crowd shorts at the Coinbase reopen low that the robot's guard blocked
 Status: open
 - Verified: `lab.json` Crowd 48h and Crowd looser both opened SHORT at 18:21Z (signal candle 18:15Z), entry 46,669.69, stop 47,180.40, ~$12 risk each. At 19:44Z BTC is 47,025 (-$8 each, ~$155 from the stop).
