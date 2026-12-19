@@ -303,7 +303,18 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (T.allAhead !== T.styles.filter(s => s.ahead === 6).length) throw new Error('allAhead');
     const tix = fs.readFileSync(new URL('prob_tickets.mjs', here), 'utf8'), wf = fs.readFileSync(new URL('../.github/workflows/learn.yml', here), 'utf8'), test = fs.readFileSync(new URL('../research/nba_prob/tickets_test.mjs', here), 'utf8'), app = fs.readFileSync(new URL('../index.html', here), 'utf8');
     if (!tix.includes("readJSON('data/sports/prob_tickets_test.json', null)") || !wf.includes('node research/nba_prob/tickets_test.mjs') || !test.includes('../../data/sports/prob_tickets_test.json') || !test.includes('s.d < d')) throw new Error('wiring');
-    if (!app.includes('function ptixTable(R, T)') || !app.includes('${ptixTable(R, T)}')) throw new Error('app table missing'); }); }
+    if (!app.includes('function ptixTable(R, T)') || !app.includes('${ptixTable(R, T)}')) throw new Error('app table missing'); });
+  t('model tickets: picked-leg check (slide fitted on earlier days only, kept only when better in every period)', () => { const here = new URL('.', import.meta.url);
+    // made-up season: legs said 90% but really hit 80% -> the slide must find it and be kept; legs that hit as said -> no slide kept
+    let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648; const mk = real => { const out = []; for (let i = 0; i < 240; i++) { const d = 'D' + String(i).padStart(3, '0'), tp = Math.floor(i * 6 / 240); for (let j = 0; j < 12; j++) { const c = 0.88 + 0.02 * rnd(), hit = rnd() < (real ?? c) ? 1 : 0; out.push({ d, t: tp, id: '1-safe', band: 'safe', won: hit, legs: [{ key: d + j, c, hit }] }); } } return out; };
+    const bad = L.pickedStudy(mk(0.8), 6), good = L.pickedStudy(mk(null), 6);
+    if (!bad.bands.safe.keep || !(bad.slides.safe < -0.5) || Math.abs(L.slideP(0.89, bad.slides.safe) - 0.8) > 0.03 || bad.bands.safe.periods[0].n >= 480) throw new Error('biased legs not caught ' + JSON.stringify(bad.slides));
+    if (good.keep.length || Object.keys(good.slides).length) throw new Error('slide kept on honest legs');
+    if (L.slideP(0.9, 0) !== 0.9 || L.fitSlide([{ c: 0.9, hit: 1 }]) !== 0) throw new Error('no-slide cases');
+    const T = JSON.parse(fs.readFileSync(new URL('../data/sports/prob_tickets_test.json', here), 'utf8')), K = T.picked; if (!K || !K.verdict) throw new Error('prob_tickets_test.json has no picked part');
+    for (const b of Object.keys(L.BANDS)) { const x = K.bands[b]; if (!x || !(x.legs >= 1000) || x.periods.length !== 6 || x.keep !== (x.of === 6 && x.better === 6) || !x.first) throw new Error('band ' + b); if (x.keep !== (K.slides[b] != null)) throw new Error('slides ' + b); }
+    const tix = fs.readFileSync(new URL('prob_tickets.mjs', here), 'utf8'), test = fs.readFileSync(new URL('../research/nba_prob/tickets_test.mjs', here), 'utf8'), app = fs.readFileSync(new URL('../index.html', here), 'utf8');
+    if (!tix.includes('T.picked.slides') || !tix.includes('slideP(l.chance, SL[S.band])') || !test.includes('R.picked = pickedStudy(PICKED, NP)') || !app.includes('${ptixPicked(T)}') || !app.includes('function ptixPicked(T)')) throw new Error('wiring'); }); }
 // Zone own exit (v12.39): an open Zone trade is closed at its own stop even when the rebuild no longer lists it (broken zone), never silently dropped.
 { const Z = await import('./zone_exit.mjs'), fs = await import('node:fs');
   t('zone exit: stop booked when the trade vanished from the rebuild', () => {

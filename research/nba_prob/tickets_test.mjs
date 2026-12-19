@@ -13,7 +13,7 @@
 // shorter test and saves nothing. research/nba_prob/tickets_results.json is the first, 28-day run (Dec 11), kept for the record.
 import fs from 'node:fs';
 import { buildSamples, fit, predict, lineChance, KEYS, LINES, STAT } from '../../scripts/prob_model.mjs';
-import { STYLES, candidates, buildTickets, kalshiFee } from '../../scripts/prob_tickets_lib.mjs';
+import { STYLES, candidates, buildTickets, kalshiFee, pickedStudy, BAND_NAMES } from '../../scripts/prob_tickets_lib.mjs';
 import { allRows } from '../../scripts/prob_rows.mjs';
 const J = f => JSON.parse(fs.readFileSync(new URL('../../' + f, import.meta.url)));
 const rows = allRows();
@@ -25,6 +25,7 @@ const per = d => Math.min(NP - 1, Math.floor(days.indexOf(d) * NP / days.length)
 const pct = x => x == null ? '   - ' : (100 * x).toFixed(1) + '%';
 const T = {}; // style -> who -> period -> [tickets, won, saidSum, legs, legHits]
 const add = (id, who, t, tk) => { for (const part of [t, 'all']) { const a = ((T[id] ||= {})[who] ||= {})[part] ||= [0, 0, 0, 0, 0]; a[0]++; a[1] += tk.won; a[2] += tk.said; a[3] += tk.legs.length; a[4] += tk.legs.filter(l => l.hit).length; } };
+const PICKED = []; // every model ticket of every test day (legs with the chance said and hit / miss): input of part 3
 const Ms = {}; const sampleOf = new Map(); let M, at = -1e9, fits = 0;
 days.forEach((d, i) => { if (i - at >= (d >= DAILY ? 1 : 7)) { M = fit(samples.filter(s => s.d < d)); at = i; fits++; } Ms[d] = M; const today = byDay.get(d); const games = new Set(today.map(s => [s.tm, s.opp].sort().join('-'))).size;
   const mk = who => today.filter(s => s.em >= 18).map(s => { sampleOf.set(d + '|' + s.p, s); const pr = predict(M, s); const n = s.l10.length; const st = {};
@@ -32,7 +33,8 @@ days.forEach((d, i) => { if (i - at >= (d >= DAILY ? 1 : 7)) { M = fit(samples.f
     return { p: s.p, tm: s.tm, vs: s.opp, game: [s.tm, s.opp].sort().join('-'), st, y: s.y }; });
   for (const who of ['model', 'board']) { const players = mk(who), yOf = new Map(players.map(p => [p.p, p.y]));
     for (const S of STYLES) { const tks = buildTickets(candidates(players, S.band), S.n, games, 3);
-      for (const tk of tks) { for (const l of tk.legs) l.hit = yOf.get(l.p)[l.k] >= l.line; tk.won = tk.legs.every(l => l.hit) ? 1 : 0; add(S.id, who, per(d), tk); } } } });
+      for (const tk of tks) { for (const l of tk.legs) l.hit = yOf.get(l.p)[l.k] >= l.line; tk.won = tk.legs.every(l => l.hit) ? 1 : 0; add(S.id, who, per(d), tk);
+        if (who === 'model') PICKED.push({ d, t: per(d), id: S.id, band: S.band, won: tk.won, legs: tk.legs.map(l => ({ key: l.p + '|' + l.k + '|' + l.line, c: l.chance, hit: l.hit ? 1 : 0 })) }); } } } });
 for (const s of samples) if (s.d >= START) sampleOf.set(s.d + '|' + s.p, s);
 const pDays = [...Array(NP).keys()].map(t => days.filter(d => per(d) === t));
 const R = { updated: new Date().toISOString(), from: days[0], to: days[days.length - 1], days: days.length, fits, periods: pDays.map(a => ({ from: a[0], to: a[a.length - 1], days: a.length })), styles: [], prices: null };
@@ -50,6 +52,17 @@ for (const S of STYLES) { const m = T[S.id]?.model || {}, b = T[S.id]?.board || 
 R.sizes = [...new Set(STYLES.map(S => S.n))].map(n => { const a = R.styles.filter(s => s.n === n); return { n, bands: Object.fromEntries(a.map(s => [s.band, { win: s.win, said: s.said, gap: +(s.win - s.said).toFixed(3), ahead: s.ahead }])) }; });
 R.allAhead = R.styles.filter(s => s.ahead === NP).length; R.verdict = `${R.days} days the model never saw, ${NP} periods: the model's tickets won more often than the board's way of ranking in every period in ${R.allAhead} of ${R.styles.length} styles.`;
 console.log(R.verdict);
+
+// ---------- 3) PICKED LEGS: do the legs that get picked hit as often as the model said? (v12.78) ----------
+// A picked leg was chosen because its chance looked high (the 1-safe style said 89.5%, won 86.0% in part 1). Tested fix: one slide per
+// band, fitted on earlier days' picked legs only (scripts/prob_tickets_lib.mjs pickedStudy). KEPT only if the slid chance is the better
+// forecast in every one of the 6 periods on both scores (rule fixed before the first run). The ticket robot applies kept slides by itself.
+if (START === FULL) { const K = R.picked = pickedStudy(PICKED, NP); console.log('\n3) PICKED LEGS: said vs really hit (walk-forward slide per band; scored days only)');
+  for (const [b, x] of Object.entries(K.bands)) console.log(b.padEnd(7), `legs ${x.legs}  hit ${pct(x.hit)}  said ${pct(x.said)}  slid ${pct(x.slid)}  log error ${x.logErr.join(' -> ')}  better in ${x.better} of ${x.of}  ${x.keep ? 'KEPT' : 'not kept'}  slide now ${x.slide}  | first picks n${x.first.n} hit ${pct(x.first.hit)} said ${pct(x.first.said)} z ${x.first.z}  | periods hit/said ${x.periods.map(t => t.n ? pct(t.hit) + '/' + pct(t.said) : '-').join('  ')}`);
+  const far = Math.max(...Object.values(K.bands).map(x => Math.abs(x.hit - x.said)));
+  K.verdict = K.keep.length ? `Picked legs in ${K.keep.map(b => BAND_NAMES[b]).join(', ')} hit a little differently than said in every period: tickets now also show the corrected chance.`
+    : `Picked legs hit as often as the model said (within ${(100 * far).toFixed(1)} points in every group, ${Object.values(K.bands).reduce((a, x) => a + x.legs, 0).toLocaleString('en-US')} legs on days the model never saw). No correction passed the test, so none is used.`;
+  console.log(K.verdict); }
 
 // ---------- 2) real Kalshi prices ----------
 const SER = { KXNBAPTS: 'pts', KXNBAREB: 'reb', KXNBAAST: 'ast', KXNBA3PT: 'tpm', KXNBAPRA: 'pra' }, STATK = { points: 'pts', rebounds: 'reb', assists: 'ast', threes: 'tpm', PRA: 'pra' };
