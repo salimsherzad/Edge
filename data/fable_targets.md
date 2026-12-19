@@ -51,6 +51,15 @@
   other streams for the same error (any test whose exit loop starts on the entry candle: open_scalps_lib tradeAt, strategy_lib, scalper
   replay, lab); (4) the Kalshi bet on a Zone fill (kalshi_zone_bet.mjs) settles on Kalshi's result so it is not hit by this, but re-check.
   The second signal for "more trades" is still open: nothing tested so far earns after costs.
+  DONE Dec 19 (v12.75, PR #60): NEXT work (3), the audit. Exit loops read: open_scalps_lib sim / tradeAt, strategy_library_test walk / fill,
+  lab.mjs walk + ZL fills, rules_session_test = FINE (start on the next candle, or the entry candle only counts a stop). trade_search.mjs
+  (Dec 4, source of lab streams zl15a / b / c) = SAME ERROR. research/zone_coins/variants.mjs re-runs it (old / sure = candle closes past
+  the target / exact = 1-minute replay for strong zones + pen 0.05; exitOf got a longest-hold argument) -> data/zone_variants.json, nightly
+  step in learn.yml after the studies (8 s), app Strategy lab box (zvHTML), selftest. A year, 6 periods, $30: all-periods-up 640 of 4,320 ->
+  0 (minute-by-minute subset 207 of 720 -> 0); zl15a -$20, zl15b -$4 (70% won, was 82%), zl15c -$21; random times -$20 to -$70.
+  Closest: far target (1.5 hourly moves) with the trend, up 5 of 6 (luck possible). Not re-done: crowd_variants limit rows, 'crowd' filter.
+  NEXT check: zone_variants.json 'updated' = today after the nightly learn run (if missing: BTC.json.gz was not fetched by the step before).
+  Still open here: (2) maker-fee test (zl15b is about +$26 a trade before cost: real Coinbase maker fees, resting target), (4) Kalshi Zone bet re-check.
 - SIZE GROWS WITH THE BALANCE + READY METER: DONE Dec 15 (v12.43, PR #34). scripts/ready_lib.mjs (readyMeter: go-live list + stricter checks:
   profit without the best trade, live signals together, each live signal 20+ trades and in profit without its best) -> robot.mjs writes
   summary.ready every run (try/catch); app Trade tab > Coinbase robot box: "Ready for real money?" bar + rows + "Trade size grows with the
@@ -504,3 +513,4 @@
 - Dec 18 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 21:58 UTC, sports robot 21:25 UTC OK, h2h + prob + combos + book_props for Dec 18; learn 15:50 UTC OK: zone_studies / combo test Dec 18; news 21:33 UTC; watch.json 17:23 UTC). Open PRs #2 / #6 / #7 still old, left. Did T3 speed check.
 - Dec 18 (5th run): all alive (kalshi_flow 02:13 UTC Dec 19, robot.json 02:06 UTC, lead lab 02:00 UTC, sports robot 02:04 UTC OK, h2h + prob + combos for Dec 18 (12 games), price_blend / price_study / price_moves 02:07 UTC; learn 16:02 UTC OK: h2h_factors / prob_inputs Dec 18; Vision bridge still failing, Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T0 back-to-back rest test.
 - Dec 19 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:07 UTC, lead lab 06:12 UTC leader OKX, sports robot 05:46 UTC OK, h2h + prob + tickets + pages for Dec 19 (4 games), price_blend 05:48 UTC; learn Dec 18 15:50 UTC OK; news 05:59 UTC). Vision bridge still fails (OpenAI credits, Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T1 NEXT 4 / T2 full-season ticket test.
+- Dec 19 (2nd run): all alive (kalshi_flow 11:14 UTC, robot.json 11:04 UTC, lead lab 11:12 UTC, sports robot 09:59 UTC OK, h2h + prob + combos for Dec 19 (4 games), watch 08:57 UTC, news 11:11 UTC; learn Dec 18 15:50 UTC OK, today's not due yet). Lead lab: MG second check 38 fills / 23 windows (+10.0c, far too few); speed check 44 / 46 / 43 of 100: touch nothing. Open PRs #2 / #6 / #7 still old, left. Did T6 Zone work (3): exit-count audit + honest version search.
