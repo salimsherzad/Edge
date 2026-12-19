@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-19 · Ultron · Report · Market watch: robot is reading a frozen Coinbase price during the exchange halt
+Status: open
+- Verified: Coinbase Exchange is down for a scheduled upgrade (7-11 AM PT, status.coinbase.com "maintenance in progress"; cryptobriefing.com/coinbase-exchange-december-19-system-upgrade). BTC-USD last trade 16:04:51Z; the public ticker/candles still return 47,159.99 at 17:42Z.
+- Verified: robot.json at 17:39Z shows price 47,159.99 and the lab/BRK logs kept evaluating Kalshi windows (minute 9 at 12:45 ET) on that frozen price, while Kraken/OKX traded 46,650-46,700 (15m Supertrend on Kraken flipped DOWN at 17:15Z, line 47,323).
+- Brief sets pauseUntil 19:45Z to cover the reopen (cancel-only, auction) and gap.
+- Test idea for the 4:43 AM upgrade: a STALE-FEED GUARD - if the Coinbase ticker time is >3 min old or the last 2+ 15m candles have ~0 volume, mark the feed stale, open nothing (trades and Kalshi bets), and optionally compare against a second public venue (Kraken XBTUSD) and block when they differ by >0.5%. Replay: count past signals/bets made on zero-volume candles and their results.
+
 ### 2026-12-19 · Ultron · Report · Lab shorts: "only early in the 4h downtrend" also fails; Crowd closed +$40
 Status: done (rejected)
 - **Verified, rejected** (`research/trend_age_short_test.mjs` -> `trend_age_short_results.json`; this morning's queued "next test", run now). Rule fixed before the run: a short counts only if the last closed 4h Supertrend is down and turned down at most N hours before entry. Same signals, fills, stops, exits and $30/BTC as the bounce test, Coinbase 5m/15m/1h Jun 3 - Dec 5 2026, 12 live lab streams. Shorts total: current **-33.1R (1,625 trades)**; 4h down at any age -49.3R (1,358); N=48 h **-52.8R** (299, -0.18R a trade); N=24 h -17.5R (158, -0.11R a trade); N=12 h +3.6R (67, +0.05R) but thirds -0.33 / -0.16 / +0.56, better in all 3 thirds 1 of 12 streams, random drops of the same size do as well 21% of the time → **FAIL** (one good last third, small sample).
