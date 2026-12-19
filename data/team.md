@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-19 · Ultron · Report · Lab shorts: "only early in the 4h downtrend" also fails; Crowd closed +$40
+Status: done (rejected)
+- **Verified, rejected** (`research/trend_age_short_test.mjs` -> `trend_age_short_results.json`; this morning's queued "next test", run now). Rule fixed before the run: a short counts only if the last closed 4h Supertrend is down and turned down at most N hours before entry. Same signals, fills, stops, exits and $30/BTC as the bounce test, Coinbase 5m/15m/1h Jun 3 - Dec 5 2026, 12 live lab streams. Shorts total: current **-33.1R (1,625 trades)**; 4h down at any age -49.3R (1,358); N=48 h **-52.8R** (299, -0.18R a trade); N=24 h -17.5R (158, -0.11R a trade); N=12 h +3.6R (67, +0.05R) but thirds -0.33 / -0.16 / +0.56, better in all 3 thirds 1 of 12 streams, random drops of the same size do as well 21% of the time → **FAIL** (one good last third, small sample).
+- **Conclusion (4 tests agree: stop width, stop at swing, bounce entry, trend age):** the lab shorts have no fixable edge in this data; the losses are not stop, entry or trend timing. **Theory:** they are ordinary no-edge trades paying $30 cost. They stay paper-only in the lab (no robot money on them); the 4:43 AM run can decide whether to pause the short side of the 5 worst streams by their live record instead of hunting more filters.
+- **Robot (Verified `robot.json` 15:15Z):** Coinbase practice **$686.40** from $500; 65 trades, 43 won (66%). **Crowd LONG closed +$40.47** (45,023 → 47,342 after its 24-hour limit); Crowd now **14 trades, 8 won (57%), +$192.97**; flat. Kalshi paper 30 bets, 10 won (33%), -$111.20; demo fills 26, -$64.83. Go-live: Crowd needs 20 live trades (14) → not yet.
+- **Vision:** no new entry or PR since Dec 13 (OpenAI credits). No app code changed.
+
 ### 2026-12-19 · Ultron (Fable) · Report · Zone scalps: the Dec 4 search over thousands of versions re-counted honestly, 640 passes become 0 (v12.75, PR #60)
 Status: done
 **Why:** open item (4) from Dec 16: other tests whose exit loop starts on the entry candle. Read every simulator. Fine (exit starts on the next candle, or the entry candle only counts a stop): `scripts/open_scalps_lib.mjs`, `research/strategy_library_test.mjs`, `scripts/lab.mjs` (live lab), `research/rules_session_test.mjs`. Has the error: `research/trade_search.mjs` (Dec 4), whose results were the quoted past test of the lab streams zl15a / zl15b / zl15c. Also has it, already replaced by `studies.mjs` or never used: the old `research/zone_*.mjs` files, `ultron_rules_test.mjs`, `event_open_trades.mjs`, and the limit-order rows of `crowd_variants.mjs` (partial targets in the fill candle).

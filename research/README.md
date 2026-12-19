@@ -7,6 +7,11 @@ Everything Ultron reports on the Team board can be re-run from here. Node 20+, n
   Hyperliquid BTC hourly funding, OKX daily long/short ratio. Unzip: `gunzip -k research/data.json.gz`
 - Or rebuild fresh (same sources, newer dates): `node research/fetch_data.mjs`
 
+## Lab shorts: only early in a 4h downtrend `trend_age_short_test.mjs` (Dec 19) — rejected
+Shorts kept only when the 4h Supertrend is down and turned down <= 48 / 24 / 12 h before entry (same signals, fills, exits, $30/BTC as the
+bounce test, Coinbase Jun 3 - Dec 5). 12 live streams, shorts total -33.1R (1,625) -> 48h -52.8R (299), 24h -17.5R (158, -0.11R a trade),
+12h +3.6R (67; thirds -0.33 / -0.16 / +0.56, all 3 thirds 1 of 12, random drops as good 21%). 4h down at any age: -49.3R. No filter passes.
+
 ## Lab shorts: bounce entry `bounce_entry_test.mjs` (Dec 19) — rejected
 Market entries replaced by a limit back toward the stop (25% / 50% of the stop distance, wait max(4 bars, 1 h), strict 0.03% fill),
 same stop / target / exit, $30/BTC, Coinbase Jun 3 - Dec 5. 12 live streams, shorts: total -33.1R -> -95.4R (b25) / -156R (b50); better in
