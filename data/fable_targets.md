@@ -217,6 +217,29 @@
   Ideas: NHL the same way (skaters: goals, assists, shots, ice time; goalies: saves; ESPN hockey/nhl summary has the same shape, daily games
   through June: the next league); touchdowns as a measured stat; snap share is not in the ESPN box score; names open no player page yet;
   Kalshi / sportsbook NFL player lines next to the targets (only then is it a value check).
+- DONE Dec 20 (v12.83, PR #66): NHL HEAD-TO-HEAD (second league). scripts/nhl_box.mjs (ESPN box scores 2023-24 -> now, 4,768 games, month
+  files data/sports/nhl/box/YYYY-MM.json.gz, 1.8 MB in all; first fill `node scripts/nhl_box.mjs 2024`, ~70 s, game ids from every team's
+  schedule page because ESPN refuses date ranges for the NHL; the robot adds only the last 3 days' missing games and rewrites only this
+  month's file) + scripts/nhl_h2h.mjs + nhl_h2h_lib.mjs (sports.yml step after the NFL one, timeout 240) -> data/sports/nhl_h2h.json (366 KB
+  for 7 games, one line). Per game not started (tomorrow's games once today's are under way): top 9 forwards + top 4 defensemen by ice time
+  in their last 5 (must have played in the team's last 3 games, not out) + up to 2 goalies (ESPN's expected starter first): last 5 vs this
+  opponent (any team), last 5, season, targets reached in all but one, changes (injury, different team, ice time / power-play time last 3 vs
+  before, regulars out, back-to-back for either team, opponent shots allowed rank of 32, big favorite / underdog from the money line).
+  MEASURED (measure(), NFL rule unchanged, 4,512 regular games, vs own average before the game): forwards vs 8 teams allowing most / fewest
+  shots +6.5% / -6.7% shots, +10.1% / -9.1% points (4 of 4 seasons); defensemen +6.3% / -7.0% shots; goalies vs 8 teams shooting most /
+  least +7.7% / -7.4% saves; own back-to-back: forwards points -6.0% (holds), shots -2.4% (3 of 4), goalies saves +2.6%; opponent
+  back-to-back +2.5% shots; big favorite forwards points +5.7%, underdog -5.5%; goalie on a big favorite -4.0% saves; game total: nothing
+  clear. Lines saved only for 2023-24, part of 2025-26, this season. A measured line is written on a card only at 3%+. App: Sports > NHL >
+  "Head-to-head · tonight" (renderNhlH2H, loaded only on the NHL chip) + folded table. Selftest 202. Display only.
+  Also fixed: selftest "model tickets full-season past test" failed on main since the Dec 20 nightly file (1 / win checked against a win
+  rounded to 3 places with a flat 0.01 allowance; 6-strong at 24.7% was 0.011 off). Allowance now 0.006 + 0.0006 / win^2.
+  NEXT check: nhl_h2h.json 'updated' moves every sports run and 'date' = today (tomorrow late at night); box.added > 0 on the first run after
+  games finish and only data/sports/nhl/box/<this month>.json.gz changes in that commit; started games carry 'started: 1'; goalie cards say
+  "Confirmed to start" close to the game. If ESPN changes the roster page: context line "Roster not read this run". On days without NHL
+  games (Dec 24-26, All-Star break) games = [] and the app says so.
+  Ideas: a shots-on-goal chance model for the NHL like the NBA engine (the box file has everything: walk-forward on 4,768 games, compare
+  with Kalshi / sportsbook shot lines before calling anything value); line-mates (who he skates with) are not in the ESPN box score; names
+  open no player page yet; WNBA (season starts in May) and college basketball the same way.
 - NEXT: (1) DONE, see above; (2) the per-stat sizes could replace the rules of thumb in h2h.mjs up / dn notes
   ("X out -> more shots") with the measured size; (3) other leagues with ESPN box scores (NFL, NHL, WNBA, college).
 
@@ -584,3 +607,4 @@
 - Dec 19 (3rd run): alive (kalshi_flow 18:13 UTC, robot.json 18:11 UTC, sports robot 17:25 UTC OK, h2h Dec 19, learn 15:03 UTC OK: zone_variants / studies today, news 18:03 UTC, watch 14:03 UTC). BROKEN: robot read a frozen Coinbase price during the 16:04-18:13 UTC halt (Ultron's open report). Did T4 stale-feed guard. Open PRs #2 / #6 / #7 old, left.
 - Dec 19 (5th run): all alive (kalshi_flow 02:13 UTC Dec 20, robot.json 02:05 UTC, lead lab 02:08 UTC leader OKX, sports robot 01:25 UTC OK, h2h + prob + combos for Dec 19 (4 games), watch 00:51 UTC, learn 15:03 UTC OK, news 01:53 UTC). Lead lab: MG second check 84 fills / 48 windows, +8.4c (t 1.8, needs 150 windows / 7 days); speed check 90 / 93 / 89 of 100 (on time +7.4c, ~2 s late +6.3c, ~4 s late +8.0c so far): touch nothing, report when 100 each. Engine fresh record 8 of 10 days (model 126 / 151, stand-in rule 121 / 151). Open PRs #2 / #6 / #7 old, left. Did T1 switch-over hook on the real board.
 - Dec 20 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:00 UTC, lead lab 06:10 UTC leader OKX, sports robot 05:43 UTC OK, h2h + prob + combos + board_check for Dec 20, learn Dec 19 15:03 UTC OK, news 06:10 UTC). Vision bridge still fails (OpenAI credits, 83 failed runs since Dec 13, Salim's call). Open PRs #2 / #6 / #7 old, left. Speed check became ready -> did T3 time to Kalshi.
+- Dec 20 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 17:59 UTC, sports robot 17:26 UTC OK: h2h + prob + nfl_h2h + board_check + tickets for Dec 20, learn 15:38 UTC OK). BROKEN: selftest on main failed since the nightly ticket-test file (rounding in the check, not in the numbers): fixed in PR #66. Kalshi link timing READY: 1,089 reads, half under 0.1 s, 9 of 10 under 0.1 s, 0.2% failed -> fits = true (speed is not the blocker); MG second check 130 fills, 79 of 150 windows, day 2 of 7, +6.0c (halves +8.9 / +1.2, t 1.56): confirming, touched nothing. Fresh price tests so far all negative or within luck (Y5 -20% t -2.3, Y10 -37%, N10 -4%, ON10 +13% on 86 bets, sportsbook lean -8%). board_check: first live day is Dec 20 (shipped after the Dec 19 tips). Open PRs #2 / #6 / #7 old, left. Did T0 NHL.
