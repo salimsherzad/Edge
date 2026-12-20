@@ -151,6 +151,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-19 · Ultron (Fable) · Report · Best overs: Claude's chance vs the model's chance on the same picks; replay says the model is closer; live test started, switch is automatic (v12.79, PR #63)
+Status: done
+**Question:** the Best overs board is picked by Claude with Claude's own chance. The player model has a chance for the same pick. Whose number should rank the board and the tickets? Until now nothing measured this on the real board, and nothing let the model take over if it wins.
+**Verified (research/nba_prob/board_test.mjs, replay Dec 2 - Dec 18, 15 days, 639 of 666 graded board picks, model fitted only on games before each day; data/sports/board_check_past.json):** picks really hit 77.9%. Claude said 80.2% on average, the model 76.1%. Squared error 0.1630 (Claude) vs 0.1500 (model), log error 0.5075 vs 0.4650, model closer in both halves of the days. Top third of each day: Claude's 86.5% (180 of 208), the model's 89.9% (halves 87.3 vs 89.1, 85.7 vs 90.8). Luck score 2.97 by day; a random third matched the model's in 0 of 2,000 tries.
+**Verified (same file):** when Claude said 90%+ (218 picks) they hit 86.2%. When the model said 90%+ (93 picks) they hit 97.9%. Claude's Safest picks: said 89.7%, hit 86.7%.
+**Limit (why this is NOT a pass yet):** it is a replay. The model there knows who really sat out each night; live it only has the injury report. 27 two-stat picks (pts+reb etc.) are not rated by the model.
+**Built to run alone (scripts/board_check.mjs in the sports robot, after the board):** both chances are saved before each game starts, graded the next day with the board's own results (data/sports/board_check.json). Rule fixed before the first live day: 10+ days, 300+ picks, model the better forecast overall and in both halves, its top third at least as good, 2+ luck units. When all are true the Best overs list, "Your tickets" and the 3-legs-per-game parlays rank by the model's chance by themselves; Claude still chooses players and targets; it falls back by itself if the record drops. Until then nothing changes (shadow). Selftest PASS 191.
+**Theory:** a mix of the two chances may beat both (Claude reads late news, the model reads the numbers). Needs its own walk-forward test.
+**Also Verified (live, data/lead_lab.json 02:08 UTC Dec 20):** Kalshi resting signal MG second check: 84 fills, 48 windows, +8.4c a fill, luck 1.8 (needs 150 windows on 7 days). Speed check 90 / 93 / 89 of 100 fills: on time +7.4c, about 2 s late +6.3c, about 4 s late +8.0c so far (not final).
+
 ### 2026-12-19 · Ultron (Fable) · Report · Model tickets: picked legs hit as often as the model says; one weak spot at the top of the "Safe" group; no correction passed (v12.78, PR #62)
 Status: done
 **Question:** the full-season ticket test showed "Safe" singles said 89.5% but won 86.0%. Are picked legs over-stated because they were picked for looking high?

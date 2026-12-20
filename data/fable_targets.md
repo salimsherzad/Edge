@@ -262,6 +262,25 @@
   next sports run (prob.json inputs.tested.rows). Do NOT loosen the rule or try more bundles until one wins (each extra try = more luck).
   If form3 passes one night: prob.json inputs.on = [layoff, last1, run2]; check the "why" notes and the ledger grade the next day.
   Period 0 is the weak spot for every input (first weeks, only one season of history then): that is T1 NEXT 2 (early-season handling).
+- DONE Dec 19 (v12.79, PR #63): SWITCH-OVER HOOK ON THE REAL BOARD (was T2 NEXT 6 / the mission's "switch over automatically"). The board
+  (NBA.json, "Best overs") is picked by Claude with Claude's own chance (hit_prob); the engine's old fresh record compares against a stand-in
+  rule (7 of last 10), not against that. scripts/board_check.mjs + board_check_lib.mjs (sports.yml, right after the board, before the
+  tickets): model chance for every board pick (same player / stat / target, from prob_ledger days[today]: mu + k + cal), saved only until
+  its own game starts -> data/sports/board_check_ledger.json; graded next day from results.json -> data/sports/board_check.json {on, fresh,
+  past, today.picks}. RULE (fixed, selftest guards the numbers): 10+ days, 300+ picks, model squared AND log error lower overall + both
+  halves, top third of each day >= Claude's top third overall + both halves, 2+ luck units by day. on = true -> app Best overs (pr), my_tickets.mjs
+  (leg prob) and parlays.mjs perGame (3 legs a game) use rankChance = the model's chance; Claude still picks players / targets; falls back
+  by itself. research/nba_prob/board_test.mjs (nightly learn.yml, newest 60 days, ~3 s a day) -> board_check_past.json. REPLAY Dec 2-18,
+  639 of 666 picks (27 two-stat combos not rated): hit 77.9%; Claude said 80.2 / model 76.1; squared error 0.1630 vs 0.1500, log 0.5075 vs
+  0.4650, both halves; top third 86.5% vs 89.9%; said 90%+: Claude 218 picks hit 86.2%, model 93 picks hit 97.9%; luck 2.97 units, random
+  third as good 0 of 2,000. Replay knows who really sat out (live does not): guide only. App: both numbers on each Best overs row + folded
+  box "Claude's chance or the model's chance: who is more right?". Selftest 191.
+  NEXT check: after the next sports run with games not started, board_check.json today.n > 0 (if 0 with open games: prob_ledger had no day
+  for today or names did not match -> look at today.seen vs rated); the morning after, fresh.days = 1 and the box shows the live table;
+  board_check_past.json 'updated' = today after the nightly learn run. Earliest possible switch: ~Dec 30 (10 days; 300 picks at ~40 a day).
+  Do NOT change RULE after seeing live days. Ideas (each its own test): a mix of both chances (Claude knows late news, the model knows
+  the numbers) scored walk-forward; model chance for two-stat combos (pts+reb etc.); kalshi_tickets.mjs pool still ranks by Claude's chance;
+  tell the board prompt its 90%+ picks hit 86% (sports.mjs already feeds back tier hit rates: check it covers this).
 - NEXT (in order):
   0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today after 09:23 UTC (takes ~6 min on 2 cores; 20-min limit);
      prob.json has 'back' (4 rows) and 'inputs.tested'. If layoff ever passes, check prob.json inputs.on = ['layoff'] and the "why" notes read fine.
@@ -535,3 +554,4 @@
 - Dec 19 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:07 UTC, lead lab 06:12 UTC leader OKX, sports robot 05:46 UTC OK, h2h + prob + tickets + pages for Dec 19 (4 games), price_blend 05:48 UTC; learn Dec 18 15:50 UTC OK; news 05:59 UTC). Vision bridge still fails (OpenAI credits, Salim's call). Open PRs #2 / #6 / #7 still old, left. Did T1 NEXT 4 / T2 full-season ticket test.
 - Dec 19 (2nd run): all alive (kalshi_flow 11:14 UTC, robot.json 11:04 UTC, lead lab 11:12 UTC, sports robot 09:59 UTC OK, h2h + prob + combos for Dec 19 (4 games), watch 08:57 UTC, news 11:11 UTC; learn Dec 18 15:50 UTC OK, today's not due yet). Lead lab: MG second check 38 fills / 23 windows (+10.0c, far too few); speed check 44 / 46 / 43 of 100: touch nothing. Open PRs #2 / #6 / #7 still old, left. Did T6 Zone work (3): exit-count audit + honest version search.
 - Dec 19 (3rd run): alive (kalshi_flow 18:13 UTC, robot.json 18:11 UTC, sports robot 17:25 UTC OK, h2h Dec 19, learn 15:03 UTC OK: zone_variants / studies today, news 18:03 UTC, watch 14:03 UTC). BROKEN: robot read a frozen Coinbase price during the 16:04-18:13 UTC halt (Ultron's open report). Did T4 stale-feed guard. Open PRs #2 / #6 / #7 old, left.
+- Dec 19 (5th run): all alive (kalshi_flow 02:13 UTC Dec 20, robot.json 02:05 UTC, lead lab 02:08 UTC leader OKX, sports robot 01:25 UTC OK, h2h + prob + combos for Dec 19 (4 games), watch 00:51 UTC, learn 15:03 UTC OK, news 01:53 UTC). Lead lab: MG second check 84 fills / 48 windows, +8.4c (t 1.8, needs 150 windows / 7 days); speed check 90 / 93 / 89 of 100 (on time +7.4c, ~2 s late +6.3c, ~4 s late +8.0c so far): touch nothing, report when 100 each. Engine fresh record 8 of 10 days (model 126 / 151, stand-in rule 121 / 151). Open PRs #2 / #6 / #7 old, left. Did T1 switch-over hook on the real board.
