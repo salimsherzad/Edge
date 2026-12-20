@@ -253,6 +253,16 @@ Bitcoin-size numbers because the zone code rounds to whole dollars). Dec 12 2025
   ready-meter row `zonetest`. NOT shipped: any other-coin stream. Every earlier Zone result in this file (expiry window, US open, volume retest,
   one-at-a-time, session tests) used the old counting and must be re-run with `zoneTrades(..., { same: 'm1' })` before it is trusted.
 
+## NFL head-to-head + measured reasons (Dec 20, v12.82) — `scripts/nfl_h2h.mjs` + `scripts/nfl_h2h_lib.mjs` (`measure`) + `scripts/nfl_box.mjs` -> `data/sports/nfl_h2h.json` (every sports robot run)
+Display only (no pick, no bet). Box scores: ESPN, seasons 2021-2026, `data/sports/nfl/box.json.gz` (first fill `node scripts/nfl_box.mjs 2021`, then topped up by the robot).
+Measured reasons, rule fixed before the run: player with 4+ earlier games that season and a real job (QB 20+ passes, runner 8+ carries, catcher 4+ targets);
+his yards that day vs his own average before that day; condition known before the game (defense's yards allowed so far, sportsbook line); effect = players in the
+condition vs all players the same season. HOLDS = 3+ seasons, same direction in every season, 2%+ overall; LEANS = all seasons but one; else NOT CLEAR.
+Dec 20 result (1,570 regular-season games): runners vs 8 easiest run defenses +9.5% (6 of 6 seasons), vs 8 toughest -10.8% (6 of 6); quarterbacks +5.7% (5 of 6, LEANS) /
+-5.6% (6 of 6); catchers +4.6% (5 of 6) / -4.3% (6 of 6). High total (47.5+): QB +2.6%, catchers +2.3%, runners -6.0% (3 of 4, LEANS). Big favorite: runners +4.1% (3 of 4, LEANS),
+QB +0.1% and catchers -1.9% NOT CLEAR; big underdog NOT CLEAR for QB / runners (only 1-2 seasons have saved lines: 2021, 2022, part of 2025, 2026), catchers -3.3% (LEANS).
+Home: runners +2.6% (LEANS), others under 2%. Descriptive splits, not a betting test: a sportsbook line already contains the defense.
+
 ## Head-to-head reasons test (Dec 18, v12.69) — `research/nba_h2h/factors_test.mjs` -> `data/sports/h2h_factors.json` (nightly, learn.yml)
 - Question: which "what changed" reasons in the Head-to-head box really move a player's number? Every reason the player model reads
   (FEATS 2-13), every stat, 30,739 player-games (2025-10-30 -> 2026-12-17), 6 equal periods. Rule fixed before the run: PROVEN = leaving the

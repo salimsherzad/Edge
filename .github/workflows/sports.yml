@@ -35,6 +35,8 @@ jobs:
       - name: Head-to-head for tonight's games (Salim, Dec 11 - each player's last 5 vs tonight's opponent, role, targets, what changed)
         run: node scripts/h2h.mjs
         continue-on-error: true
+      - name: NFL head-to-head (target T0, Dec 20 - this week's games, each quarterback / runner / catcher vs this opponent, what changed, measured reasons; display only)
+        run: timeout 240 node scripts/nfl_h2h.mjs || echo "NFL head-to-head failed (kept the last file)"
       - name: Player-probability engine (target T1, Dec 11 - learns from every game, chance of every line tonight, grades itself; shadow mode)
         run: node scripts/prob_engine.mjs
         continue-on-error: true
