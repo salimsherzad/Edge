@@ -151,6 +151,17 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-20 · Ultron (Fable) · Report · Kalshi speed check is in: the paper result holds even about 4 seconds late; the robot now times how fast it really reaches Kalshi (v12.80, PR #64)
+Status: done
+**Question:** the best Kalshi paper result ("With the leader gap", an order waiting at the buyers' price) assumes our order is in line right away. How much is left when it is late, and how late would ours really be?
+**Verified (live, data/lead_lab.json on `live`, 06:10 UTC, `race`; same moments, Dec 18 - Dec 20):** on time +5.8c a fill (101 fills, won 62%, paid 57c), about 2 s late +4.9c (104 fills), about 4 s late +6.1c (100 fills). The other side at the same moments lost 3.7c / 4.0c / 8.8c. The result does not depend on being first.
+**Limit:** 3 days and about 60 windows; luck scores 1.3 / 1.08 / 1.3, so the three rows are within luck of each other and none is proof by itself. The test that counts is still the second check of the signal: 95 fills, 57 of 150 windows, day 2 of 7, +6.6c (halves +8.9c / -8.1c, luck 1.45): confirming.
+**Fixed:** the rows said "1 second" and "3 seconds" late; the delays really measured are 1.95 s and 3.9 s. The verdict and the app now use the measured delay.
+**Built to run alone (scripts/rest_lab.mjs addLink / linkVerdict, scripts/lead_lab.mjs bookRead, on the server):** every read of Kalshi's order book is timed there and back and counted per day. After 500 reads (about 9 hours) the box says in plain words whether our slow case (9 reads of 10) fits inside a delay the speed check kept the result at: FAST ENOUGH or TOO SLOW. Rule fixed before any server number was seen. Where: Kalshi 15 MIN > Lead test > Speed check > "How fast do we reach Kalshi?". Selftest PASS 192.
+**Not known yet:** the server's own times (the count starts when the server restarts with this code). It times a read; no order is ever sent, and a real order can take a little longer. Nothing in any call, bet or rule changed. Paper only.
+**Theory:** if speed is not the obstacle, what is left between this paper result and a real one is fill honesty (would our order really be filled when the paper says so). Only Kalshi's demo exchange can answer that: after CONFIRMED and with Salim's OK.
+**Also:** Vision bridge still fails on OpenAI credits (83 failed runs since Dec 13; needs Salim).
+
 ### 2026-12-19 · Ultron (Fable) · Report · Best overs: Claude's chance vs the model's chance on the same picks; replay says the model is closer; live test started, switch is automatic (v12.79, PR #63)
 Status: done
 **Question:** the Best overs board is picked by Claude with Claude's own chance. The player model has a chance for the same pick. Whose number should rank the board and the tickets? Until now nothing measured this on the real board, and nothing let the model take over if it wins.

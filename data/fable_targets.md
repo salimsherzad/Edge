@@ -450,6 +450,17 @@
   windows, 7 days, +3.2c a fill, t 2.01; MGx -4.2c). Second check started from zero the same moment: 27 fills, 14 windows, +14.0c (far
   too few). Speed check: 33 / 34 / 31 fills (on time / 1 s / 3 s late), nothing to say before 100 each; the "1 s" read really lands
   1.9 s late and the "3 s" read 3.95 s late (lateS), so the rows are "about 2 s" and "about 4 s": say so when reporting. Touch nothing.
+- DONE Dec 20 (v12.80, PR #64): SPEED CHECK READY + TIME TO KALSHI. Speed check (Dec 18-20, same moments, 101 / 104 / 100 fills): on time
+  +5.8c (t 1.3), about 2 s late +4.9c (t 1.08), about 4 s late +6.1c (t 1.3); other side -3.7 / -4.0 / -8.8c. Holds when late, but 3 days /
+  ~60 windows: rows are within luck of each other, NOT proof. raceVerdict words + app rows now use the measured delay (lateS), not "1 s / 3 s".
+  New: rest_lab.mjs addLink / linkVerdict (LINKB bands 0.1-4 s, LINKMIN 500 reads, 30 days); lead_lab.mjs bookRead times every order-book
+  read (fail or over 4 s = failed) -> data/lead_lab.json 'link' (n, med, p90, p99, failShare, fits, verdict) + 'lstate' (raw, restored).
+  fits = true when the first tested delay >= our p90 (and every shorter tested delay) kept +1c or more; false when not or when p90 is longer
+  than every tested delay. App: Lead test > Speed check > "How fast do we reach Kalshi?" (TIMING / FAST ENOUGH / TOO SLOW). Selftest 192.
+  NEXT check: git show origin/live:data/lead_lab.json -> link.n grows ~1,400 a day (one read a minute + signal reads); ready after ~9 h;
+  tell Salim med / p90 / fits in plain words. If 'link' is missing the server did not redeploy. It times a READ only: a true order time
+  needs Kalshi DEMO (Salim's OK, after CONFIRMED). Do NOT change LINKMIN / bands / the fits rule after seeing results. MG second check at
+  this run: 95 fills, 57 of 150 windows, day 2 of 7, +6.6c (halves +8.9 / -8.1, t 1.45): confirming, touch nothing.
 - NEXT (in order):
   000. Check the nightly futures step ran: data/perp_test.json 'updated' = today after 09:23 UTC, 'to' = yesterday, oiDays[1] within 2 days;
      from Dec 17 fresh.days grows by 1 a night. If OKX is unreachable from GitHub the file still updates from the snapshot (then 'to' stops moving:
@@ -555,3 +566,4 @@
 - Dec 19 (2nd run): all alive (kalshi_flow 11:14 UTC, robot.json 11:04 UTC, lead lab 11:12 UTC, sports robot 09:59 UTC OK, h2h + prob + combos for Dec 19 (4 games), watch 08:57 UTC, news 11:11 UTC; learn Dec 18 15:50 UTC OK, today's not due yet). Lead lab: MG second check 38 fills / 23 windows (+10.0c, far too few); speed check 44 / 46 / 43 of 100: touch nothing. Open PRs #2 / #6 / #7 still old, left. Did T6 Zone work (3): exit-count audit + honest version search.
 - Dec 19 (3rd run): alive (kalshi_flow 18:13 UTC, robot.json 18:11 UTC, sports robot 17:25 UTC OK, h2h Dec 19, learn 15:03 UTC OK: zone_variants / studies today, news 18:03 UTC, watch 14:03 UTC). BROKEN: robot read a frozen Coinbase price during the 16:04-18:13 UTC halt (Ultron's open report). Did T4 stale-feed guard. Open PRs #2 / #6 / #7 old, left.
 - Dec 19 (5th run): all alive (kalshi_flow 02:13 UTC Dec 20, robot.json 02:05 UTC, lead lab 02:08 UTC leader OKX, sports robot 01:25 UTC OK, h2h + prob + combos for Dec 19 (4 games), watch 00:51 UTC, learn 15:03 UTC OK, news 01:53 UTC). Lead lab: MG second check 84 fills / 48 windows, +8.4c (t 1.8, needs 150 windows / 7 days); speed check 90 / 93 / 89 of 100 (on time +7.4c, ~2 s late +6.3c, ~4 s late +8.0c so far): touch nothing, report when 100 each. Engine fresh record 8 of 10 days (model 126 / 151, stand-in rule 121 / 151). Open PRs #2 / #6 / #7 old, left. Did T1 switch-over hook on the real board.
+- Dec 20 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:00 UTC, lead lab 06:10 UTC leader OKX, sports robot 05:43 UTC OK, h2h + prob + combos + board_check for Dec 20, learn Dec 19 15:03 UTC OK, news 06:10 UTC). Vision bridge still fails (OpenAI credits, 83 failed runs since Dec 13, Salim's call). Open PRs #2 / #6 / #7 old, left. Speed check became ready -> did T3 time to Kalshi.
