@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19",
+ "updated": "2026-12-20",
  "rules": [
   "SEASON AVERAGE RULE (tracker, 17,497 graded targets, DNPs void): lines under 60% of the player's SEASON average hit 85%, 60-70% hit 76%, 80-90% hit 66%, above his average 51%. Safest must be at or under ~65% of season average, Safe under ~85% (publish_board caps this). Each facts line has season.avg; use it, not only the last 10.",
   "CUSHION (code + you): verifyPicks lowers Solid lines above 80% of the 10-game avg and Safe above 90%; on top of that set Safest picks below the listed solid line (pts -2/-3, reb -1, ast -1, PRA -3/-4). Dec 2: Solid under 80% of avg hit 23/27, at 80%+ hit 4/11.",
@@ -7,7 +7,7 @@
   "STARS (Salim, Dec 9 - top priority): each team's top 2 scorers are AVOIDED by default (their points/PRA lines sank 66% of lost tickets; star points hit 65% vs 69% for the 3rd-4th options). Use a star only on a stat where he is DUE UP (bad last game / BOUNCE-BACK) or VERY CONSISTENT (9/10+ at the line, swing <= 25%); never a due-down star. publish_board, parlays and value.mjs enforce it (lib.mjs playerRule).",
   "MINUTES (Salim, Dec 9): players whose minutes jump around are avoided COMPLETELY: under 28 min a night (last 5), a minutes drop last game, or 2+ drops in the last 10 (code enforces). Role-player misses were 58% minute collapses (Jalen Smith 18, Klay 19, Buzelis 21, Missi 13). Target steady middle-of-the-list players (3rd-7th option, 28+ min). Bench guards with a recent injury history (Dylan Harper Dec 8: hurt in 1st qtr, 8 min) sank 8 of 9 tickets: no bench players on tickets. Dec 16: all 4 misses were 19-28 min players; every 30+ min starter hit. Dec 18: Diabate (16 min after 25-26 min nights) sank 3 legs; Poeltl hurt mid-game.",
   "PATTERN RULE (Salim, Dec 7 - top priority): follow each player's pattern. DUE DOWN = HOT tag on the stat or any part of a combo, last game 15%+ above his 10-game avg, or last 3 games all above it -> no pick on that stat (publish_board and value.mjs drop it). DUE UP = BOUNCE-BACK or last game 15%+ below avg on normal minutes -> look for these first (tickets rank them first).",
-  "ASSISTS, THREES + GUARD REBOUNDS: assists only for true point guards on lines UNDER their normal level (Maxey 3+ ast got 2 Dec 12 and sank 4 tickets; White 2 Dec 11). Threes only for high-volume shooters (2.5+ a game, 6+ tries); Quickley missed threes legs Dec 13 AND Dec 14. Rebounds on guards/wings only on Safest lines well under average, never Safe/Elevated (Daniels 8+/6+, McDaniels 5+, Edgecombe 5+ all missed Dec 10-12, Dybantsa 6+ Dec 14, Castle 3+ Dec 16, wing Lendeborg 4+ Dec 18 (sank all Best 6-20); Daniels' 8+ sank all 5 value tickets). Prefer rebounds/PRA legs on big men and steady starters.",
+  "ASSISTS, THREES + GUARD REBOUNDS: assists only for true point guards on lines UNDER their normal level (Maxey 3+ ast got 2 Dec 12 and sank 4 tickets; White 2 Dec 11). Threes only for high-volume shooters (2.5+ a game, 6+ tries); Quickley missed threes legs Dec 13 AND Dec 14. Rebounds on guards/wings only on Safest lines well under average, never Safe/Elevated (Daniels 8+/6+, McDaniels 5+, Edgecombe 5+ all missed Dec 10-12, Dybantsa 6+ Dec 14, Castle 3+ Dec 16, wing Lendeborg 4+ Dec 18 (sank all Best 6-20); Daniels' 8+ sank all 5 value tickets). Prefer rebounds/PRA legs on big men and steady starters. Big men: rebounds/PRA legs, not points on Safe/Elevated (Clingan 10+ pts got 4 in 31 min Dec 19).",
   "MATCHUP + GAME SCRIPT (Salim, Dec 9): check every opponent: size and physicality (bigs vs small lineups for rebounds), who is out or back on both teams, pace and game total (low total = lower points lines), back-to-backs and late news before tip. Tracker study (Oct 20-Dec 8): players lose most when their team gets BLOWN OUT (stars' points 48%, role players 58% when losing by 15+). Stars hit more when their team is clearly better than the opponent (70%) than in even games (60%); middle players do best when their team wins big (74-76%). So: skip players on big underdogs, prefer middle players on favored teams vs weak opponents. Trade day (Dec 17 DEN): skip players whose role a same-day trade changes (Wiggins 11 min) and players new to a team for under ~2 weeks.",
   "TEAMMATES RETURNING (Salim, Dec 4: Maxey 24+ pts missed with 15 when Embiid and LeBron came back): when 1+ high-usage teammates return from injury/rest, a player's recent numbers were inflated by their absence. No Elevated/Safe points or PRA on him that night; Safest only with a lower line. Also lower lines for a player coming off 3+ big games (due for a low game).",
   "TRACKER: a player's past hit record does NOT predict his next game (90%+ record -> 61% next game; hot streaks cool off). Don't pick someone just for a good record; pick a low line vs season average. Check each game's unexplainedDrops: a player with 2+ in two weeks gets a news/Reddit/X look before any pick. Dec 13: VanVleet had 4 legs and all died in one 3-point night (HOU upset at CHI): max 2 legs per player (Dec 18: Hartenstein 7+ and 9+ rebounds died together; prefer 1 rebound leg per big), spread legs across games (Dec 17: Braun's 3 legs all died together). Dec 14: PHI@ORL had 7 legs and 5 missed (LeBron, Edgecombe, Carter): cap one game at ~4 legs and avoid a team that just got routed by the same opponent. Big-man rebounds were the most reliable leg type (Dec 12-14).",
@@ -1241,6 +1241,26 @@
    "actual": null,
    "min": null,
    "reason": "Low lines on 30+ min starters went 22/24 (Towns, Hart, McDaniels, Ausar Thompson, Sengun, Kessler 7+). Best 3/4/5 won; 6+ legs lost only to Lendeborg. Every value ticket 4-20 legs won (first all-sizes day). Misses again: two legs on one big, a sub-28-min big, a wing rebound line",
+   "game": "all"
+  },
+  {
+   "date": "2026-12-19",
+   "player": "Donovan Clingan",
+   "pick": "10+ points",
+   "tier": "elevated",
+   "actual": 4,
+   "min": 31,
+   "reason": "Elevated POINTS line on a rebounding center: full minutes but only 4 pts; a big man's points swing game to game, his rebounds/PRA are the steady stats; sank the Salim-style Elevated ticket",
+   "game": "POR @ CHA"
+  },
+  {
+   "date": "2026-12-19",
+   "player": "(hits)",
+   "pick": "Solid 10/10, Safe 4/4, Elevated 3/4",
+   "tier": "all",
+   "actual": null,
+   "min": null,
+   "reason": "Best day yet (17/18): low lines on 30+ min starters across only 3 games. Both Safest+Safe tier tickets (12 legs) won, Salim-style Safest (10) and Safe (4) won, Best 4/5/6 and both same-game 3s won; Kessler 7+ reb / 22+ PRA (bounce-back big) and Braun bounce-back PRA hit",
    "game": "all"
   }
  ],
