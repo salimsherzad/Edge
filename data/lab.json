@@ -1670,26 +1670,9 @@
    "name": "1-hour structure break",
    "tf": 3600,
    "desc": "Market structure: a 1-hour close above the last swing high (buy) or below the last swing low (sell). Stop 1.5 ATR, target 2.5 ATR, max 24 hours (about 4 trades a day at most across the lab).",
-   "balance": 517.93,
+   "balance": 507.57,
    "start": 500,
-   "open": {
-    "sig": "bos1h",
-    "k": "bos1h:1797735600",
-    "t": 1797735600,
-    "d": -1,
-    "e": 46610.29,
-    "atr": 314.1049195046061,
-    "sk": 1.5,
-    "tk": 2.5,
-    "stop": 47081.44737925691,
-    "tp": 45825.02770123848,
-    "maxH": 24,
-    "signalPx": 46632.2,
-    "size": 0.02067,
-    "riskUsd": 10.36,
-    "opened": 1797735628250,
-    "now": 1.4
-   },
+   "open": null,
    "closed": [
     {
      "sig": "bos1h",
@@ -2064,6 +2047,28 @@
      "exitT": 1797644160,
      "exitPx": 47095.99212065851,
      "pnl": 15.8
+    },
+    {
+     "sig": "bos1h",
+     "k": "bos1h:1797735600",
+     "t": 1797735600,
+     "d": -1,
+     "e": 46610.29,
+     "atr": 314.1049195046061,
+     "sk": 1.5,
+     "tk": 2.5,
+     "stop": 47081.44737925691,
+     "tp": 45825.02770123848,
+     "maxH": 24,
+     "signalPx": 46632.2,
+     "size": 0.02067,
+     "riskUsd": 10.36,
+     "opened": 1797735628250,
+     "now": -1.07,
+     "how": "stop",
+     "exitT": 1797772192,
+     "exitPx": 47081.44737925691,
+     "pnl": -10.36
     }
    ],
    "seen": [
@@ -2087,11 +2092,11 @@
     "bos1h:1797735600"
    ],
    "summary": {
-    "n": 17,
+    "n": 18,
     "won": 8,
-    "winRate": 0.471,
-    "pnl": 17.93,
-    "avg": 1.05
+    "winRate": 0.444,
+    "pnl": 7.57,
+    "avg": 0.42
    }
   },
   "bos4h": {
@@ -2116,7 +2121,7 @@
     "size": 0.00569,
     "riskUsd": 9.72,
     "opened": 1797652813504,
-    "now": -2.38
+    "now": 1.48
    },
    "closed": [
     {
@@ -2664,7 +2669,23 @@
    "desc": "Same, only in the 15-min trend direction, wider stop. The Dec 4 test (won 82-89%) counted wins that happened before the order filled; honest count on a year: about 70% won and a small loss after cost (data/zone_variants.json).",
    "balance": 486.19,
    "start": 500,
-   "open": null,
+   "open": {
+    "sig": "zl15b",
+    "k": "zl15b:sup47047|46949",
+    "t": 1797772192,
+    "d": -1,
+    "e": 46949.02,
+    "stop": 47170.88933333334,
+    "tp": 46825.43066666666,
+    "maxH": 24,
+    "size": 0.03861,
+    "riskUsd": 9.72,
+    "opened": 1797772192053,
+    "zone": [
+     46949,
+     47047
+    ]
+   },
    "closed": [
     {
      "sig": "zl15b",
@@ -2866,8 +2887,6 @@
     }
    ],
    "seen": [
-    "sup47522|47381",
-    "sup47522|47383",
     "sup47522|47378",
     "sup47522|47387",
     "sup47522|47388",
@@ -3065,7 +3084,9 @@
     "dem46777|46644",
     "dem46682|46619",
     "dem46687|46619",
-    "dem46691|46619"
+    "dem46691|46619",
+    "sup47047|46949",
+    "sup46698|46632"
    ],
    "waiting": [
     {
@@ -3181,20 +3202,6 @@
      "seen": 1797735628
     },
     {
-     "key": "sup47047|46949",
-     "d": -1,
-     "edge": 46949.02,
-     "far": 47047.3,
-     "seen": 1797739211
-    },
-    {
-     "key": "sup46698|46632",
-     "d": -1,
-     "edge": 46632.2,
-     "far": 46698.01,
-     "seen": 1797751817
-    },
-    {
      "key": "sup47298|47187",
      "d": -1,
      "edge": 47186.68,
@@ -3207,11 +3214,18 @@
      "edge": 46313.32,
      "far": 46254.17,
      "seen": 1797765320
+    },
+    {
+     "key": "sup47405|47337",
+     "d": -1,
+     "edge": 47337.36728571429,
+     "far": 47405.16,
+     "seen": 1797772192
     }
    ],
    "lastFill": {
     "1": 1797732336,
-    "-1": 1797004440
+    "-1": 1797772192
    },
    "summary": {
     "n": 9,
@@ -4980,25 +4994,9 @@
    "name": "Triple Screen (Elder) (15m)",
    "tf": 900,
    "desc": "15m: with the h4 trend, stochastic(14) leaves the 30/70 zone back toward the trend; stop 1.5 ATR; target 2 ATR. Filter: London hours (2-7 AM NY); weekends only; target 3R.",
-   "balance": 504.04,
+   "balance": 529.13,
    "start": 500,
-   "open": {
-    "sig": "lib_8ma3sw",
-    "k": "lib_8ma3sw:1797763500",
-    "t": 1797763502,
-    "d": 1,
-    "e": 46362.71,
-    "signalPx": 46362.71,
-    "stop": 46157.954795800055,
-    "tp": 46976.97561259983,
-    "maxH": 24,
-    "exit": null,
-    "tf": 900,
-    "size": 0.04294,
-    "riskUsd": 10.08,
-    "opened": 1797763502757,
-    "now": 5.15
-   },
+   "open": null,
    "pending": null,
    "closed": [
     {
@@ -5063,10 +5061,30 @@
      "exitT": 1797762024,
      "exitPx": 46261.09439950758,
      "pnl": -10.29
+    },
+    {
+     "sig": "lib_8ma3sw",
+     "k": "lib_8ma3sw:1797763500",
+     "t": 1797763502,
+     "d": 1,
+     "e": 46362.71,
+     "signalPx": 46362.71,
+     "stop": 46157.954795800055,
+     "tp": 46976.97561259983,
+     "maxH": 24,
+     "exit": null,
+     "tf": 900,
+     "size": 0.04294,
+     "riskUsd": 10.08,
+     "opened": 1797763502757,
+     "now": 10.29,
+     "how": "target",
+     "exitT": 1797772192,
+     "exitPx": 46976.97561259983,
+     "pnl": 25.09
     }
    ],
    "seen": [
-    "lib_8ma3sw:1797717600",
     "lib_8ma3sw:1797718500",
     "lib_8ma3sw:1797719400",
     "lib_8ma3sw:1797720300",
@@ -5115,16 +5133,17 @@
     "lib_8ma3sw:1797759000",
     "lib_8ma3sw:1797761700",
     "lib_8ma3sw:1797762600",
-    "lib_8ma3sw:1797763500"
+    "lib_8ma3sw:1797763500",
+    "lib_8ma3sw:1797771600"
    ],
    "lib": 1,
    "test": "50 trades in 6 months; 15 tr +0.72R (random -0.16R) | 17 tr +0.45R (random -0.43R) | 18 tr +0.29R (random -0.10R); $500 -> $783 at 2% risk",
    "summary": {
-    "n": 3,
-    "won": 1,
-    "winRate": 0.333,
-    "pnl": 4.04,
-    "avg": 1.35
+    "n": 4,
+    "won": 2,
+    "winRate": 0.5,
+    "pnl": 29.13,
+    "avg": 7.28
    }
   },
   "lib_ar69xx": {
@@ -5224,29 +5243,34 @@
    "name": "Midnight open (ICT power of three) (5m)",
    "tf": 300,
    "desc": "5m: with the h4 trend, between 2 and 11 AM NY price trades below the midnight open (above it, for shorts) and a candle closes back through it; stop past the dip; target the next liquidity. Filter: weekends only; target 3R.",
-   "balance": 500,
+   "balance": 524.55,
    "start": 500,
-   "open": {
-    "sig": "lib_1i44ju0",
-    "k": "lib_1i44ju0:1797765000",
-    "t": 1797765000,
-    "d": 1,
-    "e": 46396.25,
-    "signalPx": 46396.25,
-    "stop": 46206.207735462216,
-    "tp": 46966.37679361335,
-    "maxH": 10,
-    "exit": null,
-    "tf": 300,
-    "size": 0.04545,
-    "riskUsd": 10,
-    "opened": 1797765000401,
-    "now": 3.92
-   },
+   "open": null,
    "pending": null,
-   "closed": [],
+   "closed": [
+    {
+     "sig": "lib_1i44ju0",
+     "k": "lib_1i44ju0:1797765000",
+     "t": 1797765000,
+     "d": 1,
+     "e": 46396.25,
+     "signalPx": 46396.25,
+     "stop": 46206.207735462216,
+     "tp": 46966.37679361335,
+     "maxH": 10,
+     "exit": null,
+     "tf": 300,
+     "size": 0.04545,
+     "riskUsd": 10,
+     "opened": 1797765000401,
+     "now": 9.36,
+     "how": "target",
+     "exitT": 1797772192,
+     "exitPx": 46966.37679361335,
+     "pnl": 24.55
+    }
+   ],
    "seen": [
-    "lib_1i44ju0:1797750300",
     "lib_1i44ju0:1797750600",
     "lib_1i44ju0:1797750900",
     "lib_1i44ju0:1797751200",
@@ -5295,16 +5319,17 @@
     "lib_1i44ju0:1797764100",
     "lib_1i44ju0:1797764400",
     "lib_1i44ju0:1797764700",
-    "lib_1i44ju0:1797765000"
+    "lib_1i44ju0:1797765000",
+    "lib_1i44ju0:1797771900"
    ],
    "lib": 1,
    "test": "43 trades in 6 months; 19 tr +0.18R (random -0.07R) | 12 tr +0.28R (random -0.08R) | 12 tr +0.40R (random +0.12R); $500 -> $619 at 2% risk",
    "summary": {
-    "n": 0,
-    "won": 0,
-    "winRate": null,
-    "pnl": 0,
-    "avg": null
+    "n": 1,
+    "won": 1,
+    "winRate": 1,
+    "pnl": 24.55,
+    "avg": 24.55
    }
   },
   "lib_mhz9ld": {
@@ -6036,7 +6061,7 @@
     "size": 0.01203,
     "riskUsd": 9.92,
     "opened": 1797746414681,
-    "now": 0.36
+    "now": 8.52
    },
    "pending": null,
    "closed": [
@@ -6515,7 +6540,7 @@
     "size": 0.01984,
     "riskUsd": 9.03,
     "opened": 1797752709096,
-    "now": -0.82
+    "now": 12.65
    },
    "pending": null,
    "closed": [
@@ -6897,7 +6922,7 @@
     "size": 0.0247,
     "riskUsd": 12.08,
     "opened": 1797732905274,
-    "now": 5.92
+    "now": -10.85
    },
    "closed": [
     {
@@ -7256,7 +7281,7 @@
     "size": 0.02408,
     "riskUsd": 11.78,
     "opened": 1797732905274,
-    "now": 5.77
+    "now": -10.58
    },
    "closed": [
     {
@@ -8675,14 +8700,14 @@
    "waiting": []
   }
  },
- "updated": "2026-12-20T13:02:13.521Z",
- "price": 46512.57,
+ "updated": "2026-12-20T13:09:52.053Z",
+ "price": 47191.25,
  "summary": {
-  "n": 287,
-  "won": 110,
-  "winRate": 0.383,
-  "pnl": -306.43,
-  "avg": -1.07
+  "n": 290,
+  "won": 112,
+  "winRate": 0.386,
+  "pnl": -267.15,
+  "avg": -0.92
  },
  "feed": {
   "ok": true
