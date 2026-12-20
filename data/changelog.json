@@ -1,217 +1,217 @@
 [
-  {
-    "date": "Dec 20",
-    "title": "Best overs: a mix of Claude's chance and the model's chance is now tested too (v12.84)",
-    "items": [
-      "Sports > NBA > Best overs > \"Claude's chance or the model's chance: who is more right?\" has a new part: \"A mix of both chances\". Claude reads the day's news, the model reads every box score, so a third number mixes the two half and half and is scored on the same picks.",
-      "On the past days (Dec 2-19, 657 picks) the mix was NOT better than the model alone: forecast error 0.151 for the mix, 0.147 for the model, 0.161 for Claude (lower = closer). Top picks of each day hit 89.3% for the mix, 90.2% for the model, 86.9% for Claude. So for now the model alone looks best.",
-      "A replay knows who sat out, which is exactly what Claude adds on a live day. So the live test (saved before each game, checked the next day) now keeps all three numbers. The mix ranks the list only if it beats Claude AND the model by the same fixed rule (10+ days, 300+ picks, both halves, more than luck). The rule was fixed before the first live day was checked.",
-      "Nothing changes in the picks or the order today: Claude's chance is still in charge until a number passes the live test. Win rate only, not profit."
-    ]
-  },
-  {
-    "date": "Dec 20",
-    "title": "New: NHL head-to-head for every game tonight (v12.83)",
-    "items": [
-      "Sports > NHL now has \"Head-to-head · tonight\": for every game not started yet, each team's 9 forwards and 4 defensemen with the most ice time, and its goalies, one by one. You see what he did in his last 5 games against this opponent (on any team he was on, back to 2023), next to his last 5 games and his season, and the targets he reached in all but one of them (shots on goal, points, saves).",
-      "\"What changed\" for each player: injury report, a different team than in those games, more or less ice time or power-play time lately, regulars out, second game in two nights, how many shots the opponent allows (rank of 32), big favorite or underdog, and which goalie is expected to start.",
-      "The reasons were tested on 4,512 past games (rule fixed first, same as the NFL one). What held in every season: forwards get about 6.5% more shots and 10% more points against the 8 teams that allow the most shots, and about 7% / 9% fewer against the 8 that allow the fewest; forwards score about 6% fewer points on the second night of a back-to-back; goalies make about 8% more saves against teams that shoot a lot. The game total did not move anything clearly. The full table is in the box.",
-      "The sports robot refreshes it every run by itself. Facts to weigh, not picks: nothing here bets or changes any pick.",
-      "Fixed a self-check that had been failing since this afternoon because of a rounding slip (no numbers were wrong)."
-    ]
-  },
-  {
-    "date": "Dec 20",
-    "title": "New: NFL head-to-head for every game of the week (v12.82)",
-    "items": [
-      "Sports > NFL now has \"Head-to-head · this week\": for every game not started yet, each team's quarterback, runners and catchers one by one. You see what he did in his last 5 games against this opponent (on any team he was on, back to 2021), next to his last 5 games and his season, and the targets he reached in all but one of them.",
-      "\"What changed\" for each player: injury report, a different team or a different quarterback than in those games, teammates out, getting the ball more or less lately, how much the opponent's defense gives up (rank of 32), big favorite or underdog.",
-      "The reasons were tested on 1,570 past games: a weak defense lifted runners about +10% and a tough one cut them about -11%, the same way in all 6 seasons; quarterbacks and catchers about 5% each way. For quarterbacks a big favorite or underdog showed no clear effect, and the app says so (runners on a big favorite: about +4%, likely). The full table is in the box at the bottom.",
-      "It fills by itself with every sports robot run. Facts to weigh only: no picks, no bets."
-    ]
-  },
-  {
-    "date": "Dec 20",
-    "title": "Crowd tested with the 4-hour trend: makes less, not added (v12.81)",
-    "items": [
-      "Tested an idea real traders use: take a Crowd trade only when the 4-hour trend points the same way. On 6 months of fresh prices (Jun 18 - Dec 20, $30 a coin cost) it made $16,015 vs $30,534 for the current Crowd rule, was much worse in the first third, and did no better than skipping trades at random. Not added.",
-      "Fresh 6-month check of the current Crowd rule: 174 trades, 36% won, about +$175 a trade per Bitcoin (first third lost, last two won).",
-      "Nothing in the robot or the signals changed. The Crowd card shows the new result."
-    ]
-  },
-  {
-    "date": "Dec 20",
-    "title": "Kalshi speed check is in: the paper result holds even 4 seconds late. New: the robot now times how fast it really reaches Kalshi (v12.80)",
-    "items": [
-      "The speed check finished (100 filled paper orders in each row, same moments, Dec 18 - Dec 20). Order on time: +5.8¢ a fill. About 2 seconds late: +4.9¢. About 4 seconds late: +6.1¢. So this result does not need us to be first.",
-      "Careful: 100 fills in 3 days is small, the three numbers are within luck of each other, and this is paper. The real test is still the second check of \"With the leader gap\" (needs 150 windows on 7 days).",
-      "The rows used to say \"1 second\" and \"3 seconds\" late. The delays really measured are about 2 and 4 seconds, so the words now use the measured delay.",
-      "New, runs by itself: every time the robot reads Kalshi's prices it times the trip there and back, from the same server an order would leave from. After 500 reads (about half a day) the box says in plain words if our connection is FAST ENOUGH or TOO SLOW for this result, by comparing our slow case with the delays the speed check really covered.",
-      "It only times a read. No order is ever sent, nothing changes in any call. Paper only.",
-      "Where: Kalshi 15 MIN > Lead test > \"Speed check\" > \"How fast do we reach Kalshi?\" (numbers show after the server restarts with the new code)."
-    ]
-  },
-  {
-    "date": "Dec 19",
-    "title": "Best overs: Claude's chance or the model's chance, who is more right? New live test with an automatic switch (v12.79)",
-    "items": [
-      "The Best overs list is picked by Claude, and each pick has Claude's chance. The player model has its own chance for the same pick. Now both are saved before each game and checked against the box score the next day.",
-      "Past days replayed (Dec 2 - Dec 18, 639 picks, 77.9% hit): the model's number was closer to what happened in both halves. Its top picks of each day hit 89.9%, Claude's top picks 86.5%. When Claude said 90%+ the picks hit 86.2%; when the model said 90%+ they hit 97.9% (93 picks).",
-      "Careful: that is a replay. The model there knew who really sat out each night. So it is a guide, not the test.",
-      "The real test starts with the next games: 10 days and 300 picks saved before tip-off. If the model is the better forecast in both halves, its top picks hit at least as often, and it is more than luck, the list and your tickets rank by the model's chance by themselves. Claude still chooses the players and targets. Until then nothing changes.",
-      "Each Best overs row now shows both numbers (for example 88% · model 84%). Where: Sports > NBA > Best overs > \"Claude's chance or the model's chance: who is more right?\"",
-      "Win rate only, not profit."
-    ]
-  },
-  {
-    "date": "Dec 19",
-    "title": "Model tickets: do picked legs hit as often as the model says? Yes, with one weak spot (v12.78)",
-    "items": [
-      "New nightly check on every game since Dec 2025 (10,335 picked legs on days the model never saw): Safest legs said 94.3%, hit 94.3%. Safe legs said 88.5%, hit 88.5%. Strong legs said 79.3%, hit 79.7%. The model is honest about the legs it picks.",
-      "One weak spot: the 3 top \"Safe\" picks of a day said 89.5% but hit 86.0% (678 legs, more than luck). Read a top Safe single as about 86%, not 90%.",
-      "We tested a correction (fitted only on earlier days). It did not give a better forecast in any of the 6 periods, so it is NOT used. If one ever passes, the robot switches it on by itself and tickets show the corrected chance.",
-      "This is about win rate only. It is not profit: no ticket type has shown profit at real prices yet.",
-      "Where: Sports > NBA > Model tickets > Honest record > \"Do picked legs hit as often as the model says?\" (shows after the next Sports robot run)."
-    ]
-  },
-  {
-    "date": "Dec 19",
-    "title": "Strategy lab now also waits after Coinbase reopens (v12.77)",
-    "items": [
-      "At 1:21 PM New York, minutes after Coinbase reopened, two practice lab streams (Crowd 48h and Crowd looser) opened shorts that the robot's new safety check had blocked. The lab only had half of that check.",
-      "The lab now uses the same check as the robot: while Coinbase is stopped or has just reopened (30-45 minutes of real trading needed), open lab trades still settle but no new ones open.",
-      "Lab trades opened during a news pause are now marked, so we can measure whether pauses help.",
-      "Also fixed: the lab's price candles had no trading volume, so the '1-hour all-rules breakout' stream (which needs volume above average) could never trade. It can now."
-    ]
-  },
-  {
-    "date": "Dec 19",
-    "title": "Robot now stops when Coinbase stops trading (v12.76)",
-    "items": [
-      "Today Coinbase stopped Bitcoin trading for 2 hours (an upgrade, 11:04 AM to 1:13 PM New York). The robot's price stayed frozen at $47,160 while other exchanges fell about 1%. Its old safety check never noticed, because Coinbase kept sending price candles (flat, with zero trades).",
-      "New check, every 30 seconds: if Coinbase's last trade is more than 3 minutes old, the robot opens nothing: no trades, no Kalshi bets. After a stop it waits for 30 to 45 minutes of real trading. Open trades keep their stops and targets. The Strategy lab waits too.",
-      "Honest numbers: nothing was opened during today's stop (the market-watch pause, set by hand, covered it). In the past year this happened twice (May 8, about 6 hours; today). The new check would have blocked 0.1% of the year and nothing outside those two stops.",
-      "This is a safety stop, not a new signal: it does not claim any profit.",
-      "Where: Trade tab > Coinbase robot box > \"Price feed: LIVE\" line (turns into a red box when the feed stops). It shows after the robot server restarts with the new code."
-    ]
-  },
-  {
-    "date": "Dec 19",
-    "title": "Zone scalps: thousands of versions re-counted honestly, none passes (v12.75)",
-    "items": [
-      "On Dec 4 we tried thousands of versions of the Zone limit order and three became Strategy lab streams. That search had the counting mistake found on Dec 16: a target touched before the order filled counted as a win.",
-      "The same search again on a year of Bitcoin, $30 cost, 6 two-month periods: with the old count 640 of 4,320 versions made money in every period. With honest counting: 0.",
-      "The three lab streams: \"with trend\" was shown as 82% won, +$68 a trade; honest is 70% won, -$4. \"More trades\": 73% -> 61%, -$20. \"Dip buy\": 60% -> 53%, -$21. Their live practice records also lost, which fits.",
-      "Zones do pick better moments than random times (random loses $20-70 a trade), but not by enough to pay the $30 cost.",
-      "Where: Trade tab > Strategy lab > \"Zone scalps: thousands of versions re-counted honestly\" (tap). The robot re-counts it every night. Nothing changed in the robot: Zone stays watch-only."
-    ]
-  },
-  {
-    "date": "Dec 19",
-    "title": "Two more fixes tested and turned down: bounce entries for lab shorts, skip-weekend for Crowd (v12.74)",
-    "items": [
-      "Lab shorts: waiting for a bounce before selling made them much worse (-33R to -95R / -156R on 6 months). Not used. The Strategy lab now has a folded box with all 3 fixes tested for the losing shorts.",
-      "Crowd: skipping weekend flips made less money ($10,037 vs $15,597 per Bitcoin, 1 of 3 periods better). Not added; noted on the Crowd card.",
-      "No trading rule changed today. Test files: research/bounce_entry_test.mjs and research/crowd_weekend_filter.mjs."
-    ]
-  },
-  {
-    "date": "Dec 19",
-    "title": "Model tickets: every ticket type now tested on a full season, re-checked every night (v12.73)",
-    "items": [
-      "Until now the Model tickets box showed a past test of only 28 days. It now covers 226 days the model never saw (Dec 2025 to now, last season + this one), split in 6 periods.",
-      "Result: the model's tickets won more often than the board's way of ranking in every one of the 6 periods in 14 of 15 ticket types.",
-      "Safest tickets: 2 legs won 90% (board way 75%), 3 legs 85% (64%), 4 legs 80% (54%), 6 legs 70% (40%).",
-      "The model is honest about its tickets: 6 safest legs, it expected 70.5% and won 69.7%.",
-      "This is still how often tickets win, not profit. Against real Kalshi prices (768 legs) there is still no value edge. A 70% ticket has to pay more than 1.43x just to break even.",
-      "Where: Sports > Model tickets > Honest record > \"All 15 ticket types on 226 past days\" (tap). Each ticket size also shows its worst period. The robot runs the test again every night by itself. Paper only: no pick or rule changed."
-    ]
-  },
-  {
-    "date": "Dec 18",
-    "title": "Back-to-back: who really sits? Now counted from every box score (v12.72)",
-    "items": [
-      "A player on the second night of a back-to-back can be rested. Until now the Head-to-head box only said \"watch the injury report\".",
-      "The robot now counts it: regulars (28+ minutes, played the night before) sat 13.4% of back-to-backs (228 of 1,700) and 5.9% of other nights (511 of 8,619). Higher in all 6 periods, so it is real.",
-      "It is a habit: players who sat a third or more of their earlier back-to-backs sat again 29% of the time; everyone else 11%. True in both halves of the games.",
-      "When they do play, their minutes are not cut (-0.6 vs -0.3 on other nights, not steady).",
-      "On a back-to-back night each regular now shows his own record (\"he sat 5 of his 12 back-to-backs\"). Red = he sits often: wait until he is confirmed in.",
-      "New folded box under Head-to-head: \"Back-to-back: who really sits (tested)\". Counted again every night. It warns you; it changes no pick."
-    ]
-  },
-  {
-    "date": "Dec 18",
-    "title": "New speed check: is the best Kalshi 15-min paper result still there if our order arrives 1 or 3 seconds late? (v12.71)",
-    "items": [
-      "The closest thing to a winner in the Kalshi 15-min tests is an order left at the buyers' price when the big exchange is ahead of Coinbase: +3.2¢ a filled order on 689 fills, 6 days. It needs one more day before it can pass the first test.",
-      "But on paper our order is always in line right away. A real order needs time to reach Kalshi, and other robots see the same thing.",
-      "So from now on, at every such moment, the robot also leaves the same paper order about 1 second and 3 seconds later, at the buyers' price of that moment and behind everyone waiting by then. Same fill rules, graded by Kalshi's result.",
-      "It says nothing until each row has 100 filled orders (about 1-2 days). Then it tells you plainly: the result holds when late, or a 1-second delay takes it away.",
-      "Where: Kalshi 15 MIN > Lead test > \"Speed check · what if our order arrives late?\". Runs by itself on the server. It only measures: no call, bet or rule changed. Paper only."
-    ]
-  },
-  {
-    "date": "Dec 18",
-    "title": "New test: does our player model know anything Kalshi's price does not? So far: almost nothing (v12.70)",
-    "items": [
-      "A bet only has value if our model knows something the price does not. The robot now mixes Kalshi's price with our model, learns the mix on earlier days only, and checks it on later days it never saw.",
-      "First result (7,756 real Kalshi player lines, Dec 13-17): the best mix is 85% price, 15% model, and that 15% could still be luck. On the 3 days checked, the mix beat the price alone on 1 day only (miss 15.46 vs 15.44, lower is better). So: no proven value yet.",
-      "Two paper tests with fixed rules started today: buy the side the mix puts 1+ point (about 45 bets a day) or 3+ points above its real cost with Kalshi's fee. Past days were seen first, so only days from Dec 18 count; a pass needs 300+ bets on 10+ days, profit in both halves and a luck check.",
-      "Tonight's lines that pass the rule are shown only AFTER it is proven, so nobody bets an untested list. If the model's part turns out real, the list switches on by itself.",
-      "Where: Sports > NBA > Kalshi safest combos > \"Does our model know more than the price?\". Runs by itself in every Sports robot run. Paper only; no chance, pick or combo changed."
-    ]
-  },
-  {
-    "date": "Dec 18",
-    "title": "Head-to-head: every \"what changed\" reason is now tested, and each player shows the ones that held up, with their size (v12.69)",
-    "items": [
-      "New test on 30,739 player-games (last season + this one, 6 periods): for every reason in the Head-to-head box, does it make the forecast better on games it never saw, and does it point the same way in every period?",
-      "Proven: teammates out (about +8 to +10% for the players left; -7 to -8% when they come back), the opponent's defense vs his position (about -4% tough, +4% weak), his own games vs this team (rebounds and assists), minutes trend.",
-      "NOT proven for any stat: back-to-back, blowout risk and long rest. Players who did play showed no steady drop. Those notes are no longer red; they now say so in plain words. (A rested star is a different thing: watch the injury report.) Game pace only showed a small lean for rebounds.",
-      "New on every player card: blue \"Measured for tonight\" lines, for example \"Teammates out: points +5%, rebounds +4%\". Green = up, red = down. Only reasons that passed the test are shown.",
-      "New folded box at the bottom of Head-to-head: \"What really moves a player's number (tested)\" with the full table. The \"no clear matchup edge\" lines are folded away so the card is shorter.",
-      "Display only: no chance, pick or ticket changed. The test runs again every night by itself."
-    ]
-  },
-  {
-    "date": "Dec 18",
-    "title": "Crowd re-checked on 6 months; 'trade with the past week' filter rejected; Kalshi Zone bets checked on new days (v12.68)",
-    "items": [
-      "Crowd (the only signal the robot still trades on Coinbase) re-tested on Jun 16 - Dec 18 with $30 a coin cost: 174 trades, 36% won, about +$161 a trade per Bitcoin. The first third of that time lost money, the last two thirds won. Shown on the Crowd card.",
-      "Tested an idea from a published study (Bitcoin keeps going the way it went last week): take Crowd only in the direction of the past 7 days. It made less money (+$107 a trade vs +$161) and won only 1 of 3 periods, so it is NOT added.",
-      "Kalshi bets on Zone signals: the live losses before Dec 14 came from the old 'next window' bug (already fixed). Since the fix, live bets match the past test. On the new days since Dec 11 the past test itself is slightly negative (12 bets, about -$26), so it is watched, not changed."
-    ]
-  },
-  {
-    "date": "Dec 18",
-    "title": "Player model: three \"recent form\" reads tested together - closest so far, still not switched on (v12.67)",
-    "items": [
-      "Three reads were each better in 5 of 6 test periods but never in all 6: games he just missed, his last game, and two games in a row above or below his level. Each one lost a different period, so they are now also tested together as ONE read called \"recent form\".",
-      "Result on 225 past days (564,397 player lines, earlier games only): together they lowered the model's error in all 6 periods on one measure and in 5 of 6 on the other (the first period, Dec 2025, missed by a hair). The best 20% of board picks hit 83.0% (82.9% without). The rule needs every period on both measures, so it stays OFF. Tonight's chances did not change.",
-      "It is re-tested every night with the newest games and switches on by itself the day it passes. Where: Sports > NBA > Model chances > \"New inputs being tested\" (yellow = better in 5 of 6).",
-      "The nightly test got more room to finish (it now runs 17 versions of the model)."
-    ]
-  },
-  {
-    "date": "Dec 17",
-    "title": "Kalshi 15-min: a signal that passes its test now gets a second, fresh test by itself - and one is close (v12.66)",
-    "items": [
-      "One signal in the robot's Kalshi paper test is close to passing for the first time: when Bitcoin on the big exchange (OKX) is about $14 or more ahead of Coinbase, the robot leaves a paper order at the buyers' price on that side for 60 seconds instead of paying the ask. Live record since Dec 13: 580 filled orders in 278 windows, won 56% at 52c, +4.4c a fill, up on 5 of 6 days; the opposite side lost 5.0c. It has every number it needs except the 7th day, which comes on Dec 18 (evening, New York time).",
-      "Why not celebrate yet: 25 tests run side by side, so one of them can pass by luck. And this is a paper order: a real order has to win the race for a place in the line.",
-      "New: the moment any signal passes, the robot starts a second record for it from zero by itself, with only the bets made after that moment, and follows it with $5 paper bets (a paper wallet with its worst dip). It must pass the same bar again on the new record alone (150+ windows, 7+ days, profit in both halves, more than luck) to be CONFIRMED. If the new record is at or below zero by then it is FAILED and never called again. The record cannot be restarted.",
-      "While a followed signal's order is waiting, the box shows \"WAIT TO BUY UP / DOWN at ..c\" (paper).",
-      "Where: Trade tab > Lead test box > \"Second check - does a winner keep winning?\". Today it shows the closest signal and its day count. Paper only; no bet rule and no real order changed."
-    ]
-  },
-  {
-    "date": "Dec 17",
-    "title": "Your Dec 16 player rules tested as model inputs: none is strong enough yet, all five stay in the nightly test (v12.65)",
-    "items": [
-      "Five new inputs were built into the player model from your Dec 16 rules and tested on 224 past days (563,000 lines, 6 periods, earlier games only). The rule is the same as always: an input is switched on only if it makes the model more accurate in every period.",
-      "Two games in a row below his level (or above it): real but small. Better in 5 of 6 periods. A player who was low twice in a row tends to stay a little lower, so your warning is right; he is not \"due\" to bounce back.",
-      "Boom-or-bust players (results spread wider than usual): the model can now give such a player a wider curve, so a low target is less safe for him. Better in 4 of 6 periods, and the model's best picks hit 82.6% with it against 82.8% without. Not switched on.",
-      "His middle game instead of his average, his low nights, and minutes that jump around: no gain (better in 2 of 6 periods each).",
-      "Nothing changed in tonight's chances, combos or tickets. All five are re-tested every night with the newest games and switch on by themselves the day they pass. See Sports > NBA > Model chances > \"New inputs being tested\"."
-    ]
-  }
+ {
+  "date": "Dec 20",
+  "title": "Best overs: a mix of Claude's chance and the model's chance is now tested too (v12.84)",
+  "items": [
+   "Sports > NBA > Best overs > \"Claude's chance or the model's chance: who is more right?\" has a new part: \"A mix of both chances\". Claude reads the day's news, the model reads every box score, so a third number mixes the two half and half and is scored on the same picks.",
+   "On the past days (Dec 2-19, 657 picks) the mix was NOT better than the model alone: forecast error 0.151 for the mix, 0.147 for the model, 0.161 for Claude (lower = closer). Top picks of each day hit 89.3% for the mix, 90.2% for the model, 86.9% for Claude. So for now the model alone looks best.",
+   "A replay knows who sat out, which is exactly what Claude adds on a live day. So the live test (saved before each game, checked the next day) now keeps all three numbers. The mix ranks the list only if it beats Claude AND the model by the same fixed rule (10+ days, 300+ picks, both halves, more than luck). The rule was fixed before the first live day was checked.",
+   "Nothing changes in the picks or the order today: Claude's chance is still in charge until a number passes the live test. Win rate only, not profit."
+  ]
+ },
+ {
+  "date": "Dec 20",
+  "title": "New: NHL head-to-head for every game tonight (v12.83)",
+  "items": [
+   "Sports > NHL now has \"Head-to-head · tonight\": for every game not started yet, each team's 9 forwards and 4 defensemen with the most ice time, and its goalies, one by one. You see what he did in his last 5 games against this opponent (on any team he was on, back to 2023), next to his last 5 games and his season, and the targets he reached in all but one of them (shots on goal, points, saves).",
+   "\"What changed\" for each player: injury report, a different team than in those games, more or less ice time or power-play time lately, regulars out, second game in two nights, how many shots the opponent allows (rank of 32), big favorite or underdog, and which goalie is expected to start.",
+   "The reasons were tested on 4,512 past games (rule fixed first, same as the NFL one). What held in every season: forwards get about 6.5% more shots and 10% more points against the 8 teams that allow the most shots, and about 7% / 9% fewer against the 8 that allow the fewest; forwards score about 6% fewer points on the second night of a back-to-back; goalies make about 8% more saves against teams that shoot a lot. The game total did not move anything clearly. The full table is in the box.",
+   "The sports robot refreshes it every run by itself. Facts to weigh, not picks: nothing here bets or changes any pick.",
+   "Fixed a self-check that had been failing since this afternoon because of a rounding slip (no numbers were wrong)."
+  ]
+ },
+ {
+  "date": "Dec 20",
+  "title": "New: NFL head-to-head for every game of the week (v12.82)",
+  "items": [
+   "Sports > NFL now has \"Head-to-head · this week\": for every game not started yet, each team's quarterback, runners and catchers one by one. You see what he did in his last 5 games against this opponent (on any team he was on, back to 2021), next to his last 5 games and his season, and the targets he reached in all but one of them.",
+   "\"What changed\" for each player: injury report, a different team or a different quarterback than in those games, teammates out, getting the ball more or less lately, how much the opponent's defense gives up (rank of 32), big favorite or underdog.",
+   "The reasons were tested on 1,570 past games: a weak defense lifted runners about +10% and a tough one cut them about -11%, the same way in all 6 seasons; quarterbacks and catchers about 5% each way. For quarterbacks a big favorite or underdog showed no clear effect, and the app says so (runners on a big favorite: about +4%, likely). The full table is in the box at the bottom.",
+   "It fills by itself with every sports robot run. Facts to weigh only: no picks, no bets."
+  ]
+ },
+ {
+  "date": "Dec 20",
+  "title": "Crowd tested with the 4-hour trend: makes less, not added (v12.81)",
+  "items": [
+   "Tested an idea real traders use: take a Crowd trade only when the 4-hour trend points the same way. On 6 months of fresh prices (Jun 18 - Dec 20, $30 a coin cost) it made $16,015 vs $30,534 for the current Crowd rule, was much worse in the first third, and did no better than skipping trades at random. Not added.",
+   "Fresh 6-month check of the current Crowd rule: 174 trades, 36% won, about +$175 a trade per Bitcoin (first third lost, last two won).",
+   "Nothing in the robot or the signals changed. The Crowd card shows the new result."
+  ]
+ },
+ {
+  "date": "Dec 20",
+  "title": "Kalshi speed check is in: the paper result holds even 4 seconds late. New: the robot now times how fast it really reaches Kalshi (v12.80)",
+  "items": [
+   "The speed check finished (100 filled paper orders in each row, same moments, Dec 18 - Dec 20). Order on time: +5.8¢ a fill. About 2 seconds late: +4.9¢. About 4 seconds late: +6.1¢. So this result does not need us to be first.",
+   "Careful: 100 fills in 3 days is small, the three numbers are within luck of each other, and this is paper. The real test is still the second check of \"With the leader gap\" (needs 150 windows on 7 days).",
+   "The rows used to say \"1 second\" and \"3 seconds\" late. The delays really measured are about 2 and 4 seconds, so the words now use the measured delay.",
+   "New, runs by itself: every time the robot reads Kalshi's prices it times the trip there and back, from the same server an order would leave from. After 500 reads (about half a day) the box says in plain words if our connection is FAST ENOUGH or TOO SLOW for this result, by comparing our slow case with the delays the speed check really covered.",
+   "It only times a read. No order is ever sent, nothing changes in any call. Paper only.",
+   "Where: Kalshi 15 MIN > Lead test > \"Speed check\" > \"How fast do we reach Kalshi?\" (numbers show after the server restarts with the new code)."
+  ]
+ },
+ {
+  "date": "Dec 19",
+  "title": "Best overs: Claude's chance or the model's chance, who is more right? New live test with an automatic switch (v12.79)",
+  "items": [
+   "The Best overs list is picked by Claude, and each pick has Claude's chance. The player model has its own chance for the same pick. Now both are saved before each game and checked against the box score the next day.",
+   "Past days replayed (Dec 2 - Dec 18, 639 picks, 77.9% hit): the model's number was closer to what happened in both halves. Its top picks of each day hit 89.9%, Claude's top picks 86.5%. When Claude said 90%+ the picks hit 86.2%; when the model said 90%+ they hit 97.9% (93 picks).",
+   "Careful: that is a replay. The model there knew who really sat out each night. So it is a guide, not the test.",
+   "The real test starts with the next games: 10 days and 300 picks saved before tip-off. If the model is the better forecast in both halves, its top picks hit at least as often, and it is more than luck, the list and your tickets rank by the model's chance by themselves. Claude still chooses the players and targets. Until then nothing changes.",
+   "Each Best overs row now shows both numbers (for example 88% · model 84%). Where: Sports > NBA > Best overs > \"Claude's chance or the model's chance: who is more right?\"",
+   "Win rate only, not profit."
+  ]
+ },
+ {
+  "date": "Dec 19",
+  "title": "Model tickets: do picked legs hit as often as the model says? Yes, with one weak spot (v12.78)",
+  "items": [
+   "New nightly check on every game since Dec 2025 (10,335 picked legs on days the model never saw): Safest legs said 94.3%, hit 94.3%. Safe legs said 88.5%, hit 88.5%. Strong legs said 79.3%, hit 79.7%. The model is honest about the legs it picks.",
+   "One weak spot: the 3 top \"Safe\" picks of a day said 89.5% but hit 86.0% (678 legs, more than luck). Read a top Safe single as about 86%, not 90%.",
+   "We tested a correction (fitted only on earlier days). It did not give a better forecast in any of the 6 periods, so it is NOT used. If one ever passes, the robot switches it on by itself and tickets show the corrected chance.",
+   "This is about win rate only. It is not profit: no ticket type has shown profit at real prices yet.",
+   "Where: Sports > NBA > Model tickets > Honest record > \"Do picked legs hit as often as the model says?\" (shows after the next Sports robot run)."
+  ]
+ },
+ {
+  "date": "Dec 19",
+  "title": "Strategy lab now also waits after Coinbase reopens (v12.77)",
+  "items": [
+   "At 1:21 PM New York, minutes after Coinbase reopened, two practice lab streams (Crowd 48h and Crowd looser) opened shorts that the robot's new safety check had blocked. The lab only had half of that check.",
+   "The lab now uses the same check as the robot: while Coinbase is stopped or has just reopened (30-45 minutes of real trading needed), open lab trades still settle but no new ones open.",
+   "Lab trades opened during a news pause are now marked, so we can measure whether pauses help.",
+   "Also fixed: the lab's price candles had no trading volume, so the '1-hour all-rules breakout' stream (which needs volume above average) could never trade. It can now."
+  ]
+ },
+ {
+  "date": "Dec 19",
+  "title": "Robot now stops when Coinbase stops trading (v12.76)",
+  "items": [
+   "Today Coinbase stopped Bitcoin trading for 2 hours (an upgrade, 11:04 AM to 1:13 PM New York). The robot's price stayed frozen at $47,160 while other exchanges fell about 1%. Its old safety check never noticed, because Coinbase kept sending price candles (flat, with zero trades).",
+   "New check, every 30 seconds: if Coinbase's last trade is more than 3 minutes old, the robot opens nothing: no trades, no Kalshi bets. After a stop it waits for 30 to 45 minutes of real trading. Open trades keep their stops and targets. The Strategy lab waits too.",
+   "Honest numbers: nothing was opened during today's stop (the market-watch pause, set by hand, covered it). In the past year this happened twice (May 8, about 6 hours; today). The new check would have blocked 0.1% of the year and nothing outside those two stops.",
+   "This is a safety stop, not a new signal: it does not claim any profit.",
+   "Where: Trade tab > Coinbase robot box > \"Price feed: LIVE\" line (turns into a red box when the feed stops). It shows after the robot server restarts with the new code."
+  ]
+ },
+ {
+  "date": "Dec 19",
+  "title": "Zone scalps: thousands of versions re-counted honestly, none passes (v12.75)",
+  "items": [
+   "On Dec 4 we tried thousands of versions of the Zone limit order and three became Strategy lab streams. That search had the counting mistake found on Dec 16: a target touched before the order filled counted as a win.",
+   "The same search again on a year of Bitcoin, $30 cost, 6 two-month periods: with the old count 640 of 4,320 versions made money in every period. With honest counting: 0.",
+   "The three lab streams: \"with trend\" was shown as 82% won, +$68 a trade; honest is 70% won, -$4. \"More trades\": 73% -> 61%, -$20. \"Dip buy\": 60% -> 53%, -$21. Their live practice records also lost, which fits.",
+   "Zones do pick better moments than random times (random loses $20-70 a trade), but not by enough to pay the $30 cost.",
+   "Where: Trade tab > Strategy lab > \"Zone scalps: thousands of versions re-counted honestly\" (tap). The robot re-counts it every night. Nothing changed in the robot: Zone stays watch-only."
+  ]
+ },
+ {
+  "date": "Dec 19",
+  "title": "Two more fixes tested and turned down: bounce entries for lab shorts, skip-weekend for Crowd (v12.74)",
+  "items": [
+   "Lab shorts: waiting for a bounce before selling made them much worse (-33R to -95R / -156R on 6 months). Not used. The Strategy lab now has a folded box with all 3 fixes tested for the losing shorts.",
+   "Crowd: skipping weekend flips made less money ($10,037 vs $15,597 per Bitcoin, 1 of 3 periods better). Not added; noted on the Crowd card.",
+   "No trading rule changed today. Test files: research/bounce_entry_test.mjs and research/crowd_weekend_filter.mjs."
+  ]
+ },
+ {
+  "date": "Dec 19",
+  "title": "Model tickets: every ticket type now tested on a full season, re-checked every night (v12.73)",
+  "items": [
+   "Until now the Model tickets box showed a past test of only 28 days. It now covers 226 days the model never saw (Dec 2025 to now, last season + this one), split in 6 periods.",
+   "Result: the model's tickets won more often than the board's way of ranking in every one of the 6 periods in 14 of 15 ticket types.",
+   "Safest tickets: 2 legs won 90% (board way 75%), 3 legs 85% (64%), 4 legs 80% (54%), 6 legs 70% (40%).",
+   "The model is honest about its tickets: 6 safest legs, it expected 70.5% and won 69.7%.",
+   "This is still how often tickets win, not profit. Against real Kalshi prices (768 legs) there is still no value edge. A 70% ticket has to pay more than 1.43x just to break even.",
+   "Where: Sports > Model tickets > Honest record > \"All 15 ticket types on 226 past days\" (tap). Each ticket size also shows its worst period. The robot runs the test again every night by itself. Paper only: no pick or rule changed."
+  ]
+ },
+ {
+  "date": "Dec 18",
+  "title": "Back-to-back: who really sits? Now counted from every box score (v12.72)",
+  "items": [
+   "A player on the second night of a back-to-back can be rested. Until now the Head-to-head box only said \"watch the injury report\".",
+   "The robot now counts it: regulars (28+ minutes, played the night before) sat 13.4% of back-to-backs (228 of 1,700) and 5.9% of other nights (511 of 8,619). Higher in all 6 periods, so it is real.",
+   "It is a habit: players who sat a third or more of their earlier back-to-backs sat again 29% of the time; everyone else 11%. True in both halves of the games.",
+   "When they do play, their minutes are not cut (-0.6 vs -0.3 on other nights, not steady).",
+   "On a back-to-back night each regular now shows his own record (\"he sat 5 of his 12 back-to-backs\"). Red = he sits often: wait until he is confirmed in.",
+   "New folded box under Head-to-head: \"Back-to-back: who really sits (tested)\". Counted again every night. It warns you; it changes no pick."
+  ]
+ },
+ {
+  "date": "Dec 18",
+  "title": "New speed check: is the best Kalshi 15-min paper result still there if our order arrives 1 or 3 seconds late? (v12.71)",
+  "items": [
+   "The closest thing to a winner in the Kalshi 15-min tests is an order left at the buyers' price when the big exchange is ahead of Coinbase: +3.2¢ a filled order on 689 fills, 6 days. It needs one more day before it can pass the first test.",
+   "But on paper our order is always in line right away. A real order needs time to reach Kalshi, and other robots see the same thing.",
+   "So from now on, at every such moment, the robot also leaves the same paper order about 1 second and 3 seconds later, at the buyers' price of that moment and behind everyone waiting by then. Same fill rules, graded by Kalshi's result.",
+   "It says nothing until each row has 100 filled orders (about 1-2 days). Then it tells you plainly: the result holds when late, or a 1-second delay takes it away.",
+   "Where: Kalshi 15 MIN > Lead test > \"Speed check · what if our order arrives late?\". Runs by itself on the server. It only measures: no call, bet or rule changed. Paper only."
+  ]
+ },
+ {
+  "date": "Dec 18",
+  "title": "New test: does our player model know anything Kalshi's price does not? So far: almost nothing (v12.70)",
+  "items": [
+   "A bet only has value if our model knows something the price does not. The robot now mixes Kalshi's price with our model, learns the mix on earlier days only, and checks it on later days it never saw.",
+   "First result (7,756 real Kalshi player lines, Dec 13-17): the best mix is 85% price, 15% model, and that 15% could still be luck. On the 3 days checked, the mix beat the price alone on 1 day only (miss 15.46 vs 15.44, lower is better). So: no proven value yet.",
+   "Two paper tests with fixed rules started today: buy the side the mix puts 1+ point (about 45 bets a day) or 3+ points above its real cost with Kalshi's fee. Past days were seen first, so only days from Dec 18 count; a pass needs 300+ bets on 10+ days, profit in both halves and a luck check.",
+   "Tonight's lines that pass the rule are shown only AFTER it is proven, so nobody bets an untested list. If the model's part turns out real, the list switches on by itself.",
+   "Where: Sports > NBA > Kalshi safest combos > \"Does our model know more than the price?\". Runs by itself in every Sports robot run. Paper only; no chance, pick or combo changed."
+  ]
+ },
+ {
+  "date": "Dec 18",
+  "title": "Head-to-head: every \"what changed\" reason is now tested, and each player shows the ones that held up, with their size (v12.69)",
+  "items": [
+   "New test on 30,739 player-games (last season + this one, 6 periods): for every reason in the Head-to-head box, does it make the forecast better on games it never saw, and does it point the same way in every period?",
+   "Proven: teammates out (about +8 to +10% for the players left; -7 to -8% when they come back), the opponent's defense vs his position (about -4% tough, +4% weak), his own games vs this team (rebounds and assists), minutes trend.",
+   "NOT proven for any stat: back-to-back, blowout risk and long rest. Players who did play showed no steady drop. Those notes are no longer red; they now say so in plain words. (A rested star is a different thing: watch the injury report.) Game pace only showed a small lean for rebounds.",
+   "New on every player card: blue \"Measured for tonight\" lines, for example \"Teammates out: points +5%, rebounds +4%\". Green = up, red = down. Only reasons that passed the test are shown.",
+   "New folded box at the bottom of Head-to-head: \"What really moves a player's number (tested)\" with the full table. The \"no clear matchup edge\" lines are folded away so the card is shorter.",
+   "Display only: no chance, pick or ticket changed. The test runs again every night by itself."
+  ]
+ },
+ {
+  "date": "Dec 18",
+  "title": "Crowd re-checked on 6 months; 'trade with the past week' filter rejected; Kalshi Zone bets checked on new days (v12.68)",
+  "items": [
+   "Crowd (the only signal the robot still trades on Coinbase) re-tested on Jun 16 - Dec 18 with $30 a coin cost: 174 trades, 36% won, about +$161 a trade per Bitcoin. The first third of that time lost money, the last two thirds won. Shown on the Crowd card.",
+   "Tested an idea from a published study (Bitcoin keeps going the way it went last week): take Crowd only in the direction of the past 7 days. It made less money (+$107 a trade vs +$161) and won only 1 of 3 periods, so it is NOT added.",
+   "Kalshi bets on Zone signals: the live losses before Dec 14 came from the old 'next window' bug (already fixed). Since the fix, live bets match the past test. On the new days since Dec 11 the past test itself is slightly negative (12 bets, about -$26), so it is watched, not changed."
+  ]
+ },
+ {
+  "date": "Dec 18",
+  "title": "Player model: three \"recent form\" reads tested together - closest so far, still not switched on (v12.67)",
+  "items": [
+   "Three reads were each better in 5 of 6 test periods but never in all 6: games he just missed, his last game, and two games in a row above or below his level. Each one lost a different period, so they are now also tested together as ONE read called \"recent form\".",
+   "Result on 225 past days (564,397 player lines, earlier games only): together they lowered the model's error in all 6 periods on one measure and in 5 of 6 on the other (the first period, Dec 2025, missed by a hair). The best 20% of board picks hit 83.0% (82.9% without). The rule needs every period on both measures, so it stays OFF. Tonight's chances did not change.",
+   "It is re-tested every night with the newest games and switches on by itself the day it passes. Where: Sports > NBA > Model chances > \"New inputs being tested\" (yellow = better in 5 of 6).",
+   "The nightly test got more room to finish (it now runs 17 versions of the model)."
+  ]
+ },
+ {
+  "date": "Dec 17",
+  "title": "Kalshi 15-min: a signal that passes its test now gets a second, fresh test by itself - and one is close (v12.66)",
+  "items": [
+   "One signal in the robot's Kalshi paper test is close to passing for the first time: when Bitcoin on the big exchange (OKX) is about $14 or more ahead of Coinbase, the robot leaves a paper order at the buyers' price on that side for 60 seconds instead of paying the ask. Live record since Dec 13: 580 filled orders in 278 windows, won 56% at 52c, +4.4c a fill, up on 5 of 6 days; the opposite side lost 5.0c. It has every number it needs except the 7th day, which comes on Dec 18 (evening, New York time).",
+   "Why not celebrate yet: 25 tests run side by side, so one of them can pass by luck. And this is a paper order: a real order has to win the race for a place in the line.",
+   "New: the moment any signal passes, the robot starts a second record for it from zero by itself, with only the bets made after that moment, and follows it with $5 paper bets (a paper wallet with its worst dip). It must pass the same bar again on the new record alone (150+ windows, 7+ days, profit in both halves, more than luck) to be CONFIRMED. If the new record is at or below zero by then it is FAILED and never called again. The record cannot be restarted.",
+   "While a followed signal's order is waiting, the box shows \"WAIT TO BUY UP / DOWN at ..c\" (paper).",
+   "Where: Trade tab > Lead test box > \"Second check - does a winner keep winning?\". Today it shows the closest signal and its day count. Paper only; no bet rule and no real order changed."
+  ]
+ },
+ {
+  "date": "Dec 17",
+  "title": "Your Dec 16 player rules tested as model inputs: none is strong enough yet, all five stay in the nightly test (v12.65)",
+  "items": [
+   "Five new inputs were built into the player model from your Dec 16 rules and tested on 224 past days (563,000 lines, 6 periods, earlier games only). The rule is the same as always: an input is switched on only if it makes the model more accurate in every period.",
+   "Two games in a row below his level (or above it): real but small. Better in 5 of 6 periods. A player who was low twice in a row tends to stay a little lower, so your warning is right; he is not \"due\" to bounce back.",
+   "Boom-or-bust players (results spread wider than usual): the model can now give such a player a wider curve, so a low target is less safe for him. Better in 4 of 6 periods, and the model's best picks hit 82.6% with it against 82.8% without. Not switched on.",
+   "His middle game instead of his average, his low nights, and minutes that jump around: no gain (better in 2 of 6 periods each).",
+   "Nothing changed in tonight's chances, combos or tickets. All five are re-tested every night with the newest games and switch on by themselves the day they pass. See Sports > NBA > Model chances > \"New inputs being tested\"."
+  ]
+ }
 ]
