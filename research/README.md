@@ -24,6 +24,13 @@ Market entries replaced by a limit back toward the stop (25% / 50% of the stop d
 same stop / target / exit, $30/BTC, Coinbase Jun 3 - Dec 5. 12 live streams, shorts: total -33.1R -> -95.4R (b25) / -156R (b50); better in
 all 3 thirds 1 / 0 of 12. Random-time shorts: -0.13R -> -0.27R / -0.37R a trade. The fills that happen are mostly losers (adverse selection).
 
+## Crowd: only with the 4-hour trend `crowd_4h_filter.mjs` (Dec 20) — rejected
+Take a Crowd flip only if the last closed 4h Supertrend (10, 3; 4h built from 1h, UTC-aligned) points the same way (multi-timeframe
+alignment, Elder's Triple Screen). Fresh data Jun 18 - Dec 20: 65 trades 29% won +$16,015 (+$246/trade) vs current 174 trades 36% won
++$30,534 (+$175/trade) per BTC; thirds -$199 / +$489 / +$417 vs -$72 / +$164 / +$354 (first third worse by $127 a trade); beats 74.8% of
+random same-size drops -> FAIL. Older window Jun 2 - Dec 4: +$9,250 vs +$15,597, 78.9% random -> FAIL. Against-4h flips alone: +$133/trade.
+No halt sample (the 2 Coinbase halts fall outside the funding-history window).
+
 ## Crowd: skip weekend flips `crowd_weekend_filter.mjs` (Dec 19) — rejected
 Skip Crowd flips that open Sat/Sun UTC (data.json, Jun 2 - Dec 4): 125 trades +$10,037 vs 181 trades +$15,597 per BTC; better in 1 of 3
 thirds (worst -$40 a trade), beats 49.7% of random same-size drops. Weekend flips alone made +$99 a trade.
