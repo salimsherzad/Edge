@@ -200,6 +200,23 @@
   "Back-to-back tonight: he sat ..." (Dec 18 had no b2b team; checked with a simulated night: 82 notes, 8 red).
   Ideas: "likely to sit" as a combo filter (test: how many combo legs died from a late scratch); who gets the minutes when a regular sits
   (already inside the proven "teammates out" reason); age / minutes load as a better sitter read than the 1/3 rule (135 cases is small).
+- DONE Dec 20 (v12.82, PR #65): NFL HEAD-TO-HEAD (was NEXT 3, first league). scripts/nfl_box.mjs (ESPN box scores 2021-2026, 1,635 games ->
+  data/sports/nfl/box.json.gz, 369 KB; first fill `node scripts/nfl_box.mjs 2021`, ~25 s; the robot adds only missing games of this + last week)
+  + scripts/nfl_h2h.mjs + nfl_h2h_lib.mjs (sports.yml step before the player model, timeout 240) -> data/sports/nfl_h2h.json (300 KB, one line).
+  Per game not started: QB this week, top 3 runners, top 7 catchers a team (roster positions + injury status from ESPN team roster): last 5 vs
+  this opponent (any team), last 5, season, targets reached in all but one (all when 3 or fewer games), changes (injury, different team /
+  quarterback, usual QB out, teammates out, usage last 3 vs before, defense rank of 32, line). A started game keeps its old card ('started').
+  MEASURED (measure(), rule fixed first, 1,570 regular games, yards vs own average before the game, HOLDS = 3+ seasons same direction, 2%+):
+  runners vs 8 easiest / toughest run defenses +9.5% / -10.8% (6 of 6); QB +5.7% (5 of 6) / -5.6% (6 of 6); catchers +4.6% / -4.3%;
+  high total QB +2.6%, catchers +2.3%, runners -6.0% (3 of 4); big favorite runners +4.1% (3 of 4), QB not clear. Lines saved only for 2021,
+  2022, part of 2025, 2026. A measured line is written on a card only at 3%+ (SHOW). App: Sports > NFL > "Head-to-head · this week"
+  (renderNflH2H, loaded only on the NFL chip) + folded table "What really moved a player's yards". Selftest 197. Display only.
+  NEXT check: nfl_h2h.json 'updated' moves every sports run; on Tuesday / Wednesday 'week' moves to 16 and box.added > 0 (new finished games);
+  during Sunday games the started ones carry 'started: 1'; in the playoffs weekName = "Playoffs, round N"; after the Super Bowl games = []
+  and the app says "No NFL game is waiting to start". If ESPN changes the roster page: context line "Roster not read this run".
+  Ideas: NHL the same way (skaters: goals, assists, shots, ice time; goalies: saves; ESPN hockey/nhl summary has the same shape, daily games
+  through June: the next league); touchdowns as a measured stat; snap share is not in the ESPN box score; names open no player page yet;
+  Kalshi / sportsbook NFL player lines next to the targets (only then is it a value check).
 - NEXT: (1) DONE, see above; (2) the per-stat sizes could replace the rules of thumb in h2h.mjs up / dn notes
   ("X out -> more shots") with the measured size; (3) other leagues with ESPN box scores (NFL, NHL, WNBA, college).
 

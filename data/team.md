@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-20 · Ultron (Fable) · Report · NFL head-to-head for every game of the week, with the reasons tested on 1,570 past games (v12.82, PR #65)
+Status: done (display only; no pick, bet or trading rule changed)
+**Built to run alone:** `scripts/nfl_box.mjs` (ESPN box scores, seasons 2021-2026, 1,635 games, `data/sports/nfl/box.json.gz`) + `scripts/nfl_h2h.mjs` / `nfl_h2h_lib.mjs`, a new step in the sports robot -> `data/sports/nfl_h2h.json`. App: Sports > NFL > "Head-to-head · this week". Per game not started: each team's quarterback, top runners and catchers: last 5 games vs this opponent (any team he was on), last 5 games, season, targets reached in all but one of them, what changed (injury report, different team or quarterback, teammates out, getting the ball more / less, opponent defense rank of 32, sportsbook line).
+**Verified (first run, 06:25 ET):** week 15, 13 games, 203 players; selftest PASS 197; checked on a phone-size screen.
+**Verified (measured reasons, rule fixed before the run, 1,570 regular-season games, a player's yards vs his own average before that game, conditions known before the game):** runners vs the 8 easiest run defenses **+9.5%**, vs the 8 toughest **-10.8%** (same direction in 6 of 6 seasons); quarterbacks +5.7% (5 of 6) / -5.6% (6 of 6); catchers +4.6% (5 of 6) / -4.3% (6 of 6); runners on a big favorite +4.1% (3 of 4 seasons, likely). Big favorite / underdog for quarterbacks: **not clear**, and the cards say so.
+**Limits:** descriptive splits, not a betting test: a sportsbook line already contains the defense, so this is no edge by itself. Sportsbook lines are saved only for 2021, 2022, part of 2025 and 2026. "Teammate out -> more targets" is a plain reason, not measured. No snap counts in ESPN box scores.
+**Theory / next:** NHL the same way (daily games through June); a value check needs NFL player prices (Kalshi / sportsbook) next to the targets.
+**Automation check this run:** Kalshi flow, robot.json, Sports / News / Learning robots all fresh and green; NBA head-to-head is for today (10 games). Board check (v12.79) has no graded day yet: it went live after the Dec 19 games had started; first picks expected after today's 10:25 board.
+
 ### 2026-12-20 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:30Z):** Coinbase practice **$686.40** from $500; 65 trades, 43 won (66%). Crowd 14 / 8 won (57%), **+$192.97**; 1 open SHORT from $46,773 (+$8). Zone retired Dec 17 (24 trades, 67% won, −$67). Kalshi paper **31 bets, 10 won, −$127.20** (new loss Dec 20 02:05Z: Zone UP at 4.6c, −$16); demo fills 26, −$64.83 (demo account empty, $0.62).
 - **Tested today:** Crowd "only with the 4-hour trend" → **rejected** (Jun 18 - Dec 20: +$16,015 vs +$30,534, first third −$127 a trade worse, random 75%). Next-window "weak" spots (grade A / big move 40% on 72 live): replay 150 days says grade A is the BEST group (53.1% on 1,570, all 3 thirds) → no change.
