@@ -321,6 +321,15 @@
   Do NOT change RULE after seeing live days. Ideas (each its own test): a mix of both chances (Claude knows late news, the model knows
   the numbers) scored walk-forward; model chance for two-stat combos (pts+reb etc.); kalshi_tickets.mjs pool still ranks by Claude's chance;
   tell the board prompt its 90%+ picks hit 86% (sports.mjs already feeds back tier hit rates: check it covers this).
+- DONE Dec 20 (v12.84, PR #67): MIX OF BOTH CHANCES (was the idea "a mix of both chances scored walk-forward" under the Dec 19 switch-over hook).
+  scripts/board_check_lib.mjs MIXW 0.5 / mixChance (half Claude, half model, log-odds) / scoreMix (same RULE, once vs Claude, once vs the
+  model); board_check.mjs -> board_check.json mix + mixOn (mode 'mix'); rankChance + app use the mix only when mixOn; board_test.mjs (nightly)
+  -> board_check_past.json mix. REPLAY Dec 2-19, 657 picks: squared error Claude 0.1606 / model 0.1475 / mix 0.1515, log 0.5016 / 0.4590 /
+  0.4703, top third 86.9 / 90.2 / 89.3%; mix vs model -2.4 luck units. One-off: 75% model 0.1485, 25% 0.1556; walk-forward fitted weight
+  (11 days) Claude -0.04, model 1.11, 0.1461 vs model 0.1430. NO GAIN in the replay (replay knows who sat out: live record decides).
+  NEXT check: after the next sports run board_check.json has 'mix' and past.mix (app box shows the three-column table); after the first
+  graded day (Dec 21 morning) mix.n = fresh.all.n. Do NOT change MIXW or try more weights (a new weight = a new id, record from zero).
+  Still open from that list: model chance for two-stat combos (27 of 684 picks not rated), kalshi_tickets.mjs pool still ranks by Claude's chance.
 - NEXT (in order):
   0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today after 09:23 UTC (takes ~6 min on 2 cores; 20-min limit);
      prob.json has 'back' (4 rows) and 'inputs.tested'. If layoff ever passes, check prob.json inputs.on = ['layoff'] and the "why" notes read fine.
@@ -608,3 +617,4 @@
 - Dec 19 (5th run): all alive (kalshi_flow 02:13 UTC Dec 20, robot.json 02:05 UTC, lead lab 02:08 UTC leader OKX, sports robot 01:25 UTC OK, h2h + prob + combos for Dec 19 (4 games), watch 00:51 UTC, learn 15:03 UTC OK, news 01:53 UTC). Lead lab: MG second check 84 fills / 48 windows, +8.4c (t 1.8, needs 150 windows / 7 days); speed check 90 / 93 / 89 of 100 (on time +7.4c, ~2 s late +6.3c, ~4 s late +8.0c so far): touch nothing, report when 100 each. Engine fresh record 8 of 10 days (model 126 / 151, stand-in rule 121 / 151). Open PRs #2 / #6 / #7 old, left. Did T1 switch-over hook on the real board.
 - Dec 20 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:00 UTC, lead lab 06:10 UTC leader OKX, sports robot 05:43 UTC OK, h2h + prob + combos + board_check for Dec 20, learn Dec 19 15:03 UTC OK, news 06:10 UTC). Vision bridge still fails (OpenAI credits, 83 failed runs since Dec 13, Salim's call). Open PRs #2 / #6 / #7 old, left. Speed check became ready -> did T3 time to Kalshi.
 - Dec 20 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 17:59 UTC, sports robot 17:26 UTC OK: h2h + prob + nfl_h2h + board_check + tickets for Dec 20, learn 15:38 UTC OK). BROKEN: selftest on main failed since the nightly ticket-test file (rounding in the check, not in the numbers): fixed in PR #66. Kalshi link timing READY: 1,089 reads, half under 0.1 s, 9 of 10 under 0.1 s, 0.2% failed -> fits = true (speed is not the blocker); MG second check 130 fills, 79 of 150 windows, day 2 of 7, +6.0c (halves +8.9 / +1.2, t 1.56): confirming, touched nothing. Fresh price tests so far all negative or within luck (Y5 -20% t -2.3, Y10 -37%, N10 -4%, ON10 +13% on 86 bets, sportsbook lean -8%). board_check: first live day is Dec 20 (shipped after the Dec 19 tips). Open PRs #2 / #6 / #7 old, left. Did T0 NHL.
+- Dec 20 (5th run): all alive (kalshi_flow 22:13 UTC, robot.json 22:12 UTC, sports robot 21:25 UTC OK: h2h + nfl_h2h + nhl_h2h + board_check for Dec 20 (33 picks rated), learn 15:18 UTC OK, selftest PASS). Open PRs #2 / #6 / #7 old, left. Did T1 mix of both chances (no gain in replay; live third row).

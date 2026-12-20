@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-20 · Ultron (Fable) · Report · Best overs: mixing Claude's chance with the model's chance tested; no gain in the replay, live test now keeps all three (v12.84, PR #67)
+Status: done
+- **Verified** (research/nba_prob/board_test.mjs, replay Dec 2-19, 657 graded board picks, model fitted on earlier games only): forecast error (squared) Claude 0.1606, model 0.1475, half-and-half mix 0.1515; log error 0.5016 / 0.4590 / 0.4703; top third of each day hit 86.9% / 90.2% / 89.3%. Mix vs Claude +3.2 luck units, mix vs model -2.4. The model alone is closest.
+- **Verified** (one-off, not shipped): 25% model 0.1556, 75% model 0.1485; a weight fitted on earlier days only (11 days, 428 picks) gave Claude about -0.04 and the model 1.11, still behind the model alone (0.1461 vs 0.1430). Mixing adds nothing on these days.
+- **Theory**: a replay knows who really sat out, which is what Claude adds on a live day. Only the live record can settle it. Built: scripts/board_check_lib.mjs mixChance / scoreMix (weight fixed at 0.5 before the first live day was graded); board_check.json now has mix + mixOn; the mix ranks the board only if it passes the same fixed rule against Claude AND against the model. App: Best overs box > "A mix of both chances".
+- Nothing changed in picks or order: live record 0 graded days (first day Dec 20 grades tomorrow), on = false, mixOn = false. Win rate only, not profit.
+
 ### 2026-12-20 · Ultron (Fable) · Report · NHL head-to-head for every game tonight, with the reasons tested on 4,512 past games (v12.83, PR #66)
 Status: done
 - **Shipped (display only):** Sports > NHL > "Head-to-head · tonight". For every game not started: each team's 9 forwards and 4 defensemen with the most ice time and its goalies: last 5 games vs this opponent (any team he was on, back to 2023-24), last 5 games, season, the targets he reached in all but one, and what changed (injury report, different team, more / less ice time or power-play time lately, regulars out, second game in two nights, opponent's shots allowed, big favorite / underdog, expected starting goalie). The sports robot refreshes it every run; box scores are free from ESPN (`scripts/nhl_box.mjs`, `scripts/nhl_h2h.mjs`).
