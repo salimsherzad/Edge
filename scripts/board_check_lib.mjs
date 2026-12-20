@@ -49,5 +49,26 @@ export function score(rows) { const R = (rows || []).filter(x => x && (x.y === 0
     : !enough ? `In test: ${days.length} of ${RULE.days} days, ${all.n} of ${RULE.picks} picks graded. So far ${better(all) ? 'the model' : 'Claude'} has the better forecast.`
     : `Claude's chance stays in charge: the model ${better(all) ? 'is ahead overall but not on every check' : 'is not the better forecast'} (${Object.entries(checks).filter(([, v]) => !v).map(([k]) => k).join(', ')} not met).`;
   return { days: days.length, from: days[0] || null, to: days[days.length - 1] || null, all, halves: H, kinds, t, checks, passed, verdict }; }
-// which chance ranks a board pick: the model's when the switch is on and it has one for this pick, else Claude's
-export const rankChance = (pick, check) => { const m = check && check.on && check.today && check.today.picks ? check.today.picks[pickKey(pick.player, pick.target)] : null; return m > 0 ? m : +pick.hit_prob || 0; };
+// THE MIX (v12.84, Dec 20; fixed BEFORE the first live day was graded): a third chance for the same pick = Claude's chance and the model's
+// chance mixed half and half (on the log-odds scale; MIXW is fixed - a different weight is a new candidate with a new record from zero).
+// Why test it: Claude reads the day's news (late scratches, role changes), the model reads every box score; a mix could be better than
+// either. Replay Dec 2-19 (657 picks, research/nba_prob/board_test.mjs): the mix was WORSE than the model alone (squared error 0.1515 vs
+// 0.1475, luck units -2.4) and better than Claude alone - but a replay knows who sat out, which hides exactly what Claude adds live.
+// So the live record keeps it as a third row. The mix ranks the board only when it passes the SAME fixed rule twice on the live picks:
+// against Claude's chance AND against the model's chance. Otherwise the model-or-Claude switch above decides as before.
+export const MIXW = 0.5;
+const lgt = p => Math.log(clampP(p) / (1 - clampP(p)));
+export const mixChance = (pb, pm) => r4(1 / (1 + Math.exp(-(MIXW * lgt(pm) + (1 - MIXW) * lgt(pb)))));
+export function scoreMix(rows) { const R = (rows || []).filter(x => x && (x.y === 0 || x.y === 1) && x.pb > 0 && x.pm > 0), M = R.map(x => ({ ...x, mx: mixChance(x.pb, x.pm) }));
+  const vb = score(M.map(x => ({ ...x, pm: x.mx }))), vm = score(M.map(x => ({ ...x, pb: x.pm, pm: x.mx }))), n = vb.all.n || 0, passed = !!(vb.passed && vm.passed), enough = vb.checks.days && vb.checks.picks;
+  const cut = a => a && a.n ? { n: a.n, mix: a.model, claude: a.board } : { n: 0 }, sq = n ? { mix: vb.all.model.sq, claude: vb.all.board.sq, model: vm.all.board.sq } : null;
+  const verdict = !n ? 'No graded picks yet.'
+    : passed ? `THE MIX TAKES OVER: on ${n} picks in ${vb.days} days the half-and-half mix was the better forecast than Claude's chance and than the model's chance, in both halves, and by more than luck.`
+    : !enough ? `In test: ${vb.days} of ${RULE.days} days, ${n} of ${RULE.picks} picks. So far the mix is ${sq.mix < sq.model ? 'closer than' : 'not closer than'} the model alone and ${sq.mix < sq.claude ? 'closer than' : 'not closer than'} Claude alone.`
+    : `The mix does not take over: it ${vm.checks.forecast ? 'is ahead of the model overall but not on every check' : 'is not a better forecast than the model alone'}${vb.passed ? '' : ' and does not pass against Claude\'s chance'}.`;
+  return { w: MIXW, n, days: vb.days, all: n ? { n, hit: vb.all.hit, mix: vb.all.model, claude: vb.all.board, model: vm.all.board } : { n: 0 }, halves: vb.halves.map((h, i) => ({ ...cut(h), model: vm.halves[i].n ? vm.halves[i].board : undefined })),
+    tClaude: vb.t, tModel: vm.t, checksClaude: vb.checks, checksModel: vm.checks, passed, verdict }; }
+// which chance ranks a board pick: the mix when it passed (check.mixOn), else the model's when its switch is on, else Claude's. Without a
+// model chance for this pick it is always Claude's.
+export const rankChance = (pick, check) => { const m = check && check.today && check.today.picks ? check.today.picks[pickKey(pick.player, pick.target)] : null, c = +pick.hit_prob || 0;
+  return !(m > 0) ? c : check.mixOn && c > 0 ? mixChance(c, m) : check.on ? m : c; };

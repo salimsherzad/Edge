@@ -10,7 +10,7 @@
 //     If the live record falls back under the rule, on turns false again by itself.
 // Run: node scripts/board_check.mjs   Free data only, no key, nothing is bet.
 import { readJSON, writeJSON, nyDate } from './lib.mjs';
-import { modelChance, pickKey, score, RULE } from './board_check_lib.mjs';
+import { modelChance, pickKey, score, scoreMix, RULE } from './board_check_lib.mjs';
 const OUT = 'data/sports/board_check.json', LED = 'data/sports/board_check_ledger.json', KEEP = 150;
 const now = +process.env.BOARD_CHECK_NOW || Date.now(), today = nyDate(now), // BOARD_CHECK_NOW: a pretend clock, only for trying the script out
   r4 = v => +(+v).toFixed(4);
@@ -43,10 +43,13 @@ for (const d of Object.keys(L.done).sort().slice(0, -KEEP)) delete L.done[d];
 // ---------- 3. the record and the switch ----------
 const rows = []; for (const [d, a] of Object.entries(L.done)) for (const [kind, pb, pm, y] of a) rows.push({ d, kind, pb, pm, y });
 const fresh = score(rows), on = !!fresh.passed, td = L.days[today];
-const out = { updated: new Date(now).toISOString(), date: today, mode: on ? 'on' : 'shadow', on, rule: RULE, started: L.started, fresh,
-  past: PAST ? { updated: PAST.updated, from: PAST.from, to: PAST.to, days: PAST.days, used: PAST.used, left: PAST.left, all: PAST.all, halves: PAST.halves, kinds: PAST.kinds, t: PAST.t, checks: PAST.checks, bands: PAST.bands, randomAsGood: PAST.randomAsGood, note: PAST.note } : null,
+// the half-and-half mix of both chances (v12.84): same live picks, same rule, against Claude AND against the model
+const mix = scoreMix(rows), mixOn = !!mix.passed;
+const out = { updated: new Date(now).toISOString(), date: today, mode: mixOn ? 'mix' : on ? 'on' : 'shadow', on, mixOn, rule: RULE, started: L.started, fresh, mix,
+  past: PAST ? { updated: PAST.updated, from: PAST.from, to: PAST.to, days: PAST.days, used: PAST.used, left: PAST.left, all: PAST.all, halves: PAST.halves, kinds: PAST.kinds, t: PAST.t, checks: PAST.checks, bands: PAST.bands, randomAsGood: PAST.randomAsGood, mix: PAST.mix || null, note: PAST.note } : null,
   today: { seen, rated, locked, n: td ? Object.keys(td.rows).length : 0, picks: td ? Object.fromEntries(Object.entries(td.rows).map(([k, r]) => [k, r.pm])) : {} },
-  note: on ? 'The model\'s chance now ranks the board and the tickets: it passed the fixed rule on picks it saw before the games. Claude still chooses the players and the targets.'
+  note: mixOn ? 'A half-and-half mix of Claude\'s chance and the model\'s chance now ranks the board and the tickets: it passed the fixed rule against both on picks saved before the games. Claude still chooses the players and the targets.'
+    : on ? 'The model\'s chance now ranks the board and the tickets: it passed the fixed rule on picks it saw before the games. Claude still chooses the players and the targets.'
     : 'In test (shadow): both chances are saved before each game and graded the next day. Claude\'s chance stays in charge until the model passes the fixed rule on these live picks.' };
 writeJSON(LED, L); writeJSON(OUT, out);
-console.log(`board check: today ${seen} picks on the board, ${rated} rated now, ${locked} locked earlier; live record ${fresh.days} days, ${fresh.all.n || 0} picks; switch ${on ? 'ON' : 'off'}. ${fresh.verdict}`);
+console.log(`board check: today ${seen} picks on the board, ${rated} rated now, ${locked} locked earlier; live record ${fresh.days} days, ${fresh.all.n || 0} picks; switch ${mixOn ? 'MIX' : on ? 'ON' : 'off'}. ${fresh.verdict} | mix: ${mix.verdict}`);
