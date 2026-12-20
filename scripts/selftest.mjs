@@ -190,7 +190,28 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (Rl.restVerdict(st).some(r => r.posted) ) throw new Error('race orders leaked into the real streams');
     const src = fs.readFileSync('scripts/lead_lab.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
     if (!src.includes("if (v.includes('+')) addRace(st[d], mineV)") || !src.includes('race: raceVerdict(S.mstats, S.rstarted)') || !src.includes('rstarted: prev.rstarted || null') || !src.includes('raceQ.push(')) throw new Error('speed check not wired into the lab');
-    if (!app.includes('Speed check · what if our order arrives late?')) throw new Error('app box missing'); }); }
+    if (!app.includes('Speed check · what if our order arrives late?')) throw new Error('app box missing');
+    // v12.80: the words use the measured delay (the live "1 s" copy lands ~2 s late, the "3 s" copy ~4 s late)
+    const st2 = { 'MG+0': { '2026-12-19': mk(0.5, 0, 0, 66) }, 'MG+1': { '2026-12-19': mk(0.5, 1.95, 0, 66) }, 'MG+3': { '2026-12-19': mk(0.5, 3.9, 0, 66) } }, R2 = Rl.raceVerdict(st2);
+    if (!/about 2 seconds late/.test(R2.verdict) || !/holds even 4 seconds late/.test(R2.verdict) || / 1 second late| 3 seconds late/.test(R2.verdict)) throw new Error('race words must use the measured delay: ' + R2.verdict); });
+  // Time to Kalshi (v12.80): reads are timed into fixed bands; the verdict compares our slow case with the delays the speed check really covered.
+  t('rest lab: time to Kalshi measures only and never understates', () => { const O = (p, lt, s) => ({ side: 'yes', p, q0: 10, t: 100, until: 160, cum: 0, s, e: s, lt, mv: 0 });
+    const mk = (p, lt, wins) => { const x = Rl.newRow(); for (let k = 0; k < 120; k++) { const ord = [O(p, lt, 1)]; Rl.addOrders(x, ord, k < wins ? 'yes' : 'no', () => 0); Rl.addRace(x, ord); } return x; };
+    const race = w3 => Rl.raceVerdict({ 'MG+0': { '2026-12-19': mk(0.5, 0, 66) }, 'MG+1': { '2026-12-19': mk(0.5, 1.95, 66) }, 'MG+3': { '2026-12-19': mk(0.5, 3.9, w3) } });
+    const fill = f => { const d = {}; for (let i = 0; i < 1000; i++) Rl.addLink(d, '2026-12-20', f(i)); return d; };
+    const one = Rl.addLink({}, '2026-12-20', 101); if (one['2026-12-20'].b[1] !== 1 || one['2026-12-20'].n !== 1) throw new Error('band: 101 ms belongs to the 200 ms band');
+    Rl.addLink(one, '2026-12-20', null); Rl.addLink(one, '2026-12-20', 4500); if (one['2026-12-20'].f !== 2 || one['2026-12-20'].n !== 1) throw new Error('failed / over 4 s reads must count as failed');
+    const y = Rl.linkVerdict(one, race(66)); if (y.ready || y.fits !== null || !/Still timing/.test(y.verdict)) throw new Error('young link record must not conclude');
+    const fast = Rl.linkVerdict(fill(i => i % 10 ? 150 : 900), race(66)); if (!fast.ready || fast.med !== 0.2 || fast.p90 !== 0.2 || fast.p99 !== 1 || fast.fits !== true || !/speed is not what stands/.test(fast.verdict)) throw new Error('fast link ' + JSON.stringify(fast));
+    const mid = Rl.linkVerdict(fill(() => 2500), race(40)); if (mid.p90 !== 3 || mid.fits !== false || !/did not keep the result/.test(mid.verdict)) throw new Error('a delay the check lost at must read as too slow ' + mid.verdict);
+    const midOk = Rl.linkVerdict(fill(() => 2500), race(66)); if (midOk.fits !== true) throw new Error('covered by the longer tested delay');
+    const slow = Rl.linkVerdict(fill(i => i % 2 ? 3900 : 3950), race(66)); if (slow.p90 !== 4 || slow.fits !== false || !/slower than the longest delay/.test(slow.verdict)) throw new Error('slower than every tested delay must not pass ' + slow.verdict);
+    const nor = Rl.linkVerdict(fill(() => 150)); if (nor.fits !== null || !/no order is ever sent/.test(nor.verdict)) throw new Error('without a finished speed check it only reports the time');
+    const many = {}; for (let i = 1; i <= 40; i++) Rl.addLink(many, '2026-11-' + String(i).padStart(2, '0'), 100); if (Object.keys(many).length !== Rl.LINKDAYS) throw new Error('keeps only the newest days');
+    if (Rl.STREAMS.some(x => /link/i.test(x.id))) throw new Error('link is not a stream');
+    const src = fs.readFileSync('scripts/lead_lab.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
+    if (!src.includes('link: prev.lstate || {}') || !src.includes('lstate: S.link') || src.split('await bookRead(M.ticker)').length !== 3 || !src.includes('addLink(S.link, day(t0 / 1000), j ? Date.now() - t0 : null)')) throw new Error('time to Kalshi not wired into the lab');
+    if (!app.includes('How fast do we reach Kalshi?') || !app.includes('{linkHtml}</div>')) throw new Error('app box missing'); }); }
 // Session-open scalps (v12.20): open times follow daylight saving, same-candle stop+target = stop, cost charged, and the live stream
 // gives the same trade no matter how often it runs (no double counting).
 { const O = await import('./open_scalps_lib.mjs'), St = await import('./open_scalps.mjs');
