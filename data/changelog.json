@@ -1,5 +1,17 @@
 [
  {
+  "date": "Dec 20",
+  "title": "Kalshi speed check is in: the paper result holds even 4 seconds late. New: the robot now times how fast it really reaches Kalshi (v12.80)",
+  "items": [
+   "The speed check finished (100 filled paper orders in each row, same moments, Dec 18 - Dec 20). Order on time: +5.8¢ a fill. About 2 seconds late: +4.9¢. About 4 seconds late: +6.1¢. So this result does not need us to be first.",
+   "Careful: 100 fills in 3 days is small, the three numbers are within luck of each other, and this is paper. The real test is still the second check of \"With the leader gap\" (needs 150 windows on 7 days).",
+   "The rows used to say \"1 second\" and \"3 seconds\" late. The delays really measured are about 2 and 4 seconds, so the words now use the measured delay.",
+   "New, runs by itself: every time the robot reads Kalshi's prices it times the trip there and back, from the same server an order would leave from. After 500 reads (about half a day) the box says in plain words if our connection is FAST ENOUGH or TOO SLOW for this result, by comparing our slow case with the delays the speed check really covered.",
+   "It only times a read. No order is ever sent, nothing changes in any call. Paper only.",
+   "Where: Kalshi 15 MIN > Lead test > \"Speed check\" > \"How fast do we reach Kalshi?\" (numbers show after the server restarts with the new code)."
+  ]
+ },
+ {
   "date": "Dec 19",
   "title": "Best overs: Claude's chance or the model's chance, who is more right? New live test with an automatic switch (v12.79)",
   "items": [
@@ -202,16 +214,6 @@
    "The one robot rule built on those studies, bigger size (1.5x) on Friday right after options expire, still stands: 55 trades, won 75%, +$63 a trade after cost (the old count said 86%, +$129), better than 99% of random picks. It lost in the first 2 of 6 periods, so it is a past result, not proof. The robot keeps it and keeps its own live count.",
    "Everything else loses after cost: all other times −$20 a trade, London hours −$44, weekends −$24, Asia −$26. New York hours are about break-even (+$8). With the trend or against it, heavy or light volume: no group made money in every period.",
    "Trade tab > Zone card has a new box, \"Where Zone made or lost money (honest count)\". It re-counts itself every night. Nothing changed in the robot's rules. Paper only."
-  ]
- },
- {
-  "date": "Dec 16",
-  "title": "Zone's past test was too kind: honest count shows no edge (v12.60)",
-  "items": [
-   "Found while testing the Zone trade on other coins (ETH, SOL, XRP) for more trades a day: the old Zone test counted a win when the target was touched in the same 15-minute candle that filled the order, even when that touch came BEFORE the order filled.",
-   "Checked minute by minute on a year of Bitcoin: 501 of 765 of those quick wins never happened. Old count: won 74%, +$50 a trade. Honest count: won 61%, -$15 a trade after the $30 cost (+$15 before cost). ETH, SOL and XRP give the same answer: about break-even before cost, a loss after.",
-   "So Zone has no tested edge right now, and no other-coin stream was added. The Zone card shows the honest numbers in a red box, and \"Ready for real money?\" has a new red row for it.",
-   "Fixed the counting in the practice robot and the app: a target inside the fill candle only counts when it clearly came after the fill. The practice record from here on is honest. The test re-runs by itself every night. Paper only."
   ]
  }
 ]
