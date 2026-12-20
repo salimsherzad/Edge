@@ -7,6 +7,8 @@
 // Output: data/sports/parlays.json. Run: node scripts/parlays.mjs (safe to run any time; rebuilds every day it can).
 import fs from 'fs';
 import { readJSON, writeJSON, playerRule } from './lib.mjs';
+import { rankChance } from './board_check_lib.mjs';
+const BCHK = readJSON('data/sports/board_check.json', null); // switch-over hook (v12.79): the model's chance ranks the 3 legs per game only while board_check.json says on
 
 const results = readJSON('data/sports/results.json', { picks: [] });
 const grades = new Map(results.picks.map(p => [p.key, p]));
@@ -32,7 +34,7 @@ function best(b, kinds, n, name) { const all = []; for (const g of b.games || []
   all.sort((x, y) => (y.prob || 0) - (x.prob || 0)); const legs = [], used = new Map();
   for (const l of all) { if (legs.length >= n) break; if ((used.get(l.game) || 0) >= Math.ceil(n / Math.max(1, (b.games || []).length)) + 1) continue; if (legs.some(x => x.player === l.player)) continue; legs.push(l); used.set(l.game, (used.get(l.game) || 0) + 1); }
   return legs.length >= Math.min(n, 2) ? [{ style: name.split(' ')[0].toLowerCase() + n, name, tier: kinds.map(k => TIERS[k]).join('+'), legs: inGameOrder(b, legs) }] : []; }
-function perGame(b) { return (b.games || []).map(g => ({ g, legs: [...(g.solid || [])].sort((x, y) => (y.hit_prob || 0) - (x.hit_prob || 0)).slice(0, 3).map(p => legOf(b, g, 'solid', p)) }))
+function perGame(b) { return (b.games || []).map(g => ({ g, legs: [...(g.solid || [])].sort((x, y) => rankChance(y, BCHK) - rankChance(x, BCHK)).slice(0, 3).map(p => legOf(b, g, 'solid', p)) }))
   .filter(x => x.legs.length >= 2).map(x => ({ style: 'game3', name: `Same-game 3 Safest (${x.g.short})`, tier: 'Safest', legs: x.legs })); }
 
 // TIER TICKETS (Dec 7, Salim): 3 Safest, 3 Safe and 3 Elevated tickets a day, never mixing tiers. A = his full size

@@ -48,6 +48,8 @@ jobs:
         run: node scripts/sports.mjs
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Board check (target T1, Dec 19 - Claude's chance vs the model's chance on the real board's picks, saved before each game, graded next day; the model takes over the ranking by itself only when the fixed rule passes)
+        run: timeout 120 node scripts/board_check.mjs || echo "board check failed (Claude's chance stays in charge)"
       - name: Paper parlays (Salim's ticket method + shorter tickets, graded from the board results; no money)
         run: node scripts/parlays.mjs
         continue-on-error: true

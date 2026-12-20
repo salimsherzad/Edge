@@ -379,7 +379,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.78';
+const VERSION = '12.79';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1679,6 +1679,31 @@ function renderMatch() { const el = $('nbaMatch'); if (!el) return; const J = PR
 // the ones you think are energetic, good and most likely to make it"). From the researched board (data/sports/NBA.json, every pick
 // already box-score checked, minutes steady, not due for a low game, not on the ban list). One row per player in games not started yet:
 // his safest over (FanDuel half line) and, if he has one, a higher Safe over. Best chance first; bounce-back players marked.
+// BOARD CHECK (v12.79, target T1 - the switch-over hook): data/sports/board_check.json (scripts/board_check.mjs). Claude's own chance and the
+// player model's chance for the same board pick, saved before each game and graded the next day; "on" turns true by itself only when the
+// model passes the fixed rule on those live picks - then this list (and Salim's tickets) rank by the model's chance. Same key as the robot.
+let BCHK = null; async function loadBchk() { try { BCHK = await getJSON('data/sports/board_check.json?t=' + Date.now()); } catch (e) { BCHK = null; } if (typeof renderOvers === 'function') renderOvers(); }
+const bchkKey = (player, target) => String(player || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, '').replace(/[^a-z]/g, '') + '|' + String(target || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const bchkModel = p => { const m = BCHK && BCHK.today && BCHK.today.picks ? BCHK.today.picks[bchkKey(p.player, p.target)] : null; return m > 0 ? m : null; };
+function bchkHTML(J) { if (!J || !(J.past || (J.fresh && J.fresh.all && J.fresh.all.n))) return ''; const pc = v => v == null ? '-' : (100 * v).toFixed(1) + '%', G = '#1fd18b', R = '#ff5c5c';
+  const tbl = (S, title, sub) => { if (!S || !S.all || !S.all.n) return ''; const a = S.all, b = a.board, m = a.model, mBetter = m.sq < b.sq && m.log < b.log, win = (x, y, low) => (low ? x < y : x > y) ? G : (x === y ? '' : R);
+    const row = (name, f, low, fmt) => `<tr><td style="text-align:left">${name}</td><td style="color:${win(f(b), f(m), low)}">${fmt(f(b))}</td><td style="color:${win(f(m), f(b), low)}"><b>${fmt(f(m))}</b></td></tr>`;
+    const band = k => { const x = (S.bands || {})[k]; const t = x && x.find(q => q.from === 0.9); return t && t.n ? `${pc(t.said)} &rarr; <b style="color:${Math.abs(t.hit - t.said) <= 0.03 ? G : t.hit < t.said ? R : G}">${pc(t.hit)}</b> <span class="sm">(${t.n})</span>` : '-'; };
+    return `<div style="margin-top:8px;font-weight:800">${title}</div><div class="sm" style="font-size:11px">${sub} ${a.n} picks, ${pc(a.hit)} really hit.</div>
+      <div style="overflow-x:auto"><table style="width:100%;font-size:12px;border-collapse:collapse;text-align:right"><tr class="sm"><th style="text-align:left"></th><th>Claude's chance</th><th>Model's chance</th></tr>
+      ${row('Said on average', x => x.said, false, pc).replace(/color:#[0-9a-f]{6}/g, 'color:inherit')}
+      ${row('Its top picks of each day hit', x => x.topRate, false, pc)}
+      ${S.bands ? `<tr><td style="text-align:left">When it said 90%+: said &rarr; hit</td><td>${band('board')}</td><td>${band('model')}</td></tr>` : ''}
+      ${row('Forecast error (lower = closer)', x => x.sq, true, v => v.toFixed(3))}</table></div>
+      <div class="sm" style="font-size:11px;margin-top:2px">${mBetter ? `The <b style="color:${G}">model's chance was closer to what happened</b>` : `<b>Claude's chance was closer to what happened</b>`}${S.halves && S.halves.length === 2 && S.halves.every(h => h.n) ? ` (first half of the days: ${S.halves[0].model.sq < S.halves[0].board.sq ? 'model' : 'Claude'}; second half: ${S.halves[1].model.sq < S.halves[1].board.sq ? 'model' : 'Claude'})` : ''}. Luck score ${S.t} (2 or more = more than luck).</div>`; };
+  const F = J.fresh || {}, C = F.checks || {}, need = J.rule || { days: 10, picks: 300 }, n = (F.all && F.all.n) || 0, tick = v => v ? `<b style="color:${G}">yes</b>` : `<b style="color:#8a99ab">not yet</b>`;
+  const prog = `<div style="margin-top:8px;font-weight:800">Live test ${J.on ? `<span style="color:${G}">· PASSED: the model's chance ranks this list now</span>` : '· Claude\'s chance is still in charge'}</div>
+    <div class="sm" style="font-size:11px">Both chances are saved before each game starts and checked against the box score the next day. Days ${F.days || 0} of ${need.days}, picks ${n} of ${need.picks}. The model takes over by itself only when all four are true: enough days and picks ${tick(C.days && C.picks)} · better forecast overall and in both halves ${tick(C.forecast && C.halves)} · its top picks hit at least as often ${tick(C.top)} · more than luck ${tick(C.luck)}. ${esc(F.verdict || '')}</div>`;
+  return `<details style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px"><summary style="cursor:pointer;font-weight:800;font-size:13px">Claude's chance or the model's chance: who is more right? (tested, tap)</summary>
+    <div class="sm" style="font-size:11px;margin-top:4px">Claude picks these players from the day's research and gives each pick a chance. The player model (learned from every box score) gives its own chance for the same pick. Same picks, same results, two numbers.</div>
+    ${tbl(F, 'Live picks (saved before the games)', 'The real test.')}${prog}
+    ${J.past ? tbl(J.past, `Past days, replayed (${fdS(J.past.from)} - ${fdS(J.past.to)})`, 'A guide only: the model was fitted on earlier games, but in a replay it knows who really sat out that night.') : ''}
+    <div class="sm" style="font-size:10px;margin-top:6px">Win rate only, not profit. The switch changes the order and the chance shown; Claude still chooses the players and the targets. If the live record falls back under the rule, Claude's chance takes over again.</div></details>`; }
 function renderOvers() { const el = $('nbaOvers'); if (!el) return; const B = BOARDS.NBA, today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   if (S.sport !== 'NBA' || !B || !B.games || B.date !== today) { el.innerHTML = ''; return; }
   const P = new Map(), now = Date.now();
@@ -1688,17 +1713,17 @@ function renderOvers() { const el = $('nbaOvers'); if (!el) return; const B = BO
     // its line). Per player: his best real-size line (highest chance, then the higher line).
     for (const [k, tier] of [['solid', 'Safest'], ['safe', 'Safe'], ['elevated', 'Elevated']]) for (const p of g[k] || []) { if (!okPick(p, k)) continue; const m = String(p.target).match(/^(\d+(?:\.\d+)?)\+\s*(.+)$/); if (!m) continue;
       const am = String(p.last10 || '').match(/avg\s+([\d.]+)/), avg = am ? +am[1] : null, n = +m[1]; if (avg ? n < 0.8 * avg : k === 'solid') continue;
-      const e = P.get(p.player) || P.set(p.player, { p, g, L: [] }).get(p.player); e.L.push({ n, stat: m[2], pr: +p.hit_prob || 0, tier, why: p.why || '', pat: p.pattern, avg }); } }
+      const e = P.get(p.player) || P.set(p.player, { p, g, L: [] }).get(p.player); const cl = +p.hit_prob || 0, mo = bchkModel(p); e.L.push({ n, stat: m[2], pr: BCHK && BCHK.on && mo ? mo : cl, cl, mo, tier, why: p.why || '', pat: p.pattern, avg }); } }
   const rows = [...P.values()].map(e => { e.L.sort((a, b) => b.pr - a.pr || b.n - a.n); e.best = e.L[0]; e.up = e.L.some(l => /BOUNCE/.test(l.pat || '')); e.hi = e.L.find(l => l !== e.best && l.stat !== e.best.stat); return e; })
     .sort((a, b) => b.best.pr - a.best.pr || (b.up - a.up) || ((b.p.minutes || 0) - (a.p.minutes || 0))).slice(0, 15);
   if (!rows.length) { el.innerHTML = ''; return; }
   const tm = iso => { try { return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
-  const ov = l => `<b style="color:#1fd18b;white-space:nowrap">OVER ${l.n - 0.5} ${esc(l.stat)}</b> <span class="sm">${Math.round(l.pr * 100)}%${l.avg ? ' · his avg ' + l.avg : ''}</span>`;
+  const ov = l => `<b style="color:#1fd18b;white-space:nowrap">OVER ${l.n - 0.5} ${esc(l.stat)}</b> <span class="sm">${Math.round(l.pr * 100)}%${l.mo ? (BCHK && BCHK.on ? ' model · Claude ' + Math.round(l.cl * 100) + '%' : ' · model ' + Math.round(l.mo * 100) + '%') : ''}${l.avg ? ' · his avg ' + l.avg : ''}</span>`;
   el.innerHTML = `<div class="card" style="padding:10px 12px;border:2px solid #1fd18b"><h3 style="margin:0 0 2px">Best overs today · picked by Claude</h3>
-    <div class="sm" style="margin-bottom:4px">Players with a clear role, steady minutes and a good matchup tonight, checked against today's injury news and lineups. Real-size overs only: every line is close to his normal level (at least 80% of his last-10 average), like the lines FanDuel posts. Take it if FanDuel's line is the same or lower. Best chance first. 🔥 = bouncing back after a quiet game. Tap a name for his player page.</div>
+    <div class="sm" style="margin-bottom:4px">Players with a clear role, steady minutes and a good matchup tonight, checked against today's injury news and lineups. Real-size overs only: every line is close to his normal level (at least 80% of his last-10 average), like the lines FanDuel posts. Take it if FanDuel's line is the same or lower. Best chance first${BCHK && BCHK.on ? ' (the model\'s chance: it passed the live test, see below)' : ''}. 🔥 = bouncing back after a quiet game. Tap a name for his player page.</div>
     ${rows.map(e => `<div style="border-top:1px solid var(--line);padding:7px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b data-pp="${esc(e.p.player)}" style="cursor:pointer">${e.up ? '🔥 ' : ''}<span style="text-decoration:underline dotted #8a99ab;text-underline-offset:3px">${esc(e.p.player)}</span> <span class="sm">${esc(e.p.team || '')} ${esc(e.p.position || '')}${e.p.minutes ? ' · ' + Math.round(e.p.minutes) + ' min' : ''}</span></b><span class="sm" style="white-space:nowrap">${esc(e.g.short || e.g.name)} ${tm(e.g.start)}</span></div>
       <div style="font-size:13px;margin-top:2px">${ov(e.best)}${e.hi ? ` · also: ${ov(e.hi)}` : ''}</div><div class="sm" style="font-size:11px">${esc(e.best.why)}</div></div>`).join('')}
-    <div class="sm" style="font-size:10px;margin-top:6px">From the NBA board, refreshed every 2 hours. Games that already started drop off. Paper picks: the record is in the results box below. Betting is your call.</div></div>`; }
+    <div class="sm" style="font-size:10px;margin-top:6px">From the NBA board, refreshed every 2 hours. Games that already started drop off. Paper picks: the record is in the results box below. Betting is your call.</div>${bchkHTML(BCHK)}</div>`; }
 function renderProb() { renderMatch();const el = $('nbaProb'); if (!el) return; const J = PROB; if (S.sport !== 'NBA' || !J || !(J.games || []).length) { el.innerHTML = ''; return; }
   const SC = { pts: '#ff9f43', reb: '#3ea6ff', ast: '#b06cff', tpm: '#ffd23f', pra: '#1fd18b' }, SN = { pts: 'PTS', reb: 'REB', ast: 'AST', tpm: '3PM', pra: 'PRA' };
   const pc = v => Math.min(99, Math.round(100 * v)) + '%', col = v => v >= 0.8 ? '#1fd18b' : v >= 0.65 ? '#ffd23f' : v >= 0.45 ? 'inherit' : '#ff5c5c';
@@ -1982,7 +2007,7 @@ function renderProbTix() { const el = $('nbaProbTix'); if (!el) return; const J 
     ${(D.veto || []).length ? `<div class="sm" style="font-size:11px;margin-top:6px;color:#ffd23f">Left out by the price check: ${D.veto.map(v => `${esc(v.p)} ${v.line}+ ${esc(({ pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes', pra: 'pts+reb+ast' })[v.k])} (Kalshi prices his ${v.kLine}+ at ${Math.round(v.kAsk * 100)}c, model says ${pc(v.kChance)})`).join('; ')}</div>` : ''}` : `<div class="sm" style="margin:6px 0">${esc(J.note.split('. ')[0])}.</div>`}
     ${J.last ? `<details style="margin-top:8px"><summary style="font-weight:900;font-size:14px">Last graded night · ${fdS(J.last.date)}</summary>${J.last.styles.map(s => `<div style="font-weight:900;font-size:13px;margin-top:6px">${esc(s.name)}</div>` + tix(s, true)).join('')}</details>` : ''}
     <div class="sm" style="font-size:10px;margin-top:6px">Each player is in only one ticket per size, and legs are spread over the games. If a player sits, his leg is void. "Model said" multiplies the legs; in the test, tickets won a little less often than that. Paper money uses Kalshi's price for each leg (with its fee) when every leg has one; FanDuel parlay prices will differ.</div></div>`; }
-loadProbTix(); setInterval(loadProbTix, 10 * 60000);
+loadProbTix(); setInterval(loadProbTix, 10 * 60000); loadBchk(); setInterval(loadBchk, 10 * 60000);
 // WHO WINS TODAY (v11.98, Salim Dec 11: "a separate list every day: which team is more likely to win, from the last 10 games, recent games and
 // the last 5 games against the same opponent; the same for college basketball"). scripts/winners.mjs (sports robot): rating = half season
 // margin + half last-10 margin + home court, calibrated on past games; the market's no-vig chance is shown next to ours; daily picks graded.
