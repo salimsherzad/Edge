@@ -10,6 +10,10 @@
 // Output: data/sports/my_tickets.json (shown in the app's Sports tab). Run: node scripts/my_tickets.mjs
 import { readJSON, writeJSON } from './lib.mjs';
 import { boxScore, grade as gradePick } from './nba.mjs';
+import { rankChance } from './board_check_lib.mjs';
+// SWITCH-OVER HOOK (v12.79, target T1): while data/sports/board_check.json says on (the player model passed the fixed rule on live board
+// picks), a leg's chance here is the model's chance for that pick; otherwise Claude's own chance, as before. Same players, same targets.
+const BCHK = readJSON('data/sports/board_check.json', null);
 
 const board = readJSON('data/sports/NBA.json', null);
 const results = readJSON('data/sports/results.json', { picks: [] });
@@ -26,7 +30,7 @@ const SIZE = { Safest: [10, 15], Safe: [10, 15], Elevated: [10, 15] }; // v11.56
 function build(b) {
   const now = Date.now(), games = (b.games || []).filter(g => g.state === 'pre' && Date.parse(g.start) > now).sort((x, y) => Date.parse(x.start) - Date.parse(y.start) || String(x.id).localeCompare(String(y.id)));
   if (!games.length) return [];
-  const legOf = (g, k, p) => ({ key: b.date + '|' + g.id + '|' + p.player + '|' + p.target, player: p.player, target: p.target, game: g.short, gameId: g.id, start: g.start, team: p.team || '', kind: k, prob: p.hit_prob ? Math.min(0.95, +p.hit_prob) : null }); // 10/10 samples show 100%; capped at 95%
+  const legOf = (g, k, p) => ({ key: b.date + '|' + g.id + '|' + p.player + '|' + p.target, player: p.player, target: p.target, game: g.short, gameId: g.id, start: g.start, team: p.team || '', kind: k, prob: p.hit_prob ? Math.min(0.95, rankChance(p, BCHK)) : null }); // 10/10 samples show 100%; capped at 95%
   const pra = praLegs(b, games); // PRA Over legs count as Elevated
   const nG = Math.min(3, games.length), groups = []; let i = 0; for (let k = 0; k < nG; k++) { const size = Math.floor(games.length / nG) + (k >= nG - games.length % nG ? 1 : 0); groups.push(games.slice(i, i + size)); i += size; }
   const tierLegs = (gs, kinds) => gs.flatMap(g => kinds.flatMap(k => k === 'pra' ? pra.filter(l => l.gameId === g.id) : (g[k] || []).map(p => legOf(g, k, p))));

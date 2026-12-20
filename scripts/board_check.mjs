@@ -1,0 +1,52 @@
+// BOARD CHECK, live part (v12.79, Dec 19, Fable builder, target T1 - the switch-over hook). Runs in the sports robot right after the
+// board is built. Rules and scoring: scripts/board_check_lib.mjs. SHADOW until the rule passes; then it switches by itself.
+//  1. For every pick on today's real board (data/sports/NBA.json, picked by Claude) it works out the player model's chance for the same
+//     player, stat and target, from the model numbers frozen for today (data/sports/prob_ledger.json). A pick is saved, and may still
+//     change, only until ITS game starts; after that it is locked. Nothing is ever filled in after a game began.
+//  2. Earlier days are graded with the board's own results (data/sports/results.json): same picks, same results, two chances.
+//  3. data/sports/board_check.json gets the running record, the past-days replay (research/nba_prob/board_test.mjs, nightly) and "on".
+//     on = true only when the fixed rule passes on the live record. While on, the app's "Best overs" list and Salim's tickets
+//     (scripts/my_tickets.mjs, scripts/parlays.mjs) rank a pick by the model's chance; Claude still chooses the players and targets.
+//     If the live record falls back under the rule, on turns false again by itself.
+// Run: node scripts/board_check.mjs   Free data only, no key, nothing is bet.
+import { readJSON, writeJSON, nyDate } from './lib.mjs';
+import { modelChance, pickKey, score, RULE } from './board_check_lib.mjs';
+const OUT = 'data/sports/board_check.json', LED = 'data/sports/board_check_ledger.json', KEEP = 150;
+const now = +process.env.BOARD_CHECK_NOW || Date.now(), today = nyDate(now), // BOARD_CHECK_NOW: a pretend clock, only for trying the script out
+  r4 = v => +(+v).toFixed(4);
+const B = readJSON('data/sports/NBA.json', null), PL = (readJSON('data/sports/prob_ledger.json', { days: {} }).days || {})[today] || null;
+const RES = readJSON('data/sports/results.json', { picks: [] }), PAST = readJSON('data/sports/board_check_past.json', null);
+const L = readJSON(LED, { started: today, rule: RULE, days: {}, done: {} });
+
+// ---------- 1. today's picks, locked game by game ----------
+let seen = 0, rated = 0, locked = 0;
+if (B && B.date === today && PL) { const day = L.days[today] || (L.days[today] = { rows: {} });
+  for (const g of B.games || []) { const open = g.state === 'pre' && Date.parse(g.start) > now; // his game has not started
+    const here = new Set();
+    for (const kind of ['solid', 'safe', 'elevated']) for (const p of g[kind] || []) { seen++; const key = pickKey(p.player, p.target); here.add(key);
+      if (!open) { if (day.rows[key]) locked++; continue; }
+      const pm = modelChance(PL, p.player, p.target); if (pm == null || !(+p.hit_prob > 0)) { delete day.rows[key]; continue; }
+      day.rows[key] = { g: String(g.id), p: p.player, tg: p.target, kind, pb: r4(+p.hit_prob), pm, at: new Date(now).toISOString() }; rated++; }
+    // a pick Claude took off the board before the game started is not a pick any more
+    if (open) for (const [key, r] of Object.entries(day.rows)) if (r.g === String(g.id) && !here.has(key)) delete day.rows[key]; }
+  if (!Object.keys(day.rows).length) delete L.days[today]; }
+
+// ---------- 2. grade earlier days with the board's own results ----------
+const resOf = new Map(); for (const p of RES.picks || []) if (p.sport === 'NBA') resOf.set(p.date + '|' + pickKey(p.player, p.target), p.result);
+for (const [d, day] of Object.entries(L.days)) { if (d >= today) continue; const rows = Object.values(day.rows || {}), got = rows.map(r => resOf.get(d + '|' + pickKey(r.p, r.tg)));
+  const open = got.filter(x => x == null || x === 'pending').length, old = (Date.parse(today) - Date.parse(d)) / 864e5 >= 4;
+  if (open && !old) continue; // the board has not graded that day yet (after 4 days whatever is graded is used)
+  L.done[d] = rows.map((r, i) => got[i] === 'hit' || got[i] === 'miss' ? [r.kind, r.pb, r.pm, got[i] === 'hit' ? 1 : 0, r.p, r.tg] : null).filter(Boolean); delete L.days[d];
+  console.log('board check: graded', d, L.done[d].length, 'picks'); }
+for (const d of Object.keys(L.done).sort().slice(0, -KEEP)) delete L.done[d];
+
+// ---------- 3. the record and the switch ----------
+const rows = []; for (const [d, a] of Object.entries(L.done)) for (const [kind, pb, pm, y] of a) rows.push({ d, kind, pb, pm, y });
+const fresh = score(rows), on = !!fresh.passed, td = L.days[today];
+const out = { updated: new Date(now).toISOString(), date: today, mode: on ? 'on' : 'shadow', on, rule: RULE, started: L.started, fresh,
+  past: PAST ? { updated: PAST.updated, from: PAST.from, to: PAST.to, days: PAST.days, used: PAST.used, left: PAST.left, all: PAST.all, halves: PAST.halves, kinds: PAST.kinds, t: PAST.t, checks: PAST.checks, bands: PAST.bands, randomAsGood: PAST.randomAsGood, note: PAST.note } : null,
+  today: { seen, rated, locked, n: td ? Object.keys(td.rows).length : 0, picks: td ? Object.fromEntries(Object.entries(td.rows).map(([k, r]) => [k, r.pm])) : {} },
+  note: on ? 'The model\'s chance now ranks the board and the tickets: it passed the fixed rule on picks it saw before the games. Claude still chooses the players and the targets.'
+    : 'In test (shadow): both chances are saved before each game and graded the next day. Claude\'s chance stays in charge until the model passes the fixed rule on these live picks.' };
+writeJSON(LED, L); writeJSON(OUT, out);
+console.log(`board check: today ${seen} picks on the board, ${rated} rated now, ${locked} locked earlier; live record ${fresh.days} days, ${fresh.all.n || 0} picks; switch ${on ? 'ON' : 'off'}. ${fresh.verdict}`);
