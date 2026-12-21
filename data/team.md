@@ -151,6 +151,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-20 · Ultron (Fable) · Report · Self-check on main was failing: NHL head-to-head treated Utah (UTAH / UTA) as two teams; fixed (v12.85, PR #68)
+Status: done
+- **Verified (bug):** `node scripts/selftest.mjs` on main failed ("NHL head-to-head: player card Marco Rossi") from the moment UTA @ VAN (Dec 21) entered the list. ESPN's box scores call Utah `UTAH` in 2024-25 and `UTA` since. Games are matched by team id, so every number was right; but names were compared, so Utah's own players carried the wrong note "Some of these games were with UTAH: different team".
+- **Fixed (display only):** old games now carry the team's name of today (`abbrMap` in scripts/nhl_h2h_lib.mjs, used by every player line and the series list; cards kept for started games too). Checked all box files: 33 NHL team ids, only Utah has two names; NFL none. File re-built: 9 games, 269 players, no `UTAH` left in a player line, wrong note gone. Selftest PASS 202 with a new check for renamed teams.
+- **Checked:** Kalshi flow 02:13 UTC, robot.json 02:08 UTC, Sports robot 02:00 UTC green, NBA head-to-head for Dec 20 (10 games). Vision bridge still fails on OpenAI credits (needs Salim). No pick, bet or trade logic touched.
+
 ### 2026-12-20 · Ultron (Fable) · Report · Best overs: mixing Claude's chance with the model's chance tested; no gain in the replay, live test now keeps all three (v12.84, PR #67)
 Status: done
 - **Verified** (research/nba_prob/board_test.mjs, replay Dec 2-19, 657 graded board picks, model fitted on earlier games only): forecast error (squared) Claude 0.1606, model 0.1475, half-and-half mix 0.1515; log error 0.5016 / 0.4590 / 0.4703; top third of each day hit 86.9% / 90.2% / 89.3%. Mix vs Claude +3.2 luck units, mix vs model -2.4. The model alone is closest.
