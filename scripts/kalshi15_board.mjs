@@ -36,23 +36,22 @@ export function groupOf(st) { if (!st || !(st.n >= MIN_N) || st.half.some(v => v
   if (st.half.every(v => v >= WITH)) return 'with'; if (st.half.every(v => v <= OPP)) return 'opposite'; return 'own'; }
 
 // ---- live board (server) ----
+// Kalshi names every 15-min market SERIES-YYMMMDDHHMM-MM by its closing time in New York (KXBTC15M-26DEC210330-30 closes 3:30 AM), so the
+// board needs no search: ONE request every tick with all the names of the window that is open now. (v12.87 first searched each series by
+// itself, 25 requests per window; on the server Kalshi refused most of them and only Bitcoin showed. Fixed the same day.)
+export function windowTag(nowMs) { const close = Math.floor(nowMs / 900e3) * 900e3 + 900e3;
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: '2-digit', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(close)).map(x => [x.type, x.value]));
+  return { close: close / 1000, tag: p.year + p.month.toUpperCase() + p.day + p.hour + p.minute + '-' + p.minute }; }
 export function createBoard(opt = {}) {
-  const get = opt.get || (async u => { for (let a = 0; a < 3; a++) { try { const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch (e) { } await sleep(700 * (a + 1)); } return null; });
-  const M = new Map(), tried = new Map(); let dirty = false, at = 0;
-  // find the open market of one series (once per window; when none is open - a closed market day - look again every 2 minutes)
-  async function find(x, now) { if (now - (tried.get(x.k) || 0) < (M.has(x.k) ? 20 : 120)) return; tried.set(x.k, now);
-    const j = await get(`${API}/markets?series_ticker=${x.s}&status=open&limit=5`); if (!j) return;
-    const m = (j.markets || []).filter(y => Date.parse(y.close_time) / 1000 > now && y.floor_strike != null).sort((a, b) => Date.parse(a.close_time) - Date.parse(b.close_time))[0];
-    if (!m) { if (M.delete(x.k)) dirty = true; return; }
-    M.set(x.k, { k: x.k, tk: m.ticker, strike: +m.floor_strike, open: Math.round(Date.parse(m.open_time) / 1000), close: Math.round(Date.parse(m.close_time) / 1000), up: upPct(m) }); dirty = true; }
-  async function tick(nowMs = Date.now()) { const now = nowMs / 1000;
-    for (const x of LIST) { const m = M.get(x.k); if (!m || now >= m.close) { if (m && now >= m.close + 120) { M.delete(x.k); dirty = true; } await find(x, now); await sleep(opt.gap ?? 150); } }
-    const live = [...M.values()].filter(m => now < m.close); if (!live.length) return;
-    const j = await get(`${API}/markets?tickers=${live.map(m => m.tk).join(',')}&limit=100`); if (!j) return;
-    for (const y of j.markets || []) { const m = live.find(z => z.tk === y.ticker); if (!m) continue; const u = upPct(y); if (u != null && u !== m.up) { m.up = u; dirty = true; } }
+  const get = opt.get || (async u => { for (let a = 0; a < 2; a++) { try { const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch (e) { } await sleep(1500); } return null; });
+  let M = new Map(), win = 0, dirty = false, at = 0;
+  async function tick(nowMs = Date.now()) { const now = nowMs / 1000, W = windowTag(nowMs); if (W.close !== win) { win = W.close; M = new Map(); dirty = true; }
+    const j = await get(`${API}/markets?limit=100&tickers=${LIST.map(x => x.s + '-' + W.tag).join(',')}`); if (!j) return;
+    for (const y of j.markets || []) { const x = LIST.find(z => y.ticker === z.s + '-' + W.tag); if (!x || y.floor_strike == null || !(Date.parse(y.close_time) / 1000 > now)) continue;
+      const u = upPct(y), m = M.get(x.k); if (!m) { M.set(x.k, { k: x.k, up: u, strike: +y.floor_strike, close: Math.round(Date.parse(y.close_time) / 1000) }); dirty = true; } else if (u != null && u !== m.up) { m.up = u; dirty = true; } }
     at = Math.round(now); }
   return { tick, get dirty() { return dirty; }, clean() { dirty = false; },
-    state() { const now = Date.now() / 1000; return { t: at, rows: LIST.map(x => M.get(x.k)).filter(m => m && now < m.close + 120).map(m => ({ k: m.k, up: m.up, strike: m.strike, close: m.close })) }; } }; }
+    state() { return { t: at, rows: LIST.map(x => M.get(x.k)).filter(Boolean).map(m => ({ k: m.k, up: m.up, strike: m.strike, close: m.close })) }; } }; }
 
 // ---- groups (script) ----
 async function settled(series, days) { const since = Math.floor(Date.now() / 1000) - days * 86400; let cur = '', all = [];
