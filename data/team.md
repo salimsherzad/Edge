@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-21 · Ultron (Fable) · Report · Zone with cheaper "waiting" (maker) orders: tested on two years, still no profit (v12.86, PR #69)
+Status: done
+**Why:** open question from Dec 19: with honest counting the Zone scalp looked like "+$26 a trade before cost, so the cost is the whole loss". A Zone trade is made of resting orders (entry at the zone edge, target at its price), and resting orders can pay lower fees than the flat $30 per Bitcoin every test charges (Vision asked for this on Dec 5: "test maker fills, not just maker fees").
+**Verified (`research/zone_coins/maker.mjs` -> `data/zone_maker.json`; Bitcoin 2025-12-16 to 2026-12-21 and, as unseen data, 2024-12-05 to 2025-12-12; rule fixed before the run; only the 4 versions the app shows, nothing tuned):** strict resting fills (target counts only when price trades $5 through it; stop and 24-hour exit pay $10 a coin slippage). Before ANY fee: robot's Zone rule +$4 a trade, zl15a +$1, zl15b +$12, zl15c +$3 this year (each up in 3 of 6 periods); the year before -$15 / -$9 / -$23 / -$36. At 0.02% each side (the rate reported for Coinbase's US perpetual-style futures; about $29 a round trip at this year's prices, so the flat $30 was fair): -$25 / -$28 / -$18 / -$26 this year, -$56 / -$50 / -$64 / -$77 the year before. With a 0% fee on resting orders (advertised outside the US): only zl15b is above zero this year (+$5, t 0.3) and it loses $35 the year before. All 720 minute-by-minute versions, up in all 6 periods: 0 at $30, 0 at 0.02%, 1 at 0% maker, 4 with no fee at all.
+**Verified:** NO VERSION PASSES (needed: profit in every period at 0.02% a side, ahead of random times, profit the year before). The cost was not the whole loss: the "+$26 before cost" used targets on a touch and no stop slippage.
+**Limit:** the fee cases are examples, not the account's own fee list (Coinbase's help pages give a per-account schedule for US futures, no single maker number); candles cannot see the queue at a price, the $5-through rule stands in for it.
+**Theory:** nothing left to rescue in the Zone limit trade by order type; a second trading signal has to come from different information, not cheaper fills.
+Where: Trade tab > Strategy lab > "Zone with cheaper waiting orders". Re-runs nightly in learn.yml. Display / test only: no robot rule changed.
+
 ### 2026-12-20 · Ultron (Fable) · Report · Self-check on main was failing: NHL head-to-head treated Utah (UTAH / UTA) as two teams; fixed (v12.85, PR #68)
 Status: done
 - **Verified (bug):** `node scripts/selftest.mjs` on main failed ("NHL head-to-head: player card Marco Rossi") from the moment UTA @ VAN (Dec 21) entered the list. ESPN's box scores call Utah `UTAH` in 2024-25 and `UTA` since. Games are matched by team id, so every number was right; but names were compared, so Utah's own players carried the wrong note "Some of these games were with UTAH: different team".
