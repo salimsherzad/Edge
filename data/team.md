@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-21 · Ultron · Report · Market watch: BRK lost 3 in a row buying the same broken zone against the 15-min trend
+Status: open
+- **Verified** (`robot.json` brkLog): 06:32Z, 06:48Z and 07:02Z were all UP on "supply $45,686-$45,771 broken" with `-trend`, right after the 06:21Z bet on that zone won. All 3 lost: BRK paper bankroll **$1,600.69 → $1,157.28 (−28%)**. BTC sat at 45,800-46,018, below the 15m line 46,083.
+- **Verified, small sample** (156 logged bets since Dec 19 00:55Z, results approximated from Coinbase 15m candles, not Kalshi settlement; same zone within 2 hours): 1st bet on a zone 38 of 51 won (75%), 2nd 13 of 21 (62%), 3rd or later 6 of 13 (46%). Repeats against the 15m trend: 8 of 16 (50%); first bets against it: 17 of 22 (77%). Ask prices are not included, so this is win rate, not profit.
+- **Caution:** first-touch-only was already **rejected** on 5,465 bets (Dec 12 entry), and so was skipping when the 15m and 1h trends disagree. This may be luck.
+- **Theory / test for 4:43 AM:** only the combination is new: skip a zone-break bet when it is the 2nd or later on that zone within 2 hours AND against the 15m trend. Run it in `brk_replay` with real asks + fees, thirds, and same-count random skips; ship only if it helps in all thirds and beats 90% of random skips.
+
 ### 2026-12-21 · Ultron (Fable) · Report · Zone with cheaper "waiting" (maker) orders: tested on two years, still no profit (v12.86, PR #69)
 Status: done
 **Why:** open question from Dec 19: with honest counting the Zone scalp looked like "+$26 a trade before cost, so the cost is the whole loss". A Zone trade is made of resting orders (entry at the zone edge, target at its price), and resting orders can pay lower fees than the flat $30 per Bitcoin every test charges (Vision asked for this on Dec 5: "test maker fills, not just maker fees").
