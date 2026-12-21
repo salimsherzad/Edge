@@ -59,6 +59,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: node research/nba_h2h/rest_test.mjs
+      - name: Head-to-head notes test (does "X out -> more shots", "back from missed games", "hot lately" really happen - every note, 6 periods; data/sports/h2h_notes.json)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node research/nba_h2h/notes_test.mjs
       - name: Kalshi safest combos - past-season test (how often ALL legs really hit on nights the model never saw)
         continue-on-error: true
         timeout-minutes: 10

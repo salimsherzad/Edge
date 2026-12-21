@@ -14,7 +14,9 @@
 import { readJSON, writeJSON, getJSON, sleep } from './lib.mjs';
 import { unproven } from './h2h_factors_lib.mjs';
 import { restNote } from '../research/nba_h2h/rest_test.mjs';
+import { noteOf, sgn } from '../research/nba_h2h/notes_test.mjs';
 const RJ = readJSON('data/sports/h2h_rest.json', null); // nightly rest test: how often regulars sit the second night of a back-to-back, each player's own record
+const NJ = readJSON('data/sports/h2h_notes.json', null); // nightly notes test: what really happened in past games when a note like "X out -> more shots" fired
 const FX = readJSON('data/sports/h2h_factors.json', null); // nightly reasons test: which 'what changed' reasons really move a player
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 const today = /^\d{4}-\d{2}-\d{2}$/.test(process.argv[2] || '') ? process.argv[2] : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); // optional date arg: tomorrow's slate
@@ -90,7 +92,7 @@ for (const ev of (sb && sb.events) || []) {
   const s0 = await schedule(sides[0].id), series = [];
   for (const e of s0) { if (series.length >= 5) break; if (!e.t.includes(sides[1].id)) continue; const b = await box(e.id); if (!b) continue; const T = Object.values(b.teams); series.push({ d: b.d, score: T.map(t => `${t.a} ${t.s}`).join(' - '), win: (T.find(t => t.w) || {}).a }); }
   // who is out tonight, with their usual role (from their last 5 games), so teammates' notes can say what the absence means for them
-  const outs = side => side.players.filter(p => p.status && /out|doubtful/i.test(p.status)).map(p => { const r = recentOf(p.name).slice(0, 5); return r.length && avg(r, 'min') >= 18 ? { name: p.name, pos: pg(p.pos), role: most(r.map(x => x.role)).top, pts: avg(r, 'pts'), reb: avg(r, 'reb'), ast: avg(r, 'ast'), min: avg(r, 'min') } : null; }).filter(Boolean);
+  const outs = side => side.players.filter(p => p.status && /out|doubtful/i.test(p.status)).map(p => { const r = recentOf(p.name).slice(0, 5); return r.length && avg(r, 'min') >= 18 ? { name: p.name, pos: pg(p.pos), role: most(r.map(x => x.role)).top, pts: avg(r, 'pts'), reb: avg(r, 'reb'), ast: avg(r, 'ast'), min: avg(r, 'min'), missed: r[0].tm === side.abbr ? [...(teamDates.get(side.abbr) || [])].filter(d => d > r[0].d).length : null } : null; }).filter(Boolean);
   for (const S of sides) { const O = sides.find(x => x !== S), mineOut = outs(S), theirOut = outs(O), b2b = (teamDates.get(S.abbr) || new Set()).has(yday);
     const fav = odds && odds.spread ? ((odds.fav === 'home') === S.home) : null;
     S.out = S.players.filter(p => p.status).map(p => `${p.name} (${p.status})`);
@@ -127,6 +129,9 @@ for (const ev of (sb && sb.events) || []) {
       // expected role tonight = his role lately, nudged by who is out
       let exp = role5 ? role5.top : rh ? rh.top : null; const why = [];
       const ch = [], up = s => ch.push({ s, d: 1 }), dn = s => ch.push({ s, d: -1 }), nt = s => ch.push({ s, d: 0 });
+      // Dec 21 (research/nba_h2h/notes_test.mjs, nightly): a rule-of-thumb note now ends with what really happened in past games; a note the
+      // test did not find (or an absence already inside his recent numbers) is written grey instead of green / red. No file = old wording.
+      const meas = (id, head, old, col, missed = null) => { const m = noteOf(NJ, id, missed); if (!m) return col(`${head} → ${old}`); if (m.v === 'no' || m.v === 'in') return nt(`${head}: ${m.t}`); col(`${head} → ${m.t}`); };
       if (p.status) (/out/i.test(p.status) ? dn : nt)(`${p.status} tonight (injury report)`);
       const playing = !/out/i.test(p.status || ''), mins = r.length ? avg(r, 'min') : 0, myPg = pg(p.pos);
       if (r.length && g.length) { const rm = avg(r, 'min'), hm = p.sum.min, rs = r.filter(x => x.st).length >= 3, hs = p.sum.started >= Math.ceil(g.length / 2);
@@ -138,13 +143,15 @@ for (const ev of (sb && sb.events) || []) {
         const other = [...new Set(g.filter(x => x.tm !== S.abbr).map(x => x.tm))]; if (other.length) nt(`Some of these games were with ${other.join('/')}: different team, different role now`); }
       if (r.length && r[0].tm !== S.abbr) nt(`New on this team (his last game was with ${r[0].tm}): role still settling`);
       // back from missing games: his last game is older than the team's last 3 games
-      if (r.length && dates.length >= 3 && r[0].d < dates[2] && playing) { const missed = dates.filter(d => d > r[0].d).length; nt(`Missed the team's last ${missed} games; if he plays, minutes may be limited and teammates may get fewer shots`); }
+      if (r.length && dates.length >= 3 && r[0].d < dates[2] && playing) { const missed = dates.filter(d => d > r[0].d).length; const bm = noteOf(NJ, 'back'), bp = noteOf(NJ, 'backPts'), real = x => x && (x.v === 'real' || x.v === 'leans');
+        if (real(bm)) dn(`Missed the team's last ${missed} games → if he plays: ${sgn(bm.pct)} minutes${real(bp) ? `, ${sgn(bp.pct)} points` : ''} vs his usual in the first game back (past games, tested)`);
+        else nt(`Missed the team's last ${missed} games; if he plays, minutes may be limited and teammates may get fewer shots`); }
       if (playing && mins >= 18) {
         for (const o of mineOut) { if (o.name === p.name) continue;
-          if (o.role === 'assists' && myPg === 'G') { up(`${o.name} out (main passer, ${o.ast} ast) → more ball in his hands, more assists possible`); if (exp !== 'assists' && avg(r, 'ast') >= 4) { exp = 'assists'; why.push(`${o.name} out`); } }
-          else if (o.role === 'rebounds' && myPg !== 'G') { up(`${o.name} out (main rebounder, ${o.reb} reb) → more rebounds possible`); if (exp !== 'rebounds' && avg(r, 'reb') >= 6) { exp = 'rebounds'; why.push(`${o.name} out`); } }
-          else if (o.pts >= 14) up(`${o.name} out (${o.pts} pts) → more shots for him possible`); }
-        for (const o of theirOut) { if (o.role === 'rebounds' && myPg !== 'G') up(`${O.abbr} missing ${o.name} (${o.reb} reb) → easier rebounds`); else if (o.pts >= 16 && o.pos === myPg) up(`${O.abbr} missing ${o.name} at his position → softer matchup`); }
+          if (o.role === 'assists' && myPg === 'G') { meas('passOut', `${o.name} out (main passer, ${o.ast} ast)`, 'more ball in his hands', up, o.missed); if (exp !== 'assists' && avg(r, 'ast') >= 4) { exp = 'assists'; why.push(`${o.name} out`); } }
+          else if (o.role === 'rebounds' && myPg !== 'G') { meas('rebOut', `${o.name} out (main rebounder, ${o.reb} reb)`, 'more rebounds possible', up, o.missed); if (exp !== 'rebounds' && avg(r, 'reb') >= 6) { exp = 'rebounds'; why.push(`${o.name} out`); } }
+          else if (o.pts >= 14) meas('scoreOut', `${o.name} out (${o.pts} pts)`, 'more shots for him possible', up, o.missed); }
+        for (const o of theirOut) { if (o.role === 'rebounds' && myPg !== 'G') meas('oppReb', `${O.abbr} missing ${o.name} (${o.reb} reb)`, 'easier rebounds', up, o.missed); else if (o.pts >= 16 && o.pos === myPg) meas('oppPos', `${O.abbr} missing ${o.name} at his position`, 'softer matchup', up, o.missed); }
         // Dec 18 (research/nba_h2h/factors_test.mjs, nightly): a reason the test could not prove is said in plain words as unproven (grey), not as a red risk
         // Dec 18 (research/nba_h2h/rest_test.mjs, nightly): the real back-to-back risk is that he sits; his own record + the league rate
         const rn = b2b && mins >= 28 ? restNote(RJ, p.name) : null;
@@ -156,9 +163,9 @@ for (const ev of (sb && sb.events) || []) {
       // the minutes of a teammate out at his position, and the opponent's defense vs his position AND overall for each stat, with a lean.
       if (playing && r10.length >= 3) { const SN = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: 'threes' };
         if (!g.length && r10.length >= 7) { const m5 = avg(r, 'min'), m10 = avg(r10, 'min'), p5 = avg(r, 'pts'), p10 = avg(r10, 'pts');
-          if (m5 - m10 >= 4) up(`Playing more lately (${m5} min last 5 vs ${m10} last 10)`); if (m10 - m5 >= 4) dn(`Playing less lately (${m5} min last 5 vs ${m10} last 10)`);
-          if (p5 - p10 >= 4) up(`Scoring more lately (${p5} pts last 5 vs ${p10} last 10)`); if (p10 - p5 >= 4) dn(`Scoring less lately (${p5} pts last 5 vs ${p10} last 10)`); }
-        if (mins < 18) for (const o of mineOut) if (o.name !== p.name && o.pos === myPg) up(`${o.name} out at his position (${o.min} min) → more minutes possible`);
+          if (m5 - m10 >= 4) meas('minUp', `Playing more lately (${m5} min last 5 vs ${m10} last 10)`, 'it usually carries on', up); if (m10 - m5 >= 4) meas('minDn', `Playing less lately (${m5} min last 5 vs ${m10} last 10)`, 'it usually carries on', dn);
+          if (p5 - p10 >= 4) meas('hot', `Scoring more lately (${p5} pts last 5 vs ${p10} last 10)`, 'hot run', up); if (p10 - p5 >= 4) meas('cold', `Scoring less lately (${p5} pts last 5 vs ${p10} last 10)`, 'cold run', dn); }
+        if (mins < 18) for (const o of mineOut) if (o.name !== p.name && o.pos === myPg) meas('benchPos', `${o.name} out at his position (${o.min} min)`, 'more minutes possible', up, o.missed);
         const a10 = k => avg(r10, k), M = [];
         for (const k of ['pts', 'reb', 'ast', 'tpm']) { const dr = DEF[O.abbr + '|' + myPg + '|' + k] || null, tr = TDEF[O.abbr + '|' + k] || null; if (!dr && !tr) continue;
           const sc = MSC(dr, tr), lean = sc >= 2 ? 'over' : sc <= -2 ? 'under' : 'even';

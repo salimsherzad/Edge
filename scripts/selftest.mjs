@@ -574,6 +574,21 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!fs.readFileSync('.github/workflows/learn.yml', 'utf8').includes('research/nba_h2h/factors_test.mjs')) throw new Error('nightly step missing');
     if (!fs.readFileSync('scripts/prob_engine.mjs', 'utf8').includes('movesOf(FX, M.beta, f.X)') || !fs.readFileSync('scripts/h2h.mjs', 'utf8').includes("unproven(FX, 'b2b')")) throw new Error('robot not wired');
     const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function h2hMovesHTML(mv)') || !app.includes('function h2hFactorsHTML(F)') || !app.includes('return h2hFactorsHTML(H2HF)')) throw new Error('app box missing'); }); }
+{ const T = await import('../research/nba_h2h/notes_test.mjs'), fs = await import('node:fs'); // notes test (v12.94): rule-of-thumb notes end with the measured size; unproven ones go grey
+  t('H2H notes test: rule + replay + note wording + wired', () => { if (T.verdictOf(6, 5, 96) !== 'real' || T.verdictOf(6, 5, 92) !== 'leans' || T.verdictOf(5, 5, 99) !== 'leans' || T.verdictOf(6, 1.5, 99) !== 'no' || T.verdictOf(4, 9, 99) !== 'no' || T.verdictOf(6, 0, 99) !== 'no') throw new Error('rule');
+    // tiny replay: team A's star (30 min, 20 pts) plays 6 games, then sits; his teammate must be flagged scoreOut (fresh) in game 7 only, and the star 'back' when he returns after 3 missed
+    const rows = [], mk = (g, d, p, tm, opp, min, pts) => rows.push({ g, d, p, tm, opp, pos: 'G', min, pts, reb: 3, ast: 2, tpm: 1 });
+    for (let i = 1; i <= 10; i++) { const d = `2026-11-${String(i * 2).padStart(2, '0')}`, g = 'g' + i; if (i <= 6 || i === 10) mk(g, d, 'Star', 'A', 'B', 30, 20); mk(g, d, 'Mate', 'A', 'B', 28, 10 + (i > 6 ? 4 : 0)); mk(g, d, 'Opp', 'B', 'A', 30, 15); }
+    const S = T.subjectsOf(rows), mate = S.filter(s => s.got.pts === 14 || s.got.pts === 10), fired = S.filter(s => s.f.scoreOut === 1);
+    if (fired.length !== 3 || fired.some(s => s.got.pts !== 14) || fired[0].fr.scoreOut !== 1) throw new Error('teammate-out replay ' + fired.length);
+    if (S.filter(s => s.f.back === 1).length !== 1 || !S.some(s => s.f.oppPos === 1)) throw new Error('back / opponent replay');
+    const NJ = { notes: [{ id: 'a', verdict: 'real', pct: 10.4, stat: 'points', fresh: { pct: 14 }, long: { pct: 1.3 } }, { id: 'b', verdict: 'no', pct: 0.8, stat: 'points' }, { id: 'c', verdict: 'few' }, { id: 'd', verdict: 'leans', pct: -8.9, stat: 'points' }] };
+    const a = T.noteOf(NJ, 'a', 0), al = T.noteOf(NJ, 'a', 5), b = T.noteOf(NJ, 'b'), d = T.noteOf(NJ, 'd');
+    if (a.v !== 'real' || !/^\+14% points in past games like this \(tested\)$/.test(a.t) || al.v !== 'in' || !/already out 5 games/.test(al.t) || b.v !== 'no' || !/no clear change in points/.test(b.t) || !/not in every period/.test(d.t) || T.noteOf(NJ, 'c') !== null || T.noteOf(null, 'a') !== null || T.noteOf(NJ, 'zz') !== null) throw new Error('note wording');
+    const j = JSON.parse(fs.readFileSync('data/sports/h2h_notes.json', 'utf8')); if (!(j.subjects > 20000) || j.periods !== 6 || j.notes.length !== T.NOTES.length) throw new Error('file shape');
+    for (const x of j.notes) { if (x.verdict === 'few') continue; if (x.per.length !== 6 || x.verdict !== T.verdictOf(x.ok, x.pct * x.dir > 0 ? x.pct : 0, x.luck) || !(x.n >= T.MINN)) throw new Error('row ' + x.id); }
+    const h = fs.readFileSync('scripts/h2h.mjs', 'utf8'); if (!fs.readFileSync('.github/workflows/learn.yml', 'utf8').includes('research/nba_h2h/notes_test.mjs') || !h.includes("meas('scoreOut'") || !h.includes("noteOf(NJ, 'back')")) throw new Error('not wired');
+    const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function h2hNotesHTML(N)') || !app.includes('return h2hNotesHTML(H2HN)')) throw new Error('app box missing'); }); }
 { const T = await import('../research/nba_h2h/rest_test.mjs'), fs = await import('node:fs'); // back-to-back rest (v12.72): sits are read from the box scores; the note only speaks when the test says it is real
   t('H2H back-to-back rest: cases + rule + note + wired', () => { const row = (g, d, p, tm, min) => ({ g, d, p, tm, min, pts: 1 }), R = [];
     for (let i = 0; i < 6; i++) for (const p of ['A', 'B', 'C']) R.push(row('g' + i, '2026-11-' + String(1 + 2 * i).padStart(2, '0'), p, 'XX', p === 'C' ? 10 : 34)); // 6 games every other day, A and B regulars, C bench

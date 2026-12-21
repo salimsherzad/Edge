@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 21",
+  "title": "Head-to-head notes now say what really happened in past games (v12.94)",
+  "items": [
+   "The green and red notes on the Head-to-head cards (\"X is out, more shots for him\", \"opponent missing a player\", \"back from missed games\", \"playing or scoring more lately\") were rules of thumb. The robot now replays each one on 32,303 past player-games every night and writes the real size on the card.",
+   "Held up: a 14+ point teammate out = +10% points (+14% in his first 3 games out, +5% later); main passer out = +11% assists for the guards; main rebounder out = +5% rebounds; bench player with a teammate out at his position = +31% minutes; first game back after 3+ missed games = -14% minutes and -9% points; playing more / less lately carries on; a cold scoring run carries on (-10%).",
+   "Did NOT hold up, now written in grey: \"opponent missing a scorer at his position\" (+0.8% points, nothing) and \"scoring more lately\" (a hot run did not carry over: -0.1%).",
+   "When a teammate has been out a long time the card now says his absence is already inside the player's recent numbers. New folded box under the Head-to-head section shows the full table. This explains the cards; it changes no pick."
+  ]
+ },
+ {
+  "date": "Dec 21",
   "title": "Kalshi lead test: \"passed once\" no longer shown as \"PROVEN\" (v12.93)",
   "items": [
    "The box said \"1 resting stream proven\" while its own second check, on new fills only, was fading. Now a signal says PROVEN only after it passes twice; until then it says PASSED ONCE, with its newest numbers.",
@@ -189,27 +199,6 @@
    "The three lab streams: \"with trend\" was shown as 82% won, +$68 a trade; honest is 70% won, -$4. \"More trades\": 73% -> 61%, -$20. \"Dip buy\": 60% -> 53%, -$21. Their live practice records also lost, which fits.",
    "Zones do pick better moments than random times (random loses $20-70 a trade), but not by enough to pay the $30 cost.",
    "Where: Trade tab > Strategy lab > \"Zone scalps: thousands of versions re-counted honestly\" (tap). The robot re-counts it every night. Nothing changed in the robot: Zone stays watch-only."
-  ]
- },
- {
-  "date": "Dec 19",
-  "title": "Two more fixes tested and turned down: bounce entries for lab shorts, skip-weekend for Crowd (v12.74)",
-  "items": [
-   "Lab shorts: waiting for a bounce before selling made them much worse (-33R to -95R / -156R on 6 months). Not used. The Strategy lab now has a folded box with all 3 fixes tested for the losing shorts.",
-   "Crowd: skipping weekend flips made less money ($10,037 vs $15,597 per Bitcoin, 1 of 3 periods better). Not added; noted on the Crowd card.",
-   "No trading rule changed today. Test files: research/bounce_entry_test.mjs and research/crowd_weekend_filter.mjs."
-  ]
- },
- {
-  "date": "Dec 19",
-  "title": "Model tickets: every ticket type now tested on a full season, re-checked every night (v12.73)",
-  "items": [
-   "Until now the Model tickets box showed a past test of only 28 days. It now covers 226 days the model never saw (Dec 2025 to now, last season + this one), split in 6 periods.",
-   "Result: the model's tickets won more often than the board's way of ranking in every one of the 6 periods in 14 of 15 ticket types.",
-   "Safest tickets: 2 legs won 90% (board way 75%), 3 legs 85% (64%), 4 legs 80% (54%), 6 legs 70% (40%).",
-   "The model is honest about its tickets: 6 safest legs, it expected 70.5% and won 69.7%.",
-   "This is still how often tickets win, not profit. Against real Kalshi prices (768 legs) there is still no value edge. A 70% ticket has to pay more than 1.43x just to break even.",
-   "Where: Sports > Model tickets > Honest record > \"All 15 ticket types on 226 past days\" (tap). Each ticket size also shows its worst period. The robot runs the test again every night by itself. Paper only: no pick or rule changed."
   ]
  }
 ]
