@@ -298,3 +298,11 @@ strict resting-order fills (target only when price trades $5 through it, stops $
 0%-0.03%, 6 periods, random times, and the year before as unseen data. Rule fixed first.
 Dec 21: NO VERSION PASSES. Before any fee: +$1 to +$12 a trade this year, -$9 to -$36 the year before. At 0.02% a side: -$18 to -$28
 this year, -$50 to -$77 the year before. 0% maker: zl15b +$5 this year (t 0.3), -$35 the year before. The cost was not the whole loss.
+
+## Our own 15-minute read: `kalshi15_own/past_test.mjs`
+`node research/kalshi15_own/past_test.mjs BTC 64` -> kalshi15_own/past_test_BTC.json. Chance of finishing above Kalshi's target from the real
+Coinbase price: z = ln(price / target) / (1-minute move size x sqrt(minutes left + 0.5)), bell curve (scripts/kalshi15_own.mjs). Kalshi's
+own targets and results, 6,067 Bitcoin rounds Oct 18 - Dec 21: right 70.1% / 80.6% / 90.0% at 10 / 5 / 2 minutes left (both halves the
+same), well calibrated at 10 minutes (said 85 -> was 86), too careful at 2 minutes (said 75 -> was 87). Last-3-minutes direction near the
+target: 52-55%, worse than the read, left out. Not compared with Kalshi's price in the past (no old prices here): the live board grades
+both every round (data/kalshi_flow.json on 'live', board.rec).
