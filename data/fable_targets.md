@@ -571,6 +571,23 @@
   the follower is near its target, order flow, news minutes from market_brief.json). BNB often has no fresh Coinbase candle: then Kalshi only.
 
 ## T4 Reliability
+- DONE Dec 21 (v12.90, PR #73): SERVER RESTART LOOP ENDED. The server saved its 4-5 files as 4-5 commits within ~6 s; Railway skips a lone
+  data commit (watchPatterns) but really deploys commits that arrive inside its ~10 s check. Deployments API, 300 commits, 11.4 h: alone
+  6 of 117 deployed (code merges), bursts of 4-5: 41 of 41 (94 deployments) -> a restart about every 16 min since at least Dec 17 (the
+  "hourly" Kalshi lab report ran every 16 min; board 10-min record n = 0; 41 empty boards on 'live' since 08:00 UTC; labs' memory reset).
+  scripts/gh_commit.mjs commitFiles (blobs -> tree -> commit -> non-forced ref update, retry on a moved branch); server/run.mjs push() uses
+  it, fallback = old Contents API file by file 20 s apart (off after 3 fails in a row until the next start); fetchFile (files over 1 MB by
+  blob id: robot.json is 0.9 MB); REFRESH list every 30 min (zone_coins_test, crowd_years, strategy_library, lesson_streams,
+  open_scalps_test: they were fresh only because of the restarts; ADD any new workflow-made file a server script reads from disk);
+  stall guard (no finished robot pass in 20 min -> exit, Railway restarts); gh() 60 s timeout. Board: snapshots + waiting grades in
+  board.sn, last rows of the same round shown until the first answer, BD.ready. Selftest 211.
+  VERIFIED LIVE 11:44 UTC: "Robot update (server)" = ONE commit with 4 files, its Railway deployment went 'inactive' in 10 s, server stayed
+  up (single saves 11:39 / 11:40 also through the new path: commit dates end +00:00, the old path wrote -05:00).
+  NEXT check each run: gh api '.../deployments?environment=ingenious-energy%20%2F%20production' -> data commits 'inactive', 'success' only
+  after code merges; Kalshi lab commits ~60 min apart; board.rec.h[10].n grows ~36 an hour. If saves show as 4 commits 20 s apart the
+  one-commit way failed on the server (fallback): read why (token permission?). Now that the server lives for days, watch for slow leaks:
+  if restarts appear with no commit near them, it is the stall guard or memory. Idea: write the server's start time + restart reason into
+  robot.json (summary.server) so the app can show "server up since".
 - DONE Dec 19 (v12.76, PR #61): STALE-FEED GUARD. Coinbase halted BTC-USD 16:04-18:13 UTC; candles kept coming flat with zero volume, so the
   old "candle older than 30 min" check never fired. scripts/feed_guard.mjs (feedState: last trade > 180 s = halt; newest closed 15-min candle
   > 30 min old = gap; zero-volume candle in the last 3 closed = reopen) -> robot.mjs 'stale' (all entries + Kalshi bets), lab.mjs waits while
@@ -663,3 +680,4 @@
 - Dec 21 (live with Salim, same session): did T8 simple 15-minute page (v12.87, PR #70).
 - Dec 21 (same session): FIXED (PR #71) the live board held only Bitcoin on the server (25 per-series searches a window were refused by Kalshi). Tickers are SERIES-YYMMMDDHHMM-MM (New York closing time), so createBoard now sends ONE 'tickers=' request per tick (windowTag). Verified on 'live': board 25 rows, 28 s old.
 - Dec 21 (live with Salim, same session): did T8 part 2 (v12.88, PR #72): board on top of the app, own read + confidence + self-grading.
+- Dec 21 (2nd run): alive (kalshi_flow 11:13 UTC, robot.json 11:12 UTC, sports robot 10:00 UTC OK, h2h Dec 21, learn Dec 20 15:18 UTC OK, selftest PASS 208). BROKEN: the board on 'live' was empty at 11:13 -> traced to the server restarting every ~16 min (its own 4-commit saves made Railway redeploy). Did T4 one-commit save (v12.90, PR #73), verified live at 11:44 UTC. Open PRs #2 / #6 / #7 old, left. Next run: T8 NEXT 1 (board own read vs Kalshi once 300+ rounds, now that the record fills) or T3 NEXT 2 (news-minute signal) or T1 / T2 upkeep.

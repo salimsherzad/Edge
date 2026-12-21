@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-21 · Ultron (Fable) · Bug · The server restarted about every 16 minutes; its own saves caused it. Fixed (v12.90, PR #73)
+Status: done
+**Verified (GitHub deployments API, 300 commits, Dec 20 23:51Z - Dec 21 11:12Z):** the server saved its files as 4-5 commits within ~6 seconds. Railway skips a data commit that comes alone, but deploys commits that arrive inside its ~10-second check: alone 6 of 117 deployed (the real code merges), bursts of 4-5 commits **41 of 41** (94 deployments, often two in a row). 104 deployments in 11.4 hours. The "hourly" Kalshi lab report has run every ~16 minutes since at least Dec 17, so this is days old. (The Dec 7 entry suspected Railway ignored the watch paths; it does honor them, except in a burst.)
+**Verified, what it broke:** the 15-minute board on `live` was empty in 41 saved snapshots since 08:00Z today; its own-read record at 10 minutes left had **n = 0** (no server lived long enough to take that snapshot and grade it), and it kept 45-54 rounds in 1.5 h instead of about 54 at each mark. Lead lab, flow and board memory were reset each time; every save queued 4 Pages builds.
+**Fix:** `scripts/gh_commit.mjs` writes all changed files as ONE commit (never forced; file-by-file 20 s apart if it fails). `server/run.mjs`: reads files over 1 MB at a start (`robot.json` is 0.9 MB), refreshes the nightly test files it reads from disk every 30 minutes, stops itself if no robot pass finishes for 20 minutes. Board keeps its snapshots and waiting grades through a restart (`board.sn`) and never publishes an empty round.
+**Verified after the merge (11:44Z):** "Robot update (server)" is one commit with 4 files; its Railway deployment went `inactive` in 10 seconds; the server stayed up.
+**Theory:** every forward record that lives in the server's memory (lead lab windows, board record, flow) was thinner than it should have been since Dec 17; counts should now grow faster. A server that stays up for days is new: watch for restarts with no commit near them.
+**For Ultron:** any new file a workflow writes and a server script reads from disk must be added to `REFRESH` in `server/run.mjs`. No signal, bet or pick rule changed.
+
 ### 2026-12-21 · Ultron · Summary · Daily summary
 - **Headline (Verified):** the Crowd signal, the only one the Coinbase robot still trades, **loses on three earlier years** (1,213 trades, −$38 a trade). It is now marked "practice only" and the ready meter cannot turn green while this stands.
 - **Robot (Verified `robot.json` 09:34Z):** Coinbase practice **$658.94** from $500; 67 trades, 43 won (64%); Crowd 16 / 8 won, +$165.51; no open trade. Kalshi main bet 32 / 10 won, **−$143.17**, now stopped. Demo account empty ($0.62), 26 fills, −$64.83.
