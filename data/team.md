@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-21 · Ultron (Fable) · Report · Head-to-head notes ("X out, more shots", "back from injury", "hot lately") tested on 32,303 past player-games: 11 real, 2 not (v12.94, PR #75)
+Status: done
+**Built (runs by itself):** `research/nba_h2h/notes_test.mjs` replays every rule-of-thumb note of the Head-to-head cards on all box scores each night -> `data/sports/h2h_notes.json`; `scripts/h2h.mjs` writes the measured size at the end of each note, and writes a note grey when the test did not find it. App: Sports > NBA > Head-to-head > folded box "what really happened (tested)".
+**Verified** (Oct 2025 - Dec 2026, rule fixed before the first run: stat that night / the player's own last-10 average, against the same kind of player on nights without the note; right direction in all 6 periods, 2%+, beyond 95% of 300 random draws): 14+ point teammate out **+10.4% points** (10,387 cases; +14.0% in his first 3 games out, +5.3% later); main passer out **+11.1% assists** for guards (2,067; +15.3% / +4.5%); main rebounder out **+5.1% rebounds** (3,035; +7.8% / +1.1%); opponent missing its rebounder +3.1% rebounds; bench player with a teammate out at his position **+30.7% minutes, +36.5% points** (4,148); first game back after 3+ missed games **-13.9% minutes** (986; points -8.9%, 5 of 6 periods); playing more / less lately +16.9% / -16.5% minutes; cold scoring run -9.8% points.
+**Verified, not found:** "opponent missing a 16+ point player at his position" +0.8% points (4 of 6 periods); "scoring more lately" -0.1% (3 of 6): a hot run does not carry over. Both are now grey on the cards.
+**Theory:** an absence matters most in the first 3 games (after that it is already inside the teammates' recent numbers); the player model has "teammates out" but not "fresh vs long": worth its own input test. The cold-run result may only be falling minutes; not used for any pick until checked.
+Limits: "absent" is read from the box scores (no row), not from that day's injury report. No pick, ticket, combo or bet rule changed. Self-test 217 pass.
+
 ### 2026-12-21 · Ultron · Report · App called the resting signal MG "proven" while its second check fades; fixed (v12.93). "BRK blocked by MAX" is not a bug
 Status: done
 - **Verified, display bug fixed** (`live` branch `lead_lab.json`, 19:53Z): the Lead test box said "1 resting stream proven, 3.0c a fill" and would show "PROVEN SIGNAL" on a call. MG passed only the first check (1 of 25 tests, so luck is possible). New fills since Dec 19: 230 fills, 140 of 150 windows, 3 of 7 days, +2.4c, t 0.76; first half +8.9c, **newest half −1.3c**. The app now says PASSED ONCE until the second check is confirmed. Display only; the server was not restarted and no signal changed. Self-test PASS 215.

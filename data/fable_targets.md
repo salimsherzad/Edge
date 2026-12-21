@@ -250,7 +250,22 @@
   Ideas: a shots-on-goal chance model for the NHL like the NBA engine (the box file has everything: walk-forward on 4,768 games, compare
   with Kalshi / sportsbook shot lines before calling anything value); line-mates (who he skates with) are not in the ESPN box score; names
   open no player page yet; WNBA (season starts in May) and college basketball the same way.
-- NEXT: (1) DONE, see above; (2) the per-stat sizes could replace the rules of thumb in h2h.mjs up / dn notes
+- DONE Dec 21 (v12.94, PR #75): NOTES TEST (was NEXT 2). research/nba_h2h/notes_test.mjs -> data/sports/h2h_notes.json (nightly step in
+  learn.yml after the rest test, 8 s). Every rule-of-thumb note of h2h.mjs replayed on all box scores with the card's conditions (absent =
+  18+ min regular with no row, missed <= 20 games; FRESH = missed 0-2 before tonight, LONG = 3+). 32,303 player-games, 6 periods, 300 random
+  draws, stat / own last-10 average vs the same kind of player without the note. REAL (6 of 6): main passer out +11.1% ast (fresh +15.3%,
+  long +4.5%), main rebounder out +5.1% reb (+7.8% / +1.1%), 14+ pt teammate out +10.4% pts (+14.0% / +5.3%), opponent missing rebounder
+  +3.1% reb, bench + teammate out at his position +30.7% min / +36.5% pts, back after 3+ missed -13.9% min (pts -8.9%, 5 of 6 = leans),
+  minutes up / down lately +16.9% / -16.5%, cold run -9.8% pts. NOT FOUND: opponent missing a 16+ pt player at his position (+0.8%, 4 of 6),
+  hot run (-0.1%, 3 of 6). noteOf(NJ, id, missed) -> h2h.mjs meas(): note ends "+14% points in past games like this (tested)"; not found /
+  long absence under 2% = grey. outs() now carries 'missed'. App: folded box h2hNotesHTML under the rest box. Selftest 217.
+  NEXT check: h2h_notes.json 'ran' = today after the nightly learn run; after the next sports run h2h.json changes contain "(tested)" endings
+  (Dec 21 dry run: 345 notes; green 559 -> 501, grey 690 -> 701, red 404 -> 451 because "missed the team's last N games" is now red).
+  Ideas: the same sizes as INPUTS to the engine are already there ("teammates out" is proven in factors_test), but fresh vs long absence is
+  NOT in the model: test "teammate out, first 3 games" as its own input in research/nba_prob/inputs_test.mjs (the gap +14% vs +5% is big);
+  cold run -9.8% vs the Dec 17 pattern test "none passed": check whether cold is just falling minutes (control for minDn) before using it;
+  the h2h-branch notes (last 5 vs his games against this team) and the weak-spot "why" lines are still untested wording.
+- NEXT: (1) DONE, see above; (2) DONE Dec 21, see above (was: the per-stat sizes could replace the rules of thumb in h2h.mjs up / dn notes
   ("X out -> more shots") with the measured size; (3) other leagues with ESPN box scores (NFL, NHL, WNBA, college).
 
 ## T1 Player-probability engine (main)
@@ -698,3 +713,4 @@
 - Dec 21 (live with Salim, same session): did T8 part 2 (v12.88, PR #72): board on top of the app, own read + confidence + self-grading.
 - Dec 21 (2nd run): alive (kalshi_flow 11:13 UTC, robot.json 11:12 UTC, sports robot 10:00 UTC OK, h2h Dec 21, learn Dec 20 15:18 UTC OK, selftest PASS 208). BROKEN: the board on 'live' was empty at 11:13 -> traced to the server restarting every ~16 min (its own 4-commit saves made Railway redeploy). Did T4 one-commit save (v12.90, PR #73), verified live at 11:44 UTC. Open PRs #2 / #6 / #7 old, left. Next run: T8 NEXT 1 (board own read vs Kalshi once 300+ rounds, now that the record fills) or T3 NEXT 2 (news-minute signal) or T1 / T2 upkeep.
 - Dec 21 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:12 UTC, sports robot 17:25 UTC OK: h2h + nhl_h2h + prob + combos + price_blend + book_record for Dec 21 (10 games), learn 17:28 UTC OK: zone_maker / variants / studies / h2h_factors today, news 17:10 UTC, watch 14:43 UTC; server: data commits single, board.rec 10-min n = 234 (own 158 / Kalshi 157 right)). Vision bridge still fails (OpenAI credits, Salim's call). Open PRs #2 / #6 / #7 old, left. Did T1 sportsbook anchor (v12.92, PR #74). Next run: T3 NEXT 2 (news-minute signal; few events, so set the rule first) or T0 upkeep; check book_anchor today.lines.
+- Dec 21 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 21:59 UTC, sports robot 22:02 UTC OK: h2h + prob + book_anchor (1,795 lines, first same-run day file) for Dec 21 (10 games), news 21:43 UTC; Vision bridge still failing, Salim's call). Open PRs #2 / #6 / #7 old, left. Did T0 notes test.
