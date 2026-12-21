@@ -87,6 +87,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: node research/zone_coins/maker.mjs  # v12.86 -> data/zone_maker.json (app Strategy lab box)
+      - name: 15-minute markets - who moves with Bitcoin (Kalshi's settled results, about 2 months; groups for live15.html)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: node scripts/kalshi15_board.mjs 70  # v12.87 -> data/kalshi15_groups.json (simple page live15.html)
       - name: Save results
         run: |
           git config user.name "edge-robot"

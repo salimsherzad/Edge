@@ -126,10 +126,15 @@ async function putLive(f, obj, msg) { if (!(await gh('git/ref/heads/live'))) { c
 let FL = null, lastFlowSave = 0;
 try { let prev = null; if (TOKEN) { try { const j = await gh('contents/data/kalshi_flow.json?ref=live'); if (j && j.content) { const o = JSON.parse(Buffer.from(j.content, 'base64').toString()); prev = { hist15: o.hist15 || [], hist1: o.hist1 || [] }; } } catch (e) { } }
   FL = (await import('../scripts/kalshi_flow.mjs')).createFlow(prev); log('kalshi bet flow on: every 8s'); } catch (e) { log('kalshi flow failed to start', e.message); }
+// 15-MINUTE BOARD (v12.87, Dec 21, Salim: a simple UP / DOWN page for crypto, commodities, FX and Treasuries): scripts/kalshi15_board.mjs reads
+// Kalshi's live price of every listed 15-min market every 10 s (one request); it rides inside data/kalshi_flow.json ('board') so the phone needs no extra read.
+let BD = null; try { BD = (await import('../scripts/kalshi15_board.mjs')).createBoard(); log('15-minute board on: every 10s'); } catch (e) { log('15-minute board failed to start', e.message); }
+if (BD) (async () => { await sleep(12e3); for (;;) { const t0 = Date.now(); try { await Promise.race([BD.tick(), new Promise((_, rej) => setTimeout(() => rej(new Error('board tick timed out')), 60e3))]); } catch (e) { log('15-minute board error', String(e && e.message || e).slice(0, 160)); }
+  await sleep(Math.max(2000, 10e3 - (Date.now() - t0))); } })();
 // Watchdog (v11.88, Dec 10): a hung request froze this loop at 3:00:39 AM ET; each step now gives up after 90 s / 60 s and the loop goes on.
 const within = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' timed out')), ms))]);
 if (FL) (async () => { await sleep(5e3); for (;;) { const t0 = Date.now(); try { await within(FL.tick(), 90e3, 'flow tick'); } catch (e) { log('kalshi flow error', String(e && e.message || e).slice(0, 160)); }
-  try { if (TOKEN && FL.dirty && Date.now() - lastFlowSave > 45e3) { await within(putLive('data/kalshi_flow.json', FL.state(), 'Kalshi bet flow (server)'), 60e3, 'flow save'); FL.clean(); lastFlowSave = Date.now(); } } catch (e) { log('kalshi flow save failed', String(e && e.message || e).slice(0, 160)); }
+  try { if (TOKEN && (FL.dirty || (BD && BD.dirty)) && Date.now() - lastFlowSave > 45e3) { await within(putLive('data/kalshi_flow.json', BD ? { ...FL.state(), board: BD.state() } : FL.state(), 'Kalshi bet flow (server)'), 60e3, 'flow save'); FL.clean(); if (BD) BD.clean(); lastFlowSave = Date.now(); } } catch (e) { log('kalshi flow save failed', String(e && e.message || e).slice(0, 160)); }
   await sleep(Math.max(2000, 8e3 - (Date.now() - t0))); } })();
 // LEAD LAB (v12.04, Dec 11, Fable builder T3): self-grading forward test of "Bitcoin just jumped on a big exchange; is Kalshi's 15-min price
 // still stale?" (scripts/lead_lab.mjs). Read-only, paper only, SHADOW mode (the robot never bets from it). Checks every second; its record
