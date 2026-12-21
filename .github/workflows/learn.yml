@@ -83,6 +83,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: node research/zone_coins/variants.mjs  # v12.75 -> data/zone_variants.json (app Strategy lab box)
+      - name: Zone with resting-order costs (maker fee cases, strict fills, this year + the saved year before; uses the candles fetched above)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node research/zone_coins/maker.mjs  # v12.86 -> data/zone_maker.json (app Strategy lab box)
       - name: Save results
         run: |
           git config user.name "edge-robot"

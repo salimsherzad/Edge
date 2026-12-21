@@ -1,5 +1,14 @@
 [
  {
+  "date": "Dec 21",
+  "title": "Zone trade with cheaper \"waiting\" orders: tested, still no profit (v12.86)",
+  "items": [
+   "Trade > Strategy lab has a new box: \"Zone with cheaper waiting orders\". A Zone trade waits at its price to get in and waits again at its target, and waiting orders pay a smaller fee than orders that hit the market. So the question was: is the flat $30 per Bitcoin we charge in every test too harsh, and would real, cheaper fees leave a profit?",
+   "Answer: no. Counted strictly (a waiting target only counts when the price goes $5 past it; a stop sells $10 worse than its price), the four Zone versions make only +$1 to +$12 a trade BEFORE any fee this year, and they LOSE before any fee in the year before (-$9 to -$36). At 0.02% each side they lose $18 to $28 a trade this year and $50 to $77 the year before. Even with a 0% fee for waiting orders, none is up in both years.",
+   "So the fee was not the whole problem: there is no edge to protect. The Zone trade stays retired. The test re-runs every night by itself. No robot rule changed."
+  ]
+ },
+ {
   "date": "Dec 20",
   "title": "NHL head-to-head: Utah fix, no more wrong \"different team\" note (v12.85)",
   "items": [
@@ -199,17 +208,6 @@
    "Result on 225 past days (564,397 player lines, earlier games only): together they lowered the model's error in all 6 periods on one measure and in 5 of 6 on the other (the first period, Dec 2025, missed by a hair). The best 20% of board picks hit 83.0% (82.9% without). The rule needs every period on both measures, so it stays OFF. Tonight's chances did not change.",
    "It is re-tested every night with the newest games and switches on by itself the day it passes. Where: Sports > NBA > Model chances > \"New inputs being tested\" (yellow = better in 5 of 6).",
    "The nightly test got more room to finish (it now runs 17 versions of the model)."
-  ]
- },
- {
-  "date": "Dec 17",
-  "title": "Kalshi 15-min: a signal that passes its test now gets a second, fresh test by itself - and one is close (v12.66)",
-  "items": [
-   "One signal in the robot's Kalshi paper test is close to passing for the first time: when Bitcoin on the big exchange (OKX) is about $14 or more ahead of Coinbase, the robot leaves a paper order at the buyers' price on that side for 60 seconds instead of paying the ask. Live record since Dec 13: 580 filled orders in 278 windows, won 56% at 52c, +4.4c a fill, up on 5 of 6 days; the opposite side lost 5.0c. It has every number it needs except the 7th day, which comes on Dec 18 (evening, New York time).",
-   "Why not celebrate yet: 25 tests run side by side, so one of them can pass by luck. And this is a paper order: a real order has to win the race for a place in the line.",
-   "New: the moment any signal passes, the robot starts a second record for it from zero by itself, with only the bets made after that moment, and follows it with $5 paper bets (a paper wallet with its worst dip). It must pass the same bar again on the new record alone (150+ windows, 7+ days, profit in both halves, more than luck) to be CONFIRMED. If the new record is at or below zero by then it is FAILED and never called again. The record cannot be restarted.",
-   "While a followed signal's order is waiting, the box shows \"WAIT TO BUY UP / DOWN at ..c\" (paper).",
-   "Where: Trade tab > Lead test box > \"Second check - does a winner keep winning?\". Today it shows the closest signal and its day count. Paper only; no bet rule and no real order changed."
   ]
  }
 ]
