@@ -14,8 +14,11 @@ export function indexBox(B) { const byP = new Map(), byG = new Map(), byT = new 
   for (const g of games) { for (const t of g.tm) put(byT, t[0], g); for (const r of g.p) put(byP, r[P.id], { g, r }); for (const r of g.g) put(byG, r[G.id], { g, r }); }
   return { games, byP, byG, byT }; }
 // one game of one player as a plain line for the app (only his role's numbers)
-export function lineOf(e, role) { const { g, r } = e, me = g.tm[r[0]], op = g.tm[1 - r[0]];
-  const o = { d: g.d, tm: me[1], opp: op[1], ha: me[3] ? 'H' : 'A', res: (me[2] > op[2] ? 'W ' : 'L ') + me[2] + '-' + op[2] };
+// A team keeps its id when its short name changes (Utah was "UTAH" in 2024-25, "UTA" since): 'ab' (team id -> today's short name, abbrMap)
+// makes old games carry today's name, so the app shows one name and "he was on a different team" is never said about the same team.
+export function abbrMap(games) { const m = new Map(); for (const g of games) for (const t of g.tm) if (!m.has(t[0])) m.set(t[0], t[1]); return m; } // games newest first
+export function lineOf(e, role, ab) { const { g, r } = e, me = g.tm[r[0]], op = g.tm[1 - r[0]], nm = t => (ab && ab.get(t[0])) || t[1];
+  const o = { d: g.d, tm: nm(me), opp: nm(op), ha: me[3] ? 'H' : 'A', res: (me[2] > op[2] ? 'W ' : 'L ') + me[2] + '-' + op[2] };
   if (role === 'G') { o.sa = r[G.sa]; o.sv = r[G.sv]; o.ga = r[G.ga]; o.toi = Math.round(r[G.toi] / 60); }
   else { o.toi = r1(r[P.toi] / 60); o.g = r[P.g]; o.a = r[P.a]; o.pts = r[P.g] + r[P.a]; o.s = r[P.s]; o.pp = r1(r[P.pp] / 60); if (role === 'D') o.bs = r[P.bs]; }
   return o; }

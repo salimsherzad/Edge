@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 20",
+  "title": "NHL head-to-head: Utah fix, no more wrong \"different team\" note (v12.85)",
+  "items": [
+   "Sports > NHL > Head-to-head: Utah's short name changed from UTAH (last season) to UTA (this season). The app treated them as two teams, so Utah's players (Keller, Schmaltz, Cooley...) got a wrong note \"some of these games were with UTAH: different team\". It is the same team; the note is gone and old games now show today's name.",
+   "The numbers were always right (games are matched by the team's id, not its name). Only the note and the name shown were wrong.",
+   "The robot's self-check had been failing since Utah's next game appeared in the list. It passes again (202 checks), and a new check makes sure a renamed team keeps one name."
+  ]
+ },
+ {
+  "date": "Dec 20",
   "title": "Best overs: a mix of Claude's chance and the model's chance is now tested too (v12.84)",
   "items": [
    "Sports > NBA > Best overs > \"Claude's chance or the model's chance: who is more right?\" has a new part: \"A mix of both chances\". Claude reads the day's news, the model reads every box score, so a third number mixes the two half and half and is scored on the same picks.",
@@ -201,17 +210,6 @@
    "New: the moment any signal passes, the robot starts a second record for it from zero by itself, with only the bets made after that moment, and follows it with $5 paper bets (a paper wallet with its worst dip). It must pass the same bar again on the new record alone (150+ windows, 7+ days, profit in both halves, more than luck) to be CONFIRMED. If the new record is at or below zero by then it is FAILED and never called again. The record cannot be restarted.",
    "While a followed signal's order is waiting, the box shows \"WAIT TO BUY UP / DOWN at ..c\" (paper).",
    "Where: Trade tab > Lead test box > \"Second check - does a winner keep winning?\". Today it shows the closest signal and its day count. Paper only; no bet rule and no real order changed."
-  ]
- },
- {
-  "date": "Dec 17",
-  "title": "Your Dec 16 player rules tested as model inputs: none is strong enough yet, all five stay in the nightly test (v12.65)",
-  "items": [
-   "Five new inputs were built into the player model from your Dec 16 rules and tested on 224 past days (563,000 lines, 6 periods, earlier games only). The rule is the same as always: an input is switched on only if it makes the model more accurate in every period.",
-   "Two games in a row below his level (or above it): real but small. Better in 5 of 6 periods. A player who was low twice in a row tends to stay a little lower, so your warning is right; he is not \"due\" to bounce back.",
-   "Boom-or-bust players (results spread wider than usual): the model can now give such a player a wider curve, so a low target is less safe for him. Better in 4 of 6 periods, and the model's best picks hit 82.6% with it against 82.8% without. Not switched on.",
-   "His middle game instead of his average, his low nights, and minutes that jump around: no gain (better in 2 of 6 periods each).",
-   "Nothing changed in tonight's chances, combos or tickets. All five are re-tested every night with the newest games and switch on by themselves the day they pass. See Sports > NBA > Model chances > \"New inputs being tested\"."
   ]
  }
 ]

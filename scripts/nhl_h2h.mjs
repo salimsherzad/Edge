@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, readJSON, getJSON } from './lib.mjs';
 import { readBox, writeBox, missingIds, seasonIds, addGames, pool, API, P, G, nyDay } from './nhl_box.mjs';
-import { r1, indexBox, lineOf, avgOf, targetsOf, teamRanks, rankWord, dayBefore, sideOf, measure, measuredFor, M_ROLES, M_CONDS, START } from './nhl_h2h_lib.mjs';
+import { r1, indexBox, abbrMap, lineOf, avgOf, targetsOf, teamRanks, rankWord, dayBefore, sideOf, measure, measuredFor, M_ROLES, M_CONDS, START } from './nhl_h2h_lib.mjs';
 const OUT = 'data/sports/nhl_h2h.json', now = Date.now(), prev = readJSON(OUT, null), today = nyDay(now);
 let SB = await getJSON(`${API}/scoreboard?dates=${today.replace(/-/g, '')}`); let season = (SB.season && SB.season.year) || (((SB.events || [])[0] || {}).season || {}).year || null;
 const ok2 = x => x.c && x.c.competitors.length === 2 && [2, 3].includes(x.e.season && x.e.season.type), evOf = sb => (sb.events || []).map(e => ({ e, c: e.competitions[0] })).filter(ok2);
@@ -28,6 +28,7 @@ if (Object.keys(B.games).length < 500 && season) { for (let s = season - 3; s <=
 else added = (await addGames(B, await missingIds(B, 3, now))).ok;
 if (added) writeBox(B);
 const I = indexBox(B); if (!season) season = I.games.length ? I.games[0].s : null;
+const AB = abbrMap(I.games); // team id -> short name (newest game on file; tonight's own name is set below)
 const RK = teamRanks(I.games, season), MEAS = measure(I.games), nameOf = id => B.names[id] || 'Player ' + id;
 
 // ---------- 2. the games that have not started ----------
@@ -67,8 +68,8 @@ function teamOf(tc, oc, odds, gday) { const id = String(tc.team.id), oid = Strin
     if (tot != null && (tot >= 6.5 || tot <= 5.5)) { const cond = tot >= 6.5 ? 'high' : 'low', m = measuredFor(MEAS, role === 'F' ? 'FP' : 'D', cond); if (m && m.verdict !== 'no' && Math.abs(m.pct) >= SHOW) meas(cond, `${cond === 'high' ? 'High' : 'Low'}-scoring game expected (total ${tot})`, 'in such games'); }
     return ch; };
   const CM = { F: common('F'), D: common('D') };
-  const players = shown.map(c => { const role = c.role, all = I.byP.get(c.pid) || [], vs = all.filter(e => e.g.tm[1 - e.r[P.ti]][0] === oid).slice(0, 5), h2h = vs.map(e => lineOf(e, role)), recent = all.slice(0, 5).map(e => lineOf(e, role));
-    const sl = c.es.map(e => lineOf(e, role)), ch = [], add = (s, d = 0) => ch.push({ s, d }); for (const x of [...h2h, ...recent]) delete x.pp;
+  const players = shown.map(c => { const role = c.role, all = I.byP.get(c.pid) || [], vs = all.filter(e => e.g.tm[1 - e.r[P.ti]][0] === oid).slice(0, 5), h2h = vs.map(e => lineOf(e, role, AB)), recent = all.slice(0, 5).map(e => lineOf(e, role, AB));
+    const sl = c.es.map(e => lineOf(e, role, AB)), ch = [], add = (s, d = 0) => ch.push({ s, d }); for (const x of [...h2h, ...recent]) delete x.pp;
     if (c.status) add(`${c.status} (injury report)`, isOut(c.status) ? -1 : 0);
     const other = [...new Set(h2h.filter(x => x.tm !== abbr).map(x => x.tm))]; if (other.length) add(`Some of these games were with ${other.join(' / ')}: different team, different role now`);
     // more or less ice time lately: last 3 games vs his games before them this season
@@ -82,8 +83,8 @@ function teamOf(tc, oc, odds, gday) { const id = String(tc.team.id), oid = Strin
   const prob = ((tc.probables || [])[0] || null), probId = prob && prob.athlete ? String(prob.athlete.id) : null, probSt = prob && prob.status ? prob.status.name || prob.status.type : null;
   const starts = new Map(); for (const g of last10) { const ti = g.tm.findIndex(t => t[0] === id); for (const r of g.g) if (r[G.ti] === ti && r[G.toi] >= START) starts.set(r[G.id], (starts.get(r[G.id]) || 0) + 1); }
   const gids = [...new Set([...(probId ? [probId] : []), ...[...starts.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0])])].filter(pid => { const ro = R ? R.get(pid) : null; return pid === probId || !R || (ro && !isOut(ro.status)); }).slice(0, 2);
-  for (const pid of gids) { const ro = R ? R.get(pid) : null, all = (I.byG.get(pid) || []).filter(e => e.r[G.toi] >= START), vs = all.filter(e => e.g.tm[1 - e.r[G.ti]][0] === oid).slice(0, 5), h2h = vs.map(e => lineOf(e, 'G')), recent = all.slice(0, 5).map(e => lineOf(e, 'G'));
-    const sl = all.filter(e => e.g.s === season).map(e => lineOf(e, 'G')), ch = [], add = (s, d = 0) => ch.push({ s, d }), n10 = starts.get(pid) || 0;
+  for (const pid of gids) { const ro = R ? R.get(pid) : null, all = (I.byG.get(pid) || []).filter(e => e.r[G.toi] >= START), vs = all.filter(e => e.g.tm[1 - e.r[G.ti]][0] === oid).slice(0, 5), h2h = vs.map(e => lineOf(e, 'G', AB)), recent = all.slice(0, 5).map(e => lineOf(e, 'G', AB));
+    const sl = all.filter(e => e.g.s === season).map(e => lineOf(e, 'G', AB)), ch = [], add = (s, d = 0) => ch.push({ s, d }), n10 = starts.get(pid) || 0;
     if (pid === probId) add(`${/confirm/i.test(probSt || '') ? 'Confirmed' : 'Expected'} to start tonight (ESPN)`, 0); else add(probId ? `Not the expected starter tonight (${nameOf(probId)} is)` : 'Starter not announced yet', probId ? -1 : 0);
     add(`Started ${n10} of ${abbr}'s last ${last10.length} games`);
     if (ro && ro.status) add(`${ro.status} (injury report)`, isOut(ro.status) ? -1 : 0);
@@ -100,11 +101,12 @@ function teamOf(tc, oc, odds, gday) { const id = String(tc.team.id), oid = Strin
   return { id, abbr, name: tc.team.displayName, home, b2b: b2b ? 1 : 0, out: gone.map(g => `${g.name} (${g.pos}, ${g.status})`), context, players }; }
 
 const mlOf = o => { const v = o && o.moneyline && o.moneyline.home && o.moneyline.home.close && o.moneyline.home.close.odds, n = v == null ? NaN : +String(v).replace('+', ''); if (Number.isFinite(n) && n !== 0) return n; const h = o && o.homeTeamOdds && +o.homeTeamOdds.moneyLine; return Number.isFinite(h) && h !== 0 ? h : null; };
+for (const { c } of pre) for (const t of c.competitors) if (t.team && t.team.abbreviation) AB.set(String(t.team.id), t.team.abbreviation);
 const games = []; for (const { e, c } of pre) { try { const o = (c.odds || [])[0] || null, home = c.competitors.find(t => t.homeAway === 'home'), away = c.competitors.find(t => t.homeAway === 'away');
     const odds = o ? { line: o.details || null, total: o.overUnder != null ? +o.overUnder : null, ml: mlOf(o) } : null, gday = nyDay(c.date);
-    const hid = String(home.team.id), aid = String(away.team.id), series = (I.byT.get(hid) || []).filter(g => g.tm.some(t => t[0] === aid)).slice(0, 5).map(g => ({ d: g.d, score: `${g.tm[0][1]} ${g.tm[0][2]} - ${g.tm[1][1]} ${g.tm[1][2]}`, win: g.tm[0][2] > g.tm[1][2] ? g.tm[0][1] : g.tm[1][1] }));
+    const hid = String(home.team.id), aid = String(away.team.id), series = (I.byT.get(hid) || []).filter(g => g.tm.some(t => t[0] === aid)).slice(0, 5).map(g => ({ d: g.d, score: `${AB.get(g.tm[0][0]) || g.tm[0][1]} ${g.tm[0][2]} - ${AB.get(g.tm[1][0]) || g.tm[1][1]} ${g.tm[1][2]}`, win: AB.get(g.tm[g.tm[0][2] > g.tm[1][2] ? 0 : 1][0]) || g.tm[g.tm[0][2] > g.tm[1][2] ? 0 : 1][1] }));
     games.push({ id: e.id, name: e.name, short: e.shortName, time: c.date, day: gday, odds, series, teams: [teamOf(home, away, odds, gday), teamOf(away, home, odds, gday)] }); } catch (err) { console.log('nhl h2h: game failed', e.shortName, String(err && err.message || err).slice(0, 160)); } }
-for (const { e } of live) { const old = prev && (prev.games || []).find(g => g.id === e.id); if (old) games.push({ ...old, started: 1 }); } // started: keep the card as it was before the puck dropped
+for (const { e } of live) { const old = prev && (prev.games || []).find(g => g.id === e.id); if (old) { for (const T of old.teams || []) { const o = (old.teams.find(x => x !== T) || {}).abbr; if (o) for (const p of T.players || []) for (const x of p.h2h || []) x.opp = o; } games.push({ ...old, started: 1 }); } } // started: keep the card as it was before the puck dropped
 games.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
 
 const rule = 'For every past regular-season game of a player with a real job (forward 12+ minutes a game, defenseman 16+, each with 10+ earlier games that season; a starting goalie with 5+ earlier starts): his number that day next to his own average before that day; the condition is only what was known before the game. HOLDS = 3+ seasons, the same direction in every season, 2%+ overall. LIKELY = all seasons but one. Otherwise NOT CLEAR.';
