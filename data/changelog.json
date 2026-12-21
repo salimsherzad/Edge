@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 21",
+  "title": "The server no longer restarts every 16 minutes (v12.90)",
+  "items": [
+   "Found: every time the always-on server saved the robot files, it saved them as 4 separate saves within 6 seconds, and that made the server restart. Measured on the last 300 saves: 41 of 41 such bursts restarted it, about every 16 minutes, often twice in a row (104 restarts in 11 hours; about 6 were needed).",
+   "What that broke: the 15-minute board at the top of the app went empty for a few seconds at each restart, and its score of our own read against Kalshi lost most rounds (the \"10 minutes left\" score was still at 0). The hourly Kalshi test ran every 16 minutes, and the live labs lost what they had in memory each time.",
+   "Fixed: the server now saves everything as ONE save, so it should stay up for hours or days. The board keeps its snapshots through a real restart and never shows an empty round. The server also refreshes the nightly test files by itself every 30 minutes, and restarts itself if it ever freezes for 20 minutes.",
+   "No call, bet or trading rule changed. To check tonight: the board score for \"10 minutes left\" starts counting, and the server restarts only when new code is added."
+  ]
+ },
+ {
+  "date": "Dec 21",
   "title": "Crowd signal: tested on 3 earlier years, it loses. Kalshi Zone bet stopped (v12.89)",
   "items": [
    "Crowd signal: the same rule was run on June 2023 to June 2026, years it had never seen. 1,213 trades, 31% won, -$38 a trade per Bitcoin after cost, up in only 1 of 6 half-years. The good results are only from mid-July 2026 on. The Crowd card now says \"Not proven: practice only\" with every half-year. The robot keeps practicing it with fake money.",
@@ -195,17 +205,6 @@
    "So from now on, at every such moment, the robot also leaves the same paper order about 1 second and 3 seconds later, at the buyers' price of that moment and behind everyone waiting by then. Same fill rules, graded by Kalshi's result.",
    "It says nothing until each row has 100 filled orders (about 1-2 days). Then it tells you plainly: the result holds when late, or a 1-second delay takes it away.",
    "Where: Kalshi 15 MIN > Lead test > \"Speed check · what if our order arrives late?\". Runs by itself on the server. It only measures: no call, bet or rule changed. Paper only."
-  ]
- },
- {
-  "date": "Dec 18",
-  "title": "New test: does our player model know anything Kalshi's price does not? So far: almost nothing (v12.70)",
-  "items": [
-   "A bet only has value if our model knows something the price does not. The robot now mixes Kalshi's price with our model, learns the mix on earlier days only, and checks it on later days it never saw.",
-   "First result (7,756 real Kalshi player lines, Dec 13-17): the best mix is 85% price, 15% model, and that 15% could still be luck. On the 3 days checked, the mix beat the price alone on 1 day only (miss 15.46 vs 15.44, lower is better). So: no proven value yet.",
-   "Two paper tests with fixed rules started today: buy the side the mix puts 1+ point (about 45 bets a day) or 3+ points above its real cost with Kalshi's fee. Past days were seen first, so only days from Dec 18 count; a pass needs 300+ bets on 10+ days, profit in both halves and a luck check.",
-   "Tonight's lines that pass the rule are shown only AFTER it is proven, so nobody bets an untested list. If the model's part turns out real, the list switches on by itself.",
-   "Where: Sports > NBA > Kalshi safest combos > \"Does our model know more than the price?\". Runs by itself in every Sports robot run. Paper only; no chance, pick or combo changed."
   ]
  }
 ]
