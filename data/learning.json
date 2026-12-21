@@ -1,30 +1,30 @@
 {
- "version": 19,
- "updated": "2026-12-21T17:29:25.131Z",
+ "version": 20,
+ "updated": "2026-12-21T19:11:28.504Z",
  "hours": 48,
  "readW": {
-  "t1": 0.904,
-  "t5": 0.916,
-  "t15": 1.041,
-  "t60": 1.014,
-  "st": 0.866,
-  "of": 0.903,
-  "vw": 0.841,
-  "zn": 1.001,
-  "rs": 1.214,
-  "eth": 0.937,
-  "rg": 1.062,
-  "vs": 0.949,
-  "sw": 1.191,
-  "mo": 0.94
+  "t1": 0.891,
+  "t5": 0.897,
+  "t15": 1.05,
+  "t60": 1.034,
+  "st": 0.87,
+  "of": 0.89,
+  "vw": 0.811,
+  "zn": 1.002,
+  "rs": 1.181,
+  "eth": 0.916,
+  "rg": 1.069,
+  "vs": 0.974,
+  "sw": 1.222,
+  "mo": 0.905
  },
  "compW": {
-  "fvg": 1.029,
-  "strong": 0.976,
-  "bias": 1.125,
-  "kz": 1.09,
-  "smt": 1.011,
-  "triad": 1.101,
+  "fvg": 0.982,
+  "strong": 1.008,
+  "bias": 1.198,
+  "kz": 1.109,
+  "smt": 1.008,
+  "triad": 1.129,
   "pd": 0
  },
  "blocks": [
@@ -202,32 +202,53 @@
    "src": "setup",
    "why": "60-min setup bets lost money (edge -19.6¢ over 16)",
    "until": 1798478965131
+  },
+  {
+   "kind": "setup",
+   "grade": "A",
+   "dir": 1,
+   "why": "A LONG setups won only 32% of 19",
+   "until": 1798485088504
+  },
+  {
+   "kind": "bet",
+   "H": 5,
+   "src": "setup",
+   "why": "5-min setup bets lost money (edge -8.1¢ over 21)",
+   "until": 1798485088504
+  },
+  {
+   "kind": "bet",
+   "H": 60,
+   "src": "setup",
+   "why": "60-min setup bets lost money (edge -13.2¢ over 18)",
+   "until": 1798485088504
   }
  ],
  "calib": {
   "5": {
-   "n": 863,
+   "n": 864,
    "k": 1.11,
    "bins": [
     [
      55,
-     51,
-     269
+     52,
+     255
     ],
     [
      65,
-     68,
-     207
+     67,
+     212
     ],
     [
      75,
      82,
-     154
+     159
     ],
     [
      85,
      89,
-     124
+     129
     ],
     [
      96,
@@ -237,23 +258,23 @@
    ]
   },
   "15": {
-   "n": 955,
-   "k": 0.99,
+   "n": 956,
+   "k": 0.98,
    "bins": [
     [
+     55,
      54,
-     54,
-     291
+     285
     ],
     [
      65,
-     66,
-     243
+     67,
+     249
     ],
     [
      75,
-     75,
-     162
+     74,
+     163
     ],
     [
      85,
@@ -268,169 +289,208 @@
    ]
   },
   "60": {
-   "n": 949,
-   "k": 0.97,
+   "n": 958,
+   "k": 1,
    "bins": [
     [
      55,
-     58,
-     240
+     61,
+     228
     ],
     [
      65,
-     56,
-     219
+     59,
+     236
     ],
     [
      75,
-     65,
-     175
+     67,
+     184
     ],
     [
      85,
-     90,
-     132
+     91,
+     140
     ],
     [
      95,
      98,
-     183
+     170
     ]
    ]
   }
  },
  "changes": [
-  "Trusting less: VWAP (right 44% of 903 times)",
-  "Trusting: Volume spike (right 52% of 85 times)",
-  "Setup points for daily bias: up (won 55% when present)",
   "Setup points for premium/discount: up (won 44% when present)",
   "New auto-block: A LONG setups won only 32% of 19",
-  "New auto-block: 5-min setup bets lost money (edge -11.5¢ over 20)",
-  "New auto-block: 60-min setup bets lost money (edge -19.6¢ over 16)"
+  "New auto-block: 5-min setup bets lost money (edge -8.1¢ over 21)",
+  "New auto-block: 60-min setup bets lost money (edge -13.2¢ over 18)"
  ],
  "summary": {
   "setupsAB": {
-   "n": 87,
-   "w": 44
+   "n": 90,
+   "w": 45
   },
   "setupsAplus": {
-   "n": 15,
+   "n": 16,
    "w": 8
   },
   "setupsA": {
-   "n": 72,
-   "w": 36
+   "n": 74,
+   "w": 37
   },
   "setupsB": {
-   "n": 188,
+   "n": 190,
    "w": 79
   },
   "bets": {
-   "5 classic": {
-    "n": 93,
-    "w": 54,
-    "edge": -6.6
-   },
-   "60 classic": {
-    "n": 29,
-    "w": 17,
-    "edge": -6.4
-   },
    "5 setup": {
-    "n": 20,
-    "w": 9,
-    "edge": -11.5
+    "n": 21,
+    "w": 10,
+    "edge": -8.1
    },
    "15 setup": {
-    "n": 27,
-    "w": 15,
-    "edge": -0.7
-   },
-   "15 classic": {
-    "n": 60,
-    "w": 37,
-    "edge": -2.8
+    "n": 30,
+    "w": 18,
+    "edge": 3.3
    },
    "60 setup": {
-    "n": 16,
-    "w": 6,
-    "edge": -19.6
+    "n": 18,
+    "w": 8,
+    "edge": -13.2
+   },
+   "5 classic": {
+    "n": 97,
+    "w": 57,
+    "edge": -5.9
+   },
+   "60 classic": {
+    "n": 31,
+    "w": 19,
+    "edge": -3.6
+   },
+   "15 classic": {
+    "n": 62,
+    "w": 38,
+    "edge": -3
    }
   },
   "reads": {
    "t1": {
     "name": "1-min trend",
-    "n": 944,
-    "acc": 0.466
+    "n": 954,
+    "acc": 0.47
    },
    "t5": {
     "name": "5-min trend",
-    "n": 944,
-    "acc": 0.46
+    "n": 954,
+    "acc": 0.47
    },
    "t15": {
     "name": "15-min trend",
-    "n": 944,
-    "acc": 0.513
+    "n": 954,
+    "acc": 0.515
    },
    "t60": {
     "name": "1-hour trend",
-    "n": 944,
-    "acc": 0.512
+    "n": 954,
+    "acc": 0.514
    },
    "st": {
     "name": "Structure (5-min)",
-    "n": 506,
-    "acc": 0.464
-   },
-   "vw": {
-    "name": "VWAP",
-    "n": 903,
-    "acc": 0.437
-   },
-   "rs": {
-    "name": "Overstretched",
-    "n": 207,
-    "acc": 0.546
+    "n": 510,
+    "acc": 0.469
    },
    "of": {
     "name": "Buy vs sell (estimate)",
-    "n": 833,
-    "acc": 0.473
-   },
-   "eth": {
-    "name": "Ethereum confirms",
-    "n": 683,
-    "acc": 0.473
-   },
-   "mo": {
-    "name": "Momentum (15 min)",
-    "n": 718,
+    "n": 848,
     "acc": 0.469
    },
-   "vs": {
-    "name": "Volume spike",
-    "n": 85,
-    "acc": 0.518
-   },
-   "sw": {
-    "name": "Liquidity sweep",
-    "n": 214,
-    "acc": 0.551
+   "vw": {
+    "name": "VWAP",
+    "n": 907,
+    "acc": 0.445
    },
    "zn": {
     "name": "Zones and rejects",
-    "n": 800,
-    "acc": 0.502
+    "n": 819,
+    "acc": 0.501
+   },
+   "eth": {
+    "name": "Ethereum confirms",
+    "n": 690,
+    "acc": 0.474
+   },
+   "vs": {
+    "name": "Volume spike",
+    "n": 86,
+    "acc": 0.5
+   },
+   "mo": {
+    "name": "Momentum (15 min)",
+    "n": 725,
+    "acc": 0.468
+   },
+   "sw": {
+    "name": "Liquidity sweep",
+    "n": 222,
+    "acc": 0.563
+   },
+   "rs": {
+    "name": "Overstretched",
+    "n": 203,
+    "acc": 0.537
    },
    "rg": {
     "name": "Range position (24h)",
-    "n": 219,
-    "acc": 0.525
+    "n": 237,
+    "acc": 0.519
    }
   }
  },
  "mistakes": [
+  {
+   "t": 1797879780000,
+   "when": "Dec 21, 2:03 PM",
+   "kind": "setup",
+   "what": "A+ SHORT",
+   "why": [
+    "Swept swing high at $44,815",
+    "Strong down candle broke structure",
+    "Left a fair value gap $44,787–$44,800",
+    "With the daily bias"
+   ]
+  },
+  {
+   "t": 1797878340000,
+   "when": "Dec 21, 1:39 PM",
+   "kind": "bet",
+   "what": "15-min classic bet DOWN at 60%"
+  },
+  {
+   "t": 1797877860000,
+   "when": "Dec 21, 1:31 PM",
+   "kind": "bet",
+   "what": "5-min classic bet DOWN at 66%"
+  },
+  {
+   "t": 1797876060000,
+   "when": "Dec 21, 1:01 PM",
+   "kind": "bet",
+   "what": "5-min classic bet DOWN at 56%"
+  },
+  {
+   "t": 1797874080000,
+   "when": "Dec 21, 12:28 PM",
+   "kind": "setup",
+   "what": "A SHORT",
+   "why": [
+    "Swept swing high at $45,000",
+    "Strong down candle broke structure",
+    "Left a fair value gap $44,924–$44,932",
+    "With the daily bias"
+   ]
+  },
   {
    "t": 1797872160000,
    "when": "Dec 21, 11:56 AM",
@@ -712,54 +772,6 @@
    "when": "Dec 21, 4:37 AM",
    "kind": "bet",
    "what": "5-min classic bet DOWN at 57%"
-  },
-  {
-   "t": 1797845400000,
-   "when": "Dec 21, 4:30 AM",
-   "kind": "setup",
-   "what": "A SHORT",
-   "why": [
-    "Swept swing high at $45,368",
-    "Strong down candle broke structure",
-    "Left a fair value gap $45,298–$45,317",
-    "With the daily bias"
-   ]
-  },
-  {
-   "t": 1797844560000,
-   "when": "Dec 21, 4:16 AM",
-   "kind": "setup",
-   "what": "A SHORT",
-   "why": [
-    "Swept swing high at $45,368",
-    "Strong down candle broke structure",
-    "With the daily bias",
-    "London killzone"
-   ]
-  },
-  {
-   "t": 1797844560000,
-   "when": "Dec 21, 4:16 AM",
-   "kind": "bet",
-   "what": "5-min setup bet DOWN at 50%"
-  },
-  {
-   "t": 1797843720000,
-   "when": "Dec 21, 4:02 AM",
-   "kind": "bet",
-   "what": "15-min classic bet DOWN at 65%"
-  },
-  {
-   "t": 1797840060000,
-   "when": "Dec 21, 3:01 AM",
-   "kind": "setup",
-   "what": "A SHORT",
-   "why": [
-    "Swept swing high at $45,928",
-    "Strong down candle broke structure",
-    "With the daily bias",
-    "London killzone"
-   ]
   }
  ],
  "history": [
@@ -958,14 +970,14 @@
   {
    "date": "2026-12-21",
    "setups": {
-    "n": 87,
-    "w": 44
+    "n": 90,
+    "w": 45
    },
    "bets": {
-    "n": 245,
-    "w": 138
+    "n": 259,
+    "w": 150
    },
-   "betEdge": -6.3
+   "betEdge": -4.6
   }
  ]
 }
