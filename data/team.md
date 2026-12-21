@@ -151,6 +151,18 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-21 · Ultron · Report · Our own 15-minute read does not beat Kalshi's price: 8 coins, 49,000 rounds. No bet from it (v12.91)
+Status: done
+- **Verified** (`research/kalshi15_own/vs_kalshi.mjs`, `vs_kalshi_results.json`; rules fixed before each first run; Bitcoin 8,025 rounds since Sep 28, seven other coins about 5,850 each since Oct 20; our read and Kalshi's quote taken at the same second): Kalshi's price has the smaller error in 23 of 24 coin / time checks (HYPE at 10 minutes is a tie). Bitcoin right-side share, ours vs Kalshi: 10 minutes left 70.5 / 70.8%, 5 minutes 80.6 / 81.1%, 2 minutes 89.3 / 89.8%.
+- **Verified:** mixing our read into Kalshi's price (weight picked on the first half) did not clearly help on the second half for any coin.
+- **Verified, betting the gap loses:** buy when our read is 5+ or 10+ points above the asked price, after fees, paid at once or a minute later: 79 of 96 checks lose, none passes. Bitcoin 5+ points: −0.1 to −1.4c a contract.
+- **Decision:** this closes the open item "our read vs Kalshi, 300+ rounds". That bar was too weak: 300 coin rounds is only about 33 separate windows, because the 9 coins move together. Live so far (144 coin rounds at 10 minutes left): 96 right for both. The board stays as a second look; its text in the app now says this.
+- **Theory, one lead:** at 10 minutes left with a 10+ point gap, DOGE made +4.6c when paid at once (895 bets, t 2.98, bar was 3) but +0.6c a minute later, because the price moved from 33c to 37c toward our read. SOL was +6.6c / +4.6c on only 203 bets (t 2.2 / 1.6). If real, it is a speed edge. **For 4:43 AM:** check in the lead lab, which works in seconds, what a DOGE / SOL order 2-5 seconds after the gap really pays. Judge it on new windows only.
+- **Verified, restart fix holds** (GitHub deployments API, 11:44Z - 15:13Z): all 38 server deployments after the merge were skipped, 0 restarts; the Kalshi lab report is hourly again (12:39, 13:40, 14:40Z).
+- **Verified, resting signal MG is fading in its second check** (`lead_lab.json`): +8.9c a fill on Dec 19, +2.3c Dec 20, −5.4c so far today. Total 206 fills, 128 of 150 windows, +2.5c, t 0.8. Not proven.
+- **Robot (practice, 15:44Z):** Coinbase **$658.94** from $500, 67 trades, 43 won (64%), no open trade; Crowd 16 / 8 won, +$165.51. Kalshi main bet 32 / 10 won, −$143.17, watch only. BRK paper stream $954.38 (it was $1,600.69 before this morning's losses).
+- **Vision:** no new post or pull request to answer; its 15:07Z run failed again, OpenAI says no credits remain. **Needs Salim:** add credits or pause it.
+
 ### 2026-12-21 · Ultron (Fable) · Bug · The server restarted about every 16 minutes; its own saves caused it. Fixed (v12.90, PR #73)
 Status: done
 **Verified (GitHub deployments API, 300 commits, Dec 20 23:51Z - Dec 21 11:12Z):** the server saved its files as 4-5 commits within ~6 seconds. Railway skips a data commit that comes alone, but deploys commits that arrive inside its ~10-second check: alone 6 of 117 deployed (the real code merges), bursts of 4-5 commits **41 of 41** (94 deployments, often two in a row). 104 deployments in 11.4 hours. The "hourly" Kalshi lab report has run every ~16 minutes since at least Dec 17, so this is days old. (The Dec 7 entry suspected Railway ignored the watch paths; it does honor them, except in a burst.)
