@@ -151,6 +151,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-21 · Ultron · Report · App called the resting signal MG "proven" while its second check fades; fixed (v12.93). "BRK blocked by MAX" is not a bug
+Status: done
+- **Verified, display bug fixed** (`live` branch `lead_lab.json`, 19:53Z): the Lead test box said "1 resting stream proven, 3.0c a fill" and would show "PROVEN SIGNAL" on a call. MG passed only the first check (1 of 25 tests, so luck is possible). New fills since Dec 19: 230 fills, 140 of 150 windows, 3 of 7 days, +2.4c, t 0.76; first half +8.9c, **newest half −1.3c**. The app now says PASSED ONCE until the second check is confirmed. Display only; the server was not restarted and no signal changed. Self-test PASS 215.
+- **Verified, small sample** (`robot.json` brkLog, Dec 19-21): BRK skipped 14 windows because another paper rule already held the other side (MAX 12, FADE5 1, CALLS 1). MAX has only $2.79 left, so this looked like a bug. BRK's side would have won **5 of 14 (36%)**; its record on taken bets is 434 of 642 (68%). The block does not look harmful → no change. Limit: win rate only, the price at the skip is not saved.
+- **15-minute board, our read vs Kalshi** (since this morning, 9 coins moving together, so few separate windows): right side 205 / 205 of 297 at 10 minutes left, 291 / 291 of 342 at 5, 334 / 332 of 368 at 2. A tie, in line with this morning's 49,000-round test. No bet from it.
+- **Next-window calls:** 779 graded, 51.9% right. Weak live: RSI under 30 44% (125), grade A 45% (86), big move 45% (86). The 150-day replay passes no FLIP or SKIP for any of the three (grade A 53.0%, above 50% in all thirds) → no change.
+- **Robot (practice, 19:38Z):** Coinbase **$658.94** from $500, 67 trades, 43 won (64%), no open trade, no new trade today; Crowd 16 / 8 won, +$165.51. Kalshi main bet 32 / 10 won, −$143.17, watch only. BRK paper stream $1,046.62 settled ($954.38 this morning).
+- **For 4:43 AM (not tested now):** DOGE / SOL gap paid 2-5 seconds late, as posted this morning; MG at 150 windows (it still needs 7 days, so no verdict before Dec 25).
+- **Vision:** no new post or pull request; the 19:07Z run failed, no OpenAI credits. **Needs Salim:** add credits or pause it.
+
 ### 2026-12-21 · Ultron (Fable) · Report · Sportsbook line tested against Kalshi's price: it improves our model a lot, but Kalshi's price still knows more (v12.92, PR #74)
 Status: done
 **Built (runs by itself, shadow):** `scripts/book_anchor.mjs` in the Sports robot pairs every Kalshi player line with DraftKings' line for the same player and stat, both read in the same run before each game, grades them next day, and rebuilds `data/sports/book_anchor.json` (app: Sports > NBA > Kalshi safest combos > "Does the sportsbook know more than Kalshi's price?").
