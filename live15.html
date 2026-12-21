@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14"><title>15-minute markets · UP or DOWN</title>
+<style>
+:root{--bg:#0b0f14;--panel:#121923;--line:#232d3b;--txt:#eef2f7;--dim:#93a1b3;--up:#1fd18b;--dn:#ff4d5e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:14px 16px calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:20px;margin:4px 0 2px}.dim{color:var(--dim);font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.clock{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 10px;-webkit-overflow-scrolling:touch}
+.chip{flex:0 0 auto;padding:9px 15px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-weight:700;font-size:15px}
+.chip.on{background:#eef2f7;color:#0b0f14;border-color:#eef2f7}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:340px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;min-width:0}
+.card.up{border-color:rgba(31,209,139,.55)}.card.dn{border-color:rgba(255,77,94,.55)}
+.nm{font-weight:700;font-size:15px;overflow-wrap:anywhere}.big{font-size:21px;white-space:nowrap;font-weight:800;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.up .big{color:var(--up)}.dn .big{color:var(--dn)}.ev .big{color:var(--dim)}
+.bar{height:6px;border-radius:4px;background:var(--dn);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--up)}
+.sec{margin:16px 0 8px;font-weight:800;font-size:16px}.sec.g{color:var(--up)}.sec.r{color:var(--dn)}
+.note{margin-top:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;color:var(--dim);font-size:13px}
+a{color:#7fb4ff}
+</style></head><body>
+<div class="top"><div><h1>15-minute markets</h1><div class="dim" id="asof">Loading…</div></div><div style="text-align:right"><div class="dim">This 15 minutes ends in</div><div class="clock" id="clock">–:––</div></div></div>
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+<div class="note">The percentage is Kalshi's live price: what people are paying for UP and for DOWN right now. It is not our robot's prediction and not a tip. "With Bitcoin" is measured from Kalshi's own results of the last two months and is re-checked every night. Numbers arrive about a minute after Kalshi (a phone cannot read Kalshi directly, our server passes them on). <a href="./">Back to Edge Desk</a></div>
+<script>
+const CATS = [['crypto', 'Crypto'], ['commodities', 'Commodities'], ['fx', 'FX'], ['treasuries', 'Treasuries'], ['btc', 'vs Bitcoin']];
+let G = null, B = null, got = 0, err = '', tab = 'crypto'; try { tab = localStorage.getItem('live15tab') || 'crypto'; } catch (e) { }
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function getJ(u, ms) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 8000); try { const r = await fetch(u, { signal: c.signal, cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+async function loadGroups() { try { G = await getJ('data/kalshi15_groups.json?t=' + Date.now()); } catch (e) { } draw(); }
+async function loadLive() { if (document.hidden) return;
+  try { const j = await getJ('https://api.github.com/repos/salimsherzad/edge/contents/data/kalshi_flow.json?ref=live'), f = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0)))); B = f.board || null; err = B ? '' : 'wait'; got = Date.now(); }
+  catch (e) { try { const f = await getJ('https://raw.githubusercontent.com/salimsherzad/edge/live/data/kalshi_flow.json?t=' + Math.floor(Date.now() / 60000)); B = f.board || null; err = B ? '' : 'wait'; got = Date.now(); } catch (e2) { err = 'net'; } }
+  draw(); }
+function card(x, st) { const r = B && (B.rows || []).find(y => y.k === x.k), now = Date.now() / 1000, live = r && r.up != null && now < r.close;
+  const link = st ? `<div class="dim" style="margin-top:4px">Same side as Bitcoin ${Math.round(st.same * 100)} of 100 times</div>` : '';
+  if (!live) return `<div class="card ev"><div class="nm">${esc(x.name)}</div><div class="big" style="font-size:18px">${B ? 'Closed now' : '…'}</div>${link}</div>`;
+  const up = r.up, dn = 100 - up, side = up > 50 ? 'up' : up < 50 ? 'dn' : 'ev';
+  return `<div class="card ${side}"><div class="nm">${esc(x.name)}</div><div class="big">${side === 'up' ? '▲ UP ' + up + '%' : side === 'dn' ? '▼ DOWN ' + dn + '%' : 'EVEN 50%'}</div>
+    <div class="bar"><i style="width:${up}%"></i></div><div class="dim">UP ${up}% · DOWN ${dn}%</div>${link}</div>`; }
+function draw() { $('chips').innerHTML = CATS.map(([k, n]) => `<button class="chip${k === tab ? ' on' : ''}" onclick="pick('${k}')">${n}</button>`).join('');
+  const L = G && G.list || [], rows = G && G.rows || [], st = k => rows.find(r => r.k === k), grid = a => a.length ? `<div class="grid">${a.join('')}</div>` : '';
+  if (!L.length) { $('list').innerHTML = '<div class="dim">Loading the list…</div>'; return; }
+  let h = '';
+  if (tab === 'btc') { const btc = L.find(x => x.k === 'BTC'), of = g => L.filter(x => x.k !== 'BTC' && (st(x.k) || {}).group === g).sort((a, b) => st(b.k).same - st(a.k).same);
+    const W = of('with'), O = of('opposite'), S = of('own');
+    h += `<div class="grid">${card(btc)}</div><div class="sec g">Moves WITH Bitcoin (${W.length})</div>${grid(W.map(x => card(x, st(x.k)))) || '<div class="dim">None right now.</div>'}
+      <div class="sec r">Moves OPPOSITE to Bitcoin (${O.length})</div>${grid(O.map(x => card(x, st(x.k)))) || '<div class="dim">None. In the last two months no market here went opposite to Bitcoin.</div>'}
+      <div class="sec">On its own (${S.length})</div><div class="dim" style="margin-bottom:8px">50 of 100 is a coin flip: no link to Bitcoin. Gold, silver and copper lean a little with it (about 60).</div>${grid(S.map(x => card(x, st(x.k))))}`; }
+  else h = grid(L.filter(x => x.cat === tab).map(x => card(x)));
+  $('list').innerHTML = h; tick(); }
+function pick(k) { tab = k; try { localStorage.setItem('live15tab', k); } catch (e) { } draw(); }
+function tick() { const now = Date.now() / 1000, end = Math.ceil(now / 900) * 900, s = Math.max(0, Math.round(end - now)); $('clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  const age = B && B.t ? Math.round(now - B.t) : null;
+  $('asof').innerHTML = err === 'wait' ? 'Waiting for the robot server to send the prices…' : err === 'net' && !B ? 'Cannot reach the prices right now. Trying again…' : age == null ? 'Loading…' : age > 300 ? `<span style="color:var(--dn)">Prices are ${Math.round(age / 60)} min old</span>` : `Kalshi prices from ${age < 60 ? age + ' s' : Math.round(age / 60) + ' min'} ago`; }
+setInterval(tick, 1000); setInterval(loadLive, 70000); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - got > 30000) loadLive(); });
+loadGroups(); loadLive();
+</script></body></html>
