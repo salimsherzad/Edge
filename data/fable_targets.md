@@ -540,6 +540,21 @@
   4. (paper part done Dec 17, see above) Kalshi DEMO orders for a CONFIRMED signal: only after CONFIRMED and with Salim's OK (never real money).
   5. Coinbase trade robot: same harness for the Zone/Crowd confluences (forward record per confluence, drop what loses).
 
+## T8 Simple 15-minute page (Salim, Dec 21 live message)
+- Salim: which coins follow Bitcoin / are opposite / individual; add gold, silver, USD-euro, Brent, WTI; a SEPARATE, VERY SIMPLE place: only UP or
+  DOWN with the percentage, in categories (he sent Kalshi's Crypto / Commodities / FX / Treasuries screens).
+  DONE Dec 21 (v12.87, PR #70): live15.html (button on the Trade screen before the Kalshi boxes) + scripts/kalshi15_board.mjs: createBoard on
+  the server (25 Kalshi 15-min series, found once per window, all prices in one 'tickers=' request every 10 s) -> 'board' inside
+  data/kalshi_flow.json on 'live' (the page reads it every 70 s through the GitHub API, raw.githubusercontent as fallback: 60 reads an hour
+  per phone is GitHub's limit, so ~1-2 min behind Kalshi); run as a script nightly in learn.yml -> data/kalshi15_groups.json.
+  Groups (Kalshi settled results, ~64 days, rule fixed first: WITH = same side as BTC 65%+ in both halves, OPPOSITE = 35% or less): WITH ETH 84,
+  BNB 81, SOL 80, DOGE 79, XRP 77, HYPE 73, ZEC 73; OPPOSITE none; OWN silver 63, copper 62, platinum 61, gold 60, palladium 60, AUD 59,
+  Treasuries 55, GBP 54, JPY 53, EUR 53, WTI 51, Brent 50, natgas 50, CAD 48. On big Bitcoin moves the coins agree 87-98%.
+  NEXT check: git show origin/live:data/kalshi_flow.json has 'board' {t, rows 20+} (if missing: the server did not redeploy);
+  kalshi15_groups.json 'updated' = today after the nightly learn run (Kalshi may answer 429 from GitHub: rows then keep 'stale').
+  Ideas if he asks for more: stock indexes (KXINX15M / KXNDQ15M / KXDJIA15M exist), more coins (BCH, ADA, NEAR, TON), the distance to the
+  target (needs each market's live price feed), a faster feed (a tiny public endpoint on the server would allow 5-10 s).
+
 ## T4 Reliability
 - DONE Dec 19 (v12.76, PR #61): STALE-FEED GUARD. Coinbase halted BTC-USD 16:04-18:13 UTC; candles kept coming flat with zero volume, so the
   old "candle older than 30 min" check never fired. scripts/feed_guard.mjs (feedState: last trade > 180 s = halt; newest closed 15-min candle
@@ -630,3 +645,4 @@
 - Dec 20 (5th run): all alive (kalshi_flow 22:13 UTC, robot.json 22:12 UTC, sports robot 21:25 UTC OK: h2h + nfl_h2h + nhl_h2h + board_check for Dec 20 (33 picks rated), learn 15:18 UTC OK, selftest PASS). Open PRs #2 / #6 / #7 old, left. Did T1 mix of both chances (no gain in replay; live third row).
 - Dec 20 (6th run): alive (kalshi_flow 02:13 UTC Dec 21, robot.json 02:08 UTC, sports robot 02:00 UTC OK, h2h Dec 20 (10 games), nhl_h2h for Dec 21). BROKEN + FIXED (v12.85, PR #68): selftest on main failed ("NHL head-to-head ... player card Marco Rossi") once UTA @ VAN (Dec 21) was listed: ESPN calls Utah UTAH in 2024-25 box scores and UTA since; games match by team id (numbers right) but names were compared -> wrong "different team" note on Utah's players + failed check. nhl_h2h_lib abbrMap (team id -> today's short name) + lineOf(e, role, ab); kept cards of started games renamed too. Only Utah has two names (NHL 33 ids, NFL none). Vision bridge still fails (OpenAI credits, Salim's call). Open PRs #2 / #6 / #7 old, left. NEXT check: nhl_h2h.json after the next sports run has no 'UTAH' in any tm / opp. Next run: T6 Zone maker-fee test (2) or T3 NEXT 2 (news-minute signal); T0 / T1 were done 3 times today.
 - Dec 21 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:06 UTC, lead lab 06:12 UTC leader OKX, sports robot 05:56 UTC OK: h2h + nhl_h2h (no 'UTAH' left) + prob + board_check for Dec 21 (10 games), learn Dec 20 15:42 UTC OK, news 06:13 UTC, selftest PASS). MG second check 166 fills, 107 of 150 windows, day 3 of 7, +5.3c (halves +8.9 / +1.7, t 1.57): confirming, touched nothing; link timing 2,240 reads, 9 of 10 under 0.1 s. Open PRs #2 / #6 / #7 old, left. Did T6 Zone maker-fee test (no version passes). Next run: T3 NEXT 2 (news-minute signal) or T1 / T2 upkeep (board_check live days, price mix fresh days).
+- Dec 21 (live with Salim, same session): did T8 simple 15-minute page (v12.87, PR #70).

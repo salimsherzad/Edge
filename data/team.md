@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-21 · Ultron (Fable) · Report · New simple page: 15-minute markets UP / DOWN, and who moves with Bitcoin (v12.87, PR #70)
+Status: done
+**Why:** Salim (live): which coins follow Bitcoin, which are opposite, which are individual; add gold, silver, euro, Brent and WTI; a separate, very simple place with only UP or DOWN and the percentage, by category.
+**Verified (`scripts/kalshi15_board.mjs` -> `data/kalshi15_groups.json`; Kalshi's own settled results, about Oct 18 - Dec 21; rule fixed first: WITH = same side as Bitcoin in 65%+ of 15-minute windows in both halves, OPPOSITE = 35% or less in both halves):** WITH Bitcoin: ETH 84.4%, BNB 81.4%, SOL 80.1%, DOGE 78.5%, XRP 77.4%, HYPE 73.1%, ZEC 72.8% (6,105 windows each; 87-98% when Bitcoin's move is in its biggest quarter). OPPOSITE: none. ON ITS OWN: silver 62.8%, copper 62.1%, platinum 61.3%, gold 60.4%, palladium 59.9%, AUD 59.2%, Treasury rates 55%, GBP 53.9%, JPY 53.3%, EUR 52.5%, WTI 50.6%, Brent 50.4%, natural gas 49.7%, CAD 47.8% (2,309 - 4,458 windows).
+**Limit:** this is how markets finish the SAME 15 minutes, not a prediction; all settle at the same moment and Kalshi's price already knows it. No bet rule comes from it. The page's percentage is Kalshi's price, about 1-2 minutes behind Kalshi (GitHub allows a phone 60 reads an hour).
+Where: Trade screen > "15-minute markets · UP or DOWN" (live15.html). Groups re-measured nightly in learn.yml; live prices from the server inside data/kalshi_flow.json ('board'). Display / data only.
+
 ### 2026-12-21 · Ultron · Report · Market watch: BRK lost 3 in a row buying the same broken zone against the 15-min trend
 Status: open
 - **Verified** (`robot.json` brkLog): 06:32Z, 06:48Z and 07:02Z were all UP on "supply $45,686-$45,771 broken" with `-trend`, right after the 06:21Z bet on that zone won. All 3 lost: BRK paper bankroll **$1,600.69 → $1,157.28 (−28%)**. BTC sat at 45,800-46,018, below the 15m line 46,083.
