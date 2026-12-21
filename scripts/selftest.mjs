@@ -685,4 +685,52 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const srv = fs.readFileSync('server/run.mjs', 'utf8'), wf = fs.readFileSync('.github/workflows/learn.yml', 'utf8'), pg = fs.readFileSync('live15.html', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
     if (!srv.includes('board: BD.state()') || !wf.includes('node scripts/kalshi15_board.mjs') || !js.includes('data/kalshi15_groups.json') || !js.includes('f.board') || !pg.includes('data-k15-board') || !pg.includes('live15.js') || !app.includes('<div data-k15-board id="k15Top"></div>') || !app.includes('<script src="live15.js') || !js.includes('r.own') || !fs.existsSync('research/kalshi15_own/past_test_BTC.json')) throw new Error('15-minute board not wired (server / nightly step / page / app top box / own read / past test)'); });
 }
+// v12.90: server saves = ONE commit (scripts/gh_commit.mjs, fake GitHub), board keeps its snapshots across a restart, server wiring
+{ const G = await import('./gh_commit.mjs'), K = await import('./kalshi15_board.mjs'), fs = await import('node:fs');
+  // a small fake GitHub: blobs, trees, commits and one branch; `moves` = someone else saves that many times just before our branch update
+  const mkHub = (start, moves = 0) => { const blobs = new Map(), trees = new Map(), commits = new Map(), calls = []; let id = 0, forced = 0; const put = (m, v) => { const k = 'x' + (++id); m.set(k, v); return k; };
+    const t0 = put(trees, Object.fromEntries(Object.entries(start).map(([p, c]) => { const b = Buffer.from(c), s = G.blobSha(b); blobs.set(s, b); return [p, s]; }))); let head = put(commits, { tree: t0, parents: [], message: 'start' });
+    const gh = async (p, opt = {}) => { const m = opt.method || 'GET', B = opt.body ? JSON.parse(opt.body) : null; calls.push(m + ' ' + p.split('?')[0]); let x;
+      if (m === 'GET' && p === 'git/ref/heads/main') return { object: { sha: head } }; if (m === 'GET' && p === 'git/ref/heads/none') return null;
+      if (m === 'GET' && (x = p.match(/^git\/commits\/(.+)$/))) return { sha: x[1], tree: { sha: commits.get(x[1]).tree } };
+      if (m === 'GET' && (x = p.match(/^contents\/(.+)\?ref=(.+)$/))) { const s = trees.get(commits.get(x[2]).tree)[x[1]]; return s ? { sha: s, content: '' } : null; }
+      if (m === 'POST' && p === 'git/blobs') { const b = Buffer.from(B.content, B.encoding), s = G.blobSha(b); blobs.set(s, b); return { sha: s }; }
+      if (m === 'POST' && p === 'git/trees') { const base = { ...trees.get(B.base_tree) }; for (const e of B.tree) { if (!blobs.has(e.sha) || e.mode !== '100644' || e.type !== 'blob') throw new Error('bad tree entry'); base[e.path] = e.sha; } return { sha: put(trees, base) }; }
+      if (m === 'POST' && p === 'git/commits') return { sha: put(commits, { tree: B.tree, parents: B.parents, message: B.message, author: B.author, committer: B.committer }) };
+      if (m === 'PATCH' && p === 'git/refs/heads/main') { if (B.force) forced++; if (moves > 0) { moves--; const tr = { ...trees.get(commits.get(head).tree) }, ob = Buffer.from('other ' + moves); blobs.set(G.blobSha(ob), ob); tr['data/news.json'] = G.blobSha(ob); head = put(commits, { tree: put(trees, tr), parents: [head], message: 'someone else' }); }
+        if (commits.get(B.sha).parents[0] !== head) throw new Error('GitHub 422: not a fast forward'); head = B.sha; return { object: { sha: head } }; }
+      throw new Error('fake GitHub: unknown call ' + m + ' ' + p); };
+    return { gh, calls, file: p => { const s = trees.get(commits.get(head).tree)[p]; return s ? blobs.get(s).toString() : null; }, head: () => commits.get(head), count: () => { let n = 0, c = commits.get(head); while (c) { n++; c = commits.get(c.parents[0]); } return n; }, forced: () => forced }; };
+  const start = { 'data/robot.json': '{"a":1}', 'data/lab.json': '{"l":1}', 'data/scalper.json': '{"s":1}', 'data/open_scalps.json': '{"o":1}', 'data/news.json': 'n' };
+  const F = o => Object.entries(o).map(([path, c]) => ({ path, body: Buffer.from(c) })), who = { name: 'edge-robot', email: 'e@x' };
+  const H1 = mkHub(start), four = { 'data/robot.json': '{"a":2,"é":"ü"}', 'data/lab.json': '{"l":2}', 'data/scalper.json': '{"s":1}', 'data/open_scalps.json': '{"o":2}' };
+  const r1 = await G.commitFiles({ gh: H1.gh, branch: 'main', files: F(four), who, message: ch => 'Robot update (server) ' + ch.length, wait: 1 }), n1 = H1.count(), r2 = await G.commitFiles({ gh: H1.gh, branch: 'main', files: F(four), who, message: 'again', wait: 1 });
+  const H2 = mkHub(start, 1), r3 = await G.commitFiles({ gh: H2.gh, branch: 'main', files: F(four), who, message: 'm', wait: 1 });
+  const H3 = mkHub(start, 9); let e3 = null; try { await G.commitFiles({ gh: H3.gh, branch: 'main', files: F(four), who, message: 'm', wait: 1 }); } catch (e) { e3 = e; }
+  let e4 = null; try { await G.commitFiles({ gh: H1.gh, branch: 'none', files: F(four), message: 'm', tries: 1, wait: 1 }); } catch (e) { e4 = e; }
+  t('server save: all changed files in ONE commit, unchanged = no commit, never forced', () => {
+    if (G.blobSha(Buffer.from('hello\n')) !== 'ce013625030ba8dba906f756967f9e9ca394464a') throw new Error('file id is not git\'s own');
+    if (r1.committed !== 3 || n1 !== 2 || H1.head().message !== 'Robot update (server) 3' || H1.head().committer.name !== 'edge-robot' || H1.file('data/robot.json') !== four['data/robot.json'] || H1.file('data/open_scalps.json') !== '{"o":2}' || H1.file('data/scalper.json') !== '{"s":1}' || H1.file('data/news.json') !== 'n') throw new Error('4 files, 3 changed: must be exactly one new commit with the 3 changed files, the rest untouched');
+    if (r2.committed !== 0 || H1.count() !== 2 || H1.calls.filter(c => c.startsWith('PATCH')).length !== 1) throw new Error('nothing changed: no commit');
+    if (r3.committed !== 3 || H2.count() !== 3 || H2.file('data/news.json') !== 'other 0' || H2.file('data/robot.json') !== four['data/robot.json'] || H2.forced()) throw new Error('branch moved in between: start again on the new top, keep the other save, never force');
+    if (!e3 || H3.forced() || H3.file('data/robot.json') !== '{"a":1}' || !e4) throw new Error('a save that keeps failing must give up with an error (the server then saves file by file), never force');
+    const srv = fs.readFileSync('server/run.mjs', 'utf8'), pushFn = srv.slice(srv.indexOf('async function push(why, list)'), srv.indexOf('const run = (script, extra)'));
+    if (!pushFn.includes('commitFiles({ gh, branch: BRANCH, files') || !pushFn.includes('if (saved) await sleep(20e3)') || pushFn.indexOf('commitFiles(') > pushFn.indexOf("method: 'PUT'")) throw new Error('server push: one commit first; the file-by-file fallback waits 20 s between commits (a burst makes Railway redeploy)');
+    if (!srv.includes('async function fetchFile(') || !srv.includes('git/blobs/') || !srv.includes("const REFRESH = ['data/zone_coins_test.json'") || !srv.includes('STALL GUARD') || !srv.includes('lastPass = Date.now();\n  await sleep(') || !srv.includes('BD.ready')) throw new Error('server: big-file read, 30-minute refresh of workflow files, stall guard, no empty board at a start'); });
+  // board across a restart: snapshots at 10 and 5 minutes left are taken by one server, the round is graded by the next one
+  let res = null, px = '0.70'; const fake = async u => ({ markets: u.match(/tickers=([^&]+)/)[1].split(',').filter(tk => tk.endsWith(tk.startsWith('KXEURUSD15M') ? '-30' : '-15')).map(tk => ({ ticker: tk, floor_strike: 10, close_time: '2030-01-01T05:15:00Z', yes_bid_dollars: px, yes_ask_dollars: px, last_price_dollars: px, ...(res ? { result: res } : {}) })) });
+  const flatPx = async k => Array.from({ length: 61 }, (_, i) => 10 * (1 + 0.001 * Math.sin(i)) + (i === 60 ? 0.05 : 0)); const T0 = Date.parse('2030-01-01T05:00:00Z'); let clock = T0;
+  const A = K.createBoard({ get: fake, getPx: flatPx, now: () => clock }); const rA0 = A.ready; clock = T0 + 5.5 * 60e3; await A.tick(clock); const sA = JSON.parse(JSON.stringify(A.state()));
+  clock = T0 + 6 * 60e3; const B = K.createBoard({ get: fake, getPx: flatPx, now: () => clock, prev: sA }), sB0 = B.state(), rB0 = B.ready; await B.tick(clock); const rB1 = B.ready; clock = T0 + 10.5 * 60e3; await B.tick(clock); const sB = JSON.parse(JSON.stringify(B.state()));
+  clock = T0 + 15.5 * 60e3; const C = K.createBoard({ get: fake, getPx: flatPx, now: () => clock, prev: sB }), sC0 = C.state(); res = 'yes'; await C.tick(clock); clock = T0 + 17 * 60e3; await C.tick(clock); const sC = C.state();
+  clock = T0 + 17.5 * 60e3; const D = K.createBoard({ get: fake, getPx: flatPx, now: () => clock, prev: JSON.parse(JSON.stringify(sC)) }); await D.tick(clock); clock = T0 + 19 * 60e3; await D.tick(clock); const sD = D.state();
+  const nCoin = K.OWN.length;
+  t('15-minute board: snapshots and waiting grades survive a restart, no empty board at a start', () => {
+    if (rA0 || !sA.sn || sA.sn.win !== T0 / 1000 + 900 || Object.keys(sA.sn.cur).length !== nCoin || !sA.sn.cur.BTC.snaps[10]) throw new Error('snapshots must ride in the saved board');
+    if (rB0 || sB0.rows.length !== sA.rows.length || sB0.t !== sA.t || !rB1) throw new Error('after a start the last saved rows of the same round stay up until Kalshi answers');
+    if (!sB.sn.cur.BTC.snaps[10] || !sB.sn.cur.BTC.snaps[5] || sB.sn.cur.BTC.snaps[10].o !== sA.sn.cur.BTC.snaps[10].o) throw new Error('the 10-minute snapshot of the server before must come back');
+    if (sC0.rows.length !== 0) throw new Error('saved rows of an older round must never be shown');
+    if (sC.rec.h[10].n !== nCoin || sC.rec.h[5].n !== nCoin || sC.rec.h[2].n !== 0 || sC.rec.h[10].o !== nCoin || sC.sn.pend.some(g => g.rows.length)) throw new Error('a round that ended across a restart must still be graded, once: ' + JSON.stringify(sC.rec.h));
+    if (sD.rec.h[10].n !== nCoin || sD.rec.h[5].n !== nCoin) throw new Error('a graded round must not be counted again by the next server'); });
+}
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }

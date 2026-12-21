@@ -11,6 +11,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { commitFiles, blobSha } from '../scripts/gh_commit.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const env = process.env;
@@ -24,20 +25,36 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 
 async function gh(p, opt = {}) {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/${p}`, { ...opt, headers: { authorization: `Bearer ${TOKEN}`, accept: 'application/vnd.github+json', 'user-agent': 'edge-robot-server', ...(opt.headers || {}) } });
+  const r = await fetch(`https://api.github.com/repos/${REPO}/${p}`, { signal: AbortSignal.timeout(60e3), ...opt, headers: { authorization: `Bearer ${TOKEN}`, accept: 'application/vnd.github+json', 'user-agent': 'edge-robot-server', ...(opt.headers || {}) } });
   if (r.status === 404) return null; if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 200)}`); return r.json();
 }
 // Start from the newest saved robot state in the repo (the server's own disk is wiped on every redeploy).
+// v12.90: GitHub leaves the content out of a file over 1 MB (data/robot.json is 0.9 MB and growing): such a file is read by its blob id.
+// Without this a restart would quietly start the robot from the copy inside the server image, which can be days old now that data saves
+// no longer redeploy the server.
+async function fetchFile(f, ref) { const j = await gh(`contents/${f}?ref=${ref || BRANCH}`); if (!j || Array.isArray(j)) return null;
+  if (j.content && j.encoding === 'base64' && j.content.replace(/\s/g, '').length) return Buffer.from(j.content, 'base64');
+  if (j.sha) { const b = await gh(`git/blobs/${j.sha}`); if (b && b.content != null) return Buffer.from(b.content, b.encoding === 'base64' ? 'base64' : 'utf8'); } return null; }
 async function pull() {
-  for (const f of ['data/robot.json', 'data/lab.json', 'data/connect_server.json', 'data/scalper.json', 'data/open_scalps.json']) { try { const j = await gh(`contents/${f}?ref=${BRANCH}`); if (j && j.content) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), Buffer.from(j.content, 'base64')); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
+  for (const f of ['data/robot.json', 'data/lab.json', 'data/connect_server.json', 'data/scalper.json', 'data/open_scalps.json']) { try { const b = await fetchFile(f); if (b) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), b); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
 }
+// SAVES (v12.90): every save is ONE commit (scripts/gh_commit.mjs). Before, the 4-5 files went up as 4-5 commits within ~6 seconds and that
+// burst made Railway redeploy the server about every 16 minutes (41 of 41 bursts on Dec 20-21; a commit that comes alone is skipped by
+// railway.json watchPatterns). If the one-commit way fails, the old file-by-file way is used, 20 seconds apart, so it is never a burst.
+const WHO = { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' };
+const msgFor = (f, why) => f.includes('kalshi_lab') ? 'Kalshi lab forward test (server)' : f.includes('open_scalps') ? 'Session-open scalps (server)' : f.includes('robot') ? `Robot update (server${why ? ': ' + why : ''})` : f.includes('lab') ? 'Strategy lab update (server)' : 'Connection check (server)';
+let oneFails = 0;
 async function push(why, list) {
-  for (const f of list || FILES) {
-    const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue; const body = fs.readFileSync(p);
+  const files = (list || FILES).filter(f => fs.existsSync(path.join(ROOT, f))).map(f => ({ path: f, body: fs.readFileSync(path.join(ROOT, f)) })); if (!files.length) return;
+  if (oneFails < 3) { try { const r = await commitFiles({ gh, branch: BRANCH, files, who: WHO, message: ch => msgFor(ch.find(f => f === 'data/robot.json') || ch[0], why) }); oneFails = 0; return r; }
+    catch (e) { oneFails++; log(`one-commit save failed (${oneFails} of 3 before it is switched off until the next start); saving file by file, 20 s apart:`, String(e && e.message || e).slice(0, 200)); } }
+  let saved = 0;
+  for (const f of files) {
     for (let i = 0; i < 3; i++) {
-      try { const cur = await gh(`contents/${f}?ref=${BRANCH}`); if (cur && Buffer.from(cur.content || '', 'base64').equals(body)) break;
-        await gh(`contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: f.includes('kalshi_lab') ? 'Kalshi lab forward test (server)' : f.includes('open_scalps') ? 'Session-open scalps (server)' : f.includes('robot') ? `Robot update (server${why ? ': ' + why : ''})` : f.includes('lab') ? 'Strategy lab update (server)' : 'Connection check (server)', content: body.toString('base64'), branch: BRANCH, sha: cur && cur.sha, committer: { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' } }) });
-        break; } catch (e) { log('save failed', f, e.message); await sleep(3000 * (i + 1)); }
+      try { const cur = await gh(`contents/${f.path}?ref=${BRANCH}`); if (cur && cur.sha === blobSha(f.body)) break;
+        if (saved) await sleep(20e3); // never two commits inside Railway's ~10-second check
+        await gh(`contents/${f.path}`, { method: 'PUT', body: JSON.stringify({ message: msgFor(f.path, why), content: f.body.toString('base64'), branch: BRANCH, sha: cur && cur.sha, committer: WHO }) });
+        saved++; break; } catch (e) { log('save failed', f.path, e.message); await sleep(3000 * (i + 1)); }
     }
   }
 }
@@ -95,8 +112,14 @@ async function kalshiTargetTick() { if (!TOKEN || Date.now() - lastKTtry < 10e3)
     const f = 'data/kalshi_now.json', cur = await gh(`contents/${f}?ref=live`), body = { ticker: m.ticker, strike: +m.floor_strike, open: m.open_time, close: m.close_time, posted: new Date().toISOString() };
     await gh(`contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: 'Kalshi target ' + m.ticker + ' (server)', content: Buffer.from(JSON.stringify(body)).toString('base64'), branch: 'live', sha: cur && cur.sha, committer: { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' } }) });
     lastKT = m.ticker; log('kalshi target posted', m.ticker, m.floor_strike); } catch (e) { log('kalshi target error', String(e && e.message || e).slice(0, 160)); } }
+// v12.90: the same for the other files the GitHub robots rewrite and the server's scripts read from the server's own disk (nightly tests
+// shown by the ready meter, the strategy lab's live list, the open-scalp picks): every 30 minutes. Until now they only stayed fresh by
+// accident, because every save restarted the server with a new copy of the repo. A file that is not valid JSON is never written.
+const REFRESH = ['data/zone_coins_test.json', 'data/crowd_years.json', 'data/strategy_library.json', 'data/lesson_streams.json', 'data/open_scalps_test.json']; let lastRefresh = Date.now();
 async function briefTick() { if (!TOKEN || Date.now() - lastBrief < 5 * 60e3) return; lastBrief = Date.now();
-  try { const j = await gh(`contents/data/market_brief.json?ref=${BRANCH}`); if (j && j.content) fs.writeFileSync(path.join(ROOT, 'data/market_brief.json'), Buffer.from(j.content, 'base64')); } catch (e) { log('brief fetch failed', e.message); } }
+  try { const j = await gh(`contents/data/market_brief.json?ref=${BRANCH}`); if (j && j.content) fs.writeFileSync(path.join(ROOT, 'data/market_brief.json'), Buffer.from(j.content, 'base64')); } catch (e) { log('brief fetch failed', e.message); }
+  if (Date.now() - lastRefresh < 30 * 60e3) return; lastRefresh = Date.now();
+  for (const f of REFRESH) { try { const b = await fetchFile(f); if (!b) continue; JSON.parse(b.toString('utf8')); const p = path.join(ROOT, f); if (fs.existsSync(p) && fs.readFileSync(p).equals(b)) continue; fs.writeFileSync(p, b); log('refreshed', f, 'from GitHub'); } catch (e) { log('refresh failed', f, String(e && e.message || e).slice(0, 120)); } } }
 
 if (!TOKEN) log('WARNING: GITHUB_TOKEN is missing - the robot will run but the app will not see its results.');
 log(`robot server starting: checks every ${CHECK / 1000}s, saves at least every ${SAVE / 60e3} min, repo ${REPO}`);
@@ -123,7 +146,7 @@ if (MU) (async () => { await sleep(20e3); for (;;) { const t0 = Date.now(); try 
 // 45 s for the app's two "Kalshi bets" boxes. It snapshots and grades itself, so the forward test of this confluence keeps growing.
 async function putLive(f, obj, msg) { if (!(await gh('git/ref/heads/live'))) { const main = await gh(`git/ref/heads/${BRANCH}`); await gh('git/refs', { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/live', sha: main.object.sha }) }); }
   const cur = await gh(`contents/${f}?ref=live`); await gh(`contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: msg, content: Buffer.from(JSON.stringify(obj)).toString('base64'), branch: 'live', sha: cur && cur.sha, committer: { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' } }) }); }
-let FL = null, lastFlowSave = 0;
+let FL = null, lastFlowSave = 0; const START0 = Date.now();
 try { let prev = null; if (TOKEN) { try { const j = await gh('contents/data/kalshi_flow.json?ref=live'); if (j && j.content) { const o = JSON.parse(Buffer.from(j.content, 'base64').toString()); prev = { hist15: o.hist15 || [], hist1: o.hist1 || [] }; } } catch (e) { } }
   FL = (await import('../scripts/kalshi_flow.mjs')).createFlow(prev); log('kalshi bet flow on: every 8s'); } catch (e) { log('kalshi flow failed to start', e.message); }
 // 15-MINUTE BOARD (v12.87, Dec 21, Salim: a simple UP / DOWN page for crypto, commodities, FX and Treasuries): scripts/kalshi15_board.mjs reads
@@ -135,7 +158,7 @@ if (BD) (async () => { await sleep(12e3); for (;;) { const t0 = Date.now(); try 
 // Watchdog (v11.88, Dec 10): a hung request froze this loop at 3:00:39 AM ET; each step now gives up after 90 s / 60 s and the loop goes on.
 const within = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' timed out')), ms))]);
 if (FL) (async () => { await sleep(5e3); for (;;) { const t0 = Date.now(); try { await within(FL.tick(), 90e3, 'flow tick'); } catch (e) { log('kalshi flow error', String(e && e.message || e).slice(0, 160)); }
-  try { if (TOKEN && (FL.dirty || (BD && BD.dirty)) && Date.now() - lastFlowSave > 45e3) { await within(putLive('data/kalshi_flow.json', BD ? { ...FL.state(), board: BD.state() } : FL.state(), 'Kalshi bet flow (server)'), 60e3, 'flow save'); FL.clean(); if (BD) BD.clean(); lastFlowSave = Date.now(); } } catch (e) { log('kalshi flow save failed', String(e && e.message || e).slice(0, 160)); }
+  try { if (TOKEN && (FL.dirty || (BD && BD.dirty)) && Date.now() - lastFlowSave > 45e3 && (!BD || BD.ready || Date.now() - START0 > 60e3)) { await within(putLive('data/kalshi_flow.json', BD ? { ...FL.state(), board: BD.state() } : FL.state(), 'Kalshi bet flow (server)'), 60e3, 'flow save'); FL.clean(); if (BD) BD.clean(); lastFlowSave = Date.now(); } } catch (e) { log('kalshi flow save failed', String(e && e.message || e).slice(0, 160)); }
   await sleep(Math.max(2000, 8e3 - (Date.now() - t0))); } })();
 // LEAD LAB (v12.04, Dec 11, Fable builder T3): self-grading forward test of "Bitcoin just jumped on a big exchange; is Kalshi's 15-min price
 // still stale?" (scripts/lead_lab.mjs). Read-only, paper only, SHADOW mode (the robot never bets from it). Checks every second; its record
@@ -159,6 +182,10 @@ let NT = null; try { NT = (await import('../scripts/news_timer.mjs')).createNews
 let lastSave = Date.now(), lastConnect = 0, lastPrint = '', fails = 0, lastLabSave = Date.now(); const START = Date.now();
 // Crash guard (Dec 7): log instead of dying, so Railway's restart policy doesn't turn one error into a restart (and save) loop.
 process.on('unhandledRejection', e => log('unhandled rejection', String(e && e.message || e).slice(0, 200))); process.on('uncaughtException', e => log('uncaught exception', String(e && e.message || e).slice(0, 200)));
+// STALL GUARD (v12.90): the server now stays up for days instead of ~16 minutes, so a frozen main loop would no longer be hidden by the
+// next restart. If no pass of the loop below finishes for 20 minutes, the server stops itself and Railway starts it again (restart policy
+// ALWAYS). At most one restart per 20 minutes, so it can never become a restart loop.
+let lastPass = Date.now(); setInterval(() => { if (Date.now() - lastPass > 20 * 60e3) { log('STALL GUARD: no robot pass finished in 20 minutes; stopping so the server is started again'); process.exit(1); } }, 60e3).unref();
 for (;;) { try {
   const t0 = Date.now(), before = fingerprint(read('data/robot.json'));
   await briefTick();
@@ -185,5 +212,6 @@ for (;;) { try {
   const tradeChanged = fingerprint(L) !== before, labDue = labChanged && Date.now() - lastLabSave > 5 * 60e3, warm = Date.now() - START > 5 * 60e3;
   const changed = tradeChanged || (warm && labDue);
   if (TOKEN && (changed || (warm && Date.now() - lastSave > SAVE))) { await push(tradeChanged ? 'trade' : ''); lastSave = Date.now(); lastLabSave = Date.now(); if (SC) { SC.clean(); lastScalpSave = Date.now(); } if (changed) log('change saved to GitHub'); }
+  lastPass = Date.now();
   await sleep(Math.max(1000, CHECK * (fails > 3 ? 4 : 1) - (Date.now() - t0)));
   } catch (e) { log('loop error', String(e && e.message || e).slice(0, 200)); await sleep(CHECK); } }

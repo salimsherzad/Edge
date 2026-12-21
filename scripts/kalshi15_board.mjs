@@ -66,6 +66,11 @@ export function createBoard(opt = {}) {
   const getPx = opt.getPx || (async k => { try { const r = await fetch(`https://api.exchange.coinbase.com/products/${k}-USD/candles?granularity=60&t=${Date.now()}`, { signal: AbortSignal.timeout(6000), headers: { 'user-agent': 'edge-robot', 'cache-control': 'no-cache' } }); if (!r.ok) return null; const j = await r.json(); if (!Array.isArray(j) || j.length < 30) return null;
       const c = j.slice(0, 62).sort((a, b) => a[0] - b[0]); if (Date.now() / 1000 - c.at(-1)[0] > 130) return null; return c.map(x => x[4]); } catch (e) { return null; } });
   let M = new Map(), win = 0, dirty = false, at = 0, lastWide = 0, lastPx = 0, pend = [], rec = (opt.prev && opt.prev.rec && opt.prev.rec.h) ? opt.prev.rec : newRec();
+  // v12.90: a restart used to lose the snapshots taken so far in this round and the rounds still waiting for Kalshi's result, and published an
+  // empty board for a few seconds. The snapshots now ride in the saved file ('sn') and come back after a restart; until Kalshi's first
+  // answer the board keeps showing the last saved rows of the SAME round (never an older round).
+  const boot = opt.prev && Array.isArray(opt.prev.rows) ? opt.prev : null, sn0 = opt.prev && opt.prev.sn && typeof opt.prev.sn === 'object' ? opt.prev.sn : null, t00 = (opt.now ? opt.now() : Date.now()) / 1000;
+  if (sn0 && Array.isArray(sn0.pend)) pend = sn0.pend.filter(g => g && g.close > t00 - 1800 && Array.isArray(g.rows)).map(g => ({ close: g.close, rows: g.rows.filter(r => r && r.tk && r.snaps && !r.done).map(r => ({ tk: r.tk, snaps: r.snaps })) })).filter(g => g.rows.length).slice(-4);
   async function own(now) { if (now - lastPx < 14) return; lastPx = now; const ks = OWN.filter(k => M.has(k)); if (!ks.length) return;
     const P = await Promise.all(ks.map(k => getPx(k)));
     ks.forEach((k, i) => { const m = M.get(k), c = P[i]; if (!c || c.length < 30) return; const p = ownUp(c.at(-1), m.strike, volOf(c.slice(0, -1)), Math.max(0, (m.close - now) / 60)); if (p == null) return; const v = Math.min(99, Math.max(1, Math.round(p * 100))); if (v !== m.own) dirty = true; m.own = v; m.px = c.at(-1); });
@@ -77,16 +82,19 @@ export function createBoard(opt = {}) {
     for (const y of (j && j.markets) || []) { const r = g.rows.find(z => z.tk === y.ticker); if (!r || r.done || (y.result !== 'yes' && y.result !== 'no')) continue; addRec(rec, r.snaps, y.result === 'yes' ? 1 : 0); r.done = 1; dirty = true; }
     if (g.rows.every(r => r.done) || now > g.close + 1800) pend = pend.filter(x => x !== g); }
   async function tick(nowMs = Date.now()) { const now = nowMs / 1000, W = windowTag(nowMs);
-    if (W.close !== win) { const old = [...M.values()].filter(m => m.snaps); if (old.length) pend.push({ close: win, rows: old.map(m => ({ tk: m.tk, snaps: m.snaps })) }); pend = pend.slice(-4); win = W.close; M = new Map(); dirty = true; lastWide = 0; }
+    if (W.close !== win) { let old = [...M.values()].filter(m => m.snaps).map(m => ({ tk: m.tk, snaps: m.snaps })); if (!win && sn0 && sn0.win && sn0.win < W.close && sn0.win > now - 1800 && sn0.cur && !pend.some(g => g.close === sn0.win)) { old = Object.values(sn0.cur).filter(r => r && r.tk && r.snaps).map(r => ({ tk: r.tk, snaps: r.snaps })); if (old.length) pend.push({ close: sn0.win, rows: old }); old = []; } // restarted across a round's end: the saved round still gets graded
+      if (old.length) pend.push({ close: win, rows: old }); pend = pend.slice(-4); win = W.close; M = new Map(); dirty = true; lastWide = 0; }
     const names = [...M.values()].map(m => m.tk), missing = LIST.filter(x => !M.has(x.k));
     if (missing.length && now - lastWide >= 30) { lastWide = now; for (const x of missing) for (const e of ['00', '15', '30', '45']) names.push(`${x.s}-${W.ev}-${e}`); } // not found yet: all four endings, at most every 30 s
     if (names.length) { const j = await get(`${API}/markets?limit=200&tickers=${names.join(',')}`);
       for (const y of (j && j.markets) || []) { const x = LIST.find(z => String(y.ticker).startsWith(z.s + '-' + W.ev + '-')); if (!x || y.floor_strike == null || Math.round(Date.parse(y.close_time) / 1000) !== W.close) continue;
-        const u = upPct(y), m = M.get(x.k); if (!m) { M.set(x.k, { k: x.k, tk: y.ticker, up: u, strike: +y.floor_strike, close: W.close }); dirty = true; } else if (u != null && u !== m.up) { m.up = u; dirty = true; } }
+        const u = upPct(y), m = M.get(x.k); if (!m) { const was = sn0 && sn0.win === W.close && sn0.cur && sn0.cur[x.k] && sn0.cur[x.k].tk === y.ticker ? sn0.cur[x.k].snaps : null; M.set(x.k, { k: x.k, tk: y.ticker, up: u, strike: +y.floor_strike, close: W.close, ...(was ? { snaps: { ...was } } : {}) }); dirty = true; } else if (u != null && u !== m.up) { m.up = u; dirty = true; } }
       if (j) at = Math.round(now); }
     try { await own(now); } catch (e) { } try { await grade(now); } catch (e) { } }
-  return { tick, get dirty() { return dirty; }, clean() { dirty = false; },
-    state() { return { t: at, rows: LIST.map(x => M.get(x.k)).filter(Boolean).map(m => ({ k: m.k, up: m.up, strike: m.strike, close: m.close, ...(m.own != null ? { own: m.own, conf: m.conf, px: m.px } : {}) })), rec }; } }; }
+  const snOf = () => ({ win, cur: Object.fromEntries([...M.values()].filter(m => m.snaps).map(m => [m.k, { tk: m.tk, snaps: m.snaps }])), pend: pend.map(g => ({ close: g.close, rows: g.rows.filter(r => !r.done).map(r => ({ tk: r.tk, snaps: r.snaps })) })) });
+  return { tick, get dirty() { return dirty; }, clean() { dirty = false; }, get ready() { return at > 0; },
+    state() { if (!at && boot && boot.rows.length && boot.rows.every(r => r.close === windowTag(opt.now ? opt.now() : Date.now()).close)) return { t: boot.t || 0, rows: boot.rows, rec, sn: sn0 || snOf() }; // before the first answer after a start: the last saved rows of this same round
+      return { t: at, rows: LIST.map(x => M.get(x.k)).filter(Boolean).map(m => ({ k: m.k, up: m.up, strike: m.strike, close: m.close, ...(m.own != null ? { own: m.own, conf: m.conf, px: m.px } : {}) })), rec, sn: snOf() }; } }; }
 
 // ---- groups (script) ----
 async function settled(series, days) { const since = Math.floor(Date.now() / 1000) - days * 86400; let cur = '', all = [];
