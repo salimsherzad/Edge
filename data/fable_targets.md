@@ -555,6 +555,21 @@
   Ideas if he asks for more: stock indexes (KXINX15M / KXNDQ15M / KXDJIA15M exist), more coins (BCH, ADA, NEAR, TON), the distance to the
   target (needs each market's live price feed), a faster feed (a tiny public endpoint on the server would allow 5-10 s).
 
+- DONE Dec 21 (v12.88, PR #72, Salim live: "4 boxes in the app on top; under the main the ones that follow, the others on the other side;
+  this round + next round; OUR OWN reading from real prices and confluences, Kalshi only one confluence, confidence low / high"):
+  live15.js (shared by index.html #k15Top at the top of the Chart screen and live15.html). Groups vs each category's MAIN (BTC / GOLD /
+  EURUSD / US10Y), 27 markets (NEAR, USDMXN added), next-round history (after UP / after DOWN: 46-54%, a coin flip, said on screen).
+  OWN READ (scripts/kalshi15_own.mjs, coins only: Coinbase 1-min candles): phi(ln(px / target) / (vol1m x sqrt(min left + 0.5))); confidence
+  = Kalshi side + Bitcoin side agree (HIGH 80%+, MED 65%+ with Kalshi). Past test research/kalshi15_own/past_test.mjs BTC 6,067 rounds:
+  right 70.1 / 80.6 / 90.0% at 10 / 5 / 2 min left, calibrated at 10 min, too careful at 2 min; momentum 52-55% (left out).
+  Self-grading: board.rec in data/kalshi_flow.json on 'live' (own vs Kalshi right + Brier sums at 10 / 5 / 2 min, confidence buckets at 5 min).
+  NEXT (in order): (1) check board.rec.h[10].n grows ~36 an hour (9 coins x 4 rounds) and compare own vs Kalshi after 300+: if ours is not
+  better on Brier, SAY SO on the screen; (2) live price feed for commodities / FX / Treasuries so they get an own read too (find what index
+  Kalshi settles each on; Yahoo futures are 10 min late: not usable; try free FX feeds first); (3) run past_test for the other 8 coins nightly
+  and show per-coin accuracy; (4) the last minute: Kalshi settles on the 60-second average, the formula treats it as spot (too careful at
+  2 min: said 75 -> was 87): model the average; (5) more confluences only when a past test shows they add (BTC lead for followers when
+  the follower is near its target, order flow, news minutes from market_brief.json). BNB often has no fresh Coinbase candle: then Kalshi only.
+
 ## T4 Reliability
 - DONE Dec 19 (v12.76, PR #61): STALE-FEED GUARD. Coinbase halted BTC-USD 16:04-18:13 UTC; candles kept coming flat with zero volume, so the
   old "candle older than 30 min" check never fired. scripts/feed_guard.mjs (feedState: last trade > 180 s = halt; newest closed 15-min candle
@@ -647,3 +662,4 @@
 - Dec 21 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:06 UTC, lead lab 06:12 UTC leader OKX, sports robot 05:56 UTC OK: h2h + nhl_h2h (no 'UTAH' left) + prob + board_check for Dec 21 (10 games), learn Dec 20 15:42 UTC OK, news 06:13 UTC, selftest PASS). MG second check 166 fills, 107 of 150 windows, day 3 of 7, +5.3c (halves +8.9 / +1.7, t 1.57): confirming, touched nothing; link timing 2,240 reads, 9 of 10 under 0.1 s. Open PRs #2 / #6 / #7 old, left. Did T6 Zone maker-fee test (no version passes). Next run: T3 NEXT 2 (news-minute signal) or T1 / T2 upkeep (board_check live days, price mix fresh days).
 - Dec 21 (live with Salim, same session): did T8 simple 15-minute page (v12.87, PR #70).
 - Dec 21 (same session): FIXED (PR #71) the live board held only Bitcoin on the server (25 per-series searches a window were refused by Kalshi). Tickers are SERIES-YYMMMDDHHMM-MM (New York closing time), so createBoard now sends ONE 'tickers=' request per tick (windowTag). Verified on 'live': board 25 rows, 28 s old.
+- Dec 21 (live with Salim, same session): did T8 part 2 (v12.88, PR #72): board on top of the app, own read + confidence + self-grading.

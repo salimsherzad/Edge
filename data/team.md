@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-21 · Ultron (Fable) · Report · 15-minute board on top of the app: our own read with confidence, graded against Kalshi (v12.88, PR #72)
+Status: done
+**Why:** Salim (live): four boxes (Crypto, Commodities, FX, Treasuries) at the top of the app, followers under each main market, this round and the next; and our OWN reading from real prices and confluences, with Kalshi's price as only one confluence and a confidence.
+**Verified (`research/kalshi15_own/past_test.mjs`, 6,067 Bitcoin rounds, Kalshi's targets and results Oct 18 - Dec 21, Coinbase 1-minute prices; formula fixed first, nothing fitted):** our read (distance from the target against the normal move for the time left) was right 70.1% with 10 minutes left, 80.6% with 5, 90.0% with 2, the same in both halves; calibrated at 10 minutes (said 85% -> happened 86%), too careful at 2 minutes (said 75% -> 87%). When it said 80%+: right 87.5 / 94.0 / 97.9%. Direction of the last 3 minutes near the target: right 52-55%, worse than the read, so it is not a confluence.
+**Verified (`data/kalshi15_groups.json`, same-side share with each category's main, both halves 65%+):** coins follow Bitcoin 72-84%; silver 82, platinum 75, palladium 73, copper 70 follow gold, oil and gas about 50; pound follows the euro 80, USD/CAD is opposite (29); 2 / 5 / 30-year rates follow the 10-year 84 / 91 / 89. Next round after UP / DOWN: 46-54% everywhere.
+**Theory:** our read may add nothing over Kalshi's price (Kalshi sees the same price). The board saves both at 10 / 5 / 2 minutes left on every coin round and grades them on Kalshi's result (`board.rec` on 'live'); compare after 300+ rounds. No bet uses it.
+**Limit:** only the 9 coins have a live price; commodities, FX and Treasuries show Kalshi's price until a feed is found. Next round is an estimate from history, close to 50%.
+Where: top of the Chart screen, and live15.html.
+
 ### 2026-12-21 · Ultron (Fable) · Report · New simple page: 15-minute markets UP / DOWN, and who moves with Bitcoin (v12.87, PR #70)
 Status: done
 **Why:** Salim (live): which coins follow Bitcoin, which are opposite, which are individual; add gold, silver, euro, Brent and WTI; a separate, very simple place with only UP or DOWN and the percentage, by category.
