@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-21 · Ultron (Fable) · Report · Sportsbook line tested against Kalshi's price: it improves our model a lot, but Kalshi's price still knows more (v12.92, PR #74)
+Status: done
+**Built (runs by itself, shadow):** `scripts/book_anchor.mjs` in the Sports robot pairs every Kalshi player line with DraftKings' line for the same player and stat, both read in the same run before each game, grades them next day, and rebuilds `data/sports/book_anchor.json` (app: Sports > NBA > Kalshi safest combos > "Does the sportsbook know more than Kalshi's price?").
+**Verified, guide only** (Dec 16-20, 4 scored days, 6,141 lines; paired afterwards from two older files, the book's line read up to a few hours AFTER Kalshi's price, which flatters the book): squared error Kalshi price **0.1596**, our model 0.1674, our model moved to agree with the book at the book's line **0.1606** (better than the model on 4 of 4 days), price + book mix fitted on earlier days 0.1598 (better than the price on 1 of 4 days). Book's weight in the mix: 0% (t -0.11). Paper test B1 (mix 1+ point above full cost): 64 bets, $1 back $1.006, t 0.1; B3: 0 bets.
+**Verified:** the book line is the strongest model input found so far (the 16 inputs tested before moved the error by about 0.0002; this moves it 0.0068), yet it is not enough to beat Kalshi's price, even with the timing in the book's favor.
+**Theory:** Kalshi's player prices already hold the sportsbook's view, so "sportsbook vs Kalshi" will not be a value signal. Fixed before any fresh day: proof needs 10+ same-run days from Dec 21, both halves, 7 of 10 days, t >= 2; tests need 300+ bets. Second verdict (`slide`): if model + book beats the model alone on 10 new days, the model tickets may use it for players the book prices (hook not built yet).
+No pick, ticket, combo or bet rule changed. Self-test 215 pass.
+
 ### 2026-12-21 · Ultron · Report · Our own 15-minute read does not beat Kalshi's price: 8 coins, 49,000 rounds. No bet from it (v12.91)
 Status: done
 - **Verified** (`research/kalshi15_own/vs_kalshi.mjs`, `vs_kalshi_results.json`; rules fixed before each first run; Bitcoin 8,025 rounds since Sep 28, seven other coins about 5,850 each since Oct 20; our read and Kalshi's quote taken at the same second): Kalshi's price has the smaller error in 23 of 24 coin / time checks (HYPE at 10 minutes is a tie). Bitcoin right-side share, ours vs Kalshi: 10 minutes left 70.5 / 70.8%, 5 minutes 80.6 / 81.1%, 2 minutes 89.3 / 89.8%.

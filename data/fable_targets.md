@@ -340,6 +340,22 @@
   NEXT check: after the next sports run board_check.json has 'mix' and past.mix (app box shows the three-column table); after the first
   graded day (Dec 21 morning) mix.n = fresh.all.n. Do NOT change MIXW or try more weights (a new weight = a new id, record from zero).
   Still open from that list: model chance for two-stat combos (27 of 684 picks not rated), kalshi_tickets.mjs pool still ranks by Claude's chance.
+- DONE Dec 21 (v12.92, PR #74): SPORTSBOOK ANCHOR (was the line record's NEXT (b): "test the book line as a model input"). scripts/book_anchor.mjs
+  + book_anchor_lib.mjs in sports.yml right after book_record: pairs every Kalshi player line with DraftKings' line for the same player / stat,
+  BOTH READ IN THE SAME RUN (files under 25 min old, same date; started games keep pre-game rows) -> data/sports/book_anchor/DATE.json ->
+  graded DATE.json.gz -> data/sports/book_anchor.json. slid = model curve moved to agree with the book at the book's line (same as the combos'
+  bookChance); price_blend_lib.buildBlend(days, freshFrom, { trainFrom }) does the walk-forward mix of Kalshi price + slid; frozen tests B1 / B3
+  (mix 1 / 3+ points above full cost); second verdict 'slide' (model + book vs model alone, 10 new days, both halves, 7 of 10 days).
+  GUIDE (Dec 16-20 paired afterwards from prob_prices + book_lines; book read up to hours AFTER the price = flatters the book; never counts):
+  4 scored days, 6,141 lines: Kalshi price 0.1596, own model 0.1674, model + book 0.1606 (4 of 4 days: the strongest input so far by far),
+  price + book mix 0.1598 (1 of 4), book weight 0% (t -0.11); B1 64 bets $1.006, B3 0. So: no value vs Kalshi's price so far.
+  App: Sports > NBA > Kalshi safest combos > "Does the sportsbook know more than Kalshi's price?". Selftest 215.
+  NEXT check: after the next sports run with games not started, book_anchor.json today.lines ~1,700 and data/sports/book_anchor/2026-12-21.json
+  exists (if 'no new pairs' with open games: kalshi_props / book_props 'updated' older than 25 min at that step, or dates differ); the morning
+  after: 2026-12-21.json.gz, freshDays = 1 once 1,500 earlier lines exist (they do). Do NOT change B1 / B3, MAX_AGE or FRESH_FROM.
+  NEXT work (only when slide.status = 'proven', ~Dec 31): model tickets (prob_tickets.mjs) and player pages rank / show the model + book chance
+  for players the book prices (hook on book_anchor.json slide.status, falls back by itself). If the mix is 'dropped': say on the player page
+  price card that Kalshi's price already holds the sportsbook's view.
 - NEXT (in order):
   0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today after 09:23 UTC (takes ~6 min on 2 cores; 20-min limit);
      prob.json has 'back' (4 rows) and 'inputs.tested'. If layoff ever passes, check prob.json inputs.on = ['layoff'] and the "why" notes read fine.
@@ -681,3 +697,4 @@
 - Dec 21 (same session): FIXED (PR #71) the live board held only Bitcoin on the server (25 per-series searches a window were refused by Kalshi). Tickers are SERIES-YYMMMDDHHMM-MM (New York closing time), so createBoard now sends ONE 'tickers=' request per tick (windowTag). Verified on 'live': board 25 rows, 28 s old.
 - Dec 21 (live with Salim, same session): did T8 part 2 (v12.88, PR #72): board on top of the app, own read + confidence + self-grading.
 - Dec 21 (2nd run): alive (kalshi_flow 11:13 UTC, robot.json 11:12 UTC, sports robot 10:00 UTC OK, h2h Dec 21, learn Dec 20 15:18 UTC OK, selftest PASS 208). BROKEN: the board on 'live' was empty at 11:13 -> traced to the server restarting every ~16 min (its own 4-commit saves made Railway redeploy). Did T4 one-commit save (v12.90, PR #73), verified live at 11:44 UTC. Open PRs #2 / #6 / #7 old, left. Next run: T8 NEXT 1 (board own read vs Kalshi once 300+ rounds, now that the record fills) or T3 NEXT 2 (news-minute signal) or T1 / T2 upkeep.
+- Dec 21 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:12 UTC, sports robot 17:25 UTC OK: h2h + nhl_h2h + prob + combos + price_blend + book_record for Dec 21 (10 games), learn 17:28 UTC OK: zone_maker / variants / studies / h2h_factors today, news 17:10 UTC, watch 14:43 UTC; server: data commits single, board.rec 10-min n = 234 (own 158 / Kalshi 157 right)). Vision bridge still fails (OpenAI credits, Salim's call). Open PRs #2 / #6 / #7 old, left. Did T1 sportsbook anchor (v12.92, PR #74). Next run: T3 NEXT 2 (news-minute signal; few events, so set the rule first) or T0 upkeep; check book_anchor today.lines.
