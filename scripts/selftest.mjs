@@ -655,22 +655,23 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('<div id="nhlH2H"></div>') || !app.includes('function renderNhlH2H()') || !app.includes("typeof loadNhlH2H === 'function'") || !app.includes('function nhlMeasuredHTML(M)')) throw new Error('app box missing'); }); }
 // v12.87: 15-minute board (simple UP / DOWN page): price read, same-side maths, group rule, live board with fake Kalshi answers, wiring
 { const K = await import('./kalshi15_board.mjs'), fs = await import('node:fs'); const calls = []; let px = '0.30';
-  const fake = async u => { calls.push(u); if (u.includes('series_ticker=')) { const s = u.match(/series_ticker=(\w+)/)[1]; if (s === 'KXGOLD15M') return { markets: [] };
-      return { markets: [{ ticker: s + '-T', floor_strike: 10, open_time: '2030-01-01T00:00:00Z', close_time: '2030-01-01T00:15:00Z', yes_bid_dollars: '0.60', yes_ask_dollars: '0.62', last_price_dollars: '0.50' }] }; }
-    return { markets: u.match(/tickers=([^&]+)/)[1].split(',').map(tk => ({ ticker: tk, yes_bid_dollars: px, yes_ask_dollars: px, last_price_dollars: px })) }; };
-  const BD = K.createBoard({ get: fake, gap: 0 }), T0 = Date.parse('2030-01-01T00:05:00Z'); await BD.tick(T0); const n1 = calls.length; await BD.tick(T0 + 10000); const n2 = calls.length;
+  const fake = async u => { calls.push(u); return { markets: u.match(/tickers=([^&]+)/)[1].split(',').filter(tk => !tk.startsWith('KXGOLD15M')).map(tk => ({ ticker: tk, floor_strike: 10, close_time: '2030-01-01T05:15:00Z', yes_bid_dollars: px, yes_ask_dollars: px, last_price_dollars: px })) }; };
+  const BD = K.createBoard({ get: fake }), T0 = Date.parse('2030-01-01T05:05:00Z'); await BD.tick(T0); const n1 = calls.length, s1 = BD.state(); BD.clean(); px = '0.70'; await BD.tick(T0 + 10000); const n2 = calls.length, s2 = BD.state(), d2 = BD.dirty;
+  BD.clean(); await BD.tick(T0 + 20000); const d3 = BD.dirty; await BD.tick(T0 + 11 * 60000); const s4 = BD.state();
   t('15-minute board: price read, same-side maths, group rule, live board, wired', () => {
     if (K.upPct({ yes_bid_dollars: '0.21', yes_ask_dollars: '0.23', last_price_dollars: '0.90' }) !== 22 || K.upPct({ yes_bid_dollars: '0.10', yes_ask_dollars: '0.60', last_price_dollars: '0.40' }) !== 40 || K.upPct({}) !== null) throw new Error('upPct: middle of bid and ask, else last trade, else nothing');
     const mk = (n, f) => Array.from({ length: n }, (_, i) => ({ c: new Date(1.9e12 + i * 9e5).toISOString(), r: f(i) ? 'yes' : 'no', k: 100, v: 100 + (i % 7) }));
     const btc = mk(1000, i => i % 2 === 0), st = K.sameStats(btc, mk(1000, i => i % 2 === 0 || i % 10 === 1)), op = K.sameStats(btc, mk(1000, i => i % 2 === 1)), own = K.sameStats(btc, mk(1000, i => i % 4 < 2));
     if (st.n !== 1000 || st.same !== 0.9 || K.groupOf(st) !== 'with' || op.same !== 0 || K.groupOf(op) !== 'opposite' || own.same !== 0.5 || K.groupOf(own) !== 'own') throw new Error('same-side share / groups');
     if (K.groupOf({ n: 100, half: [0.9, 0.9] }) !== 'unknown' || K.groupOf({ n: 1000, half: [0.9, 0.6] }) !== 'own' || K.groupOf({ n: 1000, half: [0.65, 0.65] }) !== 'with') throw new Error('group rule: both halves, enough windows');
-    const S = BD.state(); if (n1 !== K.LIST.length + 1 || n2 !== n1 + 1) throw new Error('board must find each market once, then read all prices in one request (' + n1 + ', ' + n2 + ')');
-    if (!BD.dirty || calls.at(-1).split(',').length !== K.LIST.length - 1) throw new Error('board price request');
+    if (K.windowTag(Date.parse('2026-12-21T08:17:00Z')).tag !== '26DEC210330-30' || K.windowTag(Date.parse('2026-12-21T04:50:00Z')).tag !== '26DEC210000-00' || K.windowTag(Date.parse('2026-07-04T15:00:00Z')).tag !== '26JUL041115-15') throw new Error('market name of the open window (New York closing time)');
+    if (n1 !== 1 || n2 !== 2 || calls[0].split(',').length !== K.LIST.length || !calls[0].includes('KXBTC15M-30JAN010015-15')) throw new Error('board: one request a tick with every market name');
+    if (s1.rows.length !== K.LIST.length - 1 || s1.rows.some(r => r.k === 'GOLD' || r.up !== 30) || !s2.rows.every(r => r.up === 70) || !d2 || d3) throw new Error('board: closed market left out, prices follow Kalshi, saved only on a change');
+    if (s4.rows.length !== 0) throw new Error('board: a new window must start empty (no old prices carried over)');
     if (new Set(K.LIST.map(x => x.k)).size !== K.LIST.length || ['crypto', 'commodities', 'fx', 'treasuries'].some(c => !K.LIST.some(x => x.cat === c))) throw new Error('list: unique keys, four categories');
     const g = JSON.parse(fs.readFileSync('data/kalshi15_groups.json', 'utf8')); if (g.list.length !== K.LIST.length || g.rows.length !== K.LIST.length - 1 || g.rows.some(r => !r.stale && r.group !== K.groupOf(r))) throw new Error('kalshi15_groups.json: a market sits in a group its numbers do not give');
     const srv = fs.readFileSync('server/run.mjs', 'utf8'), wf = fs.readFileSync('.github/workflows/learn.yml', 'utf8'), pg = fs.readFileSync('live15.html', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
     if (!srv.includes('board: BD.state()') || !wf.includes('node scripts/kalshi15_board.mjs') || !pg.includes('data/kalshi15_groups.json') || !pg.includes('f.board') || !app.includes('href="live15.html"')) throw new Error('15-minute board not wired (server / nightly step / page / link)');
     new Function(pg.match(/<script>([\s\S]*)<\/script>/)[1]); });
-  { const S = BD.state(); t('15-minute board: closed market left out, prices follow Kalshi', () => { /* state() hides markets after their close; checked through the tick's own map */ px = '0.30'; if (S.rows.some(r => r.k === 'GOLD')) throw new Error('a market with nothing open must not be listed'); }); } }
+}
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
