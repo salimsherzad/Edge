@@ -384,7 +384,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!app.includes('id="watchCard"') || !app.includes("data/watch.json?t=") || !app.includes('loadWatch()')) throw new Error('app card missing');
     if (/\bbuy now\b|guarantee/i.test(src + app.slice(app.indexOf('function renderWatch'), app.indexOf('// MARKET BRIEF')))) throw new Error('watch must never read like a tip'); }); }
 // Fill-candle target (v12.60): a target touched inside the candle that filled a Zone order counts only when it is certain it came AFTER the fill.
-{ const Z = await import('./zone_exit.mjs'), ZL = await import('./zone_coins_lib.mjs'), M = await import('./ready_lib.mjs'), fs = await import('node:fs');
+{ const Z = await import('./zone_exit.mjs'), ZL = await import('./zone_coins_lib.mjs'), M = await import('./ready_lib.mjs'), MKZ = await import('../research/zone_coins/maker.mjs'), fs = await import('node:fs');
   t('zone exit: no win from a high made before the fill (fill candle)', () => {
     const mk = (t, o, h, l, c) => ({ t, o, h, l, c }), T0 = 1797307200;
     // long: candle opens high (86,400), falls through the fill (85,700) and closes at 85,930; target 86,150 was only touched on the way down
@@ -419,6 +419,14 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const zv = JSON.parse(fs.readFileSync(new URL('../data/zone_variants.json', import.meta.url), 'utf8'));
     if (!(zv.tried > 4000) || zv.shown.length !== 4 || zv.shown.some(x => x.exact.periods.length !== zv.periods || x.notReal > x.sameCandleWins) || zv.count.sure.allUp > zv.count.old.allUp || (zv.leads.length === 0) !== /^NO VERSION PASSES/.test(zv.verdict)) throw new Error('zone_variants.json shape');
     if (zv.leads.some(l => !l.beatsRandom || l.periods.some(v => !(v > 0)))) throw new Error('a Zone version is called a lead without passing its fixed rule');
+    // v12.86: Zone with resting-order costs: wired (nightly step, app box), cost maths right, verdict follows its fixed rule
+    if (!app.includes('function zmHTML()') || !app.includes("data/zone_maker.json?t=") || !wf.includes('research/zone_coins/maker.mjs')) throw new Error('Zone maker-cost test not wired (app box / nightly step)');
+    { const MK = MKZ, pub = MK.FEES.find(f => f.verdict);
+      if (!pub || MK.FEES.filter(f => f.verdict).length !== 1 || MK.strictPx({ how: 'target', exitPx: 105 }, 1, 100) !== 100 || MK.strictPx({ how: 'stop', exitPx: 90 }, 1, 100) !== 90 - MK.SLIP || MK.strictPx({ how: 'stop', exitPx: 110 }, -1, 100) !== 110 + MK.SLIP) throw new Error('maker test: exit prices (target at its price, stop with slippage)');
+      const free = MK.FEES.find(f => f.key === 'free'); if (Math.abs(MK.feeUsd(pub, 50000, 50500, 'target') - (10 + 10.1)) > 1e-9 || Math.abs(MK.feeUsd(free, 50000, 49000, 'stop') - 14.7) > 1e-9 || MK.feeUsd(free, 50000, 50500, 'target') !== 0) throw new Error('maker test: fee maths');
+      const zm = JSON.parse(fs.readFileSync(new URL('../data/zone_maker.json', import.meta.url), 'utf8'));
+      if (zm.rows.length !== 4 || zm.verdictCase !== pub.key || zm.rows.some(r => r.gross.periods.length !== zm.periods || !r.fees[pub.key] || r.fees[pub.key].usd > r.gross.usd || r.fees.free.usd < r.fees[pub.key].usd) || (zm.leads.length === 0) !== /^NO VERSION PASSES/.test(zm.verdict)) throw new Error('zone_maker.json shape');
+      for (const r of zm.rows) { const ok = r.fees[pub.key].allUp && r.aheadOfRandom && !!r.prev && r.prev.fees[pub.key].usd > 0; if (r.lead !== ok || zm.leads.includes(r.key) !== ok) throw new Error('zone_maker: a version is called a lead without passing its fixed rule'); } }
     const flat = Array.from({ length: 40 }, (_, i) => ({ t: T0 + i * 900, o: 100, h: 100.5, l: 99.5, c: 100 }));
     if (ZL.exitOf(flat, 0, 1, 100, 90, 110, T0, 'close', null, null, 8 * 3600).exitT !== T0 + 8 * 3600 || ZL.exitOf(flat, 0, 1, 100, 90, 110, T0, 'close').how !== null) throw new Error('exitOf longest-hold argument'); }); }
 // Ready meter (v12.43): go-live list + stricter checks from the robot's own record; display only, written by the robot every run.

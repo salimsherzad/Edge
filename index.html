@@ -381,7 +381,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '12.85';
+const VERSION = '12.86';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2510,7 +2510,23 @@ function renderOpenScalps() { const el = $('openScalpCard'); if (!el) return; co
       <div class="note">Every night the robot re-tests ${T.data ? T.data.days + ' days' : '6 months'} of prices. Every 30 days it re-picks the best rule for each open using past trades only${(X.pick || {}).date ? ' (last pick ' + esc(X.pick.date) + ')' : ''}. A rule moves to the real robot only if it keeps winning on NEW trades here.</div></details>
     <div class="note" style="margin-top:6px">Updated ${X.updated ? tStr(Date.parse(X.updated)) : '—'}.</div></div>`;
 }
-async function loadLab() { loadOpenScalps(); try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } try { ZVJ = await getJSON('data/zone_variants.json?t=' + Date.now()); } catch (e) { } renderLab(); }
+async function loadLab() { loadOpenScalps(); try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } try { ZVJ = await getJSON('data/zone_variants.json?t=' + Date.now()); } catch (e) { } try { ZMJ = await getJSON('data/zone_maker.json?t=' + Date.now()); } catch (e) { } renderLab(); }
+// v12.86 (Dec 21): would cheaper "resting" orders save the Zone trade? research/zone_coins/maker.mjs (nightly) -> data/zone_maker.json.
+let ZMJ = null;
+function zmHTML() { const S = ZMJ; if (!S || !Array.isArray(S.rows) || !Array.isArray(S.feeCases)) return '';
+  const G = '#1fd18b', Rd = '#ff4d5e', money = v => v == null ? '—' : (v < 0 ? '−$' : '+$') + Math.abs(v), col = v => v > 0 ? G : Rd, num = v => Number(v).toLocaleString('en-US'), pass = (S.leads || []).length;
+  const fc = k => S.feeCases.find(f => f.key === k) || {}, short = { pub: '0.02% each side', half: '0.01% waiting / 0.02% market', free: '0% waiting / 0.03% market' };
+  const row = x => `<div style="margin:7px 0;padding-top:6px;border-top:1px solid var(--line,#2a3140)"><b>${esc(x.key === 'robot' ? 'The robot\'s own Zone rule' : x.name)}</b> <span class="sm" style="opacity:.8">${num(x.n)} trades</span>
+      <div class="row sm" style="margin:2px 0"><span>Before any fee</span><span><b style="color:${col(x.gross.usd)}">${money(x.gross.usd)}</b> a trade · up ${x.gross.periodsUp} of ${S.periods}${x.prev ? ` · year before <b style="color:${col(x.prev.gross.usd)}">${money(x.prev.gross.usd)}</b>` : ''}</span></div>
+      ${S.feeCases.map(f => { const j = x.fees[f.key], pv = x.prev && x.prev.fees[f.key]; return j ? `<div class="row sm" style="margin:2px 0"><span>${f.verdict ? '<b>' : ''}Fee ${esc(short[f.key] || f.name)}${f.verdict ? '</b>' : ''}</span><span><b style="color:${col(j.usd)}">${money(j.usd)}</b> · up ${j.periodsUp} of ${S.periods}${pv ? ` · year before <b style="color:${col(pv.usd)}">${money(pv.usd)}</b>` : ''}</span></div>` : ''; }).join('')}
+      <div class="sm" style="font-size:11px;opacity:.85">${x.gross.usd > 0 ? `A full trade (in and out) may cost at most $${x.breakEvenUsd} per Bitcoin (${x.breakEvenPctSide}% each side) to break even this year.` : 'Loses even with no fee at all.'} Won ${x.fees[S.verdictCase].win}%. The same trades at random times: ${money(Math.round(x.random.filter(v => v != null).reduce((a, b) => a + b, 0) / Math.max(1, x.random.filter(v => v != null).length)))} before fees.</div></div>`;
+  const se = S.search || {}, au = se.allUp || {};
+  return `<details><summary class="sm" style="cursor:pointer;padding:4px 0">Zone with cheaper "waiting" orders: ${pass ? pass + ' still earn' + (pass > 1 ? '' : 's') : 'still no profit'} ▸</summary><div class="note">
+    A Zone trade waits at its price to get in, and waits again at its target. Orders that wait pay a smaller fee than orders that hit the market, so maybe the flat $30 per Bitcoin we charge in every test is too harsh. Tested on a year of Bitcoin (${esc(S.from)} to ${esc(S.to)})${S.prevFrom ? ` and on the year before (${esc(S.prevFrom)} to ${esc(S.prevTo)})` : ''}, counted strictly: a waiting target only counts when the price goes $${S.throughUsd} past it, and a stop sells $${S.slipUsd} worse than its price.
+    <div style="margin:6px 0;padding:6px 8px;border-radius:8px;background:${pass ? 'rgba(31,209,139,.12)' : 'rgba(255,77,94,.12)'}"><b style="color:${pass ? G : Rd}">${pass ? 'A lead, not proof: ' + esc((S.leads || []).join(', ')) + ' kept a profit in both years.' : 'No. Cheaper fees do not save it.'}</b> ${pass ? 'It still needs a live practice record.' : 'Before any fee the trade makes only a few dollars this year and LOSES in the year before. The fee was not the whole problem: there is no edge to protect.'}</div>
+    ${S.rows.map(row).join('')}
+    ${se.tried ? `<div class="sm" style="margin-top:6px;font-size:11px;opacity:.85">All ${num(se.tried)} versions checked minute by minute, up in all ${S.periods} periods: $30 flat <b>${au.flat30}</b> · 0.02% each side <b>${au.pub}</b> · 0% waiting <b>${au.free}</b> · no fee at all <b>${au.gross}</b>. With this many versions a few passes are luck.</div>` : ''}
+    <div class="sm" style="margin-top:4px;font-size:11px;opacity:.85">Fees are examples (0.02% each side is the rate reported for Coinbase's US perpetual-style futures; the 0% rate is advertised outside the US), not this account's own fee list. Rule fixed before the test: profit in every period this year, ahead of random times, and a profit the year before. Updated ${S.updated ? tStr(Date.parse(S.updated)) : '—'}. No robot rule changed.</div></div></details>`; }
 // v12.75 (Dec 19): the Dec 4 search over thousands of Zone limit-order versions (research/trade_search.mjs, source of the lab's three
 // "zone limit scalps") had the Dec 16 counting mistake. research/zone_coins/variants.mjs re-runs it honestly every night -> data/zone_variants.json.
 let ZVJ = null;
@@ -2542,6 +2558,7 @@ function renderLab() {
     <div class="sm">Each strategy trades its own fake $500 (2% risk, $30/BTC cost). Winners stay, losers get retired.</div>
     <details><summary class="sm" style="cursor:pointer;padding:4px 0">Why the lab shorts lose in this downtrend: 3 fixes tested, none helps ▸</summary><div class="note">Same 12 live strategies, 6 months of Bitcoin (Jun 3 - Dec 5), $30/BTC. Shorts in total: now -33R. Wider stops (1.5x): better in all 3 thirds for only 2 of 12. Stop beyond the last swing: 0 of 12. Wait for a bounce before selling (Dec 19): -95R (25% bounce) and -156R (50% bounce), because the orders that fill are mostly the trades going wrong. Nothing changed; files research/stop_width_test.mjs, stop_swing_test.mjs, bounce_entry_test.mjs.</div></details>
     ${(() => { try { return zvHTML(); } catch (e) { return ''; } })()}
+    ${(() => { try { return zmHTML(); } catch (e) { return ''; } })()}
     ${rows.map(r).join('') || '<div class="sm">No strategies yet.</div>'}
     ${Ls ? `<details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">What we tested (books, ICT, ${C ? C.tested.toLocaleString('en-US') : ''} versions) ▸</summary>
       <div class="note">${Ls.library ? `${Ls.library.tested} book/ICT rules on 6 months of Bitcoin: ${Ls.library.passed} passed every period (random fake strategies pass ${Math.round(Ls.library.luck.fakePassRate * 1000) / 10}% of the time, so ~${Ls.library.luck.expectedLuckyPasses} passes are expected from luck alone).` : ''}

@@ -290,3 +290,11 @@ last-10 ranking. Runs every night in learn.yml -> data/sports/prob_tickets_test.
 Dec 19: model ahead in every period in 14 of 15 styles (2 legs safest 90.3% vs 74.7%, 4 legs 79.8% vs 54.0%, 6 legs 69.7% vs 39.5%);
 tickets win what the legs multiplied say (6 safest: said 70.5%, won 69.7%). Real Kalshi prices (768 legs, 16 days): no value edge
 (model 5+ points above the price: -4.2% per $1, random legs as good in 69% of tries). Win rate is not profit.
+
+## Zone with resting-order ("maker") costs: `zone_coins/maker.mjs`
+`node research/zone_coins/fetch.mjs 370 && node research/zone_coins/fetch_m1.mjs && node research/zone_coins/maker.mjs` -> data/zone_maker.json
+(nightly in learn.yml; `maker.mjs prev` once for the year before -> zone_coins/maker_prev_year.json). The four shown Zone versions with
+strict resting-order fills (target only when price trades $5 through it, stops $10 slippage) and fee cases 0.02% a side / 0.01%-0.02% /
+0%-0.03%, 6 periods, random times, and the year before as unseen data. Rule fixed first.
+Dec 21: NO VERSION PASSES. Before any fee: +$1 to +$12 a trade this year, -$9 to -$36 the year before. At 0.02% a side: -$18 to -$28
+this year, -$50 to -$77 the year before. 0% maker: zl15b +$5 this year (t 0.3), -$35 the year before. The cost was not the whole loss.
