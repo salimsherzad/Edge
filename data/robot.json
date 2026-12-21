@@ -23955,10 +23955,10 @@
    "status": "transfer refused (400): {\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}"
   },
   "demoBal": {
-   "t": 1797876173950,
+   "t": 1797876500870,
    "cents": 62,
    "status": "ok",
-   "okT": 1797876173950
+   "okT": 1797876500870
   },
   "demoGone": {
    "bets": 1705,
@@ -23978,10 +23978,10 @@
    "note": "closed before opened (old signal replayed); count these out of go-live checks"
   },
   "kalshiDemoBalance": {
-   "t": 1797876173950,
+   "t": 1797876500870,
    "cents": 62,
    "status": "ok",
-   "okT": 1797876173950
+   "okT": 1797876500870
   },
   "kalshiDemo": {
    "bets": 2337,
@@ -24262,7 +24262,7 @@
    "bets": 893,
    "settledBets": 892,
    "since": 1796950090618,
-   "at": "2026-12-21T18:04:16.143Z"
+   "at": "2026-12-21T18:12:15.995Z"
   },
   "kalshiMaxRuns": [
    {
@@ -24274,7 +24274,7 @@
    }
   ],
   "ready": {
-   "at": "2026-12-21T18:04:16.143Z",
+   "at": "2026-12-21T18:12:15.995Z",
    "ready": false,
    "pass": 7,
    "of": 10,
@@ -24655,24 +24655,17 @@
    "since": 1797088258311,
    "last": {
     "ticker": "KXBTC15M-26DEC211315-15",
-    "minute": 4,
-    "grade": null,
-    "ask": 0.65,
-    "why": "BRK: UP | no zone break | 2/4: +pressure -continuation -trend +line | NY (active hours) | minute 4 | 10% of $837.00"
+    "minute": 10,
+    "grade": "C",
+    "ask": 0.49,
+    "why": "BRK: DOWN | no zone break | 3/4: -pressure +continuation +trend +line | NY (active hours) | minute 10 | 10% of $837.00"
    },
    "settled": 837,
    "reserved": 0,
    "settledBets": 638,
    "won": 431,
-   "at": "2026-12-21T18:04:16.143Z",
+   "at": "2026-12-21T18:12:15.995Z",
    "log": [
-    {
-     "ticker": "KXBTC15M-26DEC211115-15",
-     "t": 1797868933245,
-     "bet": "no",
-     "grade": "B",
-     "why": "BRK: DOWN | no zone break | 4/4: +pressure +continuation +trend +line | NY (active hours) | minute 2 | 10% of $904.95"
-    },
     {
      "ticker": "KXBTC15M-26DEC211130-30",
      "t": 1797869844938,
@@ -24721,15 +24714,22 @@
      "bet": "no",
      "grade": "B",
      "why": "BRK: DOWN | no zone break | 4/4: +pressure +continuation +trend +line | NY (active hours) | minute 3 | 10% of $745.28"
+    },
+    {
+     "ticker": "KXBTC15M-26DEC211315-15",
+     "t": 1797876615862,
+     "bet": null,
+     "skip": "coin flip (2/4)",
+     "why": "BRK: UP | no zone break | 2/4: +pressure -continuation -trend +line | NY (active hours) | minute 10 | 10% of $837.00"
     }
    ]
   }
  },
- "price": 44818.33,
- "updated": "2026-12-21T18:04:20.504Z",
+ "price": 44749.63,
+ "updated": "2026-12-21T18:12:20.288Z",
  "start": 500,
  "learn": {
-  "updated": "2026-12-21T18:04:20.468Z",
+  "updated": "2026-12-21T18:12:20.236Z",
   "by": {
    "signalGrade": {
     "zone A": {
@@ -25114,48 +25114,32 @@
   ]
  },
  "runner": "server",
- "serverSeen": "2026-12-21T18:04:20.621Z",
+ "serverSeen": "2026-12-21T18:12:20.331Z",
  "rules": {
   "sig": {
-   "t": 1797876256,
-   "price": 44818,
-   "d": 1,
-   "n": 4,
-   "grade": null,
+   "t": 1797876735,
+   "price": 44750,
+   "d": -1,
+   "n": 10,
+   "grade": "A",
    "checks": {
-    "Range break (10 min)": false,
+    "Range break (10 min)": true,
     "Momentum (3 min)": true,
-    "Continuation (2 candles)": false,
+    "Continuation (2 candles)": true,
     "Buy/sell pressure agrees": true,
     "Real order flow 1.5x": false,
-    "Strong candle": false,
-    "Volume above average": false,
-    "15m trend agrees": false,
-    "1h trend agrees": false,
+    "Strong candle": true,
+    "Volume above average": true,
+    "15m trend agrees": true,
+    "1h trend agrees": true,
     "Calm market": true,
     "Not into a zone": true
    },
-   "long": 4,
-   "short": 4,
+   "long": 5,
+   "short": 10,
    "retired": "Dec 10: 150-day replay loses (1,184 trades, 41% won, -82R, every third negative)"
   },
   "hist": [
-   {
-    "t": 1797778928,
-    "d": 1,
-    "grade": "B",
-    "n": 7,
-    "price": 46261,
-    "why": [
-     "Range break (10 min)",
-     "Momentum (3 min)",
-     "Continuation (2 candles)",
-     "Buy/sell pressure agrees",
-     "Strong candle",
-     "Volume above average",
-     "Not into a zone"
-    ]
-   },
    {
     "t": 1797782478,
     "d": -1,
@@ -26195,6 +26179,25 @@
      "Calm market",
      "Not into a zone"
     ]
+   },
+   {
+    "t": 1797876735,
+    "d": -1,
+    "grade": "A",
+    "n": 10,
+    "price": 44750,
+    "why": [
+     "Range break (10 min)",
+     "Momentum (3 min)",
+     "Continuation (2 candles)",
+     "Buy/sell pressure agrees",
+     "Strong candle",
+     "Volume above average",
+     "15m trend agrees",
+     "1h trend agrees",
+     "Calm market",
+     "Not into a zone"
+    ]
    }
   ]
  },
@@ -26304,7 +26307,7 @@
   "bets": 893,
   "settledBets": 892,
   "since": 1796950090618,
-  "at": "2026-12-21T18:04:16.143Z"
+  "at": "2026-12-21T18:12:15.995Z"
  },
  "finishedSkipped": 4,
  "newsSkipped": 6,
@@ -26343,13 +26346,6 @@
   "gonePnl": 1118.96
  },
  "brkLog": [
-  {
-   "ticker": "KXBTC15M-26DEC190615-15",
-   "t": 1797678122811,
-   "bet": "yes",
-   "grade": "A",
-   "why": "BRK: UP | supply $46,751-$46,854 broken | 4/4: +pressure +continuation +trend +line | London (active hours) | minute 2 | 10% of $667.38"
-  },
   {
    "ticker": "KXBTC15M-26DEC190630-30",
    "t": 1797679045324,
@@ -27742,6 +27738,13 @@
    "bet": "no",
    "grade": "B",
    "why": "BRK: DOWN | no zone break | 4/4: +pressure +continuation +trend +line | NY (active hours) | minute 3 | 10% of $745.28"
+  },
+  {
+   "ticker": "KXBTC15M-26DEC211315-15",
+   "t": 1797876615862,
+   "bet": null,
+   "skip": "coin flip (2/4)",
+   "why": "BRK: UP | no zone break | 2/4: +pressure -continuation -trend +line | NY (active hours) | minute 10 | 10% of $837.00"
   }
  ],
  "brkNow": {
@@ -27750,16 +27753,16 @@
   "since": 1797088258311,
   "last": {
    "ticker": "KXBTC15M-26DEC211315-15",
-   "minute": 4,
-   "grade": null,
-   "ask": 0.65,
-   "why": "BRK: UP | no zone break | 2/4: +pressure -continuation -trend +line | NY (active hours) | minute 4 | 10% of $837.00"
+   "minute": 10,
+   "grade": "C",
+   "ask": 0.49,
+   "why": "BRK: DOWN | no zone break | 3/4: -pressure +continuation +trend +line | NY (active hours) | minute 10 | 10% of $837.00"
   },
   "settled": 837,
   "reserved": 0,
   "settledBets": 638,
   "won": 431,
-  "at": "2026-12-21T18:04:16.143Z"
+  "at": "2026-12-21T18:12:15.995Z"
  },
  "nxLog": [
   {
@@ -40441,7 +40444,7 @@
  "feed": {
   "ok": true,
   "age": 0,
-  "at": "2026-12-21T18:04:16.143Z"
+  "at": "2026-12-21T18:12:15.995Z"
  },
  "lastStale": "2026-12-19T18:44:51.208Z",
  "feedLog": [
