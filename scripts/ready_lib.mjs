@@ -17,6 +17,11 @@ export function zoneTestRow(Z) { const b = Z && (Z.coins || []).find(c => c.id =
   return [{ id: 'zonetest', g: 'honest', label: 'Zone still earns in the past test when every fill is replayed minute by minute', ok: !!h.pass,
     val: `${h.n} trades in ${b.days} days: won ${h.win}%, ${u.m1.avg < 0 ? '-$' : '+$'}${Math.abs(u.m1.avg)} a trade per Bitcoin after cost (the old count said ${b.robot.win}%, +$${u.robot.avg})` }]; }
 
+// v12.89: CROWD's PAST TEST on the three years it had never seen (research/crowd_years.mjs -> data/crowd_years.json). Row only when the file is there.
+export function crowdYearsRow(C) { const u = C && C.versions && C.versions['Crowd 24h (LIVE)'] && C.versions['Crowd 24h (LIVE)'].unseen; if (!u || !C.A) return [];
+  return [{ id: 'crowdyears', g: 'honest', label: 'Crowd also earns on the 3 earlier years it was never tested on', ok: !!C.A.holdsUp,
+    val: `${u.n.toLocaleString('en-US')} trades, ${u.won}% won, ${u.per < 0 ? '-$' : '+$'}${Math.abs(u.per)} a trade per Bitcoin after cost, up in ${C.A.periodsUp} of 6 half-years` }]; }
+
 export function readyMeter(L, now, opt = {}) {
   const R = READY_RULES, risk = opt.risk ?? 0.02, retired = opt.retired || { rules: 1 }, start = L.start || 500;
   const all = (L.closed || []).filter(x => x && typeof x.pnl === 'number'), clean = all.filter(isClean);
@@ -39,7 +44,7 @@ export function readyMeter(L, now, opt = {}) {
     { id: 'live', g: 'honest', label: `Signals still trading (${S.map(x => x.name).join(' + ')}) in profit together`, ok: livePnl > 0, val: usd(livePnl) + (old.length ? ` (retired ${old.map(x => x.name + ' ' + usd(x.pnl)).join(', ')} not counted)` : '') },
     ...S.map(x => ({ id: 'sig:' + x.sig, g: 'honest', label: `${x.name}: ${R.sigTrades}+ trades and in profit without its best trade`, ok: x.n >= R.sigTrades && x.pnl > 0 && x.noBest > 0,
       val: x.n ? `${x.n} trades, ${usd(x.pnl)}, without its best ${usd(x.noBest)}` + (x.need ? `, ${x.need} more trades needed` : '') : `no trades yet, ${x.need} needed` })),
-    ...zoneTestRow(opt.zoneTest) ];
+    ...crowdYearsRow(opt.crowdYears), ...zoneTestRow(opt.zoneTest) ];
   const pass = rows.filter(x => x.ok).length, rulePass = rows.filter(x => x.g === 'rule' && x.ok).length, ruleN = rows.filter(x => x.g === 'rule').length;
   const k = (L.summary || {}).kalshi || null, kal = k && k.n != null ? { n: k.n, pnl: r2(k.pnl), ok: k.n >= R.kalshiBets && k.pnl > 0 } : null;
   // SIZE: the robot risks a fixed share of whatever the balance is, so the dollars grow (and shrink) with it by themselves.

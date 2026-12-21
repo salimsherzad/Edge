@@ -94,7 +94,7 @@ const BRIEF = readJSON('data/market_brief.json', {}), pauseStart = BRIEF.pauseFr
 // RETIRED (v12.62, Dec 17, research/zone_coins/oos_prev_year.mjs): Zone counted honestly (fill candle replayed on 1-minute candles, $30/BTC)
 // loses in two SEPARATE years: Dec 2024-Dec 2025 834 trades, 57% won, -$38 a trade (1 of 6 periods up; before cost -$8) and Dec 2025-Dec 2026
 // 890 trades, 61%, -$15 (data/zone_coins_test.json). Live since the Dec 10 resume: 14 trades, -$2.54 (auto-stopped Dec 16). Watch only, same as Rules:
-// the app still shows the calls, the robot opens no new Zone practice trades. Kalshi Zone bets are a separate tested rule and are not changed.
+// the app still shows the calls, the robot opens no new Zone practice trades. Kalshi Zone bets were a separate rule until v12.89 (see KZONE_WATCH).
 const RETIRED = { rules: 'Dec 10: 150-day replay loses (1,184 trades, 41% won, -82R, every third negative)', zone: 'Dec 17: honest count loses in two separate years (834 trades -$38 a trade; 890 trades -$15 a trade, $30/BTC cost)' };
 // RESUMED (Dec 10): Zone was auto-stopped at -$64.93 after 10 trades, but 3 of its 4 losses were the old 5%-risk size (Dec 6, -$30 each).
 // Re-test on fresh data (research/zone_session_shorts.mjs, Jun 8-Dec 10): 438 trades, 75% won, +$19,056 per BTC, thirds +3,350 / +9,377 / +6,330.
@@ -232,6 +232,11 @@ async function demoLookup(id) { if (!id || !DKEY || !DPEM) return null; for (con
 const demoSettle = async (b, won) => TOOLS.demoFill(b.demo, b.demo && b.demo.id ? await demoLookup(b.demo.id) : null, b, won);
 // KALSHI SWITCH: false = no NEW Kalshi bets (main or lab); open ones still settle.
 // The hourly research forward test (research/kalshi_lab) keeps running so a winning rule can be switched back on later.
+// KZONE_WATCH (v12.89, Dec 21, research/kalshi_zone_bet.mjs): the main Kalshi bet (buy the Zone side when a Zone order fills) is WATCH ONLY. Its
+// past test priced the bet at the END of the fill minute: 18.0c on the live bets' own minutes, while the robot really paid 25.3c (the quote before
+// was 25.2c). At a fair price the +$986 past profit becomes +$70 (45% chance it loses; -$214 without its best bet) and live is 10 of 32, -$143.17.
+// The price it would have paid is still written down, so it can be graded later. The lab streams are not touched.
+const KZONE_WATCH = true;
 const KALSHI_BETS = true; // back on (Salim, Dec 5: keep experimenting on demo, it's a lab)
 const K = L.kalshi; const KAPI = 'https://api.elections.kalshi.com/trade-api/v2';
 const demoAgg = arr => { const x = arr.filter(b => b.pnl != null && b.demoFill); return { bets: x.length, notExecuted: x.filter(b => /^not executed|^no demo/.test(b.demoFill.status)).length, notSent: x.filter(b => /not sent/.test(b.demoFill.status)).length, noFill: x.filter(b => /^no fill/.test(b.demoFill.status)).length, filled: x.filter(b => b.demoFill.filled > 0).length, contracts: x.reduce((s, b) => s + b.demoFill.filled, 0), pnl: +x.reduce((s, b) => s + b.demoFill.pnl, 0).toFixed(2) }; };
@@ -245,6 +250,7 @@ try {
     const yesAsk = +mk.yes_ask_dollars || (mk.yes_ask != null ? mk.yes_ask / 100 : null), yesBid = +mk.yes_bid_dollars || (mk.yes_bid != null ? mk.yes_bid / 100 : null); if (!yesAsk || !yesBid) continue;
     const side = T.d > 0 ? 'yes' : 'no', price = side === 'yes' ? yesAsk : +(1 - yesBid).toFixed(2);
     if (price > 0.6 || price <= 0.02) { K.closed.push({ k: key(T), ticker: mk.ticker, side, price, skipped: 'price ' + Math.round(price * 100) + 'c is ' + (price > 0.6 ? 'over 60c' : '2c or under (no real chance)'), t: now }); continue; }
+    if (KZONE_WATCH) { K.closed.push({ k: key(T), ticker: mk.ticker, side, price, skipped: `watch only at ${Math.round(price * 100)}c: this bet has no edge at fair prices`, watch: 1, close: mk.close_time, t: now }); continue; }
     const n = Math.floor(KSTAKE / price), fee = +(0.07 * n * price * (1 - price)).toFixed(2); K.balance = +(K.balance - n * price - fee).toFixed(2);
     const bet = { k: key(T), ticker: mk.ticker, side, price, n, fee, strike: mk.floor_strike, close: mk.close_time, grade: T.grade, t: now, shard: mk.exchange_index ?? 2 };
     bet.demo = await demoOrder(bet); K.open.push(bet); }
@@ -567,7 +573,7 @@ if (L.brkRun && K.lab) { const BR = L.brkRun, mine = [...K.lab.open, ...K.lab.cl
 L.summary = { backfilled: (() => { const b = L.closed.filter(x => x.exitT && x.exitT * 1000 < x.opened); return { n: b.length, pnl: +b.reduce((s, x) => s + (x.pnl || 0), 0).toFixed(2), note: 'closed before opened (old signal replayed); count these out of go-live checks' }; })(), kalshiDemoBalance: L.kalshi.demoBal || null, kalshiDemo: (() => { const a = demoAgg([...K.closed, ...((K.lab || {}).closed || [])]), G = K.demoGone; if (G) for (const k of ['bets', 'notExecuted', 'notSent', 'noFill', 'filled', 'contracts', 'pnl']) a[k] = +(a[k] + G[k]).toFixed(2); a.countedSince = G ? G.since : null; return a; })(), kalshiPaperNote: 'Kalshi balances and win counts are a PAPER simulation at the quoted ask; kalshiDemo counts only confirmed demo fills', zone: st(L.closed.filter(x => x.sig === 'zone')), crowd: st(L.closed.filter(x => x.sig === 'crowd')), all: st(L.closed), kalshi: st(K.closed.filter(x => x.pnl != null)), kalshiSkipped: K.closed.filter(x => x.skipped).length, kalshiRules: (() => { const LC = ((K.lab || {}).closed || []).filter(x => x.pnl != null), ids = ['KT', 'MAX', 'K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+', 'KA', 'ZB', 'CALLS', 'FADE5', 'KTH']; for (const x of LC) { const id = x.rule || 'zone bounce (old)'; if (!ids.includes(id)) ids.push(id); } return Object.fromEntries(ids.map(id => [id, st(LC.filter(x => (x.rule || 'zone bounce (old)') === id))])); })(), kalshiLive: ['KT', 'K1', 'K4', 'K5', 'K6', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14', 'G1', 'G2', 'G3', 'G4', 'A+', 'CALLS', 'FADE5', 'KTH'].filter(id => !(L.kalshiStopped || {})[id]), kalshiStopped: L.kalshiStopped || {}, kalshiLab: st(((K.lab || {}).closed || []).filter(x => x.pnl != null)), kalshiMax: L.maxDays || {}, kalshiMaxNow: L.maxNow || null, kalshiMaxRuns: L.maxRuns || [] };
 // READY METER (v12.43): the go-live list + the stricter honesty checks, worked out from this file's own record on every run (scripts/ready_lib.mjs).
 // Display only (Trade tab); it can never open, size or close a trade, and a failure here must never stop the robot.
-try { L.summary.ready = readyMeter(L, now, { risk: RISK, retired: RETIRED, zoneTest: readJSON('data/zone_coins_test.json', null) }); } catch (e) { console.log('ready meter failed: ' + e.message); }
+try { L.summary.ready = readyMeter(L, now, { risk: RISK, retired: RETIRED, zoneTest: readJSON('data/zone_coins_test.json', null), crowdYears: readJSON('data/crowd_years.json', null) }); } catch (e) { console.log('ready meter failed: ' + e.message); }
 L.price = live; L.updated = new Date().toISOString();
 // v11.70 (Dec 9): keep WHY a signal was not opened ('skipped', 'late (not opened)', 'finished before open', ...). Before, every value was
 // reset to 1 here, so a skipped Zone fill looked "opened" to the one-at-a-time gate above and the record lost the reason.

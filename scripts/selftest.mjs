@@ -405,6 +405,9 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (ZL.exitOf(c15, 1, 1, 85746, 85050, 86147, T0, 'm1', mm, 85706).how !== 'stop') throw new Error('1-minute replay must not count the early high');
     const row = M.zoneTestRow({ coins: [{ id: 'BTC', days: 370, robot: { win: 74 }, m1: { n: 890, win: 61, pass: false }, usd: { robot: { avg: 50 }, m1: { avg: -15 } } }] });
     if (row.length !== 1 || row[0].ok || !row[0].val.includes('-$15') || M.zoneTestRow(null).length) throw new Error('ready row for the honest Zone test');
+    // v12.89: Crowd's three unseen years block "ready", and the app shows them; the main Kalshi Zone bet is watch only
+    const cy = JSON.parse(fs.readFileSync(new URL('../data/crowd_years.json', import.meta.url))), cr = M.crowdYearsRow(cy); if (cr.length !== 1 || cr[0].ok !== cy.A.holdsUp || M.crowdYearsRow(null).length) throw new Error('ready row for Crowd on unseen years');
+    if (!fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8').includes('if (KZONE_WATCH)') || !fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').includes('function cyrHTML()')) throw new Error('Crowd years box / Kalshi Zone watch not wired');
     const rb = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'), app = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), wf = fs.readFileSync(new URL('../.github/workflows/learn.yml', import.meta.url), 'utf8');
     const rule = '(k > j || (d > 0 ? x.c >= tp : x.c <= tp))'; if (!rb.includes(rule) || !app.includes(rule)) throw new Error('robot / app still count a fill-candle target without the close check');
     if (!app.includes('function zctHTML()') || !app.includes("data/zone_coins_test.json?t=") || !wf.includes('research/zone_coins/test.mjs')) throw new Error('honest Zone test not wired (app box / nightly step)');
@@ -447,7 +450,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     let b2 = 500; const good = []; for (let i = 0; i < 25; i++) for (const sg of ['zone', 'crowd']) { b2 += 5; good.push({ sig: sg, pnl: 5, opened: t0 + i * D / 4, exitT: (t0 + i * D / 4) / 1000 + 600, e: 50000, size: 0.02, balanceAfter: b2 }); }
     if (!M.readyMeter({ start: 500, balance: b2, closed: good }, now).ready) throw new Error('a clean winning record must read ready');
     const rob = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'), app = fs.readFileSync('index.html', 'utf8');
-    if (!rob.includes("try { L.summary.ready = readyMeter(L, now, { risk: RISK, retired: RETIRED, zoneTest: readJSON('data/zone_coins_test.json', null) }); } catch")) throw new Error('robot does not write summary.ready (or not inside try/catch)');
+    if (!rob.includes("try { L.summary.ready = readyMeter(L, now, { risk: RISK, retired: RETIRED, zoneTest: readJSON('data/zone_coins_test.json', null), crowdYears: readJSON('data/crowd_years.json', null) }); } catch")) throw new Error('robot does not write summary.ready (or not inside try/catch)');
     if (!app.includes('function readyHTML(r)') || !app.includes('${(() => { try { return readyHTML(r); } catch (e) { return \'\'; } })()}') || !app.includes("import('./scripts/ready_lib.mjs")) throw new Error('app meter missing');
     if (!app.includes('Risks ' + Math.round(+rob.match(/RISK = ([\d.]+)/)[1] * 100) + '% of its balance per trade')) throw new Error('app note and robot RISK differ'); }); }
 // Sportsbook line record (v12.49): lines saved before the game, graded from the box score, frozen paper tests that cannot be "proven" early.

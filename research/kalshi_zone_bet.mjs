@@ -5,7 +5,7 @@
 // bar inside the 15-min candle that trades through the zone edge; the bet is priced on the Kalshi 1-min candle that ENDS at that minute's
 // close (yes ask / 1 - yes bid), market = earliest open market closing 4+ min later (the robot's pick). Fee = 7% x p x (1-p) per contract,
 // rounded UP to the cent per order. Random check: the same side at random minutes with the same minutes-left, 20 draws per bet.
-// Run: node research/fetch_data.mjs; node research/kalshi_lab/fetch.mjs; node research/kalshi_zone_bet.mjs
+// Run: node research/fetch_data.mjs; node research/kalshi_lab/fetch.mjs; for p in end mid start worst; do PRICE=$p node research/kalshi_zone_bet.mjs; done
 import zlib from 'zlib';
 import fs from 'fs'; import vm from 'node:vm';
 const PEN = 0.05, TPM = 0.5, COST = 30;
@@ -31,9 +31,16 @@ const KD = new URL('kalshi_lab/data/', import.meta.url).pathname, ld = n => JSON
 const M = ld('markets.json'), C = ld('candles.json'), B1 = ld('btc1m.json');
 const bIdx = new Map(B1.map((b, i) => [b[0], i]));
 const mkAt = ts => M.find(m => Date.parse(m.o) / 1000 <= ts && Date.parse(m.c) / 1000 - ts >= 240); // earliest open market with 4+ min left
-const quote = (m, ts) => { const cs = C[m.t]; if (!cs) return null; const c = cs.find(x => x[0] === ts); return c && c[1] && c[2] ? { ask: c[1], bid: c[2] } : null; };
+// v12.89 (Dec 21) HONEST PRICE. The touch happens somewhere INSIDE the fill minute, so the old count (price at the END of that minute, after
+// Bitcoin already moved to / through the zone) bought cheaper than the robot really does. PRICE=end is the old count, mid (default) = halfway
+// between the quote before and after the touch minute, start = the quote before it, worst = the dearer of the two. Every mode is in the results file.
+const raw = (m, ts) => { const cs = C[m.t]; if (!cs) return null; const c = cs.find(x => x[0] === ts); return c && c[1] && c[2] ? { ask: c[1], bid: c[2] } : null; };
+const PRICE = process.env.PRICE || 'mid';
+const quote = (m, ts, d) => { const e = raw(m, ts), p = raw(m, ts - 60); if (!e || !p || PRICE === 'end') return e; if (PRICE === 'start') return p;
+  if (PRICE === 'worst') return d > 0 ? { ask: Math.max(p.ask, e.ask), bid: e.bid } : { ask: e.ask, bid: Math.min(p.bid, e.bid) };
+  return { ask: +((p.ask + e.ask) / 2).toFixed(3), bid: +((p.bid + e.bid) / 2).toFixed(3) }; };
 const STAKE = 15, feeOf = (n, p) => Math.ceil(0.07 * n * p * (1 - p) * 100) / 100;
-const bet = (m, ts, d) => { const q = quote(m, ts); if (!q) return null; const side = d > 0 ? 'yes' : 'no', p = side === 'yes' ? q.ask : +(1 - q.bid).toFixed(2);
+const bet = (m, ts, d) => { const q = quote(m, ts, d); if (!q) return null; const side = d > 0 ? 'yes' : 'no', p = side === 'yes' ? q.ask : +(1 - q.bid).toFixed(2);
   if (p > 0.6 || p <= 0.02) return { skip: 1, p }; const n = Math.floor(STAKE / p), fee = feeOf(n, p), won = m.res === side;
   return { p, n, won, pnl: (won ? n : 0) - n * p - fee, left: (Date.parse(m.c) / 1000 - ts) / 60 }; };
 const t0 = B1[0][0] + 3600, t1 = Date.parse(M.at(-1).c) / 1000;
@@ -61,4 +68,9 @@ console.log('RANDOM same side + minutes left'.padEnd(34), '|', 'ALL', S(R));
 const days = {}; for (const r of live) (days[Math.floor(r.t / 86400)] ||= []).push(r.pnl); const dv = Object.values(days); let neg = 0;
 for (let i = 0; i < 4000; i++) { let s = 0, n = 0; for (let j = 0; j < dv.length; j++) { const d = dv[Math.floor(rnd() * dv.length)]; s += d.reduce((a, b) => a + b, 0); n += d.length; } if (s < 0) neg++; }
 console.log('day bootstrap: chance CURRENT loses money =', (neg / 40).toFixed(1) + '%', `(${dv.length} days)`);
-fs.writeFileSync(new URL('kalshi_zone_bet_results.json', import.meta.url), JSON.stringify({ n: live.length, won: live.filter(r => r.won).length, pnl: +live.reduce((a, r) => a + r.pnl, 0).toFixed(2), random: { n: R.length, pnl: +R.reduce((a, r) => a + r.pnl, 0).toFixed(2) }, pLose: neg / 4000 }, null, 1));
+const RF = new URL('kalshi_zone_bet_results.json', import.meta.url), tot = live.reduce((a, r) => a + r.pnl, 0), best = Math.max(...live.map(r => r.pnl)), RES = (() => { try { const j = JSON.parse(fs.readFileSync(RF)); return j.modes ? j : { modes: {} }; } catch (e) { return { modes: {} }; } })();
+RES.run = new Date().toISOString(); RES.modes[PRICE] = { n: live.length, won: live.filter(r => r.won).length, pnl: +tot.toFixed(2), withoutBest: +(tot - best).toFixed(2), thirds: [0, 1, 2].map(k => +live.filter(third(k)).reduce((a, r) => a + r.pnl, 0).toFixed(2)), random: { n: R.length, perBet: +(R.reduce((a, r) => a + r.pnl, 0) / R.length).toFixed(2) }, pLose: neg / 4000 };
+// where do the robot's REAL paper bets sit between the two quotes? (all settled bets of the main Kalshi stream)
+{ const L = JSON.parse(fs.readFileSync(new URL('../data/robot.json', import.meta.url))).kalshi.closed.filter(b => b.pnl != null && b.ticker), q = []; for (const b of L) { const ts = Math.ceil(b.t / 60000) * 60, m = { t: b.ticker }, e = raw(m, ts), p = raw(m, ts - 60); if (!e || !p) continue; const c = x => b.side === 'yes' ? x.ask : 1 - x.bid; q.push([b.price, c(p), c(e)]); }
+  const av = k => +(100 * q.reduce((a, x) => a + x[k], 0) / q.length).toFixed(1); RES.liveCheck = { bets: L.length, won: L.filter(b => b.won).length, pnl: +L.reduce((a, b) => a + b.pnl, 0).toFixed(2), withBothQuotes: q.length, paidCents: av(0), quoteBeforeCents: av(1), quoteAfterCents: av(2) }; console.log('live bets vs the two quotes', JSON.stringify(RES.liveCheck)); }
+console.log('without the best bet', RES.modes[PRICE].withoutBest); fs.writeFileSync(RF, JSON.stringify(RES, null, 1));

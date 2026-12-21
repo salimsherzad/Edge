@@ -24,6 +24,25 @@ Market entries replaced by a limit back toward the stop (25% / 50% of the stop d
 same stop / target / exit, $30/BTC, Coinbase Jun 3 - Dec 5. 12 live streams, shorts: total -33.1R -> -95.4R (b25) / -156R (b50); better in
 all 3 thirds 1 / 0 of 12. Random-time shorts: -0.13R -> -0.27R / -0.37R a trade. The fills that happen are mostly losers (adverse selection).
 
+## Crowd on three unseen years `crowd_years.mjs` (Dec 21, v12.89) — Crowd does NOT hold up
+`node research/fetch_crowd_years.mjs && node research/crowd_years.mjs` -> crowd_years_results.json + data/crowd_years.json (app card, ready meter).
+Live rule unchanged, bars fixed before the run. Jun 20 2023 - Jun 1 2026: 1,213 trades, 31% won, -$38 a trade ($30/BTC; -$8 before cost), 1 of 6
+half-years up, beats 65% of random same-side entries inside the same trend (bar 95%). 48h hold: -$45, better in 2 of 6 -> rejected.
+Replay check: 15 of 16 live Crowd trades reproduced (same entry time, side and exit type). WARNING for every older Crowd test here: data.json starts
+185 days back but funding needs 30 days first, so "6 months" really began mid-July. Jun 2 - Jul 18: 61 trades, -$216 a trade; Jul 19 - Dec 21: 175, +$168.
+Any new Crowd filter must be judged on data_crowd_years.json, not on data.json alone.
+
+## Kalshi Zone bet at a fair price `kalshi_zone_bet.mjs` (Dec 21, v12.89) — retired (watch only)
+The old count priced the bet at the end of the fill minute. On 20 live bets with both quotes the robot paid 25.3c; quote before 25.2c, after 18.0c.
+PRICE=end +$986 / mid +$70 / start +$311 / worst +$165; without the best single bet +$662 / -$214 / -$228 / -$374; chance of a loss 3.5% / 45% / 36% / 45%.
+
+## BRK repeat break against the 15m trend `kalshi_lab/brk_repeat.mjs` (Dec 21) — rejected
+Skips 923 of 6,723 bets (Oct 1 - Dec 21). Total less bad in all 3 thirds, but only better than 33% of same-count random skips of break bets (bar 90%).
+
+## Slow Bitcoin trend ensemble `donchian_ensemble_btc.mjs` (Dec 21) — failed its bar, not shipped
+Zarattini / Pagani / Barbon 2025 rules, untouched, 0.10% cost, Jul 2016 - Dec 2026: +21.8% a year, worst drop 19% (holding: +50%, drop 84%), all 3 thirds
+up, but -3.3% after the paper (Mar 15 2025 ->; holding -44.7%) and 94.8% vs random dates (bar 95%).
+
 ## Crowd: 1-hour cool-down after a stop `crowd_cooldown.mjs` (Dec 20, 10:30 run) — rejected
 Trigger: live Dec 20, SHORT stopped 14:15Z, reverse LONG opened the same bar, stopped an hour later (2 x -$13.73). Rule fixed before the
 run: skip a Crowd flip within 1 h of a stop-out. Jun 18 - Dec 20, $30/BTC: 173 trades +$30,593 (+$177/trade) vs 176 trades +$29,604

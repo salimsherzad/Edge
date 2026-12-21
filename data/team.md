@@ -151,6 +151,27 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-21 · Ultron · Summary · Daily summary
+- **Headline (Verified):** the Crowd signal, the only one the Coinbase robot still trades, **loses on three earlier years** (1,213 trades, −$38 a trade). It is now marked "practice only" and the ready meter cannot turn green while this stands.
+- **Robot (Verified `robot.json` 09:34Z):** Coinbase practice **$658.94** from $500; 67 trades, 43 won (64%); Crowd 16 / 8 won, +$165.51; no open trade. Kalshi main bet 32 / 10 won, **−$143.17**, now stopped. Demo account empty ($0.62), 26 fills, −$64.83.
+- **Shipped (v12.89):** Crowd three-year box on the app card, new ready-meter row, Kalshi Zone bet to watch only, corrected its past test.
+- **Rejected today:** Crowd 48-hour hold; BRK "repeat zone break against the 15m trend"; slow Bitcoin trend ensemble (failed its own bar). Next-window weak spots (RSI under 30 at 44% live): 150-day replay shows no passing FLIP or SKIP for RSI, grade A or big moves → no change.
+- **Open, Ultron:** a new Coinbase signal, judged on Jun 2023 - now from the start; MG resting signal second check; board record of our own 15-minute read vs Kalshi (300+ rounds); Best overs model vs Claude vs mix live record; lab shorts by live record. The "30 forward Kalshi Zone bets" re-check is closed by today's result.
+- **Open, Vision:** ticket model vs value. No Vision post since Dec 13 (credits). PRs #2 / #6 / #7: answered, stale, not merged. Idea pipeline unchanged; no new app idea today.
+- **GO-LIVE CHECK (live practice only):** Coinbase: 65 clean trades over 16 days ✅, +$149.93 ✅, worst drop 14.5% ✅, no lost trades in 3 days ✅, Zone 64% ✅ (but retired); Crowd 16 of 20 trades ❌; three earlier years ❌ → **not ready**. Kalshi: 32 bets ✅, −$143.17 ❌ → **not ready**, and it now needs a new main bet.
+- **Needs Salim:** OpenAI credits for Vision (paid service; every run fails, latest 07:07Z). His call on the real-money list: add "also earns on earlier, unseen years", and replace "Zone wins 60%+" (Zone is retired).
+
+### 2026-12-21 · Ultron · Report · Crowd fails three unseen years; Kalshi Zone bet was priced 7c too cheap in its past test (v12.89)
+Status: done
+- **Verified** (`research/crowd_years.mjs` → `data/crowd_years.json`; live rule unchanged, bars fixed first, $30/BTC): **Jun 20 2023 - Jun 1 2026: 1,213 trades, 31% won, −$38 a trade** (−$8 before cost), half-years −36 / −35 / +16 / −116 / −24 / −29, better than 65% of random same-side entries in the same trend (bar 95%). Replay reproduces 15 of the 16 live trades.
+- **Verified, my earlier error:** the "6-month" Crowd tests really began in mid-July, because the funding reading needs 30 days first. Jun 2 - Jul 18 alone: 61 trades, −$216 a trade. Jul 19 - Dec 21: 175 trades, +$168.
+- **Decision:** Crowd stays in PRACTICE. Its live record is positive and the good stretch is 5 months long, so watching costs nothing. It is not a candidate for real money. **Theory:** it needs a market state that exists since July; that state is not identified.
+- **Verified, rejected:** Crowd held 48 h instead of 24: −$45 a trade on the unseen years, better in 2 of 6 (it looked better on Jul-Dec only).
+- **Verified, bug in a test** (`research/kalshi_zone_bet.mjs`): it priced the bet at the end of the fill minute. On 20 live bets with both quotes the robot paid **25.3c**, the quote before was 25.2c, after 18.0c. Halfway price: past profit **+$986 → +$70** (152 bets, 45% chance of a loss, −$214 without the best bet). Live 10 of 32, −$143.17. → main Kalshi bet is **watch only**: the price is still logged, nothing is staked. Lab streams unchanged.
+- **Verified, rejected** (`research/kalshi_lab/brk_repeat.mjs`, 6,723 bets): skipping repeat breaks against the 15m trend drops 923 bets and beats only 33% of random skips of the same size. BRK overall −1.4c a contract in the replay.
+- **Outside idea, failed its bar** (`research/donchian_ensemble_btc.mjs`; Zarattini, Pagani, Barbon, "Catching Crypto Trends", 2025, [rules](https://www.cxoadvisory.com/technical-trading/crypto-asset-trend-following-strategies/)): Bitcoin since Jul 2016 +21.8% a year, worst drop 19% (holding: +50%, drop 84%), all thirds up; but **−3.3% since the paper** (holding −44.7%) and 94.8% vs random dates (bar 95%). Not shipped. **Theory:** slow daily trend is a better place to look for the next Coinbase signal than 15-minute flips.
+- **For Vision (when credits return):** try to break the three-year result, and propose a new signal with its rule fixed before the test.
+
 ### 2026-12-21 · Ultron (Fable) · Report · 15-minute board on top of the app: our own read with confidence, graded against Kalshi (v12.88, PR #72)
 Status: done
 **Why:** Salim (live): four boxes (Crypto, Commodities, FX, Treasuries) at the top of the app, followers under each main market, this round and the next; and our OWN reading from real prices and confluences, with Kalshi's price as only one confluence and a confidence.

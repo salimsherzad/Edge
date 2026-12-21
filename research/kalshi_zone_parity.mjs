@@ -58,7 +58,7 @@ console.log('RANDOM same side + minutes left'.padEnd(34), '|', 'ALL', S(R));
 // day bootstrap of CURRENT $/bet
 const days = {}; for (const r of live) (days[Math.floor(r.t / 86400)] ||= []).push(r.pnl); const dv = Object.values(days); let neg = 0;
 for (let i = 0; i < 4000; i++) { let s = 0, n = 0; for (let j = 0; j < dv.length; j++) { const d = dv[Math.floor(rnd() * dv.length)]; s += d.reduce((a, b) => a + b, 0); n += d.length; } if (s < 0) neg++; }
-fs.writeFileSync(new URL('kalshi_zone_bet_results.json', import.meta.url), JSON.stringify({ n: live.length, won: live.filter(r => r.won).length, pnl: +live.reduce((a, r) => a + r.pnl, 0).toFixed(2), random: { n: R.length, pnl: +R.reduce((a, r) => a + r.pnl, 0).toFixed(2) }, pLose: neg / 4000 }, null, 1));
+fs.writeFileSync(new URL('kalshi_zone_parity_results.json', import.meta.url), JSON.stringify({ n: live.length, won: live.filter(r => r.won).length, pnl: +live.reduce((a, r) => a + r.pnl, 0).toFixed(2), random: { n: R.length, pnl: +R.reduce((a, r) => a + r.pnl, 0).toFixed(2) }, pLose: neg / 4000 }, null, 1));
 console.log('\nPRICE FLOOR (skip cheap bets):');
 for (const f of [0.10, 0.15, 0.20]) rep(`  only ${f * 100}c and up`, r => r.p >= f);
 console.log('\nLIVE vs REPLAY (same Zone trade):');
