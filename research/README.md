@@ -325,3 +325,14 @@ own targets and results, 6,067 Bitcoin rounds Oct 18 - Dec 21: right 70.1% / 80.
 same), well calibrated at 10 minutes (said 85 -> was 86), too careful at 2 minutes (said 75 -> was 87). Last-3-minutes direction near the
 target: 52-55%, worse than the read, left out. Not compared with Kalshi's price in the past (no old prices here): the live board grades
 both every round (data/kalshi_flow.json on 'live', board.rec).
+
+## Head-to-head notes test (Dec 21, v12.94) — `research/nba_h2h/notes_test.mjs` -> `data/sports/h2h_notes.json` (nightly, learn.yml)
+Every rule-of-thumb note on the Head-to-head cards replayed on all past box scores with the card's own conditions (rule written before the
+first run: stat tonight / own last-10 average, set against the same kind of player on nights without the note; 6 periods; 300 random draws;
+REAL = the note's direction in 6 of 6, 2%+, beyond 95% of draws; LEANS = 5 of 6, beyond 90%). 32,303 player-games, Oct 2025 - Dec 2026:
+main passer out +11.1% assists (first 3 games out +15.3%, later +4.5%), main rebounder out +5.1% rebounds (+7.8% / +1.1%), 14+ pt teammate
+out +10.4% points (+14.0% / +5.3%), opponent missing a main rebounder +3.1% rebounds, bench player with a teammate out at his position
++30.7% minutes / +36.5% points, first game back after 3+ missed -13.9% minutes (real) / -8.9% points (5 of 6: leans), minutes up / down
+lately +16.9% / -16.5% minutes, cold scoring run -9.8% points: all 6 of 6. NOT FOUND: opponent missing a 16+ pt player at his position
+(+0.8% points, 4 of 6), hot scoring run (-0.1%, 3 of 6). An "absent" player is read from the box scores (no row), not the injury report.
+`noteOf()` gives scripts/h2h.mjs the ending of each note. Display only: no chance, pick or ticket reads it.
