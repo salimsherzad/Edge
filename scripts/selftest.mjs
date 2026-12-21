@@ -733,4 +733,49 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (sC.rec.h[10].n !== nCoin || sC.rec.h[5].n !== nCoin || sC.rec.h[2].n !== 0 || sC.rec.h[10].o !== nCoin || sC.sn.pend.some(g => g.rows.length)) throw new Error('a round that ended across a restart must still be graded, once: ' + JSON.stringify(sC.rec.h));
     if (sD.rec.h[10].n !== nCoin || sD.rec.h[5].n !== nCoin) throw new Error('a graded round must not be counted again by the next server'); });
 }
+{ const Ba = await import('./book_anchor_lib.mjs'), Pb2 = await import('./price_blend_lib.mjs');
+  t('book anchor: same-run pairs, slide to the book line, guide days never prove, frozen tests', () => {
+    const T0 = Date.parse('2026-12-22T20:00Z'), iso = ms => new Date(ms).toISOString();
+    const prob = { date: '2026-12-22', games: [{ id: 'g1', time: '2026-12-23T00:00Z', teams: [{ players: [{ name: 'Á B', st: { pts: { lines: { 10: 0.8, 15: 0.5, 20: 0.2 } }, reb: { lines: { 4: 0.6, 6: 0.3 } } } }, { name: 'No Book', st: { pts: { lines: { 10: 0.5 } } } }] }] }, { id: 'g2', time: '2026-12-22T19:00Z', teams: [{ players: [{ name: 'C D', st: { pts: { lines: { 10: 0.5, 15: 0.3 } } } }] }] }] };
+    const kp = { date: '2026-12-22', updated: iso(T0 - 6e4), props: { 'A B': { pts: [[10, 0.82, 0.8], [15, 0.5, 0.48], [20, 0.2, 0], [30, 0.05, 0.04]], ast: [[2, 0.5, 0.4]] }, 'No Book': { pts: [[10, 0.5, 0.4]] }, 'C D': { pts: [[10, 0.5, 0.4]] } } };
+    const book = { date: '2026-12-22', updated: iso(T0 - 3e4), games: { g1: { players: { 'Á B': { pts: [14.5, 0.4, 2.3, 1.6], reb: [5.5, 0.5, 1.9, 1.9] } } }, g2: { players: { 'C D': { pts: [12.5, 0.5, 1.9, 1.9] } } } } };
+    const rows = Ba.snapshot(kp, book, prob, [], T0);
+    // only A B points 10+ and 15+: 20+ has no bid, 30+ is outside the model's rows, assists have no book line, rebounds no Kalshi line, g2 has started
+    if (rows.length !== 2 || rows.some(r => r[0] !== 'g1' || r[1] !== 'Á B' || r[2] !== 'pts') || rows[0][7] !== 14.5 || rows[0][8] !== 0.4 || rows[0][9] !== 0.5) throw new Error('pairs ' + JSON.stringify(rows));
+    // the book says 40% where the model says 50% -> every line slides down by the same step on the odds scale
+    const s10 = Ba.slid(0.8, 0.4, 0.5), s15 = Ba.slid(0.5, 0.4, 0.5); if (Math.abs(s15 - 0.4) > 1e-9 || !(s10 < 0.8 && s10 > 0.7) || Ba.slid(0.8, 0.4, null) !== null || Math.abs(Ba.slid(0.7, 0.5, 0.5) - 0.7) > 1e-9) throw new Error('slide ' + s10 + ' ' + s15);
+    // stale price files (not from this run) or a started game: keep what was saved before
+    const moved = { ...kp, props: { 'A B': { pts: [[10, 0.6, 0.58]] } } };
+    if (JSON.stringify(Ba.snapshot(moved, book, prob, rows, Date.parse('2026-12-23T01:00Z'))) !== JSON.stringify(rows)) throw new Error('a started game must keep its pre-game rows');
+    if (JSON.stringify(Ba.snapshot({ ...moved, updated: iso(T0 - 40 * 6e4) }, book, prob, rows, T0)) !== JSON.stringify(rows)) throw new Error('a stale Kalshi file must not be paired with a fresh book line');
+    if (Ba.snapshot({ ...moved, updated: iso(T0 - 6e4) }, book, prob, rows, T0).length !== 1) throw new Error('a fresh run must replace the rows of a game not started');
+    if (Ba.snapshot(kp, { ...book, date: '2026-12-21' }, prob, [], T0).length) throw new Error('files of different days must not be paired');
+    const by = new Map([['g1', new Map([['Á B', { pts: 12, reb: 3, ast: 2 }]])]]), g = Ba.gradeRows(rows, by);
+    if (g[0][10] !== 12 || g[0].length !== 11 || Ba.gradeRows(rows, new Map())[0][10] !== null || Ba.gradeRows(rows, new Map([['g1', new Map([['Á B', { dnp: 1 }]])]]))[0][10] !== null) throw new Error('grading / void');
+    const br = Ba.blendRow(g[1]); if (br[0] !== 'Á B' || br[2] !== 15 || br[3] !== 0.4 || br[4] !== 0.5 || br[6] !== 12) throw new Error('blend row ' + JSON.stringify(br));
+    const pp = Ba.pairPast([['A B', 'pts', 15, 0.5, 0.5, 0.48, 12], ['A B', 'ast', 2, 0.5, 0.5, 0.4, 2], ['X', 'pts', 10, 0.5, 0.5, 0.4, 9]], [['g1', 'Á B', 'pts', 14.5, 0.4, 2.3, 1.6, 0.5, 12], ['g1', 'X', 'pts', 9.5, 0.5, 1.9, 1.9, null, 9]]);
+    if (pp.length !== 1 || JSON.stringify(pp[0]) !== JSON.stringify(['g1', 'A B', 'pts', 15, 0.5, 0.5, 0.48, 14.5, 0.4, 0.5, 12])) throw new Error('past pairs ' + JSON.stringify(pp));
+    // made-up days: the truth is hidden; Kalshi's price sees it roughly, the book sees it well (or not at all); our model is noise
+    let seed = 11; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648, cl = p => Math.min(0.97, Math.max(0.03, p)), lg = p => Math.log(p / (1 - p)), sg = x => 1 / (1 + Math.exp(-x));
+    const mk = (date, n, bookKnows) => ({ date, rows: Array.from({ length: n }, (_, i) => { const tr = 0.1 + 0.8 * rnd(), pr = cl(tr + (rnd() - 0.5) * (bookKnows ? 0.3 : 0.04)), m = cl(0.1 + 0.8 * rnd()), mb = cl(0.3 + 0.4 * rnd()), want = bookKnows ? cl(tr + (rnd() - 0.5) * 0.04) : cl(0.1 + 0.8 * rnd()), bo = sg(lg(want) - lg(m) + lg(mb)), hit = rnd() < tr ? 1 : 0;
+      return ['g', 'P' + (i % 60), 'pts', 10, +m.toFixed(4), +(pr + 0.005).toFixed(3), +(pr - 0.005).toFixed(3), 9.5, bo, mb, hit ? 12 : 8]; }) });
+    const dd = (mo, k) => mo + String(k + 1).padStart(2, '0');
+    seed = 11; const smart = Ba.buildAnchor(Array.from({ length: 14 }, (_, k) => mk(dd('2027-01-', k), 600, true)));
+    if (smart.status !== 'proven' || !(smart.now.share > 0.6) || !(smart.fresh.mix < smart.fresh.price) || smart.slide.status !== 'proven' || !(smart.fwd.book < smart.fwd.own) || smart.tests[0].id !== 'B1') throw new Error('a book that knows more must read proven: ' + smart.status + ' ' + JSON.stringify(smart.slide));
+    seed = 11; const dumb = Ba.buildAnchor(Array.from({ length: 14 }, (_, k) => mk(dd('2027-01-', k), 600, false)));
+    if (dumb.status === 'proven' || dumb.now.share > 0.08 || dumb.slide.status === 'proven') throw new Error('a book that knows nothing must get no weight: ' + JSON.stringify(dumb.now));
+    seed = 11; const seen = Ba.buildAnchor(Array.from({ length: 14 }, (_, k) => mk(dd('2026-12-', k), 600, true)));
+    if (seen.status !== 'testing' || seen.freshDays !== 0 || seen.slide.status !== 'testing' || seen.tests.some(x => x.status !== 'testing') || !/guide only/.test(seen.verdict)) throw new Error('guide days (before ' + Ba.FRESH_FROM + ') must not prove anything');
+    // once the same-run days hold enough lines the mix is learned from them alone: a guide day that lies must stop mattering
+    seed = 11; const tail = Array.from({ length: 6 }, (_, k) => mk(dd('2027-01-', k), 600, true)); const lie = { date: '2026-12-20', rows: mk('x', 3000, true).rows.map(r => [...r.slice(0, 10), r[10] === 12 ? 8 : 12]) };
+    const a1 = Ba.buildAnchor(tail).byDay.at(-1), a2 = Ba.buildAnchor([lie, ...tail]).byDay.at(-1); if (a1.date !== '2027-01-06' || a1.share !== a2.share || a1.mix !== a2.mix) throw new Error('guide days still steer the mix after enough same-run days');
+    if (Pb2.buildBlend([lie, ...tail].map(d => ({ date: d.date, rows: d.rows.map(Ba.blendRow) }))).byDay.at(-1).mix === a2.mix) throw new Error('trainFrom had no effect');
+    if (Ba.FRESH_FROM !== '2026-12-21' || Ba.TESTS.map(x => x.id + x.need).join() !== 'B10.01,B30.03' || Ba.MAX_AGE !== 25 * 60e3) throw new Error('the frozen rules must not move (a new rule = a new id)');
+    const tn = Ba.tonight({ a: 0, b: 1, c: 0 }, rows); if (tn.length !== 2 || tn[0].edge > 0 || Ba.tonight(null, rows).length) throw new Error('tonight list');
+    if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/book_anchor.mjs')) throw new Error('not in the sports robot');
+    const src = fs.readFileSync('scripts/book_anchor.mjs', 'utf8'); if (!src.includes('list: proven ?')) throw new Error("tonight's list must wait for a proven test");
+    const j = JSON.parse(fs.readFileSync('data/sports/book_anchor.json', 'utf8')); if (j.status === 'proven' && !(j.freshDays >= 10 && j.fresh.mix < j.fresh.price && j.now.t >= 2)) throw new Error('mix proven too early');
+    if (j.slide.status === 'proven' && !(j.slide.days >= 10 && j.fresh.book < j.fresh.own)) throw new Error('slide proven too early');
+    for (const x of j.tests) if (x.status === 'proven' && !(x.fresh.n >= 300 && x.fresh.days >= 10 && x.fresh.roi > 0 && x.fresh.t >= 2)) throw new Error('proven too early: ' + x.id);
+    const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function bookAnchorHTML(P)') || !app.includes("try { return bookAnchorHTML(BAN); } catch (e) { return ''; }") || !app.includes("BAN = await getJSON('data/sports/book_anchor.json")) throw new Error('app box missing'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }

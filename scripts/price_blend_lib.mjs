@@ -50,12 +50,15 @@ function tally(bets) { const n = bets.length, dl = [...new Set(bets.map(b => b.d
   return { n, days: dl.length, players: cv.length, yes: bets.filter(b => b.side === 'yes').length, won: n ? r3(sum(bets.map(b => b.win)) / n) : null, paid: n ? r3(sum(bets.map(b => b.cost)) / n) : null, roi: roi == null ? null : r4(roi), half: dl.length > 1 ? [hr(h1), hr(h2)] : [null, hr(h2)], ctl: ctl == null ? null : r4(ctl), t: +t.toFixed(2) }; }
 const errs = (S, f) => S.length ? r4(sum(S.map(s => (f(s) - s.y) ** 2)) / S.length) : null;
 // The whole study. days = [{ date, rows }]. Every forecast for a day comes from a mix fitted on the days before it.
-export function buildBlend(days, freshFrom = FRESH_FROM) { days = [...days].sort((a, b) => a.date < b.date ? -1 : 1);
+// opt.trainFrom (v12.92, used by scripts/book_anchor_lib.mjs only): once the earlier days dated trainFrom or later hold MIN_FIT lines, the mix
+// is fitted on those days alone (older days were saved a less exact way). Without it nothing changes.
+export function buildBlend(days, freshFrom = FRESH_FROM, opt = {}) { days = [...days].sort((a, b) => a.date < b.date ? -1 : 1);
+  const pick = xs => { if (!opt.trainFrom) return xs; const s = xs.filter(x => x.date >= opt.trainFrom); return s.reduce((n, x) => n + x.S.length, 0) >= MIN_FIT ? s : xs; };
   const per = days.map(d => ({ date: d.date, S: d.rows.map(r => sample(d.date, r)).filter(Boolean) })), fwd = [], byDay = [];
-  for (let i = 0; i < per.length; i++) { const train = per.slice(0, i).flatMap(x => x.S); if (train.length < MIN_FIT || !per[i].S.length) continue; const F = fit(train); if (!F) continue;
+  for (let i = 0; i < per.length; i++) { const train = pick(per.slice(0, i)).flatMap(x => x.S); if (train.length < MIN_FIT || !per[i].S.length) continue; const F = fit(train); if (!F) continue;
     const S = per[i].S.map(s => ({ ...s, q: mix(F, s.mid, s.m) })); fwd.push(...S);
     byDay.push({ date: per[i].date, n: S.length, price: errs(S, s => s.mid), model: errs(S, s => s.m), mix: errs(S, s => s.q), share: share(F), c: F.c, t: F.t, fresh: per[i].date >= freshFrom ? 1 : 0 }); }
-  const all = per.flatMap(x => x.S), now = all.length >= MIN_FIT ? fit(all) : null, fr = fwd.filter(s => s.d >= freshFrom), fd = byDay.filter(d => d.fresh), mid = fd.length ? fd[Math.floor(fd.length / 2)].date : null;
+  const all = per.flatMap(x => x.S), now = all.length >= MIN_FIT ? fit(pick(per).flatMap(x => x.S)) : null, fr = fwd.filter(s => s.d >= freshFrom), fd = byDay.filter(d => d.fresh), mid = fd.length ? fd[Math.floor(fd.length / 2)].date : null;
   const part = S => ({ n: S.length, price: errs(S, s => s.mid), model: errs(S, s => s.m), mix: errs(S, s => s.q) });
   const stats = {}; for (const s of fwd) (stats[s.stat] = stats[s.stat] || []).push(s);
   const tests = TESTS.map(T => { const bets = []; for (const s of fwd) { const b = betFor(T, s.r, s.q); if (b) bets.push({ ...b, d: s.d, c: s.c }); }
