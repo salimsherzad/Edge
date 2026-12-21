@@ -1,12 +1,18 @@
 {
- "updated": "2026-12-21T08:10:22.971Z",
+ "updated": "2026-12-21T09:24:04.001Z",
  "days": 70,
- "btcWindows": 6105,
+ "btcWindows": 6110,
  "rule": {
   "with": 0.65,
   "opposite": 0.35,
   "minWindows": 500,
   "text": "WITH Bitcoin = same side in 65%+ of 15-minute windows in both halves of the history; OPPOSITE = 35% or less in both halves; else ON ITS OWN"
+ },
+ "main": {
+  "crypto": "BTC",
+  "commodities": "GOLD",
+  "fx": "EURUSD",
+  "treasuries": "US10Y"
  },
  "list": [
   {
@@ -50,6 +56,11 @@
    "cat": "crypto"
   },
   {
+   "k": "NEAR",
+   "name": "NEAR",
+   "cat": "crypto"
+  },
+  {
    "k": "GOLD",
    "name": "Gold",
    "cat": "commodities"
@@ -112,6 +123,11 @@
   {
    "k": "USDCAD",
    "name": "US dollar vs Canadian dollar",
+   "cat": "fx"
+  },
+  {
+   "k": "USDMXN",
+   "name": "US dollar vs Mexican peso",
    "cat": "fx"
   },
   {
@@ -137,65 +153,132 @@
  ],
  "rows": [
   {
+   "k": "BTC",
+   "name": "Bitcoin",
+   "cat": "crypto",
+   "main": true,
+   "group": "main",
+   "n": 6110,
+   "lead": null,
+   "next": {
+    "n": 6100,
+    "afterUp": 0.469,
+    "afterDown": 0.491
+   },
+   "changed": null
+  },
+  {
    "k": "ETH",
    "name": "Ethereum",
    "cat": "crypto",
+   "main": false,
    "group": "with",
-   "n": 6105,
+   "n": 6110,
    "same": 0.844,
    "half": [
     0.847,
-    0.841
+    0.842
    ],
    "week": 0.802,
    "big": 0.98,
    "up": 0.487,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "BTC",
+    "group": "with",
+    "n": 6110,
+    "same": 0.844,
+    "half": [
+     0.847,
+     0.842
+    ],
+    "week": 0.802
+   },
+   "next": {
+    "n": 6100,
+    "afterUp": 0.473,
+    "afterDown": 0.499
+   },
    "changed": null
   },
   {
    "k": "SOL",
    "name": "Solana",
    "cat": "crypto",
+   "main": false,
    "group": "with",
-   "n": 6105,
+   "n": 6110,
    "same": 0.801,
    "half": [
     0.811,
     0.791
    ],
-   "week": 0.778,
-   "big": 0.955,
+   "week": 0.777,
+   "big": 0.956,
    "up": 0.485,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "BTC",
+    "group": "with",
+    "n": 6110,
+    "same": 0.801,
+    "half": [
+     0.811,
+     0.791
+    ],
+    "week": 0.777
+   },
+   "next": {
+    "n": 6100,
+    "afterUp": 0.475,
+    "afterDown": 0.493
+   },
    "changed": null
   },
   {
    "k": "XRP",
    "name": "XRP",
    "cat": "crypto",
+   "main": false,
    "group": "with",
-   "n": 6105,
-   "same": 0.774,
+   "n": 6110,
+   "same": 0.775,
    "half": [
     0.772,
     0.777
    ],
    "week": 0.757,
-   "big": 0.945,
+   "big": 0.946,
    "up": 0.495,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "BTC",
+    "group": "with",
+    "n": 6110,
+    "same": 0.775,
+    "half": [
+     0.772,
+     0.777
+    ],
+    "week": 0.757
+   },
+   "next": {
+    "n": 6100,
+    "afterUp": 0.481,
+    "afterDown": 0.508
+   },
    "changed": null
   },
   {
    "k": "DOGE",
    "name": "Dogecoin",
    "cat": "crypto",
+   "main": false,
    "group": "with",
-   "n": 6105,
+   "n": 6110,
    "same": 0.785,
    "half": [
     0.797,
@@ -206,17 +289,34 @@
    "up": 0.488,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "BTC",
+    "group": "with",
+    "n": 6110,
+    "same": 0.785,
+    "half": [
+     0.797,
+     0.773
+    ],
+    "week": 0.769
+   },
+   "next": {
+    "n": 6100,
+    "afterUp": 0.476,
+    "afterDown": 0.499
+   },
    "changed": null
   },
   {
    "k": "BNB",
    "name": "BNB",
    "cat": "crypto",
+   "main": false,
    "group": "with",
-   "n": 6105,
+   "n": 6110,
    "same": 0.814,
    "half": [
-    0.785,
+    0.786,
     0.842
    ],
    "week": 0.811,
@@ -224,14 +324,31 @@
    "up": 0.493,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "BTC",
+    "group": "with",
+    "n": 6110,
+    "same": 0.814,
+    "half": [
+     0.786,
+     0.842
+    ],
+    "week": 0.811
+   },
+   "next": {
+    "n": 6100,
+    "afterUp": 0.496,
+    "afterDown": 0.489
+   },
    "changed": null
   },
   {
    "k": "HYPE",
    "name": "Hyperliquid",
    "cat": "crypto",
+   "main": false,
    "group": "with",
-   "n": 6105,
+   "n": 6110,
    "same": 0.731,
    "half": [
     0.742,
@@ -239,17 +356,34 @@
    ],
    "week": 0.667,
    "big": 0.898,
-   "up": 0.492,
+   "up": 0.491,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "BTC",
+    "group": "with",
+    "n": 6110,
+    "same": 0.731,
+    "half": [
+     0.742,
+     0.72
+    ],
+    "week": 0.667
+   },
+   "next": {
+    "n": 6100,
+    "afterUp": 0.488,
+    "afterDown": 0.495
+   },
    "changed": null
   },
   {
    "k": "ZEC",
    "name": "Zcash",
    "cat": "crypto",
+   "main": false,
    "group": "with",
-   "n": 6105,
+   "n": 6110,
    "same": 0.728,
    "half": [
     0.754,
@@ -260,158 +394,336 @@
    "up": 0.481,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "BTC",
+    "group": "with",
+    "n": 6110,
+    "same": 0.728,
+    "half": [
+     0.754,
+     0.703
+    ],
+    "week": 0.68
+   },
+   "next": {
+    "n": 6100,
+    "afterUp": 0.467,
+    "afterDown": 0.493
+   },
+   "changed": null
+  },
+  {
+   "k": "NEAR",
+   "name": "NEAR",
+   "cat": "crypto",
+   "main": false,
+   "group": "with",
+   "n": 6110,
+   "same": 0.724,
+   "half": [
+    0.744,
+    0.703
+   ],
+   "week": 0.665,
+   "big": 0.881,
+   "up": 0.472,
+   "from": "2026-10-18",
+   "to": "2026-12-21",
+   "lead": {
+    "main": "BTC",
+    "group": "with",
+    "n": 6110,
+    "same": 0.724,
+    "half": [
+     0.744,
+     0.703
+    ],
+    "week": 0.665
+   },
+   "next": {
+    "n": 6100,
+    "afterUp": 0.459,
+    "afterDown": 0.483
+   },
    "changed": null
   },
   {
    "k": "GOLD",
    "name": "Gold",
    "cat": "commodities",
+   "main": true,
    "group": "own",
-   "n": 4039,
+   "n": 4044,
    "same": 0.604,
    "half": [
-    0.596,
-    0.612
+    0.597,
+    0.611
    ],
-   "week": 0.615,
-   "big": 0.71,
+   "week": 0.616,
+   "big": 0.708,
    "up": 0.477,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": null,
+   "next": {
+    "n": 3989,
+    "afterUp": 0.46,
+    "afterDown": 0.489
+   },
    "changed": null
   },
   {
    "k": "SILVER",
    "name": "Silver",
    "cat": "commodities",
+   "main": false,
    "group": "own",
-   "n": 4039,
+   "n": 4044,
    "same": 0.628,
    "half": [
     0.627,
-    0.629
+    0.628
    ],
    "week": 0.635,
-   "big": 0.744,
+   "big": 0.743,
    "up": 0.481,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "GOLD",
+    "group": "with",
+    "n": 4044,
+    "same": 0.82,
+    "half": [
+     0.799,
+     0.842
+    ],
+    "week": 0.835
+   },
+   "next": {
+    "n": 3989,
+    "afterUp": 0.455,
+    "afterDown": 0.503
+   },
    "changed": null
   },
   {
    "k": "WTI",
    "name": "WTI oil (US)",
    "cat": "commodities",
+   "main": false,
    "group": "own",
-   "n": 4458,
+   "n": 4463,
    "same": 0.506,
    "half": [
     0.476,
     0.537
    ],
-   "week": 0.54,
-   "big": 0.53,
+   "week": 0.542,
+   "big": 0.531,
    "up": 0.51,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "GOLD",
+    "group": "own",
+    "n": 4044,
+    "same": 0.485,
+    "half": [
+     0.431,
+     0.54
+    ],
+    "week": 0.555
+   },
+   "next": {
+    "n": 4436,
+    "afterUp": 0.5,
+    "afterDown": 0.522
+   },
    "changed": null
   },
   {
    "k": "BRENT",
    "name": "Brent oil",
    "cat": "commodities",
+   "main": false,
    "group": "own",
-   "n": 4200,
+   "n": 4205,
    "same": 0.504,
    "half": [
-    0.47,
+    0.471,
     0.537
    ],
    "week": 0.549,
-   "big": 0.533,
+   "big": 0.534,
    "up": 0.514,
    "from": "2026-10-21",
    "to": "2026-12-21",
+   "lead": {
+    "main": "GOLD",
+    "group": "own",
+    "n": 3774,
+    "same": 0.492,
+    "half": [
+     0.448,
+     0.535
+    ],
+    "week": 0.563
+   },
+   "next": {
+    "n": 4182,
+    "afterUp": 0.506,
+    "afterDown": 0.525
+   },
    "changed": null
   },
   {
    "k": "COPPER",
    "name": "Copper",
    "cat": "commodities",
+   "main": false,
    "group": "own",
-   "n": 4039,
-   "same": 0.621,
+   "n": 4044,
+   "same": 0.62,
    "half": [
     0.621,
-    0.621
+    0.62
    ],
-   "week": 0.625,
-   "big": 0.736,
+   "week": 0.624,
+   "big": 0.735,
    "up": 0.478,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "GOLD",
+    "group": "with",
+    "n": 4044,
+    "same": 0.698,
+    "half": [
+     0.66,
+     0.735
+    ],
+    "week": 0.728
+   },
+   "next": {
+    "n": 3989,
+    "afterUp": 0.475,
+    "afterDown": 0.477
+   },
    "changed": null
   },
   {
    "k": "NATGAS",
    "name": "Natural gas",
    "cat": "commodities",
+   "main": false,
    "group": "own",
-   "n": 4458,
+   "n": 4463,
    "same": 0.497,
    "half": [
-    0.5,
-    0.494
+    0.501,
+    0.493
    ],
-   "week": 0.482,
-   "big": 0.489,
+   "week": 0.479,
+   "big": 0.488,
    "up": 0.505,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "GOLD",
+    "group": "own",
+    "n": 4044,
+    "same": 0.503,
+    "half": [
+     0.503,
+     0.503
+    ],
+    "week": 0.49
+   },
+   "next": {
+    "n": 4436,
+    "afterUp": 0.506,
+    "afterDown": 0.505
+   },
    "changed": null
   },
   {
    "k": "PLATINUM",
    "name": "Platinum",
    "cat": "commodities",
+   "main": false,
    "group": "own",
-   "n": 4039,
+   "n": 4044,
    "same": 0.613,
    "half": [
     0.612,
     0.614
    ],
    "week": 0.607,
-   "big": 0.695,
+   "big": 0.693,
    "up": 0.48,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "GOLD",
+    "group": "with",
+    "n": 4044,
+    "same": 0.752,
+    "half": [
+     0.745,
+     0.76
+    ],
+    "week": 0.771
+   },
+   "next": {
+    "n": 3989,
+    "afterUp": 0.468,
+    "afterDown": 0.489
+   },
    "changed": null
   },
   {
    "k": "PALLADIUM",
    "name": "Palladium",
    "cat": "commodities",
+   "main": false,
    "group": "own",
-   "n": 4039,
-   "same": 0.599,
+   "n": 4044,
+   "same": 0.6,
    "half": [
-    0.607,
-    0.592
+    0.608,
+    0.591
    ],
    "week": 0.595,
    "big": 0.679,
    "up": 0.475,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "GOLD",
+    "group": "with",
+    "n": 4044,
+    "same": 0.726,
+    "half": [
+     0.708,
+     0.743
+    ],
+    "week": 0.768
+   },
+   "next": {
+    "n": 3989,
+    "afterUp": 0.459,
+    "afterDown": 0.489
+   },
    "changed": null
   },
   {
    "k": "EURUSD",
    "name": "Euro vs US dollar",
    "cat": "fx",
+   "main": true,
    "group": "own",
-   "n": 4278,
+   "n": 4283,
    "same": 0.525,
    "half": [
     0.518,
@@ -422,150 +734,317 @@
    "up": 0.487,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": null,
+   "next": {
+    "n": 4264,
+    "afterUp": 0.468,
+    "afterDown": 0.506
+   },
    "changed": null
   },
   {
    "k": "GBPUSD",
    "name": "British pound vs US dollar",
    "cat": "fx",
+   "main": false,
    "group": "own",
-   "n": 4278,
+   "n": 4283,
    "same": 0.539,
    "half": [
     0.527,
-    0.551
+    0.55
    ],
-   "week": 0.571,
-   "big": 0.591,
+   "week": 0.567,
+   "big": 0.59,
    "up": 0.5,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "EURUSD",
+    "group": "with",
+    "n": 4283,
+    "same": 0.8,
+    "half": [
+     0.798,
+     0.803
+    ],
+    "week": 0.775
+   },
+   "next": {
+    "n": 4264,
+    "afterUp": 0.474,
+    "afterDown": 0.526
+   },
    "changed": null
   },
   {
    "k": "USDJPY",
    "name": "US dollar vs Japanese yen",
    "cat": "fx",
+   "main": false,
    "group": "own",
-   "n": 4278,
+   "n": 4283,
    "same": 0.533,
    "half": [
     0.527,
     0.54
    ],
-   "week": 0.524,
+   "week": 0.525,
    "big": 0.578,
    "up": 0.52,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "EURUSD",
+    "group": "own",
+    "n": 4283,
+    "same": 0.344,
+    "half": [
+     0.322,
+     0.366
+    ],
+    "week": 0.35
+   },
+   "next": {
+    "n": 4264,
+    "afterUp": 0.498,
+    "afterDown": 0.544
+   },
    "changed": null
   },
   {
    "k": "AUDUSD",
    "name": "Australian dollar vs US dollar",
    "cat": "fx",
+   "main": false,
    "group": "own",
-   "n": 4278,
+   "n": 4283,
    "same": 0.592,
    "half": [
-    0.597,
+    0.596,
     0.587
    ],
-   "week": 0.591,
-   "big": 0.699,
-   "up": 0.497,
+   "week": 0.586,
+   "big": 0.697,
+   "up": 0.498,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "EURUSD",
+    "group": "own",
+    "n": 4283,
+    "same": 0.658,
+    "half": [
+     0.642,
+     0.675
+    ],
+    "week": 0.679
+   },
+   "next": {
+    "n": 4264,
+    "afterUp": 0.492,
+    "afterDown": 0.502
+   },
    "changed": null
   },
   {
    "k": "USDCAD",
    "name": "US dollar vs Canadian dollar",
    "cat": "fx",
+   "main": false,
    "group": "own",
-   "n": 4278,
-   "same": 0.478,
+   "n": 4283,
+   "same": 0.479,
    "half": [
-    0.491,
-    0.466
+    0.49,
+    0.467
    ],
-   "week": 0.443,
-   "big": 0.449,
+   "week": 0.448,
+   "big": 0.45,
    "up": 0.52,
    "from": "2026-10-18",
    "to": "2026-12-21",
+   "lead": {
+    "main": "EURUSD",
+    "group": "opposite",
+    "n": 4283,
+    "same": 0.288,
+    "half": [
+     0.288,
+     0.288
+    ],
+    "week": 0.284
+   },
+   "next": {
+    "n": 4264,
+    "afterUp": 0.508,
+    "afterDown": 0.532
+   },
+   "changed": null
+  },
+  {
+   "k": "USDMXN",
+   "name": "US dollar vs Mexican peso",
+   "cat": "fx",
+   "main": false,
+   "group": "own",
+   "n": 1805,
+   "same": 0.428,
+   "half": [
+    0.432,
+    0.424
+   ],
+   "week": 0.417,
+   "big": 0.353,
+   "up": 0.518,
+   "from": "2026-11-23",
+   "to": "2026-12-21",
+   "lead": {
+    "main": "EURUSD",
+    "group": "own",
+    "n": 1805,
+    "same": 0.41,
+    "half": [
+     0.437,
+     0.383
+    ],
+    "week": 0.372
+   },
+   "next": {
+    "n": 1780,
+    "afterUp": 0.522,
+    "afterDown": 0.512
+   },
    "changed": null
   },
   {
    "k": "US2Y",
    "name": "2-year Treasury rate",
    "cat": "treasuries",
+   "main": false,
    "group": "own",
-   "n": 2309,
+   "n": 2314,
    "same": 0.556,
    "half": [
     0.532,
-    0.579
+    0.581
    ],
-   "week": 0.558,
+   "week": 0.561,
    "big": 0.64,
-   "up": 0.537,
+   "up": 0.538,
    "from": "2026-10-19",
    "to": "2026-12-21",
+   "lead": {
+    "main": "US10Y",
+    "group": "with",
+    "n": 2314,
+    "same": 0.837,
+    "half": [
+     0.838,
+     0.837
+    ],
+    "week": 0.838
+   },
+   "next": {
+    "n": 2262,
+    "afterUp": 0.539,
+    "afterDown": 0.533
+   },
    "changed": null
   },
   {
    "k": "US5Y",
    "name": "5-year Treasury rate",
    "cat": "treasuries",
+   "main": false,
    "group": "own",
-   "n": 2309,
+   "n": 2314,
    "same": 0.551,
    "half": [
-    0.527,
-    0.575
+    0.526,
+    0.576
    ],
-   "week": 0.552,
+   "week": 0.555,
    "big": 0.64,
    "up": 0.524,
    "from": "2026-10-19",
    "to": "2026-12-21",
+   "lead": {
+    "main": "US10Y",
+    "group": "with",
+    "n": 2314,
+    "same": 0.914,
+    "half": [
+     0.915,
+     0.912
+    ],
+    "week": 0.903
+   },
+   "next": {
+    "n": 2262,
+    "afterUp": 0.517,
+    "afterDown": 0.531
+   },
    "changed": null
   },
   {
    "k": "US10Y",
    "name": "10-year Treasury rate",
    "cat": "treasuries",
+   "main": true,
    "group": "own",
-   "n": 2309,
-   "same": 0.55,
+   "n": 2314,
+   "same": 0.551,
    "half": [
-    0.515,
-    0.586
+    0.514,
+    0.587
    ],
    "week": 0.565,
-   "big": 0.624,
+   "big": 0.625,
    "up": 0.516,
    "from": "2026-10-19",
    "to": "2026-12-21",
+   "lead": null,
+   "next": {
+    "n": 2262,
+    "afterUp": 0.5,
+    "afterDown": 0.536
+   },
    "changed": null
   },
   {
    "k": "US30Y",
    "name": "30-year Treasury rate",
    "cat": "treasuries",
+   "main": false,
    "group": "own",
-   "n": 2309,
+   "n": 2314,
    "same": 0.554,
    "half": [
-    0.522,
-    0.586
+    0.52,
+    0.588
    ],
    "week": 0.574,
-   "big": 0.605,
-   "up": 0.512,
+   "big": 0.606,
+   "up": 0.513,
    "from": "2026-10-19",
    "to": "2026-12-21",
+   "lead": {
+    "main": "US10Y",
+    "group": "with",
+    "n": 2314,
+    "same": 0.894,
+    "half": [
+     0.875,
+     0.913
+    ],
+    "week": 0.902
+   },
+   "next": {
+    "n": 2262,
+    "afterUp": 0.506,
+    "afterDown": 0.522
+   },
    "changed": null
   }
  ],
