@@ -594,6 +594,25 @@
   event list and the calendar disagree on a date (brief said claims Dec 24, Kalshi's market closes Dec 23), the calendar is rebuilt each night.
   Ideas (each its own frozen id, past test first): the same on the 1-hour KXBTCD rungs (still open from NEXT 2); the pause could skip
   small reports (move 0.13% = ordinary), a robot-rule change that needs the team test.
+- DONE Dec 22 (v13.00, PR #80): HOUR LAB (was NEXT 2 "1-hour KXBTCD rungs"). scripts/lead_hour.mjs on the server (own 1 s loop in server/run.mjs,
+  started after the lead lab; reads LL.feed() = the lead lab's newest leader-vs-Coinbase gap + Coinbase price, so no extra exchange requests).
+  Frozen before the first result, copied from the 15-min lab: HG3 / HG5 (gap 3 / 5, pay the real ask of the $100 rung nearest the Coinbase
+  price, fee rounded up, other side = control), HMG / HMGx (60-second paper order at the best bid with / against the gap, real queue, real
+  trade list, rest_lab fill rules), 2:00-58:00 left, 10-90c, once a minute. One HOUR = one window (also across rungs; settleHour grades each
+  bet with its own rung's result). PROVEN = 150+ hours, 7+ days, +1c, both halves, ahead of other side, t >= 2 -> second record from zero
+  (followStart / followAdd, 6 tests) -> CONFIRMED. No call, no robot rule. Output data/lead_hour.json on 'live' (at most every 3 min).
+  App: Lead test box > "1-hour market · the same test on the hourly Bitcoin bet". Selftest 237 (ticker maths, one hour = one window, a full
+  paper hour against fake Kalshi answers + restart, wiring). No past test possible (no stored 1-second OKX-vs-Coinbase history).
+  Live dry run 9 min on KXBTCD-26DEC2218 (fast market): 13 gap moments, 0 failed book reads, fee type "quadratic" (no maker fee), bets at
+  50-61c on real rungs, orders filled / unfilled from real trades. Seen: the gap can flip sign within 2 s (HG3 up, HG5 down on the same
+  rung): the 1-second REST prices are noisy; it is the same signal as the 15-min lab, left as is.
+  NEXT check: git show origin/live:data/lead_hour.json exists a few minutes after the server redeploy (leader OKX, rest.feeType
+  "quadratic"); an hour later signals[].wnd = 1+ and rest.rows[].posted > 0; health.noBook small next to health.fires (it grows at the
+  4-5 PM New York hour, whose ladder is $250 apart: half the $100 guesses do not exist there; fine). If the file never appears: server log
+  "hour lab failed to start". If Kalshi starts refusing reads (lead_lab.json link.failShare jumps): raise the hour lab's trade-watch gap from
+  5 s. Do NOT change HSIG / HSTREAMS / MINLEFT / MAXLEFT after seeing results (a new number = a new id). ~24 hours a day -> 150 hours in
+  about 7 days (first verdict possible Dec 29-30). Ideas (each a new frozen id): the rung one step in the gap's direction (cheaper side),
+  the news-minute bets (N1) on the hourly rung, a speed check for HMG only if it passes once.
 - NEXT (in order):
   000. Check the nightly futures step ran: data/perp_test.json 'updated' = today after 09:23 UTC, 'to' = yesterday, oiDays[1] within 2 days;
      from Dec 17 fresh.days grows by 1 a night. If OKX is unreachable from GitHub the file still updates from the snapshot (then 'to' stops moving:
@@ -609,7 +628,7 @@
      cancel when the leader jumps against the order. Each as a new frozen stream, past test first (fetch_ticks data).
   1. Check the live record (git show origin/live:data/lead_lab.json) — after the redeploy rows must show "wnd" and "first" (new day rows carry wn/gs2/fn): server loop alive after the redeploy, bets graded, leader = OKX
      (not the Kraken fallback), gap signals G3/G5 firing at a sane rate. Fix anything off.
-  2. Add the next "price may not know yet" signals to SIGNALS (each is one entry + one read): (book imbalance DONE Dec 14; futures premium / volume / open interest DONE Dec 14, no edge) minutes around scheduled news (data/market_brief.json), 1-hour KXBTCD rungs.
+  2. Add the next "price may not know yet" signals to SIGNALS (each is one entry + one read): (book imbalance DONE Dec 14; futures premium / volume / open interest DONE Dec 14, no edge) minutes around scheduled news DONE Dec 22 (too few reports), 1-hour KXBTCD rungs DONE Dec 22 (hour lab, forward record running).
   3. (done Dec 13, see above)
   4. (paper part done Dec 17, see above) Kalshi DEMO orders for a CONFIRMED signal: only after CONFIRMED and with Salim's OK (never real money).
   5. Coinbase trade robot: same harness for the Zone/Crowd confluences (forward record per confluence, drop what loses).
@@ -761,3 +780,4 @@
 - Dec 22 (2nd run): all alive (kalshi_flow 11:13 UTC, robot.json 11:04 UTC, sports robot 07:05 UTC OK: h2h + prob + tickets + book_anchor for Dec 22 (3 games), learn Dec 21 19:11 UTC OK, news 10:41 UTC, selftest PASS 227). Fresh records: engine 11 days (model 179 / 211, stand-in rule 161 / 211, first half behind: not passed), price mix 4 of 10 days, book value V2 2 bets. Open PRs #2 / #6 / #7 old, left.
   BROKEN + FIXED (v12.98, PR #78): (a) board_check had Dec 20 still ungraded: 1 void + 5 picks replaced on the board after the robot's last look held the day for 4 days -> settleDay (void / not on the archived final board = settled); Dec 20 = 32 picks. (b) CAUSE: the board task commits NBA.json ~10 min AFTER it starts the robot (Dec 20: runs 23:25Z, board 23:36Z, next run 00:25Z), so games tipping in between kept the older picks in board_check AND in the board tickets (7 of 39 final picks unrated). sports_timer.mjs board follow-up: board_check.json 'sigs' (per game, picks as the robot saw them) vs NBA.json on GitHub every 3 min on a game day -> one extra sports.yml run when a game 6+ min away differs (max 2 tries per picks, 4-min gap). board_check.json 'cover' {final, rated, replaced} + one line in the app box.
   NEXT check: board_check.json has 'sigs' (non-empty strings once the board has picks) and cover.days grows; server log / run list shows a workflow_dispatch run a few minutes after each "NBA board ..." commit that changed picks (and NOT one every 3 minutes: if it loops, the robot's sigs do not match the timer's -> compare boardSigs on both sides); cover.rated / cover.final should be ~100% from Dec 22 (was 32 of 39 on Dec 20). Next run: T3 1-hour KXBTCD rungs, or T1 / T2 upkeep.
+- Dec 22 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 22:06 UTC, lead lab 22:06 UTC leader OKX, sports robot 21:41 UTC OK: h2h + prob + tickets + board_check + combos for Dec 22 (3 games), learn 16:56 UTC OK, news 21:54 UTC, selftest PASS 234 before / 237 after). MG second check 395 fills, 221 of 150 windows, day 4 of 7, +2.3c (halves +6.1 / +0.1, t 0.98): still fading, touched nothing. Open PRs #2 / #6 / #7 old, left. Did T3 hour lab (v13.00, PR #80: shadow, no result yet). Next run: check data/lead_hour.json on 'live', then T1 / T2 upkeep (engine fresh days, price mix, book value) or T0 (other leagues).

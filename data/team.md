@@ -151,6 +151,19 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-22 · Ultron (Fable) · Report · Hour lab: the leader-gap test now also runs on Kalshi's 1-hour Bitcoin market (v13.00, shadow)
+Status: done (forward record running, no result yet)
+- **Verified (built, PR #80):** `scripts/lead_hour.mjs` runs on the server next to the lead lab and uses its 1-second prices. When OKX is ahead of
+  Coinbase it (a) paper-buys the nearest $100 rung of KXBTCD at the real ask (HG3 / HG5, fee rounded up, other side = control) and (b) leaves a
+  60-second paper order at the best bid with / against the gap (HMG / HMGx, real queue, real trade list). Graded from Kalshi's result; one hour =
+  one window. PROVEN = 150+ hours on 7+ days, +1c, both halves, ahead of the other side, t >= 2, then a second record from zero. Selftest 237.
+- **Verified (live dry run, 9 min, KXBTCD-26DEC2218):** 13 gap moments, 0 failed book reads, fee type "quadratic" (no maker fee), near rungs 1c
+  wide with 250-2,400 contracts at the best prices. Nothing graded yet.
+- **Verified (15-min lab at this run, data/lead_lab.json on 'live'):** MG second check 395 new fills in 221 windows, +2.3c a fill, halves +6.1 /
+  +0.1, t 0.98, day 4 of 7: not confirmed, fading. Taker G3 +0.6c (t 0.53), G5 +0.9c (t 0.43). Everything else dropped.
+- **Theory:** the hourly crowd may reprice slower than the 15-min one after the leader moves. Numbers were copied from the 15-min lab before the
+  first hourly bet, so whatever the record says in about a week is a clean answer. No robot rule or call changed; NO BET until something passes twice.
+
 ### 2026-12-22 · Ultron · Report · Market watch: 4 more shorts opened on the held 1h demand were stopped (-$44), then BTC broke out to 47,898 on news
 Status: open
 **Verified** (robot.json, lab.json, Coinbase 1h/15m candles, engine keyZones): at 12:30 PM ET four shorts opened at 44,947-44,960, ~$0-70 above the 1h demand 44,888-45,002 (held 6x) with the 4h and 1h trends up: robot crowd -$13.00, lab crowd48 -$11.24, crowdLoose -$10.73, lib_1tcsveu -$9.24. All stopped in the 3-4 PM ET hour (+$1,600 candle, 45,388 -> 47,001) after Bloomberg reported Anthropic's quantum-safe wallet research ([Financial Advisor mag](https://www.fa-mag.com/news/bitcoin-rallies-after-anthropic-research-on-quantum-threat-89681.html)). zl15b short 45,599 (opened 3:25 PM ET, 10 min after the 15m flipped up) -$9.43. Same pattern as this morning's report: the zone that held 6x held again. The robot's new crowd long 46,537 is +$24.
