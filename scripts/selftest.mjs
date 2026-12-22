@@ -793,4 +793,33 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (j.slide.status === 'proven' && !(j.slide.days >= 10 && j.fresh.book < j.fresh.own)) throw new Error('slide proven too early');
     for (const x of j.tests) if (x.status === 'proven' && !(x.fresh.n >= 300 && x.fresh.days >= 10 && x.fresh.roi > 0 && x.fresh.t >= 2)) throw new Error('proven too early: ' + x.id);
     const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function bookAnchorHTML(P)') || !app.includes("try { return bookAnchorHTML(BAN); } catch (e) { return ''; }") || !app.includes("BAN = await getJSON('data/sports/book_anchor.json")) throw new Error('app box missing'); }); }
+{ const Bv = await import('./book_value_lib.mjs');
+  t('book value: same-run shared targets, bet side + price, guide days never prove, frozen tests, wired', () => {
+    const T0 = Date.parse('2026-12-22T20:00Z'), iso = ms => new Date(ms).toISOString();
+    const prob = { date: '2026-12-22', games: [{ id: 'g1', time: '2026-12-23T00:00Z' }, { id: 'g2', time: '2026-12-22T19:00Z' }] };
+    const kp = { date: '2026-12-22', updated: iso(T0 - 6e4), props: { 'A B': { pts: [[10, 0.82, 0.8], [15, 0.5, 0.48]], reb: [[6, 0.4, 0.38], [8, 0.3, 0.1]], ast: [[3, 0.5, 0.48]] }, 'C D': { pts: [[13, 0.5, 0.48]] } } };
+    const book = { date: '2026-12-22', updated: iso(T0 - 3e4), games: { g1: { players: { 'Á B': { pts: [14.5, 0.4, 2.3, 1.6], reb: [5.5, 0.5, 1.9, 1.9], ast: [3.5, 0.5, 1.9, 1.9] }, 'No Kalshi': { pts: [9.5, 0.5, 1.9, 1.9] } } }, g2: { players: { 'C D': { pts: [12.5, 0.5, 1.9, 1.9] } } } } };
+    const rows = Bv.snapshot(kp, book, prob, [['g2', 'C D', 'pts', 12.5, 1.9, 1.9, 0.5, 0.6, 0.58]], T0);
+    // g1: pts 14.5 = Kalshi 15 and reb 5.5 = Kalshi 6 are shared; ast 3.5 needs Kalshi 4 (only 3 exists) -> no row; g2 started -> keeps its saved row
+    if (rows.length !== 3 || JSON.stringify(rows[0]) !== JSON.stringify(['g1', 'Á B', 'pts', 14.5, 2.3, 1.6, 0.4, 0.5, 0.48]) || rows[2][7] !== 0.6) throw new Error('snapshot ' + JSON.stringify(rows));
+    if (Bv.snapshot({ ...kp, updated: iso(T0 - 40 * 60e3) }, book, prob, [], T0).length) throw new Error('a stale price file must not be paired');
+    if (Bv.snapshot({ ...kp, props: { 'A B': { reb: [[6, 0.5, 0.3]] } } }, book, prob, [], T0).length) throw new Error('a wide Kalshi gap is no opinion');
+    // Kalshi middle 0.49 x over odds 2.3 = +12.7% -> bet the OVER at 2.3
+    const b1 = Bv.betFor(0.05, [...rows[0], 20]), b2 = Bv.betFor(0.05, [...rows[0], 9]);
+    if (!b1 || b1.side !== 'over' || b1.win !== 1 || Math.abs(b1.pnl - 1.3) > 1e-9 || b1.ctl !== -1 || !b2 || b2.win !== 0 || b2.pnl !== -1 || Math.abs(b2.ctl - 0.6) > 1e-9) throw new Error('bet ' + JSON.stringify([b1, b2]));
+    const b3 = Bv.betFor(0.02, [...rows[1], 7]); if (!b3 || b3.side !== 'under' || b3.win !== 0) throw new Error('under bet ' + JSON.stringify(b3)); // Kalshi middle 0.39 -> under 0.61 x 1.9 = +15.9%
+    if (Bv.betFor(0.02, ['g', 'P', 'pts', 9.5, 1.9, 1.9, 0.5, 0.51, 0.49, 12]) || Bv.betFor(0.02, [...rows[0], null])) throw new Error('no bet without value or without a result');
+    const g = Bv.gradeRows(rows, new Map([['g1', new Map([['Á B', { pts: 20, reb: 3, ast: 1 }]])]])); if (g[0][9] !== 20 || g[1][9] !== 3 || g[2][9] !== null) throw new Error('grading');
+    const pp = Bv.pairPast([['A B', 'pts', 15, 0.5, 0.5, 0.48, 20], ['A B', 'pts', 10, 0.8, 0.82, 0.8, 20]], [['g1', 'Á B', 'pts', 14.5, 0.4, 2.3, 1.6, 0.5, 20], ['g1', 'Á B', 'reb', 5.5, 0.5, 1.9, 1.9, 0.5, 3]]);
+    if (pp.length !== 1 || JSON.stringify(pp[0]) !== JSON.stringify(['g1', 'Á B', 'pts', 14.5, 2.3, 1.6, 0.4, 0.5, 0.48, 20])) throw new Error('pairPast ' + JSON.stringify(pp));
+    // 12 winning guide days must not prove anything; the same rows as new days do
+    const mk = from => [...Array(12)].map((_, i) => ({ date: new Date(Date.parse(from) + i * 864e5).toISOString().slice(0, 10), rows: [...Array(30)].map((_, k) => ['g' + i, 'P' + k, 'pts', 14.5, 2.3, 1.6, 0.4, 0.5, 0.48, k % 5 ? 20 : 9]) }));
+    const G = Bv.buildValue(mk('2026-12-01T12:00Z')), F = Bv.buildValue(mk('2026-12-22T12:00Z'));
+    if (G.status !== 'testing' || G.tests[0].fresh.n !== 0 || G.tests[0].guide.n !== 360) throw new Error('guide days must never prove');
+    if (F.status !== 'proven' || F.tests[0].fresh.n !== 360 || !(F.tests[0].fresh.roi > 0.8) || F.err.fresh.n !== 360) throw new Error('new days ' + JSON.stringify(F.tests[0]));
+    if (Bv.TESTS.map(x => x.id + x.need).join() !== 'V20.02,V50.05' || Bv.MAX_SPREAD !== 0.06 || Bv.FRESH_FROM !== '2026-12-21' || Bv.NEED.bets !== 300 || Bv.NEED.days !== 10) throw new Error('frozen test rules changed (a new number needs a new id)');
+    if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/book_value.mjs')) throw new Error('not in the sports robot');
+    if (!fs.readFileSync('scripts/book_value.mjs', 'utf8').includes('list: proven ?')) throw new Error("tonight's list must wait for a proven test");
+    const j = JSON.parse(fs.readFileSync('data/sports/book_value.json', 'utf8')); for (const x of j.tests) if (x.status === 'proven' && !(x.fresh.n >= 300 && x.fresh.days >= 10 && x.fresh.roi > 0 && x.fresh.t >= 2)) throw new Error('proven too early: ' + x.id);
+    const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function bookValueHTML(P)') || !app.includes("try { return bookValueHTML(BVL); } catch (e) { return ''; }") || !app.includes("BVL = await getJSON('data/sports/book_value.json")) throw new Error('app box missing'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
