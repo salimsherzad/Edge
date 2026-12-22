@@ -162,7 +162,7 @@ const atoms = (S, em, mu) => { const A = S[sGroup(em)]; let m = 0; for (const [w
 export function chanceS(mu, K, line, S, em, dv) { if (!S) return chance(mu, kOf(K, mu, dv), line); const [A, mn] = atoms(S, em, mu); let p = 0; for (const [w, r] of A) p += w * chance(mn * r, kOf(K, mn * r), line); return clamp(p, 0, 1); }
 function likeS(mu, K, y, S, em, dv) { if (!S) return pmf(mu, kOf(K, mu, dv), y)[y]; const [A, mn] = atoms(S, em, mu); let p = 0; for (const [w, r] of A) p += w * pmf(mn * r, kOf(K, mn * r), y)[y]; return p; }
 const CG = [0.04, 0.07, 0.1, 0.15, 0.25, 0.4, 0.6, 0.9, 1.3, 2, 3, 4.5, 7, 10, 15, 25, 40], EG = [0, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-function fitK(mus, ys, S, ems) { let best = { c: 4, e: 0 }, bl = -Infinity; for (const e of EG) for (const c of CG) { let ll = 0; for (let i = 0; i < mus.length; i++) { ll += Math.log(Math.max(likeS(mus[i], { c, e }, ys[i], S, ems[i]), 1e-300)); } if (ll > bl) { bl = ll; best = { c, e }; } } return best; }
+export function fitK(mus, ys, S, ems) { let best = { c: 4, e: 0 }, bl = -Infinity; for (const e of EG) for (const c of CG) { let ll = 0; for (let i = 0; i < mus.length; i++) { ll += Math.log(Math.max(likeS(mus[i], { c, e }, ys[i], S, ems[i]), 1e-300)); } if (ll > bl) { bl = ll; best = { c, e }; } } return best; }
 // boom: with c and e fixed, the strength g is picked the same way (best fit on earlier games; 0 = no effect is one of the choices)
 const GG = [0, 0.1, 0.2, 0.3, 0.4, 0.55, 0.7, 0.85, 1];
 function fitBoom(K, mus, ys, dvs) { let zb = 0; for (const d of dvs) zb += zRaw(K, d); zb /= dvs.length || 1; let best = 0, bl = -Infinity;
@@ -171,7 +171,7 @@ function fitBoom(K, mus, ys, dvs) { let zb = 0; for (const d of dvs) zb += zRaw(
 // recalibration per stat: p' = sigmoid(a + b * logit(p)), fitted on the same earlier games (the count curve alone is a bit too wide
 // for points and PRA: "85%" legs really hit about 90%). Lines far from his level (under 0.35x or over 1.9x) are left out of the fit.
 const logit = p => Math.log(clamp(p, 1e-4, 1 - 1e-4) / (1 - clamp(p, 1e-4, 1 - 1e-4))), sig = z => 1 / (1 + Math.exp(-z));
-function platt(ps, ys) { let a = 0, b = 1; const z = ps.map(logit);
+export function platt(ps, ys) { let a = 0, b = 1; const z = ps.map(logit);
   for (let it = 0; it < 30; it++) { let ga = 0, gb = 0, haa = 1e-6, hab = 0, hbb = 1e-6; for (let i = 0; i < z.length; i++) { const q = sig(a + b * z[i]), e = q - ys[i], w = q * (1 - q); ga += e; gb += e * z[i]; haa += w; hab += w * z[i]; hbb += w * z[i] * z[i]; }
     const det = haa * hbb - hab * hab; if (!det) break; const da = (hbb * ga - hab * gb) / det, db = (haa * gb - hab * ga) / det; a -= da; b -= db; if (Math.abs(da) + Math.abs(db) < 1e-7) break; }
   return [a, b]; }
@@ -179,7 +179,7 @@ function platt(ps, ys) { let a = 0, b = 1; const z = ps.map(logit);
 // it was fitted on), so a step-by-step correction follows: earlier legs are grouped by the chance the model gave (finer groups at
 // both ends), each group's real hit rate is read off, kept in rising order, and joined by straight lines.
 const IB = [0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.925, 0.95, 0.975, 0.99, 1.001];
-function fitIso(ps, ys) { const B = IB.slice(1).map(() => [0, 0, 0]); for (let i = 0; i < ps.length; i++) { let j = 0; while (ps[i] >= IB[j + 1]) j++; B[j][0]++; B[j][1] += ps[i]; B[j][2] += ys[i]; }
+export function fitIso(ps, ys) { const B = IB.slice(1).map(() => [0, 0, 0]); for (let i = 0; i < ps.length; i++) { let j = 0; while (ps[i] >= IB[j + 1]) j++; B[j][0]++; B[j][1] += ps[i]; B[j][2] += ys[i]; }
   let pts = B.filter(b => b[0] >= 300).map(b => ({ n: b[0], x: b[1] / b[0], y: b[2] / b[0] })); if (pts.length < 5) return null;
   for (let i = 0; i < pts.length - 1;) { if (pts[i].y > pts[i + 1].y) { const a = pts[i], b = pts[i + 1], n = a.n + b.n; pts.splice(i, 2, { n, x: (a.x * a.n + b.x * b.n) / n, y: (a.y * a.n + b.y * b.n) / n }); if (i) i--; } else i++; }
   return [pts.map(p => +p.x.toFixed(5)), pts.map(p => +clamp(p.y, 1e-4, 1 - 1e-4).toFixed(5))]; }

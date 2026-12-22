@@ -7,6 +7,16 @@ Everything Ultron reports on the Team board can be re-run from here. Node 20+, n
   Hyperliquid BTC hourly funding, OKX daily long/short ratio. Unzip: `gunzip -k research/data.json.gz`
 - Or rebuild fresh (same sources, newer dates): `node research/fetch_data.mjs`
 
+## Two-stat targets `nba_prob/pairs_test.mjs` (Dec 22, v12.99) — passed its bar, display + shadow record only
+`node research/nba_prob/pairs_test.mjs` (~3 min) -> nba_prob/pairs_results.json + data/sports/prob_pairs_test.json (nightly in learn.yml).
+Model chance for pts+reb / pts+ast / reb+ast (scripts/prob_pairs_lib.mjs): expected number = sum of the two single-stat expected numbers; the spread
+(k = c x mu^e) and the final correction are fitted on the pair's own results in earlier games. Walk-forward Dec 1 2025 - Dec 21 2026, 229 days, model +
+pair fit redone every 7 days on earlier games only, 6 periods, 559,279 lines: said 80-90% -> said 85.3 / hit 85.2; 90%+ -> 94.5 / 94.4; squared error
+0.1579 vs last-10 hit rate 0.1706 (lower in 6 of 6, log too); 42,740 "reached in 7 of his last 10" legs hit 64.0%: model's best 20% 80.1% vs last-10
+count's best 20% 68.3% (6 of 6 periods; random 20% as good 0 of 2,000); legs the model put at 80%+: said 85.0 / hit 83.4. Weak period: May 18 - Nov 11
+(playoffs + season start): 80-90% lines hit 82.4%. Bar (fixed before the run): honest within 3 / 2 points, closer than last-10 in every period, best 20%
+ahead overall and in 5+ of 6. Hit rate only, no prices. Pair picks are NOT part of board_check's fixed switch rule (own record: board_check.json pairs).
+
 ## News minutes `kalshi_lead/news_test.mjs` (Dec 22, v12.96) — too few reports, nothing stands out; grades each new report by itself
 `node scripts/news_cal.mjs && node research/kalshi_lab/fetch.mjs && node research/kalshi_lead/news_test.mjs` -> data/news_cal.json + data/news_test.json.
 Calendar: release minute = Kalshi's own report markets' close time rounded up to the quarter hour (KXCPI, KXPAYROLLS / KXU3, KXFEDDECISION, KXPCECORE,

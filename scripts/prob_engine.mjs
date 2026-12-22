@@ -13,6 +13,7 @@ import { readJSON, writeJSON } from './lib.mjs';
 import { movesOf } from './h2h_factors_lib.mjs';
 import { allRows, gameOdds } from './prob_rows.mjs';
 import { buildSamples, fit, predict, lineChance, recal, chance, kOf, KEYS, LINES, STAT, NAMES, OPT, XTRA, XNAME, xOn, xAll } from './prob_model.mjs';
+import { PAIRS as PAIRS_A, PKEYS, PLINES, fitPairs, pairChance, pairVal } from './prob_pairs_lib.mjs';
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const r3 = x => +x.toFixed(3), r1 = x => +x.toFixed(1);
 // Dec 12 (v12.14): the model also learns from last season's 1,300+ games (data/sports/tracker/history_2025.json.gz, ESPN). Test
@@ -27,7 +28,9 @@ const INP = readJSON('data/sports/prob_inputs.json', null);
 if (INP && INP.passed && Array.isArray(INP.switchOn)) for (const n of INP.switchOn) if (XTRA.includes(n)) OPT.x[n] = true;
 const rows = allRows();
 if (rows.length < 3000) { console.log('prob engine: not enough tracker games yet', rows.length); process.exit(0); }
-const { samples, state } = buildSamples(rows, gameOdds()); const M = fit(samples); const through = rows.reduce((m, r) => r.d > m ? r.d : m, '');
+const { samples, state } = buildSamples(rows, gameOdds()); const M = fit(samples);
+// two-stat targets (v12.99): spread + correction of pts+reb / pts+ast / reb+ast, fitted on the same earlier games (scripts/prob_pairs_lib.mjs)
+const PM = fitPairs(M, samples); const through = rows.reduce((m, r) => r.d > m ? r.d : m, '');
 console.log('prob engine: learned from', samples.length, 'player-games through', through, '| extra inputs on:', xAll().join(', ') || 'none');
 // BACK FROM TIME OFF (v12.29): what players really did in their first game back after missing team games, compared with their usual level
 // (and with players who did not miss a game). Measured again every run from all games; shown as a red warning next to the player.
@@ -46,6 +49,9 @@ for (const [d, D] of Object.entries(L.days)) { if (d >= today || !haveDay.has(d)
   const res = { cal: {}, model: [0, 0], board: [0, 0], m80: [0, 0], graded: 0, void: 0 }; const val = (p, k) => { const r = rowOf.get(d + '|' + p); return !r || r.dnp || !(r.min > 0) ? null : STAT[k](r); };
   for (const pl of D.players) { for (const k of KEYS) { const y = val(pl.p, k); if (y == null) { res.void++; continue; } const mu = pl.mu[k];
       for (const ln of LINES[k]) { if (ln < 0.35 * mu || ln > 1.9 * mu) continue; const p = recal(D.cal[k], chance(mu, kOf(D.k[k], mu, pl.dv && pl.dv[k]), ln)); const b = Math.min(9, Math.floor(p * 10)); const c = res.cal[b] || (res.cal[b] = [0, 0, 0]); c[0]++; c[1] += p; c[2] += y >= ln ? 1 : 0; res.graded++; } } }
+  // two-stat targets: same grading, own buckets (res.pcal), only for days saved with the pair spread (from v12.99)
+  if (D.k.pr) { res.pcal = {}; const P = { k: D.k, cal: D.cal }; for (const pl of D.players) { const r = rowOf.get(d + '|' + pl.p); if (!r || r.dnp || !(r.min > 0)) continue; for (const k of PKEYS) { const y = pairVal(k, r), m = pl.mu[PAIRS_A[k][0]] + pl.mu[PAIRS_A[k][1]];
+      for (const ln of PLINES[k]) { if (ln < 0.35 * m || ln > 1.9 * m) continue; const p = pairChance(P, k, pl.mu, ln); if (p == null) continue; const b = Math.min(9, Math.floor(p * 10)), c = res.pcal[b] || (res.pcal[b] = [0, 0, 0]); c[0]++; c[1] += p; c[2] += y >= ln ? 1 : 0; } } } }
   // the board's own legs (level reached in 7 of his last 10): model's best 20 of the day vs the board rule's best 20 of the day
   const legs = D.legs.map(([p, k, tg, pm, hb]) => ({ p, k, tg, pm, hb, y: val(p, k) })).filter(x => x.y != null).map(x => ({ ...x, hit: x.y >= x.tg ? 1 : 0 }));
   const n = Math.min(20, Math.floor(legs.length / 3)); const top = key => legs.slice().sort((a, b) => b[key] - a[key] || (a.p + a.k < b.p + b.k ? -1 : 1)).slice(0, n);
@@ -60,6 +66,8 @@ const doneDays = Object.keys(L.done).sort(); const sum = (f) => doneDays.reduce(
 const rec = { days: doneDays.length, from: doneDays[0] || null, to: doneDays[doneDays.length - 1] || null, model: sum(x => x.model), board: sum(x => x.board), m80: sum(x => x.m80), all: sum(x => x.all), cal: [], topPicks: [0, 0] };
 for (let b = 0; b < 10; b++) { const c = doneDays.reduce((a, d) => { const v = L.done[d].cal[b] || [0, 0, 0]; return [a[0] + v[0], a[1] + v[1], a[2] + v[2]]; }, [0, 0, 0]); if (c[0]) rec.cal.push({ b: `${b * 10}-${b * 10 + 10}%`, n: c[0], said: r3(c[1] / c[0]), hit: r3(c[2] / c[0]) }); }
 for (const d of doneDays) for (const t of L.done[d].top || []) if (t.hit != null) { rec.topPicks[0]++; rec.topPicks[1] += t.hit; }
+// two-stat targets, fresh days only: said vs hit by bucket (days graded since v12.99)
+{ const pd = doneDays.filter(d => L.done[d].pcal); rec.pairs = { days: pd.length, from: pd[0] || null, cal: [] }; for (let b = 0; b < 10; b++) { const c = pd.reduce((a, d) => { const v = L.done[d].pcal[b] || [0, 0, 0]; return [a[0] + v[0], a[1] + v[1], a[2] + v[2]]; }, [0, 0, 0]); if (c[0]) rec.pairs.cal.push({ b: `${b * 10}-${b * 10 + 10}%`, n: c[0], said: r3(c[1] / c[0]), hit: r3(c[2] / c[0]) }); } }
 rec.matchup = [0, 0]; for (const d of doneDays) for (const t of L.done[d].matchup || []) if (t.hit != null) { rec.matchup[0]++; rec.matchup[1] += t.hit; }
 // halves of the fresh days: the engine only "passes" when it is ahead of the board rule in BOTH halves, on 10+ days and 150+ legs
 const half = doneDays.length >> 1, hs = ds => { const a = ds.reduce((s, d) => [s[0] + L.done[d].model[0], s[1] + L.done[d].model[1], s[2] + L.done[d].board[0], s[3] + L.done[d].board[1]], [0, 0, 0, 0]); return a[0] && a[2] ? a[1] / a[0] - a[3] / a[2] : 0; };
@@ -117,7 +125,7 @@ if (H && H.date === today && (H.games || []).length) { const ledPlayers = [], le
   const seen = {}; out.top = cands.sort((a, b) => (a.status || a.back ? 1 : 0) - (b.status || b.back ? 1 : 0) || b.chance - a.chance).filter(c => (seen[c.p] = (seen[c.p] || 0) + 1) <= 2).slice(0, 30);
   // ledger: predictions are frozen once the first game of the day has started
   const first = Math.min(...H.games.map(g => Date.parse(g.time) || Infinity));
-  if (Date.now() < first || !L.days[today]) L.days[today] = { at: out.updated, k: M.k, cal: M.cal, players: ledPlayers, legs: ledLegs, top: out.top.slice(0, 20).map(t => ({ p: t.p, k: t.k, line: t.line, chance: t.chance })), matchup: (out.matchup || []).map(m => ({ p: m.p, k: m.k, side: m.side, fair: m.fair, over: m.over, under: m.under })) };
+  if (Date.now() < first || !L.days[today]) L.days[today] = { at: out.updated, k: { ...M.k, ...PM.k }, cal: { ...M.cal, ...PM.cal }, players: ledPlayers, legs: ledLegs, top: out.top.slice(0, 20).map(t => ({ p: t.p, k: t.k, line: t.line, chance: t.chance })), matchup: (out.matchup || []).map(m => ({ p: m.p, k: m.k, side: m.side, fair: m.fair, over: m.over, under: m.under })) };
   console.log('prob engine:', out.games.length, 'games,', ledPlayers.length, 'players,', out.top.length, 'top lines');
 } else { out.note = (H && H.date === today ? 'No NBA games today. ' : 'Tonight\'s games are not loaded yet. ') + out.note; console.log('prob engine: no slate for', today); }
 L.record = rec; writeJSON('data/sports/prob_ledger.json', L); writeJSON('data/sports/prob.json', out);
