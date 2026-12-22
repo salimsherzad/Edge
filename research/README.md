@@ -354,3 +354,12 @@ out +10.4% points (+14.0% / +5.3%), opponent missing a main rebounder +3.1% rebo
 lately +16.9% / -16.5% minutes, cold scoring run -9.8% points: all 6 of 6. NOT FOUND: opponent missing a 16+ pt player at his position
 (+0.8% points, 4 of 6), hot scoring run (-0.1%, 3 of 6). An "absent" player is read from the box scores (no row), not the injury report.
 `noteOf()` gives scripts/h2h.mjs the ending of each note. Display only: no chance, pick or ticket reads it.
+
+## Crowd: room to the next zone `crowd_room_test.mjs` (Dec 22, v12.97) — rejected
+`node research/fetch_crowd_years.mjs && node research/crowd_room_test.mjs`. Unseen Jun 2023 - Jun 2026, live Crowd, $30/BTC. 635 of 1,213 entries start inside
+an opposite zone. Skip room < 0.5 x 1h ATR: kept 144 trades -$70 a trade vs skipped -$35; 3 of 6 periods better; skips worse than random 36%. R10 kept -$134.
+
+## Crowd: longs after a short squeeze `crowd_oi_test.mjs` (Dec 22, v12.97) — not proven
+`node research/fetch_oi_years.mjs && node research/crowd_oi_test.mjs` (Binance BTCUSDT hourly open interest from data.binance.vision daily metrics).
+Squeeze long = price up and OI down over the prior 3 h. Unseen: squeeze longs -$45 (380) vs other longs -$13 (382); skip filter better 4 of 6, worst -$36
+(bar -$15), beats random 67% (bar 90%). Holdout Jun-Dec 2026 (also skipping flush shorts): +$175 vs +$65 but first half worse; flush shorts +$23. Re-check on new data only.

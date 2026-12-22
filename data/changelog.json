@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 22",
+  "title": "Two Crowd filters tested on 3 earlier years; neither passed, nothing changed (v12.97)",
+  "items": [
+   "Test 1: skip a Crowd trade when the price has little room to the next supply/demand zone (the market-watch losses of Dec 21-22). On 1,213 earlier trades it made no difference: more than half of all Crowd trades start inside a zone, and the trades kept lost more (−$70 a trade) than the ones skipped (−$35). Rejected.",
+   "Test 2: skip Crowd longs right after a short squeeze (futures open interest falling while price rises). Those longs did lose more (−$45 vs −$13 a trade, and −$80 vs +$123 since June), but the skip was better than random only 67% of the time and hurt one half-year by $36 a trade. Not proven, not used. Watching it.",
+   "Where to see it: Crowd card > Each half-year. No robot or signal rule changed."
+  ]
+ },
+ {
+  "date": "Dec 22",
   "title": "New test: is there a bet when a big US report comes out? Too few reports to say, nothing stands out (v12.96)",
   "items": [
    "Big US reports (inflation, jobs, the Fed, spending, growth) come out exactly when a 15-minute Kalshi window opens. The robot now builds its own calendar of them every night (from Kalshi's own report markets and the US statistics office) and tests three simple bets on every report at Kalshi's real prices: buy the side in front 1 or 3 minutes after the report, or bet the next 15 minutes go the same way. Each has its opposite next to it.",
@@ -185,16 +194,6 @@
    "We tested a correction (fitted only on earlier days). It did not give a better forecast in any of the 6 periods, so it is NOT used. If one ever passes, the robot switches it on by itself and tickets show the corrected chance.",
    "This is about win rate only. It is not profit: no ticket type has shown profit at real prices yet.",
    "Where: Sports > NBA > Model tickets > Honest record > \"Do picked legs hit as often as the model says?\" (shows after the next Sports robot run)."
-  ]
- },
- {
-  "date": "Dec 19",
-  "title": "Strategy lab now also waits after Coinbase reopens (v12.77)",
-  "items": [
-   "At 1:21 PM New York, minutes after Coinbase reopened, two practice lab streams (Crowd 48h and Crowd looser) opened shorts that the robot's new safety check had blocked. The lab only had half of that check.",
-   "The lab now uses the same check as the robot: while Coinbase is stopped or has just reopened (30-45 minutes of real trading needed), open lab trades still settle but no new ones open.",
-   "Lab trades opened during a news pause are now marked, so we can measure whether pauses help.",
-   "Also fixed: the lab's price candles had no trading volume, so the '1-hour all-rules breakout' stream (which needs volume above average) could never trade. It can now."
   ]
  }
 ]
