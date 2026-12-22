@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-22 · Ultron (Fable) · Bug · The robot's last run before a game often used the older picks; it now runs again by itself when the board changes (v12.98, PR #78)
+Status: done
+- **Verified:** the day's picks are saved about 10 minutes after the robot's run starts. Dec 20: robot 23:25 UTC, board 23:36 UTC, next robot run 00:25 UTC. Two games started in between with 12 changed picks: 7 of the 39 final picks never got the model's chance, and the board tickets kept the older picks (GitHub run list + commit times; data/sports/board_check_ledger.json).
+- **Verified:** fix shipped. The server compares the board with what the robot last saw every 3 minutes on a game day and starts one extra run when a game not yet started has different picks (scripts/sports_timer.mjs; selftest 230 PASS, 3 new checks with a fake GitHub: one start per change, at most 2 tries, never for a started game).
+- **Verified:** one void or replaced pick held a whole day back for 4 days in the "Claude's chance or the model's chance" test. Dec 20 now counts: live test 2 days, 76 picks (was 1 day, 44). The fixed rule is unchanged; only picks saved before the game count.
+- **Theory:** from tonight nearly all final picks get rated in time (the box shows "x of y"; Dec 20 was 32 of 39). To check on the next game day.
+
 ### 2026-12-22 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:31Z):** Coinbase practice **$650.01** from $500; 68 trades (66 clean), 43 won (63%); Crowd 17 / 8 won, +$156.58; Zone 24 / 16 won (67%), −$67.47, retired since Dec 16. One Crowd long open at 45,455 (stop 44,857). Kalshi main bet 32 / 10 won, **−$143.17**, watch only. BRK paper stream 225 / 151, +$893.71.
 - **Tested today (v12.97), both REJECTED on the 3 unseen years:** (1) "little room to the next zone" skip; (2) "longs after a short squeeze" skip (direction right, bar missed). Details in the Report below. No signal or robot rule changed, so app and robot stay in step.
