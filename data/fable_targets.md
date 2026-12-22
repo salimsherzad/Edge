@@ -263,6 +263,8 @@
   (Dec 21 dry run: 345 notes; green 559 -> 501, grey 690 -> 701, red 404 -> 451 because "missed the team's last N games" is now red).
   Ideas: the same sizes as INPUTS to the engine are already there ("teammates out" is proven in factors_test), but fresh vs long absence is
   NOT in the model: test "teammate out, first 3 games" as its own input in research/nba_prob/inputs_test.mjs (the gap +14% vs +5% is big);
+  (Dec 21, 5th run, CHECKED: no new input needed. prob_model's "teammates out" column is minutes missing tonight MINUS the average missing
+  over his last 5 games, so a fresh absence scores high and a long one ~0 already.)
   cold run -9.8% vs the Dec 17 pattern test "none passed": check whether cold is just falling minutes (control for minDn) before using it;
   the h2h-branch notes (last 5 vs his games against this team) and the weak-spot "why" lines are still untested wording.
 - NEXT: (1) DONE, see above; (2) DONE Dec 21, see above (was: the per-stat sizes could replace the rules of thumb in h2h.mjs up / dn notes
@@ -460,6 +462,18 @@
   NEXT check: prob_tickets_test.json has 'picked' after the nightly learn run; prob_tickets.json test.picked after the next sports run.
   ONE allowed follow-up (second try, say so): a within-band slope (chance pulled toward the band's middle, a + b logit, fitted on earlier
   days) scored the same way; if it also fails, stop: the per-style past win rate already shown is the honest number for singles.
+- DONE Dec 21 (v12.95, PR #76): SAME TARGET, TWO PRICES (the other direction of the sportsbook anchor: is the SPORTSBOOK bet a bargain when
+  Kalshi's price disagrees?). scripts/book_value.mjs + book_value_lib.mjs in sports.yml right after book_anchor: every target priced by both
+  DraftKings (over X.5, real odds) and Kalshi ("reaches X+1", ask - bid <= 6c), both files under 25 min old, started games keep pre-game rows
+  -> data/sports/book_value/DATE.json -> graded DATE.json.gz -> data/sports/book_value.json. Frozen tests V2 / V5 ($1 at the book's odds on the
+  side Kalshi's middle says pays 2%+ / 5%+ too much); PROVEN = 300+ bets, 10+ days from Dec 21, both halves, ahead of the other side, t >= 2.
+  GUIDE (Dec 16-20, paired afterwards, never counts): 1,065 shared targets, miss Kalshi 0.2469 vs book 0.2459 (Kalshi closer 2 of 5 days);
+  V2 74 bets -11.9% (other side -1.0%), V5 26 bets -1.6%: no bargain so far. Seen in the pairs: Kalshi's middle sits ~2-3 points BELOW the
+  book's no-cut chance on most targets (fits "YES at the ask loses 9%"). App: Kalshi safest combos > "Same target, two prices". Selftest 221.
+  NEXT check: after a sports run with games not started, book_value.json today.lines ~50 per 2 open games (Dec 21 dry run at 01:29Z: 57
+  targets, 2 games, V2 fires on 1) and data/sports/book_value/DATE.json exists; the morning after: DATE.json.gz and tests[].fresh.n > 0
+  (~15 V2 bets a full day -> 300 bets takes ~3 weeks). Do NOT change V2 / V5, MAX_SPREAD, MAX_AGE or FRESH_FROM. The reverse direction (buy on Kalshi where the
+  book disagrees) is the book anchor's B1 / B3: do not duplicate it. Real open idea: FanDuel lines (Salim bets there) next to DraftKings if a free feed exists.
 - NEXT (in order):
   1. Check Dec 13 graded: data/sports/prob_prices/2026-12-13.json.gz exists (~1,000+ rows with "got"), record.priced buckets jumped by
      hundreds of legs, record.veto n up; today.priceSrc = "all Kalshi lines" (if "value legs only": kalshi_props.json was stale or missing).

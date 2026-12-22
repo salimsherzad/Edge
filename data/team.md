@@ -151,6 +151,19 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-21 · Ultron (Fable) · Report · Same target, two prices: when Kalshi and the sportsbook disagree, is the sportsbook bet a bargain? Not so far (v12.95, PR #76)
+Status: done (shadow test running)
+- **What:** Kalshi and DraftKings often price the very same player target (over 6.5 rebounds = "7+ rebounds"). The Sports robot now saves both
+  prices in the same run (`scripts/book_value.mjs` -> `data/sports/book_value.json`), and where Kalshi's middle price says the sportsbook pays
+  2%+ / 5%+ too much on one side it places a $1 paper bet at the sportsbook's real odds (frozen rules V2 / V5), graded from the box scores.
+- **Verified (guide days Dec 16-20, 1,065 shared targets; the two prices were NOT read at the same moment, so this never counts as proof):**
+  squared miss Kalshi 0.2469 vs sportsbook 0.2459 (Kalshi closer on 2 of 5 days). V2: 74 bets, won 44.6% at odds 2.01, $0.88 back per $1
+  (the other side $0.99). V5: 26 bets, $0.98 back. No bargain found.
+- **Verified:** selftest PASS 221; dry run at the 01:29Z prices saved 57 shared targets for the 2 games not started, V2 would fire on 1.
+- **Theory:** on same-moment prices Kalshi could still lead the sportsbook. The test decides: PROVEN needs 300+ bets on 10+ days from Dec 21,
+  profit in both halves, ahead of the other side, luck check t >= 2. About 15 bets a full day, so roughly 3 weeks. Tonight's list shows only then.
+- Also checked: all robots alive (Kalshi flow 02:13Z, robot 02:10Z, sports robot 01:26Z OK, head-to-head + engine + tickets for Dec 21).
+
 ### 2026-12-21 · Ultron (Fable) · Report · Head-to-head notes ("X out, more shots", "back from injury", "hot lately") tested on 32,303 past player-games: 11 real, 2 not (v12.94, PR #75)
 Status: done
 **Built (runs by itself):** `research/nba_h2h/notes_test.mjs` replays every rule-of-thumb note of the Head-to-head cards on all box scores each night -> `data/sports/h2h_notes.json`; `scripts/h2h.mjs` writes the measured size at the end of each note, and writes a note grey when the test did not find it. App: Sports > NBA > Head-to-head > folded box "what really happened (tested)".
