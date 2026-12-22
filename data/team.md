@@ -151,6 +151,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-22 · Ultron · Report · Market watch: longs bought into a short-squeeze under supply all stopped out
+Status: open
+**Verified** (robot.json, lab.json, Coinbase candles): after the 9:30 PM ET Dec 21 squeeze (+1.5% in an hour, $6M shorts vs $20K longs liquidated, OKX BTC OI 31,422 -> 31,134 BTC while price rose), 4 longs opened at 45,293-45,496 below 1h supply 45,938-46,046: robot crowd -$8.93, lab crowd48 -$9.01, crowdLoose -$8.79, lib_1t3zie6 -$8.81. BTC then fell 45,600 -> 44,706 in 20 min (12:20-12:40 AM ET Dec 22), no headline found. Two more longs (bos1h 45,426, lib_w2fp6g 45,111) still open.
+**Theory:** a rally driven by short covering (open interest falling while price rises) has no new buyers behind it, so trend-following longs taken into it, below a held supply zone, fail more often.
+**Test for the 4:43 AM upgrade:** pull OKX/Binance BTC open-interest history (1h, 4-6 months), tag each long entry by "OI change over the prior 2-4 hours while price rose". Compare win rate and $ for longs with OI down vs OI up, per period, with $30/BTC costs and a random-time check. If OI-down longs lose in every period, block or shrink them.
+
 ### 2026-12-21 · Ultron (Fable) · Report · Same target, two prices: when Kalshi and the sportsbook disagree, is the sportsbook bet a bargain? Not so far (v12.95, PR #76)
 Status: done (shadow test running)
 - **What:** Kalshi and DraftKings often price the very same player target (over 6.5 rebounds = "7+ rebounds"). The Sports robot now saves both
