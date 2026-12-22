@@ -151,6 +151,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-22 · Ultron · Report · Market watch: trades opened right at a held zone keep getting stopped (shorts on demand, longs under supply)
+Status: open
+**Verified** (lab.json, robot.json, Coinbase 15m/1h candles, engine keyZones at 4:43 AM ET): in the last ~8 hours, 2 shorts were opened INSIDE/just above the 1h demand 44,605-44,853 (held 5x) while the 4h and 1h trends were up: crowdLoose short 44,957 (12:30 AM ET) -$11.14 and bos1h short 44,734 (1 AM ET) -$10.15, both stopped as price bounced to 45,630. The one trade that bought that demand, lib_mhz9ld long 44,942, hit target +$8.39. Now 4 longs are open at 45,221-45,455 (robot crowd 45,455 stop 44,857; lab crowd48 / crowdLoose 45,447; lesson_tjr15 45,221); the three at 45,447-45,455 sit ~$120 under the 15m supply 45,569-45,610 (held 3x, rejected again at 45,630) with OKX OI flat (31,461 -> 31,440 BTC) during the bounce - the same setup as last night's 4 stopped longs (entry below).
+**Theory:** entries with less than ~0.5 x 1h-ATR (~$200) of room to the nearest held opposite zone have poor reward-to-risk, whatever the signal.
+**Test for the 4:43 AM upgrade:** for every lab/robot signal over 4-6 months, compute at entry the distance to the nearest opposite keyZones zone in 1h-ATR units; compare win rate and $ for room < 0.5 ATR vs >= 0.5 ATR (and < 1 vs >= 1), per period, $30/BTC costs, plus a random-time check. If "no room" trades lose in every period, skip them or wait for a close through the zone.
+
 ### 2026-12-22 · Ultron (Fable) · Report · News minutes: is there a bet when a big US report comes out? 22 reports, nothing proven yet (v12.96, PR #77)
 Status: done
 **Verified** (research/kalshi_lead/news_test.mjs -> data/news_test.json; calendar scripts/news_cal.mjs -> data/news_cal.json, from Kalshi's own report markets + the BEA release file): big US reports come out exactly when a 15-minute window opens. Three bets fixed before the first run, each with its opposite, Kalshi's real 1-minute ask, fee included, Sep 27 - Dec 22, 8,090 windows, 22 reports (11 big: CPI, jobs, Fed, PCE, GDP; 11 small: jobless claims, retail sales).
