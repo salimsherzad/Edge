@@ -897,4 +897,44 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!fs.readFileSync('scripts/book_value.mjs', 'utf8').includes('list: proven ?')) throw new Error("tonight's list must wait for a proven test");
     const j = JSON.parse(fs.readFileSync('data/sports/book_value.json', 'utf8')); for (const x of j.tests) if (x.status === 'proven' && !(x.fresh.n >= 300 && x.fresh.days >= 10 && x.fresh.roi > 0 && x.fresh.t >= 2)) throw new Error('proven too early: ' + x.id);
     const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function bookValueHTML(P)') || !app.includes("try { return bookValueHTML(BVL); } catch (e) { return ''; }") || !app.includes("BVL = await getJSON('data/sports/book_value.json")) throw new Error('app box missing'); }); }
+// Hour lab (v13.00): the leader-gap test on Kalshi's 1-hour market. Ticker maths, one hour = one window, a full paper hour with fake Kalshi answers.
+{ const H = await import('./lead_hour.mjs'), LLm = await import('./lead_lab.mjs');
+  t('hour lab: hour ticker, nearest rung, one hour counts once', () => { const close = Date.parse('2026-12-22T23:00:00Z') / 1000;
+    if (H.hourClose(close - 3000) !== close || H.evTicker(close) !== 'KXBTCD-26DEC2218' || H.evTicker(Date.parse('2026-07-04T04:00:00Z') / 1000) !== 'KXBTCD-26JUL0400') throw new Error('hour ticker ' + H.evTicker(close));
+    if (H.rungStrike(48541.73) !== 48499.99 || H.rungStrike(48560) !== 48599.99 || H.rungTicker(close, 48541.73) !== 'KXBTCD-26DEC2218-T48499.99') throw new Error('rung ' + H.rungTicker(close, 48541.73));
+    if (H.HSIG.map(x => x.id + x.TH).join() !== 'HG33,HG55' || H.HSTREAMS.map(x => x.id).join() !== 'HMG,HMGx' || H.MINLEFT !== 120 || H.MAXLEFT !== 3480 || H.HTESTS !== 6) throw new Error('frozen tests changed: a new number needs a new id');
+    // two bets of one signal on two rungs of the same hour, graded each with its own rung's result, are ONE window
+    const S = { stats: {}, mstats: {}, follow: {} }, O = (v, tk, side, s, e) => ({ v, tk, side, p: 0.5, q0: 10, t: 5, done: 1, s, e });
+    H.settleHour(S, '2026-12-22', [{ v: 'HG3', tk: 'a', t: 1, d: 1, p: 0.5, po: 0.51 }, { v: 'HG3', tk: 'b', t: 2, d: 1, p: 0.5, po: 0.51 }], [O('HMG', 'a', 'yes', 1, 1), O('HMG', 'b', 'yes', 1, 1), O('HMG', 'b', 'yes', 0, 1), O('HMGx', 'a', 'no', 0, 0)], { a: 'yes', b: 'no' }, () => 0);
+    const r = S.stats.HG3['2026-12-22'], m = S.mstats.HMG['2026-12-22']; if (r.n !== 2 || r.wn !== 1 || r.w !== 1 || Math.abs(r.pnl - (0.48 - 0.52)) > 1e-9) throw new Error('taker hour ' + JSON.stringify(r));
+    if (m.o !== 3 || m.n !== 2 || m.wn !== 1 || m.w !== 1 || m.ln !== 3 || S.mstats.HMGx['2026-12-22'].o !== 1 || S.mstats.HMGx['2026-12-22'].n !== 0) throw new Error('resting hour ' + JSON.stringify(m));
+    const many = {}; for (let d = 1; d <= 8; d++) { const row = many['2026-12-0' + d] = { n: 0, w: 0, p: 0, pnl: 0, q: 0, c: 0, cn: 0, wn: 0, gs2: 0, gsn: 0, gn2: 0, o: 0, qs: 0, ln: 0, lw: 0, lp: 0, lpnl: 0 }; for (let i = 0; i < 20; i++) { const win = (i * 7 + d) % 10 < 7 ? 1 : 0; LLm.addWindow(row, [{ win, p: 0.5, pnl: win - 0.5 }]); row.o++; } }
+    const v = H.hourRestVerdict({ HMG: many, HMGx: {} }); if (v[0].status !== 'proven' || v[0].wnd !== 160 || v[1].status !== 'testing') throw new Error('verdict ' + JSON.stringify(v[0]));
+    const few = Object.fromEntries(Object.entries(many).slice(0, 6)); if (H.hourRestVerdict({ HMG: few, HMGx: {} })[0].status !== 'testing') throw new Error('proven with under 150 hours / 7 days'); });
+  // a whole paper hour: the gap fires, the real book is read, two bets at the ask + two resting orders, trades fill them, the hour is graded
+  let sim = null; { const realFetch = globalThis.fetch, realNow = Date.now; let clock = Date.parse('2026-12-22T22:10:00Z') / 1000, gap = 6, calls = [];
+    try { Date.now = () => clock * 1000; const tk = 'KXBTCD-26DEC2218-T48499.99', js = o => ({ ok: true, status: 200, json: async () => o });
+      globalThis.fetch = async u => { calls.push(u); if (u.includes('/series/KXBTCD')) return js({ series: { fee_type: 'quadratic' } });
+        if (u.includes(tk + '/orderbook')) return js({ orderbook_fp: { yes_dollars: [['0.50', '80'], ['0.52', '100']], no_dollars: [['0.47', '50'], ['0.45', '70']] } });
+        if (u.includes('/markets/trades?ticker=' + tk)) return js({ trades: [{ created_time: '2026-12-22T22:10:05Z', taker_side: 'no', yes_price_dollars: '0.51', count_fp: '5' }, { created_time: '2026-12-22T22:10:06Z', taker_side: 'yes', yes_price_dollars: '0.53', count_fp: '60' }] });
+        if (u.endsWith('/markets/' + tk)) return js({ market: { result: clock > Date.parse('2026-12-22T23:00:00Z') / 1000 ? 'yes' : '' } }); return { ok: false, status: 404 }; };
+      const L = H.createHour({ feed: () => ({ t: clock, gap, px: 48541.73, src: 'OKX' }) }); await L.tick(); const first = JSON.parse(JSON.stringify(L.state()));
+      gap = 0; clock += 10; await L.tick(); gap = 6; clock += 20; await L.tick(); /* inside the 60-second cool-down: nothing new */ const mid = L.state().pending.length; gap = 0; clock += 40; await L.tick();
+      clock = Date.parse('2026-12-22T23:00:40Z') / 1000; await L.tick(); sim = { first, mid, end: JSON.parse(JSON.stringify(L.state())), calls };
+      // a restart keeps the record and never grades an order it could not watch
+      const L2 = H.createHour({ prev: { ...first, fstate: {} }, feed: () => null }); sim.restart = L2.state();
+    } catch (e) { sim = { err: e.message }; } finally { globalThis.fetch = realFetch; Date.now = realNow; } }
+  t('hour lab: a full paper hour with fake Kalshi answers', () => { if (!sim || sim.err) throw new Error('simulation failed: ' + (sim && sim.err));
+    const { first, mid, end } = sim; if (first.pending.length !== 2 || first.mpend.length !== 2 || mid !== 2) throw new Error('bets placed ' + first.pending.length + ' / ' + first.mpend.length + ' / ' + mid);
+    const b = first.pending[0]; if (b.tk !== 'KXBTCD-26DEC2218-T48499.99' || b.d !== 1 || b.p !== 0.53 || b.po !== 0.48 || b.left !== 3000) throw new Error('bet ' + JSON.stringify(b));
+    const o = first.mpend.find(x => x.v === 'HMG'), ox = first.mpend.find(x => x.v === 'HMGx'); if (o.side !== 'yes' || o.p !== 0.52 || o.q0 !== 100 || ox.side !== 'no' || ox.p !== 0.47 || ox.q0 !== 50) throw new Error('orders ' + JSON.stringify([o, ox]));
+    if (end.pending.length || end.mpend.length || end.hours !== 1) throw new Error('hour not settled ' + JSON.stringify([end.pending.length, end.mpend.length, end.hours]));
+    const g3 = end.signals.find(r => r.id === 'HG3'), mg = end.rest.rows[0], mgx = end.rest.rows[1]; if (g3.n !== 1 || g3.wnd !== 1 || g3.ev !== 0.45 || g3.ctl !== -0.5) throw new Error('taker grade ' + JSON.stringify(g3));
+    if (mg.n !== 1 || mg.ev !== 0.48 || mg.posted !== 1 || mgx.n !== 1 || mgx.ev !== -0.47 || mg.ctl !== -0.47 || mg.status !== 'testing' || end.mode !== 'shadow' || end.rest.makerFee !== 'none') throw new Error('resting grade ' + JSON.stringify([mg, mgx]));
+    if (sim.restart.pending.length !== 2 || sim.restart.mpend.length !== 0) throw new Error('restart must keep bets and drop unwatched orders');
+    if (sim.calls.some(u => !u.startsWith('https://api.elections.kalshi.com/trade-api/v2/') || /orders|portfolio/.test(u))) throw new Error('the hour lab may only read public Kalshi data'); });
+  t('hour lab is wired into the server, the lead lab and the app', () => { const srv = fs.readFileSync('server/run.mjs', 'utf8'), ll = fs.readFileSync('scripts/lead_lab.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
+    if (!srv.includes("createHour({ prev: prevH, feed: () => LL.feed() })") || !srv.includes("putLive('data/lead_hour.json', LH.state(), 'Hour lab (server)')")) throw new Error('server does not run / save the hour lab');
+    if (!ll.includes('return { tick, state, feed, get dirty()')) throw new Error('lead lab does not share its price feed');
+    if (!app.includes('contents/data/lead_hour.json?ref=live') || !app.includes('1-hour market · the same test on the hourly Bitcoin bet') || !app.includes('${newsHtml}${hourHtml}')) throw new Error('app box missing'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }

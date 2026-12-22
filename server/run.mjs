@@ -169,6 +169,16 @@ try { let prevL = null; if (TOKEN) { try { const j = await gh('contents/data/lea
 if (LL) (async () => { await sleep(8e3); for (;;) { const t0 = Date.now(); try { await within(LL.tick(), 30e3, 'lead tick'); } catch (e) { log('lead lab error', String(e && e.message || e).slice(0, 160)); }
   try { if (TOKEN && LL.dirty && Date.now() - lastLeadSave > 120e3) { lastLeadSave = Date.now(); await within(putLive('data/lead_lab.json', LL.state(), 'Lead lab (server)'), 60e3, 'lead save'); LL.clean(); } } catch (e) { log('lead lab save failed', String(e && e.message || e).slice(0, 160)); }
   await sleep(Math.max(150, 1000 - (Date.now() - t0))); } })();
+// HOUR LAB (v13.00, Dec 22, Fable builder T3): the lead lab's leader-vs-Coinbase gap, tested on Kalshi's 1-HOUR Bitcoin market (KXBTCD rung nearest
+// the price): paying the ask + an order waiting at the bid (scripts/lead_hour.mjs). It reads the lead lab's own 1-second prices, so it adds no
+// exchange requests; it asks Kalshi only when the gap fires or an order is waiting. Read-only, paper only, SHADOW mode. Saved to
+// data/lead_hour.json on the 'live' branch at most every 3 minutes, only after a new paper bet or grade.
+let LH = null, lastHourSave = Date.now();
+if (LL) { try { let prevH = null; if (TOKEN) { try { const j = await gh('contents/data/lead_hour.json?ref=live'); if (j && j.content) prevH = JSON.parse(Buffer.from(j.content, 'base64').toString()); } catch (e) { } }
+  LH = (await import('../scripts/lead_hour.mjs')).createHour({ prev: prevH, feed: () => LL.feed() }); log('hour lab on: every 1s (shadow, paper only)'); } catch (e) { log('hour lab failed to start', e.message); } }
+if (LH) (async () => { await sleep(40e3); for (;;) { const t0 = Date.now(); try { await within(LH.tick(), 45e3, 'hour tick'); } catch (e) { log('hour lab error', String(e && e.message || e).slice(0, 160)); }
+  try { if (TOKEN && LH.dirty && Date.now() - lastHourSave > 180e3) { lastHourSave = Date.now(); await within(putLive('data/lead_hour.json', LH.state(), 'Hour lab (server)'), 60e3, 'hour save'); LH.clean(); } } catch (e) { log('hour lab save failed', String(e && e.message || e).slice(0, 160)); }
+  await sleep(Math.max(150, 1000 - (Date.now() - t0))); } })();
 // SPORTS TIMER (v12.06, Dec 12, Fable builder T4): GitHub skips most of the Sports robot's scheduled runs, so the server starts that workflow
 // itself (3:17 AM New York to grade last night, then every 2 hours 9:17 AM - 11:17 PM), only when nobody started it in the last 100 minutes
 // (scripts/sports_timer.mjs). Uses the same "Actions: Read and write" permission as the Vision timer. Read-only for money: it only starts the robot.

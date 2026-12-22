@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 22",
+  "title": "The one Kalshi test that passed a first check now also runs on the 1-hour Bitcoin market (v13.00)",
+  "items": [
+   "On the 15-minute market the only test that ever passed a first check is \"the big exchange (OKX) is ahead of Coinbase\" with an order left at the buyers' price. It is still in its second check there and has been fading (+2.3¢ a fill on new fills, not proven).",
+   "New: the robot server now runs the very same test on Kalshi's 1-hour Bitcoin bet (\"above $X when the hour ends\"), by itself, on paper: once paying the price, once as an order waiting 60 seconds at the buyers' price, each next to its opposite. It grades itself with Kalshi's own result after every hour. Nothing was tuned: same numbers as the 15-minute test, fixed before the first result.",
+   "Honest part: there is no result yet. It needs 150 different hours on 7+ days, profit after fees in both halves, more than luck, and then the same again on a new record from zero before it says PROVEN. Until then: NO BET. No robot rule changed.",
+   "Where to see it: Trade > Lead test box > \"1-hour market · the same test on the hourly Bitcoin bet\" (appears a few minutes after the server restarts; first graded hour about an hour later)."
+  ]
+ },
+ {
+  "date": "Dec 22",
   "title": "The model can now rate two-stat picks (points + rebounds, points + assists, rebounds + assists) (v12.99)",
   "items": [
    "Until now the player model had no chance for picks like \"25+ pts+reb\" (27 of the first 684 board picks), so those rows showed only Claude's chance. Now it adds his two expected numbers and learns from earlier games how wide the pair swings.",
@@ -177,18 +187,6 @@
    "Tested an idea real traders use: take a Crowd trade only when the 4-hour trend points the same way. On 6 months of fresh prices (Jun 18 - Dec 20, $30 a coin cost) it made $16,015 vs $30,534 for the current Crowd rule, was much worse in the first third, and did no better than skipping trades at random. Not added.",
    "Fresh 6-month check of the current Crowd rule: 174 trades, 36% won, about +$175 a trade per Bitcoin (first third lost, last two won).",
    "Nothing in the robot or the signals changed. The Crowd card shows the new result."
-  ]
- },
- {
-  "date": "Dec 20",
-  "title": "Kalshi speed check is in: the paper result holds even 4 seconds late. New: the robot now times how fast it really reaches Kalshi (v12.80)",
-  "items": [
-   "The speed check finished (100 filled paper orders in each row, same moments, Dec 18 - Dec 20). Order on time: +5.8¢ a fill. About 2 seconds late: +4.9¢. About 4 seconds late: +6.1¢. So this result does not need us to be first.",
-   "Careful: 100 fills in 3 days is small, the three numbers are within luck of each other, and this is paper. The real test is still the second check of \"With the leader gap\" (needs 150 windows on 7 days).",
-   "The rows used to say \"1 second\" and \"3 seconds\" late. The delays really measured are about 2 and 4 seconds, so the words now use the measured delay.",
-   "New, runs by itself: every time the robot reads Kalshi's prices it times the trip there and back, from the same server an order would leave from. After 500 reads (about half a day) the box says in plain words if our connection is FAST ENOUGH or TOO SLOW for this result, by comparing our slow case with the delays the speed check really covered.",
-   "It only times a read. No order is ever sent, nothing changes in any call. Paper only.",
-   "Where: Kalshi 15 MIN > Lead test > \"Speed check\" > \"How fast do we reach Kalshi?\" (numbers show after the server restarts with the new code)."
   ]
  }
 ]
