@@ -2816,7 +2816,23 @@
    "desc": "Same, only in the 15-min trend direction, wider stop. The Dec 4 test (won 82-89%) counted wins that happened before the order filled; honest count on a year: about 70% won and a small loss after cost (data/zone_variants.json).",
    "balance": 471.55,
    "start": 500,
-   "open": null,
+   "open": {
+    "sig": "zl15b",
+    "k": "zl15b:sup45866|45599",
+    "t": 1797971134,
+    "d": -1,
+    "e": 45599.48642857143,
+    "stop": 46085.58966666667,
+    "tp": 45379.71676190476,
+    "maxH": 24,
+    "size": 0.01827,
+    "riskUsd": 9.43,
+    "opened": 1797971134614,
+    "zone": [
+     45599,
+     45866
+    ]
+   },
    "closed": [
     {
      "sig": "zl15b",
@@ -3084,8 +3100,6 @@
     }
    ],
    "seen": [
-    "sup48847|48555",
-    "sup48847|48562",
     "sup48847|48593",
     "sup48847|48656",
     "sup48847|48664",
@@ -3283,7 +3297,9 @@
     "dem44815|44605",
     "dem44840|44605",
     "dem44826|44605",
-    "sup45610|45569"
+    "sup45610|45569",
+    "sup45866|45599",
+    "sup45866|45600"
    ],
    "waiting": [
     {
@@ -3462,25 +3478,11 @@
      "seen": 1797953970
     },
     {
-     "key": "sup45866|45599",
-     "d": -1,
-     "edge": 45599.48642857143,
-     "far": 45865.82,
-     "seen": 1797958819
-    },
-    {
      "key": "sup47383|47117",
      "d": -1,
      "edge": 47116.70642857143,
      "far": 47383.04,
      "seen": 1797958819
-    },
-    {
-     "key": "sup45866|45600",
-     "d": -1,
-     "edge": 45600.43057142857,
-     "far": 45865.82,
-     "seen": 1797962400
     },
     {
      "key": "dem44847|44605",
@@ -3499,7 +3501,7 @@
    ],
    "lastFill": {
     "1": 1797775226,
-    "-1": 1797906134
+    "-1": 1797971134
    },
    "summary": {
     "n": 12,
@@ -5505,7 +5507,7 @@
     "size": 0.0197,
     "riskUsd": 9.85,
     "opened": 1797940817210,
-    "now": -5.9
+    "now": -9.23
    },
    "pending": null,
    "closed": [
@@ -7110,7 +7112,7 @@
     "size": 0.01292,
     "riskUsd": 8.85,
     "opened": 1797928206087,
-    "now": 3.38
+    "now": 5.56
    },
    "pending": null,
    "closed": [
@@ -7495,26 +7497,9 @@
    "name": "Crowd, hold up to 48h",
    "tf": 900,
    "desc": "The robot's Crowd signal (15-min trend flip only when funding shows the crowd on the other side), stop 1.5 hourly moves, exit when the 15-min trend flips back or after 48 hours (robot: 24 hours).",
-   "balance": 561.66,
+   "balance": 550.42,
    "start": 500,
-   "open": {
-    "sig": "crowd48",
-    "k": "crowd48:1797960600",
-    "t": 1797960600,
-    "d": -1,
-    "e": 44959.81,
-    "atr": 209.44400315596002,
-    "sk": 2.8977723154231048,
-    "tk": null,
-    "stop": 45566.73103397673,
-    "tp": null,
-    "maxH": 48,
-    "signalPx": 44947.52,
-    "size": 0.01764,
-    "riskUsd": 11.23,
-    "opened": 1797960626164,
-    "now": -10.27
-   },
+   "open": null,
    "closed": [
     {
      "sig": "crowd48",
@@ -7911,6 +7896,28 @@
      "exitT": 1797960600,
      "exitPx": 44947.52,
      "pnl": -9.63
+    },
+    {
+     "sig": "crowd48",
+     "k": "crowd48:1797960600",
+     "t": 1797960600,
+     "d": -1,
+     "e": 44959.81,
+     "atr": 209.44400315596002,
+     "sk": 2.8977723154231048,
+     "tk": null,
+     "stop": 45566.73103397673,
+     "tp": null,
+     "maxH": 48,
+     "signalPx": 44947.52,
+     "size": 0.01764,
+     "riskUsd": 11.23,
+     "opened": 1797960626164,
+     "now": -10.27,
+     "how": "stop",
+     "exitT": 1797971134,
+     "exitPx": 45566.73103397673,
+     "pnl": -11.24
     }
    ],
    "seen": [
@@ -7935,37 +7942,20 @@
     "crowd48:1797960600"
    ],
    "summary": {
-    "n": 18,
+    "n": 19,
     "won": 7,
-    "winRate": 0.389,
-    "pnl": 61.66,
-    "avg": 3.43
+    "winRate": 0.368,
+    "pnl": 50.42,
+    "avg": 2.65
    }
   },
   "crowdLoose": {
    "name": "Crowd, looser filter",
    "tf": 900,
    "desc": "Crowd signal with a looser crowd filter (buy when funding is below its 60th percentile, sell above the 40th): about a third more trades. Stop 1.5 hourly moves, exit on the flip or after 24 hours.",
-   "balance": 536.72,
+   "balance": 525.99,
    "start": 500,
-   "open": {
-    "sig": "crowdLoose",
-    "k": "crowdLoose:1797960600",
-    "t": 1797960600,
-    "d": -1,
-    "e": 44959.81,
-    "atr": 209.44400315596002,
-    "sk": 2.8977723154231048,
-    "tk": null,
-    "stop": 45566.73103397673,
-    "tp": null,
-    "maxH": 24,
-    "signalPx": 44947.52,
-    "size": 0.01685,
-    "riskUsd": 10.73,
-    "opened": 1797960626164,
-    "now": -9.81
-   },
+   "open": null,
    "closed": [
     {
      "sig": "crowdLoose",
@@ -8450,6 +8440,28 @@
      "exitT": 1797960600,
      "exitPx": 44947.52,
      "pnl": -9.2
+    },
+    {
+     "sig": "crowdLoose",
+     "k": "crowdLoose:1797960600",
+     "t": 1797960600,
+     "d": -1,
+     "e": 44959.81,
+     "atr": 209.44400315596002,
+     "sk": 2.8977723154231048,
+     "tk": null,
+     "stop": 45566.73103397673,
+     "tp": null,
+     "maxH": 24,
+     "signalPx": 44947.52,
+     "size": 0.01685,
+     "riskUsd": 10.73,
+     "opened": 1797960626164,
+     "now": -9.81,
+     "how": "stop",
+     "exitT": 1797971134,
+     "exitPx": 45566.73103397673,
+     "pnl": -10.73
     }
    ],
    "seen": [
@@ -8478,11 +8490,11 @@
     "crowdLoose:1797960600"
    ],
    "summary": {
-    "n": 22,
+    "n": 23,
     "won": 8,
-    "winRate": 0.364,
-    "pnl": 36.72,
-    "avg": 1.67
+    "winRate": 0.348,
+    "pnl": 25.99,
+    "avg": 1.13
    }
   },
   "z5room": {
@@ -9498,14 +9510,14 @@
    "waiting": []
   }
  },
- "updated": "2026-12-22T20:25:05.526Z",
- "price": 45511.99,
+ "updated": "2026-12-22T20:25:34.614Z",
+ "price": 45681.03,
  "summary": {
-  "n": 324,
+  "n": 326,
   "won": 121,
-  "winRate": 0.373,
-  "pnl": -437.24,
-  "avg": -1.35
+  "winRate": 0.371,
+  "pnl": -459.21,
+  "avg": -1.41
  },
  "feed": {
   "ok": true
