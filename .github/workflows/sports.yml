@@ -81,6 +81,8 @@ jobs:
         run: timeout 120 node scripts/book_record.mjs || echo "book record failed (kept the last record)"
       - name: Sportsbook anchor (targets T1 / T2, Dec 21 - Kalshi lines paired with the sportsbook line in the same run - does the sportsbook know more than Kalshi's price - mix fitted on earlier days only, 2 frozen paper tests; shadow)
         run: timeout 120 node scripts/book_anchor.mjs || echo "book anchor failed (kept the last file)"
+      - name: Same target, two prices (target T2, Dec 21 - targets priced by both the sportsbook and Kalshi, saved in the same run - is the sportsbook bet a bargain when Kalshi disagrees - 2 frozen paper tests at the real sportsbook odds; shadow)
+        run: timeout 120 node scripts/book_value.mjs || echo "book value failed (kept the last file)"
       - name: Kalshi safest combos (Salim, Dec 15 - big YES / NO combos per pair of games from the model + each player's games + Kalshi's price; paper, graded daily)
         run: node scripts/kalshi_combo.mjs
         continue-on-error: true

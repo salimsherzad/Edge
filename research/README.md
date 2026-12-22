@@ -7,6 +7,13 @@ Everything Ultron reports on the Team board can be re-run from here. Node 20+, n
   Hyperliquid BTC hourly funding, OKX daily long/short ratio. Unzip: `gunzip -k research/data.json.gz`
 - Or rebuild fresh (same sources, newer dates): `node research/fetch_data.mjs`
 
+## Same target, two prices `scripts/book_value.mjs` (Dec 21, v12.95) — shadow forward test, no edge on the guide days
+`node scripts/book_value.mjs` -> data/sports/book_value.json. Targets priced by both DraftKings (over X.5, real odds) and Kalshi ("reaches X+1",
+ask / bid at most 6c apart), same robot run. Paper $1 at the sportsbook's odds on the side Kalshi's middle says pays 2%+ (V2) / 5%+ (V5) too much.
+Guide days Dec 16-20 (paired afterwards from prob_prices + book_lines; book read later than the price, never counts): 1,065 shared targets,
+squared miss Kalshi middle 0.2469 vs book 0.2459 (Kalshi closer on 2 of 5 days); V2 74 bets -11.9% (other side -1.0%, t -0.89), V5 26 bets -1.6%.
+PROVEN = 300+ bets, 10+ days from Dec 21, both halves up, ahead of the other side, t >= 2 by player-game. Thresholds are frozen (new number = new id).
+
 ## Stale-feed guard `feed_guard/halts.mjs` (Dec 19) — safety stop, shipped (v12.76)
 `node research/feed_guard/halts.mjs` -> `feed_guard/halts.json`. A year of Coinbase BTC-USD 15-min candles (35,100): 32 zero-volume candles,
 all inside 2 trading stops (May 8 2026, 01:30-07:45 UTC, reopened flat; Dec 19 2026, 16:04-18:13 UTC, reopened -0.76%, first 45 min range
