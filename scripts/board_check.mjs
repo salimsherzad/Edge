@@ -10,7 +10,8 @@
 //     If the live record falls back under the rule, on turns false again by itself.
 // Run: node scripts/board_check.mjs   Free data only, no key, nothing is bet.
 import { readJSON, writeJSON, nyDate } from './lib.mjs';
-import { modelChance, pickKey, score, scoreMix, RULE } from './board_check_lib.mjs';
+import { modelChance, pickKey, score, scoreMix, settleDay, RULE } from './board_check_lib.mjs';
+import { boardSigs } from './sports_timer.mjs';
 const OUT = 'data/sports/board_check.json', LED = 'data/sports/board_check_ledger.json', KEEP = 150;
 const now = +process.env.BOARD_CHECK_NOW || Date.now(), today = nyDate(now), // BOARD_CHECK_NOW: a pretend clock, only for trying the script out
   r4 = v => +(+v).toFixed(4);
@@ -33,11 +34,17 @@ if (B && B.date === today && PL) { const day = L.days[today] || (L.days[today] =
 
 // ---------- 2. grade earlier days with the board's own results ----------
 const resOf = new Map(); for (const p of RES.picks || []) if (p.sport === 'NBA') resOf.set(p.date + '|' + pickKey(p.player, p.target), p.result);
-for (const [d, day] of Object.entries(L.days)) { if (d >= today) continue; const rows = Object.values(day.rows || {}), got = rows.map(r => resOf.get(d + '|' + pickKey(r.p, r.tg)));
-  const open = got.filter(x => x == null || x === 'pending').length, old = (Date.parse(today) - Date.parse(d)) / 864e5 >= 4;
-  if (open && !old) continue; // the board has not graded that day yet (after 4 days whatever is graded is used)
-  L.done[d] = rows.map((r, i) => got[i] === 'hit' || got[i] === 'miss' ? [r.kind, r.pb, r.pm, got[i] === 'hit' ? 1 : 0, r.p, r.tg] : null).filter(Boolean); delete L.days[d];
-  console.log('board check: graded', d, L.done[d].length, 'picks'); }
+// the day's FINAL board (archived by the sports robot the next morning): which picks were still on it
+const finalOf = d => { const h = readJSON(`data/sports/history/NBA-${d}.json`, null); if (!h || !Array.isArray(h.games)) return null; const s = new Set(); for (const g of h.games) for (const kind of ['solid', 'safe', 'elevated']) for (const p of g[kind] || []) s.add(pickKey(p.player, p.target)); return s; };
+L.cover = L.cover || {};
+for (const [d, day] of Object.entries(L.days)) { if (d >= today) continue; const rows = Object.values(day.rows || {}), fin = finalOf(d);
+  const S = settleDay(rows, r => resOf.get(d + '|' + pickKey(r.p, r.tg)), fin), old = (Date.parse(today) - Date.parse(d)) / 864e5 >= 4;
+  if (S.open && !old) continue; // the board has not graded that day yet (after 4 days whatever is graded is used)
+  L.done[d] = S.done; delete L.days[d];
+  // how much of the final board the model saw in time: final picks with a result vs the ones rated before their game
+  const finalN = [...resOf.keys()].filter(k => k.startsWith(d + '|') && /^(hit|miss)$/.test(resOf.get(k))).length; L.cover[d] = [finalN, S.done.length, S.dropped, S.voided];
+  console.log('board check: graded', d, S.done.length, 'picks;', finalN, 'on the final board,', S.dropped, 'replaced after our last look,', S.voided, 'void'); }
+for (const d of Object.keys(L.cover)) if (!L.done[d]) delete L.cover[d];
 for (const d of Object.keys(L.done).sort().slice(0, -KEEP)) delete L.done[d];
 
 // ---------- 3. the record and the switch ----------
@@ -45,7 +52,10 @@ const rows = []; for (const [d, a] of Object.entries(L.done)) for (const [kind, 
 const fresh = score(rows), on = !!fresh.passed, td = L.days[today];
 // the half-and-half mix of both chances (v12.84): same live picks, same rule, against Claude AND against the model
 const mix = scoreMix(rows), mixOn = !!mix.passed;
-const out = { updated: new Date(now).toISOString(), date: today, mode: mixOn ? 'mix' : on ? 'on' : 'shadow', on, mixOn, rule: RULE, started: L.started, fresh, mix,
+// cover: of the final board's graded picks, how many had both chances saved before the game (days graded since v12.98)
+const cv = Object.values(L.cover), cover = { days: cv.length, final: cv.reduce((a, x) => a + x[0], 0), rated: cv.reduce((a, x) => a + x[1], 0), replaced: cv.reduce((a, x) => a + x[2], 0) };
+const out = { updated: new Date(now).toISOString(), date: today, mode: mixOn ? 'mix' : on ? 'on' : 'shadow', on, mixOn, rule: RULE, started: L.started, fresh, mix, cover,
+  sigs: B && B.date === today ? boardSigs(B, now) : {}, // each not-started game's picks as this run saw them (the server's board follow-up compares it with the live board)
   past: PAST ? { updated: PAST.updated, from: PAST.from, to: PAST.to, days: PAST.days, used: PAST.used, left: PAST.left, all: PAST.all, halves: PAST.halves, kinds: PAST.kinds, t: PAST.t, checks: PAST.checks, bands: PAST.bands, randomAsGood: PAST.randomAsGood, mix: PAST.mix || null, note: PAST.note } : null,
   today: { seen, rated, locked, n: td ? Object.keys(td.rows).length : 0, picks: td ? Object.fromEntries(Object.entries(td.rows).map(([k, r]) => [k, r.pm])) : {} },
   note: mixOn ? 'A half-and-half mix of Claude\'s chance and the model\'s chance now ranks the board and the tickets: it passed the fixed rule against both on picks saved before the games. Claude still chooses the players and the targets.'

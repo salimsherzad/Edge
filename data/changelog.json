@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 22",
+  "title": "The robot now follows the board: when the picks change before a game, it runs again by itself (v12.98)",
+  "items": [
+   "Found: the day's picks (Best overs) are written about 10 minutes after the robot's run starts, so the robot's last run before a game often used the older picks. On Dec 20 the 6:36 PM board changed 12 picks in two games that started before the next run: 7 of the 39 final picks never got the model's chance, and the tickets built from the board kept the older picks.",
+   "Fix: the always-on server now compares the board with what the robot last saw every 3 minutes on a game day. If a game that has not started has different picks, it starts one extra robot run (model chance for the new picks, tickets rebuilt). Never for a game already started, at most 2 tries for the same picks.",
+   "Also fixed: one voided or replaced pick held back the grading of a whole day for 4 days in the \"Claude's chance or the model's chance\" test. Dec 20 is now counted (32 picks), so the live test has 2 days and 76 picks instead of 1 day and 44. The box shows how many final picks were rated in time. No pick, bet or ranking rule changed."
+  ]
+ },
+ {
+  "date": "Dec 22",
   "title": "Two Crowd filters tested on 3 earlier years; neither passed, nothing changed (v12.97)",
   "items": [
    "Test 1: skip a Crowd trade when the price has little room to the next supply/demand zone (the market-watch losses of Dec 21-22). On 1,213 earlier trades it made no difference: more than half of all Crowd trades start inside a zone, and the trades kept lost more (−$70 a trade) than the ones skipped (−$35). Rejected.",
@@ -183,17 +192,6 @@
    "The real test starts with the next games: 10 days and 300 picks saved before tip-off. If the model is the better forecast in both halves, its top picks hit at least as often, and it is more than luck, the list and your tickets rank by the model's chance by themselves. Claude still chooses the players and targets. Until then nothing changes.",
    "Each Best overs row now shows both numbers (for example 88% · model 84%). Where: Sports > NBA > Best overs > \"Claude's chance or the model's chance: who is more right?\"",
    "Win rate only, not profit."
-  ]
- },
- {
-  "date": "Dec 19",
-  "title": "Model tickets: do picked legs hit as often as the model says? Yes, with one weak spot (v12.78)",
-  "items": [
-   "New nightly check on every game since Dec 2025 (10,335 picked legs on days the model never saw): Safest legs said 94.3%, hit 94.3%. Safe legs said 88.5%, hit 88.5%. Strong legs said 79.3%, hit 79.7%. The model is honest about the legs it picks.",
-   "One weak spot: the 3 top \"Safe\" picks of a day said 89.5% but hit 86.0% (678 legs, more than luck). Read a top Safe single as about 86%, not 90%.",
-   "We tested a correction (fitted only on earlier days). It did not give a better forecast in any of the 6 periods, so it is NOT used. If one ever passes, the robot switches it on by itself and tickets show the corrected chance.",
-   "This is about win rate only. It is not profit: no ticket type has shown profit at real prices yet.",
-   "Where: Sports > NBA > Model tickets > Honest record > \"Do picked legs hit as often as the model says?\" (shows after the next Sports robot run)."
   ]
  }
 ]

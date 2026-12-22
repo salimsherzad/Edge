@@ -20,6 +20,15 @@ export const pickKey = (player, target) => nameKey(player) + '|' + String(target
 export function modelChance(D, player, target) { const tg = parseTarget(target); if (!D || !tg) return null; const want = nameKey(player), pl = (D.players || []).find(p => nameKey(p.p) === want);
   if (!pl || !(pl.mu && pl.mu[tg.k] > 0)) return null; const mu = pl.mu[tg.k]; return r4(recal(D.cal[tg.k], chance(mu, kOf(D.k[tg.k], mu, pl.dv && pl.dv[tg.k]), tg.n))); }
 
+// GRADING A SAVED DAY (v12.98, Dec 22). rows = the picks saved before their games; resultOf(row) = the board's own result for that pick
+// ('hit' / 'miss' / 'void' / 'pending' / nothing); finalKeys = Set of pickKeys on that day's FINAL board (the archived board), or null
+// when it is not known. A pick that was voided (he did not play) or that Claude took off the board after our last look is settled, not
+// waited for: before this, one such pick held the whole day back for 4 days (Dec 20: 1 void + 5 replaced picks, 33 good ones waiting).
+// Nothing is added here: only picks saved before the game, with the board's own result, are counted.
+export function settleDay(rows, resultOf, finalKeys) { const done = []; let open = 0, voided = 0, dropped = 0;
+  for (const r of rows || []) { const res = resultOf(r); if (res === 'hit' || res === 'miss') done.push([r.kind, r.pb, r.pm, res === 'hit' ? 1 : 0, r.p, r.tg]);
+    else if (res === 'void') voided++; else if (res == null && finalKeys && !finalKeys.has(pickKey(r.p, r.tg))) dropped++; else open++; }
+  return { done, open, voided, dropped }; }
 // THE RULE (fixed on Dec 19, before the first fresh day was graded; a different number = a new rule with a new record from zero).
 // The model takes over the ranking of the board only when, on picks it saw BEFORE the games:
 //   - 10+ days and 300+ graded picks,
