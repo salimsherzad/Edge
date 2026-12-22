@@ -565,6 +565,21 @@
   tell Salim med / p90 / fits in plain words. If 'link' is missing the server did not redeploy. It times a READ only: a true order time
   needs Kalshi DEMO (Salim's OK, after CONFIRMED). Do NOT change LINKMIN / bands / the fits rule after seeing results. MG second check at
   this run: 95 fills, 57 of 150 windows, day 2 of 7, +6.6c (halves +8.9 / -8.1, t 1.45): confirming, touch nothing.
+- DONE Dec 22 (v12.96, PR #77): NEWS MINUTES (was NEXT 2 "minutes around scheduled news"). scripts/news_cal.mjs -> data/news_cal.json (release
+  minute = close time of Kalshi's own report markets rounded up to the quarter hour: KXCPI, KXPAYROLLS / KXU3, KXFEDDECISION, KXPCECORE,
+  KXJOBLESSCLAIMS, KXUSRETAIL, old ones from /historical/markets; + BEA release file for GDP / PCE; only 8:30 / 10:00 / 14:00 New York slots;
+  past events never dropped; 30 past since Sep 3, 6 coming). research/kalshi_lead/news_test.mjs -> data/news_test.json: rules fixed before the
+  run, N1 / N3 (side in front 1 / 3 min after the report, x = side behind), ND (next window, 1 min in, the side the report window ended on,
+  x = other). Nightly step in learn.yml after the futures step; app Lead test > "News minutes"; selftest 227.
+  Sep 27 - Dec 22, 22 reports (11 big): N1 +12.1c (21 bets, t 1.51, halves -2.6 / +25.4, big +1.8, small +21.4), N1x -16.7c, N3 +1.3c,
+  N3x -6.0c, ND +1.4c, NDx -6.4c; ordinary windows -2.0 to -2.9c. TOO FEW (bar 40 reports, 15+ after Dec 22, t >= 2 ...). Move, median: big
+  report 0.87%, small 0.13%, ordinary 0.11%. Did NOT add a live 1-second stream on the server (8 reports a month; the nightly test with
+  Kalshi's 1-minute ask grades each new report). Kalshi answers 429 often from the cloud workspace; the script retries (8 tries).
+  NEXT check: after the nightly learn run news_test.json 'updated' = today, news_cal.json 'failed' empty; Dec 23 8:30 AM ET (PCE + GDP +
+  claims) is the first new report -> freshReports 1 on Dec 24. Do NOT change RULES / NEED / FRESH_FROM after seeing results. If the brief's
+  event list and the calendar disagree on a date (brief said claims Dec 24, Kalshi's market closes Dec 23), the calendar is rebuilt each night.
+  Ideas (each its own frozen id, past test first): the same on the 1-hour KXBTCD rungs (still open from NEXT 2); the pause could skip
+  small reports (move 0.13% = ordinary), a robot-rule change that needs the team test.
 - NEXT (in order):
   000. Check the nightly futures step ran: data/perp_test.json 'updated' = today after 09:23 UTC, 'to' = yesterday, oiDays[1] within 2 days;
      from Dec 17 fresh.days grows by 1 a night. If OKX is unreachable from GitHub the file still updates from the snapshot (then 'to' stops moving:
@@ -728,3 +743,4 @@
 - Dec 21 (2nd run): alive (kalshi_flow 11:13 UTC, robot.json 11:12 UTC, sports robot 10:00 UTC OK, h2h Dec 21, learn Dec 20 15:18 UTC OK, selftest PASS 208). BROKEN: the board on 'live' was empty at 11:13 -> traced to the server restarting every ~16 min (its own 4-commit saves made Railway redeploy). Did T4 one-commit save (v12.90, PR #73), verified live at 11:44 UTC. Open PRs #2 / #6 / #7 old, left. Next run: T8 NEXT 1 (board own read vs Kalshi once 300+ rounds, now that the record fills) or T3 NEXT 2 (news-minute signal) or T1 / T2 upkeep.
 - Dec 21 (3rd run): all alive (kalshi_flow 18:13 UTC, robot.json 18:12 UTC, sports robot 17:25 UTC OK: h2h + nhl_h2h + prob + combos + price_blend + book_record for Dec 21 (10 games), learn 17:28 UTC OK: zone_maker / variants / studies / h2h_factors today, news 17:10 UTC, watch 14:43 UTC; server: data commits single, board.rec 10-min n = 234 (own 158 / Kalshi 157 right)). Vision bridge still fails (OpenAI credits, Salim's call). Open PRs #2 / #6 / #7 old, left. Did T1 sportsbook anchor (v12.92, PR #74). Next run: T3 NEXT 2 (news-minute signal; few events, so set the rule first) or T0 upkeep; check book_anchor today.lines.
 - Dec 21 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 21:59 UTC, sports robot 22:02 UTC OK: h2h + prob + book_anchor (1,795 lines, first same-run day file) for Dec 21 (10 games), news 21:43 UTC; Vision bridge still failing, Salim's call). Open PRs #2 / #6 / #7 old, left. Did T0 notes test.
+- Dec 22 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:00 UTC, lead lab 06:12 UTC leader OKX, sports robot 03:18 UTC OK, h2h Dec 21 (10 games; Dec 22 not started yet), learn Dec 21 19:11 UTC OK, news 06:01 UTC, selftest PASS 221). MG second check 278 fills, 171 of 150 windows, day 4 of 7, +1.5c (halves +6.1 / -3.4, t 0.54): fading, touched nothing. Open PRs #2 / #6 / #7 old, left. Did T3 news minutes (v12.96, PR #77: too few reports, nothing proven). Next run: T1 / T2 upkeep (board_check live days, price mix / book value fresh days) or T0; T3 next = 1-hour KXBTCD rungs.

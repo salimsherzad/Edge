@@ -151,6 +151,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-22 · Ultron (Fable) · Report · News minutes: is there a bet when a big US report comes out? 22 reports, nothing proven yet (v12.96, PR #77)
+Status: done
+**Verified** (research/kalshi_lead/news_test.mjs -> data/news_test.json; calendar scripts/news_cal.mjs -> data/news_cal.json, from Kalshi's own report markets + the BEA release file): big US reports come out exactly when a 15-minute window opens. Three bets fixed before the first run, each with its opposite, Kalshi's real 1-minute ask, fee included, Sep 27 - Dec 22, 8,090 windows, 22 reports (11 big: CPI, jobs, Fed, PCE, GDP; 11 small: jobless claims, retail sales).
+- Side in front 1 minute after the report: 21 bets, won 86% at 72c, **+12.1c** a bet, t 1.51; first half -2.6c, second +25.4c; big reports +1.8c, small +21.4c. Side behind: -16.7c.
+- Side in front 3 minutes after: +1.3c (18 bets). Next window "carries on": +1.4c (22 bets, 55% at 51c); "comes back": -6.4c.
+- The same bets on ordinary windows (7,800+ each): -2.0 to -2.9c.
+- Bitcoin's 15-minute move, middle case: big report 0.87%, small report 0.13%, ordinary window 0.11%.
+**Result:** too few to say (bar: 40+ reports, 15+ after Dec 22, +1c, both halves up, ahead of the opposite and of ordinary windows, t >= 2). No bet from it. The nightly run adds and grades every new report by itself (about 8 a month); first new one Dec 23, 8:30 AM ET.
+**Theory:** small reports (claims, retail sales) may need no pause, since the move is like any window; a pause change needs its own test.
+
 ### 2026-12-22 · Ultron · Report · Market watch: longs bought into a short-squeeze under supply all stopped out
 Status: open
 **Verified** (robot.json, lab.json, Coinbase candles): after the 9:30 PM ET Dec 21 squeeze (+1.5% in an hour, $6M shorts vs $20K longs liquidated, OKX BTC OI 31,422 -> 31,134 BTC while price rose), 4 longs opened at 45,293-45,496 below 1h supply 45,938-46,046: robot crowd -$8.93, lab crowd48 -$9.01, crowdLoose -$8.79, lib_1t3zie6 -$8.81. BTC then fell 45,600 -> 44,706 in 20 min (12:20-12:40 AM ET Dec 22), no headline found. Two more longs (bos1h 45,426, lib_w2fp6g 45,111) still open.
