@@ -39,6 +39,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: node research/kalshi_lab/fetch.mjs && node research/kalshi_lead/fetch_perp.mjs && node research/kalshi_lead/fetch_oi.mjs && node research/kalshi_lead/perp_test.mjs
+      - name: News-minute test (calendar of big US reports from Kalshi's own report markets + BEA; three fixed bets on every report, each new report graded)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: (node scripts/news_cal.mjs || echo "calendar not refreshed, using the saved one") && node research/kalshi_lab/fetch.mjs && node research/kalshi_lead/news_test.mjs  # v12.96 -> data/news_cal.json + data/news_test.json (app: Kalshi 15 MIN > Lead test > News minutes)
       - name: Session-open scalps test (200 days of 5-min candles, walk-forward; re-picks the practice stream's rules every 30 days)
         continue-on-error: true
         timeout-minutes: 10

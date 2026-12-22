@@ -1,5 +1,14 @@
 [
  {
+  "date": "Dec 22",
+  "title": "New test: is there a bet when a big US report comes out? Too few reports to say, nothing stands out (v12.96)",
+  "items": [
+   "Big US reports (inflation, jobs, the Fed, spending, growth) come out exactly when a 15-minute Kalshi window opens. The robot now builds its own calendar of them every night (from Kalshi's own report markets and the US statistics office) and tests three simple bets on every report at Kalshi's real prices: buy the side in front 1 or 3 minutes after the report, or bet the next 15 minutes go the same way. Each has its opposite next to it.",
+   "First result (22 reports since Sep 27, 11 big): nothing proven. Best row: side in front after 1 minute, +12.1¢ a bet on 21 bets, but its first half lost and 21 bets is inside luck. The bar is 40+ reports with 15+ new ones; about 8 reports a month, so this takes months. Every new report is added and graded by itself. NO BET around the news.",
+   "What is sure: in a big-report window Bitcoin moves 0.87% (middle case), 8 times a normal window (0.11%). Jobless claims and retail sales: 0.13%, like any window. Where to see it: Kalshi 15 MIN > Lead test > \"News minutes\". Paper only, nothing else changes."
+  ]
+ },
+ {
   "date": "Dec 21",
   "title": "New check: when Kalshi and the sportsbook price the same target differently, is the sportsbook bet a bargain? (v12.95)",
   "items": [
@@ -186,17 +195,6 @@
    "The lab now uses the same check as the robot: while Coinbase is stopped or has just reopened (30-45 minutes of real trading needed), open lab trades still settle but no new ones open.",
    "Lab trades opened during a news pause are now marked, so we can measure whether pauses help.",
    "Also fixed: the lab's price candles had no trading volume, so the '1-hour all-rules breakout' stream (which needs volume above average) could never trade. It can now."
-  ]
- },
- {
-  "date": "Dec 19",
-  "title": "Robot now stops when Coinbase stops trading (v12.76)",
-  "items": [
-   "Today Coinbase stopped Bitcoin trading for 2 hours (an upgrade, 11:04 AM to 1:13 PM New York). The robot's price stayed frozen at $47,160 while other exchanges fell about 1%. Its old safety check never noticed, because Coinbase kept sending price candles (flat, with zero trades).",
-   "New check, every 30 seconds: if Coinbase's last trade is more than 3 minutes old, the robot opens nothing: no trades, no Kalshi bets. After a stop it waits for 30 to 45 minutes of real trading. Open trades keep their stops and targets. The Strategy lab waits too.",
-   "Honest numbers: nothing was opened during today's stop (the market-watch pause, set by hand, covered it). In the past year this happened twice (May 8, about 6 hours; today). The new check would have blocked 0.1% of the year and nothing outside those two stops.",
-   "This is a safety stop, not a new signal: it does not claim any profit.",
-   "Where: Trade tab > Coinbase robot box > \"Price feed: LIVE\" line (turns into a red box when the feed stops). It shows after the robot server restarts with the new code."
   ]
  }
 ]
