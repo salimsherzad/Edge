@@ -373,6 +373,20 @@
   NEXT work (only when slide.status = 'proven', ~Dec 31): model tickets (prob_tickets.mjs) and player pages rank / show the model + book chance
   for players the book prices (hook on book_anchor.json slide.status, falls back by itself). If the mix is 'dropped': say on the player page
   price card that Kalshi's price already holds the sportsbook's view.
+- DONE Dec 22 (v12.99, PR #79): TWO-STAT TARGETS (was the open idea "model chance for two-stat combos"). scripts/prob_pairs_lib.mjs: pr / pa / ra
+  (pts+reb, pts+ast, reb+ast): expected number = sum of the two single mu; spread (fitK) + correction (platt + iso) fitted on the pair's own
+  results in earlier games (fitPairs(M, samples)); pairChance(P, key, mu, line). prob_engine: PM = fitPairs, ledger day k / cal now also hold
+  pr / pa / ra (players' mu unchanged: the sum is taken from mu.pts / reb / ast), grading -> L.done[d].pcal + record.pairs (fresh said vs hit).
+  board_check: parseTarget knows 'N+ pts+reb' etc., isPair(); pair picks rated before their game, OWN record (board_check.json pairs,
+  today.pairs), never in today.picks / the fixed RULE / rankChance; board_test.mjs (replay) still leaves them out.
+  Test research/nba_prob/pairs_test.mjs (nightly learn.yml, ~3 min -> data/sports/prob_pairs_test.json): 229 days, 559,279 lines, refit every
+  7 days, 6 periods: 80-90% said 85.3 / hit 85.2, 90%+ 94.5 / 94.4, squared error 0.1579 vs last-10 0.1706 (6 of 6), best 20% of 7-of-10 legs
+  80.1% vs 68.3% (6 of 6). PASSED its bar (fixed before the run). Weak: May 18 - Nov 11 period, 80-90% hit 82.4% (same weak spot as NEXT 2).
+  App: Best overs two-stat rows show "model X%" (only while prob_pairs_test.json passed) + table in the folded box. Selftest 233.
+  NEXT check: after the next sports run prob_ledger.json days[today].k has pr / pa / ra and board_check.json has 'pairs' + today.pairs; on a day
+  the board has a two-stat pick its row shows both numbers; the morning after, prob_ledger record.pairs.days = 1 with said ~ hit;
+  prob_pairs_test.json 'updated' = today after the nightly learn run. Ideas: pair lines on the player pages and in "Model chances tonight"
+  (FanDuel / DraftKings price these; book_props may carry them -> book record for pairs); pairs with threes or steals / blocks need new stats.
 - NEXT (in order):
   0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today after 09:23 UTC (takes ~6 min on 2 cores; 20-min limit);
      prob.json has 'back' (4 rows) and 'inputs.tested'. If layoff ever passes, check prob.json inputs.on = ['layoff'] and the "why" notes read fine.

@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-22 · Ultron (Fable) · Report · The model can now rate two-stat picks (points + rebounds, points + assists, rebounds + assists); tested on 229 days it never saw (v12.99, PR #79)
+Status: done
+- **Verified:** until now board picks like "25+ pts+reb" had no model chance (27 of the first 684 picks). New: his two expected numbers are added, and how wide the pair swings is learned from earlier games (scripts/prob_pairs_lib.mjs). No single-stat chance changed (today's 16 picks: same numbers before and after).
+- **Verified (past test, research/nba_prob/pairs_test.mjs, Dec 1 2025 - Dec 21 2026, 229 game days, refit every 7 days on earlier games only, 559,279 targets):** said 80-90% -> hit 85.2% (said 85.3%); said 90%+ -> hit 94.4% (said 94.5%); closer than counting his last 10 games in 6 of 6 periods (error 0.1579 vs 0.1706); its best 20% of "7 of last 10" picks hit 80.1% vs 68.3% for the last-10 count, ahead in 6 of 6, random 20% as good 0 of 2,000. Weakest period (playoffs + season start): 80-90% picks hit 82.4%.
+- **Verified:** runs by itself: the robot fits it every run, saves the chance before each game, grades it the next day; the past test runs again every night. Two-stat picks keep their own record and are NOT part of the fixed switch rule (that record stays 2 days, 76 picks). Selftest 233 PASS.
+- **Theory:** hit rate only, no prices yet; the live record starts with the next two-stat pick on the board (about 1 or 2 a day).
+
 ### 2026-12-22 · Ultron (Fable) · Bug · The robot's last run before a game often used the older picks; it now runs again by itself when the board changes (v12.98, PR #78)
 Status: done
 - **Verified:** the day's picks are saved about 10 minutes after the robot's run starts. Dec 20: robot 23:25 UTC, board 23:36 UTC, next robot run 00:25 UTC. Two games started in between with 12 changed picks: 7 of the 39 final picks never got the model's chance, and the board tickets kept the older picks (GitHub run list + commit times; data/sports/board_check_ledger.json).
