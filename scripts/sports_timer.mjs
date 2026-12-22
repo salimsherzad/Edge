@@ -35,6 +35,27 @@ export function preTipDue(now, tips, runs, lastStartMs) { const tip = preTipOpen
   for (const r of runs || []) if (r.status && r.status !== 'completed') return { due: false, tip, why: 'a run is still going' };
   for (const r of runs || []) if (Date.parse(r.created_at) >= open) return { due: false, tip, why: 'covered' };
   return { due: true, tip }; }
+// BOARD FOLLOW-UP (v12.98, Dec 22, Fable builder T4 / T1): the day's picks ("Best overs") are written by a separate task about 10 minutes
+// AFTER it starts the Sports robot, so the robot's last run before a game often read the OLDER board (Dec 20: the 6:36 PM board changed
+// 12 picks in two games that started before the next run, so 7 final picks never got a model chance and the tickets kept the old picks).
+// The robot now saves a small fingerprint of each not-started game's picks as it saw them (board_check.json 'sigs'); the server compares
+// it with the board on GitHub every 3 minutes on a game day and starts ONE extra run when a game that is still 6+ minutes away has
+// different picks. At most 2 starts for the same picks; never on top of a running or just-started run.
+export const FOLLOW_LEAD = 6, FOLLOW_EVERY_MIN = 3, FOLLOW_TRIES = 2, FOLLOW_GAP_MIN = 4;
+const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16); };
+// { gameId: fingerprint of its picks } for every game that has not started (and is leadMin+ minutes away). No picks = ''.
+export function boardSigs(board, now, leadMin = 0) { const out = {}; for (const g of (board && board.games) || []) { if (g.state !== 'pre' || !(Date.parse(g.start) > now + leadMin * 60e3)) continue;
+    const a = []; for (const kind of ['solid', 'safe', 'elevated']) for (const p of g[kind] || []) a.push([kind, String(p.player || '').trim().toLowerCase(), String(p.target || '').replace(/\s+/g, ' ').trim().toLowerCase(), +p.hit_prob || 0].join('|'));
+    out[String(g.id)] = a.length ? fnv(a.sort().join(';')) : ''; } return out; }
+// Games (ids) whose picks on the board differ from what the robot last saw. check = board_check.json ({ date, sigs }).
+export function boardBehind(board, check, now) { if (!board || board.date !== nyParts(new Date(now)).day) return []; const saw = check && check.date === board.date && check.sigs ? check.sigs : {};
+  return Object.entries(boardSigs(board, now, FOLLOW_LEAD)).filter(([id, sig]) => (saw[id] || '') !== sig).map(([id, sig]) => id + ':' + sig).sort(); }
+// Should the server start the follow-up run now? behind = boardBehind(...), tries = starts already made for exactly these picks.
+export function followDue(now, behind, runs, lastStartMs, tries) { if (!behind || !behind.length) return { due: false, why: 'board is up to date' };
+  if (tries >= FOLLOW_TRIES) return { due: false, why: 'tried' };
+  if (lastStartMs && now - lastStartMs < FOLLOW_GAP_MIN * 60e3) return { due: false, why: 'just started' };
+  for (const r of runs || []) { if (r.status && r.status !== 'completed') return { due: false, why: 'a run is still going' }; if (now - Date.parse(r.created_at) < FOLLOW_GAP_MIN * 60e3) return { due: false, why: 'just started' }; }
+  return { due: true, games: behind.length }; }
 // Network part, called from the server loop every ~30 s (it only talks to GitHub at most once every 5 minutes inside a slot).
 export function createSportsTimer({ repo, branch, token, log = () => { }, fetchFn = fetch }) { let off = false, lastTry = 0, lastStart = 0, doneSlot = '';
   const H = { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'edge-robot-server' }, base = `https://api.github.com/repos/${repo}/actions/workflows/sports.yml`;
@@ -47,8 +68,16 @@ export function createSportsTimer({ repo, branch, token, log = () => { }, fetchF
     const rr = await fetchFn(`${base}/runs?per_page=5`, { headers: H }); if (denied(rr.status)) return null; if (!rr.ok) { log('sports timer: could not list runs', rr.status); return null; }
     const d = preTipDue(now, tips, (await rr.json()).workflow_runs || [], lastStart); if (!d.due) { if (d.why === 'covered') donePre = tip; return d; }
     const ok = await start(); if (ok) { lastStart = now; donePre = tip; log('started the Sports robot: last check before the', new Date(tip).toISOString().slice(11, 16), 'UTC games'); return { started: true, pre: tip }; } return null; };
+  // board follow-up part: undefined = nothing to do (the 2-hourly slots decide), otherwise this tick is handled
+  let lastFollow = 0; const tried = new Map(), raw = async f => { const r = await fetchFn(`https://api.github.com/repos/${repo}/contents/${f}?ref=${branch}`, { headers: { ...H, accept: 'application/vnd.github.raw+json' } }); return r.ok ? await r.json() : null; };
+  const followTick = async now => { if (!tips.some(t => t - now > FOLLOW_LEAD * 60e3) || now - lastFollow < FOLLOW_EVERY_MIN * 60e3) return undefined; lastFollow = now;
+    const board = await raw('data/sports/NBA.json'); if (!board || !Array.isArray(board.games)) return undefined; const behind = boardBehind(board, await raw('data/sports/board_check.json'), now); if (!behind.length) return undefined;
+    const key = behind.join(','), rr = await fetchFn(`${base}/runs?per_page=5`, { headers: H }); if (denied(rr.status)) return null; if (!rr.ok) { log('sports timer: could not list runs', rr.status); return null; }
+    const d = followDue(now, behind, (await rr.json()).workflow_runs || [], lastStart, tried.get(key) || 0); if (!d.due) return d.why === 'tried' ? undefined : d;
+    const ok = await start(); if (ok) { lastStart = now; tried.set(key, (tried.get(key) || 0) + 1); if (tried.size > 50) tried.delete(tried.keys().next().value); log('started the Sports robot: the board has new picks for', behind.length, 'game(s) not started yet'); return { started: true, follow: behind.length }; } return null; };
   return { tips: () => tips, async tick(now = Date.now()) { if (!token || off) return null;
     try { const p = await preTick(now); if (p !== undefined) return p; } catch (e) { log('sports timer pre-tip error', String(e && e.message || e).slice(0, 160)); }
+    if (off) return null; try { const f = await followTick(now); if (f !== undefined) return f; } catch (e) { log('sports timer board follow-up error', String(e && e.message || e).slice(0, 160)); }
     if (off) return null; const slot = sportsSlot(now); if (!slot || slot === doneSlot || now - lastTry < 5 * 60e3) return null; lastTry = now;
     try { const rr = await fetchFn(`${base}/runs?per_page=5`, { headers: H }); if (denied(rr.status)) return null; if (!rr.ok) { log('sports timer: could not list runs', rr.status); return null; }
       const d = sportsDue(now, (await rr.json()).workflow_runs || [], lastStart);
