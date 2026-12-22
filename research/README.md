@@ -7,6 +7,17 @@ Everything Ultron reports on the Team board can be re-run from here. Node 20+, n
   Hyperliquid BTC hourly funding, OKX daily long/short ratio. Unzip: `gunzip -k research/data.json.gz`
 - Or rebuild fresh (same sources, newer dates): `node research/fetch_data.mjs`
 
+## News minutes `kalshi_lead/news_test.mjs` (Dec 22, v12.96) — too few reports, nothing stands out; grades each new report by itself
+`node scripts/news_cal.mjs && node research/kalshi_lab/fetch.mjs && node research/kalshi_lead/news_test.mjs` -> data/news_cal.json + data/news_test.json.
+Calendar: release minute = Kalshi's own report markets' close time rounded up to the quarter hour (KXCPI, KXPAYROLLS / KXU3, KXFEDDECISION, KXPCECORE,
+KXJOBLESSCLAIMS, KXUSRETAIL; old ones from /historical/markets) + BEA release file (GDP, PCE); only 8:30 / 10:00 / 14:00 New York slots are kept.
+Rules fixed before the first run: N1 / N3 = buy Kalshi's side in front 1 / 3 minutes after the report (x = side behind), ND = next window, one minute
+in, the side the report window ended on (x = other side). Real 1-minute ask, 10-90c, fee rounded up, one report = one unit.
+Sep 27 - Dec 22, 8,090 windows, 22 reports (11 big): N1 +12.1c (21 bets, t 1.51, halves -2.6 / +25.4; big +1.8, small +21.4), N1x -16.7c, N3 +1.3c,
+N3x -6.0c, ND +1.4c (t 0.13), NDx -6.4c; the same rules on ordinary windows -2.0 to -2.9c (7,800+ bets each). Bitcoin's 15-minute move, median:
+big report 0.87%, small report 0.13%, same clock time without a report 0.10%, ordinary 0.11%.
+Bar: 40+ reports, 15+ after Dec 22, +1c or more, both halves up, new reports alone above zero, ahead of the opposite and of ordinary windows, t >= 2.
+
 ## Same target, two prices `scripts/book_value.mjs` (Dec 21, v12.95) — shadow forward test, no edge on the guide days
 `node scripts/book_value.mjs` -> data/sports/book_value.json. Targets priced by both DraftKings (over X.5, real odds) and Kalshi ("reaches X+1",
 ask / bid at most 6c apart), same robot run. Paper $1 at the sportsbook's odds on the side Kalshi's middle says pays 2%+ (V2) / 5%+ (V5) too much.

@@ -94,6 +94,36 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     for (const r of j.rows) for (const k of ['with', 'against']) { const f = r.fresh[k]; if (f.status === 'proven' && !(f.windows >= 150 && f.days >= 7 && f.ev_c >= 1 && f.t >= 2 && f.ev_c > f.opposite_c)) throw new Error('proven too early: ' + r.id); }
     if (j.fresh.proven.length && j.fresh.days < 7) throw new Error('proven before 7 fresh days');
     const y = fs.readFileSync('.github/workflows/learn.yml', 'utf8'); if (!y.includes('research/kalshi_lead/perp_test.mjs')) throw new Error('nightly step missing'); }); }
+// News minutes (v12.96): calendar of big US reports + three fixed bets on every report; nothing PROVEN on a handful of reports.
+{ const Nc = await import('./news_cal.mjs'), Nt = await import('../research/kalshi_lead/news_test.mjs');
+  t('news calendar: release minute, New York slots, merge keeps the past', () => {
+    if (Nc.releaseOf('2026-12-10T13:29:00Z') !== Date.parse('2026-12-10T13:30:00Z') || Nc.releaseOf('2026-10-22T12:25:00Z') !== Date.parse('2026-10-22T12:30:00Z') || Nc.releaseOf('2026-10-28T17:59:00Z') !== Date.parse('2026-10-28T18:00:00Z')) throw new Error('release minute');
+    if (Nc.slotOk(Nc.releaseOf('2026-10-29T15:13:19Z')) || Nc.releaseOf('2026-10-29T15:05:00Z') !== null || Nc.releaseOf('2026-12-10T13:30:00Z') !== null || Nc.releaseOf('nope') !== null) throw new Error('an early / odd close must give no usable time');
+    if (Nc.etHM(Date.parse('2026-10-22T12:30:00Z')) !== '08:30' || Nc.etHM(Date.parse('2026-12-10T13:30:00Z')) !== '08:30' || !Nc.slotOk(Date.parse('2026-12-09T19:00:00Z')) || Nc.slotOk(Date.parse('2026-12-09T19:15:00Z')) || Nc.slotOk(Date.parse('2026-07-01T13:30:00Z'))) throw new Error('New York time (summer / winter)');
+    const ev = Nc.eventTimes([{ event_ticker: 'A', close_time: 'x' }, { event_ticker: 'A', close_time: 'y' }, { event_ticker: 'A', close_time: 'y' }, { event_ticker: 'B', close_time: 'z' }, { close_time: 'q' }]);
+    if (ev.length !== 2 || ev.find(e => e.ev === 'A').close !== 'y') throw new Error('event time = the close most markets share');
+    const now = Date.parse('2026-12-22T00:00:00Z'), prev = [{ t: '2026-10-14T12:30:00Z', keys: ['CPI'], src: ['kalshi'] }, { t: '2027-01-13T13:30:00Z', keys: ['CPI'], src: ['kalshi'] }];
+    const m = Nc.mergeCal(prev, [{ ms: Date.parse('2026-12-10T13:30:00Z'), key: 'CLAIMS', src: 'kalshi' }, { ms: Date.parse('2026-12-10T13:30:00Z'), key: 'CPI', src: 'kalshi' }, { ms: Date.parse('2026-12-17T13:30:00Z'), key: 'CLAIMS', src: 'kalshi' }, { ms: Date.parse('2027-01-14T13:30:00Z'), key: 'CPI', src: 'kalshi' }], now);
+    if (m.length !== 4 || m[0].t !== '2026-10-14T12:30:00Z' || m[1].keys.join() !== 'CLAIMS,CPI' || m[1].tier !== 'big' || m[2].tier !== 'small' || m[3].t !== '2027-01-14T13:30:00Z') throw new Error('merge: past kept, same minute joined, coming rebuilt ' + JSON.stringify(m));
+    if (Nc.SOURCES.filter(s => s.tier === 'big').map(s => s.key).join() !== 'CPI,JOBS,FED,PCE,GDP') throw new Error('big list changed'); });
+  t('news test: bets at the real ask, sides, bar', () => { const mkt = (o, res, rows) => ({ o, c: o + 900, res, cm: new Map(rows.map(r => [r[0], r])) });
+    const m0 = mkt(0, 'yes', [[60, 0.72, 0.70], [180, 0.40, 0.38]]), m1 = mkt(900, 'no', [[960, 0.55, 0.53]]), b = Nt.betsFor(m0, m1);
+    if (b.N1.p !== 0.72 || b.N1.win !== 1 || Math.abs(b.N1.pnl - (1 - 0.72 - 0.02)) > 1e-9 || b.N1x.p !== 0.3 || b.N1x.win !== 0) throw new Error('N1 ' + JSON.stringify(b.N1) + JSON.stringify(b.N1x));
+    if (b.N3.p !== 0.62 || b.N3.win !== 0 || b.N3x.p !== 0.4 || b.N3x.win !== 1) throw new Error('N3: the side in front at 0.39 is DOWN ' + JSON.stringify(b.N3));
+    if (b.ND.p !== 0.55 || b.ND.win !== 0 || b.NDx.p !== 0.47 || b.NDx.win !== 1) throw new Error('ND follows the report window result');
+    if (Nt.betAt(m0, 60, 1) === null || Nt.betAt(mkt(0, 'yes', [[60, 0.95, 0.94]]), 60, 1) !== null || Nt.betAt(m0, 120, 1) !== null || Nt.leaderAt(mkt(0, 'yes', [[60, 0.51, 0.49]]), 60) !== 0) throw new Error('price band / missing minute / no side in front');
+    const st = Nt.stat([{ p: 0.5, win: 1, pnl: 0.48 }, { p: 0.5, win: 0, pnl: -0.52 }]); if (st.n !== 2 || st.won !== 0.5 || st.ev_c !== -2) throw new Error('stat');
+    const good = { n: 45, ev_c: 5, t: 2.5 }, fr = { n: 15, ev_c: 1 }, opp = { ev_c: -7 }, nor = { ev_c: -2.5 };
+    if (Nt.judge(good, [2, 3], fr, opp, nor) !== 'proven' || Nt.judge({ ...good, n: 39 }, [2, 3], fr, opp, nor) !== 'too few' || Nt.judge(good, [2, 3], { n: 14, ev_c: 9 }, opp, nor) !== 'too few' || Nt.judge(good, [-1, 9], fr, opp, nor) !== 'no edge' || Nt.judge(good, [2, 3], { n: 15, ev_c: -1 }, opp, nor) !== 'no edge' || Nt.judge({ ...good, t: 1.9 }, [2, 3], fr, opp, nor) !== 'no edge') throw new Error('bar');
+    if (Nt.RULES.length !== 6 || Nt.FRESH_FROM !== '2026-12-22' || Nt.NEED.events !== 40 || Nt.NEED.fresh !== 15) throw new Error('frozen rules changed'); });
+  t('news test file: honest shape + wired', () => { const j = JSON.parse(fs.readFileSync('data/news_test.json', 'utf8')), cal = JSON.parse(fs.readFileSync('data/news_cal.json', 'utf8'));
+    if (!(j.reports >= 22) || !(j.windows >= 8000) || j.rows.length !== 6 || j.freshFrom !== '2026-12-22' || !(cal.counts.past >= 30) || !(j.move.big > j.move.ordinary)) throw new Error('shape');
+    for (const r of j.rows) if (r.status === 'proven' && !(r.n >= 40 && r.fresh.n >= 15 && r.ev_c >= 1 && r.t >= 2 && r.fresh.ev_c > 0 && r.ev_c > r.opposite_c && r.ev_c > r.normal.ev_c)) throw new Error('proven too early: ' + r.id);
+    if (j.reports < 40 && (j.proven.length || !/TOO FEW/.test(j.verdict))) throw new Error('under 40 reports must say too few');
+    for (const e of cal.events) if (!['08:30', '10:00', '14:00'].includes(e.et)) throw new Error('odd release time ' + e.t);
+    const y = fs.readFileSync('.github/workflows/learn.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
+    if (!y.includes('scripts/news_cal.mjs') || !y.includes('research/kalshi_lead/news_test.mjs')) throw new Error('nightly step missing');
+    if (!app.includes("data/news_test.json") || !app.includes('${perpHtml}${newsHtml}') || !app.includes('News minutes · is there a bet')) throw new Error('app box missing'); }); }
 // Kalshi safest combos (v12.44): only legs the model, the player's own games and Kalshi's price agree on; honest all-hit chance; fair grading.
 { const Kc = await import('./kalshi_combo_lib.mjs');
   t('kalshi combos: leg rules, sizes, grading', () => { const G = []; for (let i = 0; i < 20; i++) G.push(['d', 'X', 1, 1, 30, 14 + (i % 3), 5, 3, 1, 0]);
