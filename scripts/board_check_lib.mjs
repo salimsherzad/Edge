@@ -6,18 +6,23 @@
 // Functions only (no files, no network): used by scripts/board_check.mjs (live, frozen before the first game), by
 // research/nba_prob/board_test.mjs (past days, model fitted on earlier games only) and by scripts/selftest.mjs.
 import { chance, kOf, recal } from './prob_model.mjs';
+import { PAIRS, pairChance } from './prob_pairs_lib.mjs';
 const r4 = v => +(+v).toFixed(4);
 // "7+ rebounds" / "Over 8.5 rebounds" / "20+ PRA" -> { n: whole number he must reach, k: the model's stat key }; null = the model has no such stat
-const KEY = [[/^(pts\+reb\+ast|pra)$/i, 'pra'], [/^points?$/i, 'pts'], [/^rebounds?$/i, 'reb'], [/^assists?$/i, 'ast'], [/^(threes?|3-pointers?|three-pointers?|3pm|made threes)$/i, 'tpm']];
+// two-stat targets (v12.99): 'pr' / 'pa' / 'ra' are rated with scripts/prob_pairs_lib.mjs and kept in their OWN record (isPair), never in the fixed rule's picks
+const S1 = { p: '(?:pts|points?)', r: '(?:reb|rebs|rebounds?)', a: '(?:ast|asts|assists?)' }, two = (x, y) => new RegExp(`^(?:${S1[x]}\\s*\\+\\s*${S1[y]}|${S1[y]}\\s*\\+\\s*${S1[x]})$`, 'i');
+const KEY = [[two('p', 'r'), 'pr'], [two('p', 'a'), 'pa'], [two('r', 'a'), 'ra'], [/^(pts\+reb\+ast|pra)$/i, 'pra'], [/^points?$/i, 'pts'], [/^rebounds?$/i, 'reb'], [/^assists?$/i, 'ast'], [/^(threes?|3-pointers?|three-pointers?|3pm|made threes)$/i, 'tpm']];
 export function parseTarget(target) { const t = String(target || '').trim(); let m = t.match(/^(\d+(?:\.\d+)?)\s*\+\s*(.+)$/), n = null, s = null;
   if (m) { n = Math.ceil(+m[1]); s = m[2]; } else if ((m = t.match(/^over\s+(\d+(?:\.\d+)?)\s+(.+)$/i))) { n = Math.floor(+m[1]) + 1; s = m[2]; }
   if (n == null || !(n > 0)) return null; s = s.trim(); const hit = KEY.find(([re]) => re.test(s)); return hit ? { n, k: hit[1] } : null; }
+export const isPair = target => { const t = parseTarget(target); return !!(t && PAIRS[t.k]); };
 // one spelling for a player's name in both files (accents, dots, Jr. / III)
 export const nameKey = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, '').replace(/[^a-z]/g, '');
 export const pickKey = (player, target) => nameKey(player) + '|' + String(target || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 // model chance for one board pick from the frozen model day: his expected number + the spread and correction fitted that day
 export function modelChance(D, player, target) { const tg = parseTarget(target); if (!D || !tg) return null; const want = nameKey(player), pl = (D.players || []).find(p => nameKey(p.p) === want);
+  if (pl && PAIRS[tg.k]) { const p = D.k && D.k[tg.k] ? pairChance({ k: D.k, cal: D.cal }, tg.k, pl.mu, tg.n) : null; return p == null ? null : r4(p); } // a day saved before v12.99 has no pair spread: not rated
   if (!pl || !(pl.mu && pl.mu[tg.k] > 0)) return null; const mu = pl.mu[tg.k]; return r4(recal(D.cal[tg.k], chance(mu, kOf(D.k[tg.k], mu, pl.dv && pl.dv[tg.k]), tg.n))); }
 
 // GRADING A SAVED DAY (v12.98, Dec 22). rows = the picks saved before their games; resultOf(row) = the board's own result for that pick

@@ -9,13 +9,13 @@
 import fs from 'node:fs';
 import { buildSamples, fit, lineChance } from '../../scripts/prob_model.mjs';
 import { allRows } from '../../scripts/prob_rows.mjs';
-import { parseTarget, nameKey, score, scoreMix } from '../../scripts/board_check_lib.mjs';
+import { parseTarget, isPair, nameKey, score, scoreMix } from '../../scripts/board_check_lib.mjs';
 const ROOT = new URL('../../', import.meta.url), rj = p => JSON.parse(fs.readFileSync(new URL(p, ROOT), 'utf8'));
 const picks = (rj('data/sports/results.json').picks || []).filter(p => p.sport === 'NBA' && (p.result === 'hit' || p.result === 'miss') && p.prob > 0);
 const { samples } = buildSamples(allRows());
 const days = [...new Set(picks.map(p => p.date))].sort().slice(-60), rows = [], left = { combo: 0, noRow: 0 };
 for (const d of days) { const M = fit(samples.filter(s => s.d < d)), today = new Map(samples.filter(s => s.d === d).map(s => [nameKey(s.p), s]));
-  for (const p of picks) { if (p.date !== d) continue; const tg = parseTarget(p.target); if (!tg) { left.combo++; continue; } const s = today.get(nameKey(p.player)); if (!s) { left.noRow++; continue; }
+  for (const p of picks) { if (p.date !== d) continue; const tg = parseTarget(p.target); if (!tg || isPair(p.target)) { left.combo++; continue; } // two-stat picks keep their own record (prob_pairs_lib.mjs), not this one const s = today.get(nameKey(p.player)); if (!s) { left.noRow++; continue; }
     rows.push({ d, kind: p.kind, k: tg.k, pb: +p.prob, pm: +lineChance(M, s, tg.k, tg.n).toFixed(4), y: p.result === 'hit' ? 1 : 0 }); } }
 const S = score(rows), MX = scoreMix(rows), pc = v => (100 * v).toFixed(1) + '%';
 // said vs hit in bands of each chance (is "90%" really 90%?)

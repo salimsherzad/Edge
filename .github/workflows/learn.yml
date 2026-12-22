@@ -79,6 +79,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: node research/nba_prob/board_test.mjs  # v12.79 -> scripts/board_check.mjs carries it into data/sports/board_check.json (app: Best overs box)
+      - name: Two-stat targets - past test (pts+reb / pts+ast / reb+ast chances on 220+ days the model never saw, 6 periods; data/sports/prob_pairs_test.json)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node research/nba_prob/pairs_test.mjs  # v12.99 -> the app's Best overs box reads it
       - name: Zone past test, honest count (Bitcoin + ETH / SOL / XRP, a year of candles, fill candles replayed minute by minute)
         continue-on-error: true
         timeout-minutes: 15

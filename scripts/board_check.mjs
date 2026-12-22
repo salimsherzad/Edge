@@ -10,7 +10,7 @@
 //     If the live record falls back under the rule, on turns false again by itself.
 // Run: node scripts/board_check.mjs   Free data only, no key, nothing is bet.
 import { readJSON, writeJSON, nyDate } from './lib.mjs';
-import { modelChance, pickKey, score, scoreMix, settleDay, RULE } from './board_check_lib.mjs';
+import { modelChance, pickKey, score, scoreMix, settleDay, isPair, RULE } from './board_check_lib.mjs';
 import { boardSigs } from './sports_timer.mjs';
 const OUT = 'data/sports/board_check.json', LED = 'data/sports/board_check_ledger.json', KEEP = 150;
 const now = +process.env.BOARD_CHECK_NOW || Date.now(), today = nyDate(now), // BOARD_CHECK_NOW: a pretend clock, only for trying the script out
@@ -48,16 +48,20 @@ for (const d of Object.keys(L.cover)) if (!L.done[d]) delete L.cover[d];
 for (const d of Object.keys(L.done).sort().slice(0, -KEEP)) delete L.done[d];
 
 // ---------- 3. the record and the switch ----------
-const rows = []; for (const [d, a] of Object.entries(L.done)) for (const [kind, pb, pm, y] of a) rows.push({ d, kind, pb, pm, y });
+// two-stat picks (pts+reb, pts+ast, reb+ast; rated since v12.99) keep their OWN small record: the fixed rule's record stays the same kind of pick it started with
+const rows = [], prow = []; for (const [d, a] of Object.entries(L.done)) for (const [kind, pb, pm, y, , tg] of a) (isPair(tg) ? prow : rows).push({ d, kind, pb, pm, y });
+const pairs = (() => { const n = prow.length; if (!n) return { n: 0, days: 0 }; const c = v => Math.min(0.99, Math.max(0.01, v)), av = f => r4(prow.reduce((s, x) => s + f(x), 0) / n);
+  return { n, days: new Set(prow.map(x => x.d)).size, hit: av(x => x.y), claude: av(x => x.pb), model: av(x => x.pm), sqClaude: av(x => (c(x.pb) - x.y) ** 2), sqModel: av(x => (c(x.pm) - x.y) ** 2) }; })();
 const fresh = score(rows), on = !!fresh.passed, td = L.days[today];
 // the half-and-half mix of both chances (v12.84): same live picks, same rule, against Claude AND against the model
 const mix = scoreMix(rows), mixOn = !!mix.passed;
 // cover: of the final board's graded picks, how many had both chances saved before the game (days graded since v12.98)
 const cv = Object.values(L.cover), cover = { days: cv.length, final: cv.reduce((a, x) => a + x[0], 0), rated: cv.reduce((a, x) => a + x[1], 0), replaced: cv.reduce((a, x) => a + x[2], 0) };
-const out = { updated: new Date(now).toISOString(), date: today, mode: mixOn ? 'mix' : on ? 'on' : 'shadow', on, mixOn, rule: RULE, started: L.started, fresh, mix, cover,
+const out = { updated: new Date(now).toISOString(), date: today, mode: mixOn ? 'mix' : on ? 'on' : 'shadow', on, mixOn, rule: RULE, started: L.started, fresh, mix, cover, pairs,
   sigs: B && B.date === today ? boardSigs(B, now) : {}, // each not-started game's picks as this run saw them (the server's board follow-up compares it with the live board)
   past: PAST ? { updated: PAST.updated, from: PAST.from, to: PAST.to, days: PAST.days, used: PAST.used, left: PAST.left, all: PAST.all, halves: PAST.halves, kinds: PAST.kinds, t: PAST.t, checks: PAST.checks, bands: PAST.bands, randomAsGood: PAST.randomAsGood, mix: PAST.mix || null, note: PAST.note } : null,
-  today: { seen, rated, locked, n: td ? Object.keys(td.rows).length : 0, picks: td ? Object.fromEntries(Object.entries(td.rows).map(([k, r]) => [k, r.pm])) : {} },
+  today: { seen, rated, locked, n: td ? Object.keys(td.rows).length : 0, picks: td ? Object.fromEntries(Object.entries(td.rows).filter(([, r]) => !isPair(r.tg)).map(([k, r]) => [k, r.pm])) : {},
+    pairs: td ? Object.fromEntries(Object.entries(td.rows).filter(([, r]) => isPair(r.tg)).map(([k, r]) => [k, r.pm])) : {} }, // pairs: shown next to Claude's chance, never used for ranking
   note: mixOn ? 'A half-and-half mix of Claude\'s chance and the model\'s chance now ranks the board and the tickets: it passed the fixed rule against both on picks saved before the games. Claude still chooses the players and the targets.'
     : on ? 'The model\'s chance now ranks the board and the tickets: it passed the fixed rule on picks it saw before the games. Claude still chooses the players and the targets.'
     : 'In test (shadow): both chances are saved before each game and graded the next day. Claude\'s chance stays in charge until the model passes the fixed rule on these live picks.' };

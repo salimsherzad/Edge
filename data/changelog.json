@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 22",
+  "title": "The model can now rate two-stat picks (points + rebounds, points + assists, rebounds + assists) (v12.99)",
+  "items": [
+   "Until now the player model had no chance for picks like \"25+ pts+reb\" (27 of the first 684 board picks), so those rows showed only Claude's chance. Now it adds his two expected numbers and learns from earlier games how wide the pair swings.",
+   "Past test on 229 game days the model never saw (Dec 2025 - Dec 2026, 559,279 targets): when it said 80-90% they hit 85.2% (said 85.3%), 90%+ hit 94.4% (said 94.5%). Closer than counting his last 10 games in 6 of 6 periods. Its best 20% of picks hit 80.1% vs 68.3% for the last-10 count, ahead in 6 of 6. Past result only; the test runs again every night.",
+   "Where to see it: Sports > NBA > Best overs: a two-stat pick now shows \"model X%\" next to Claude's chance; the numbers are in the folded box \"Claude's chance or the model's chance\". These picks keep their own small live record and stay ranked by Claude's chance. No pick, bet or ranking rule changed."
+  ]
+ },
+ {
+  "date": "Dec 22",
   "title": "The robot now follows the board: when the picks change before a game, it runs again by itself (v12.98)",
   "items": [
    "Found: the day's picks (Best overs) are written about 10 minutes after the robot's run starts, so the robot's last run before a game often used the older picks. On Dec 20 the 6:36 PM board changed 12 picks in two games that started before the next run: 7 of the 39 final picks never got the model's chance, and the tickets built from the board kept the older picks.",
@@ -180,18 +189,6 @@
    "New, runs by itself: every time the robot reads Kalshi's prices it times the trip there and back, from the same server an order would leave from. After 500 reads (about half a day) the box says in plain words if our connection is FAST ENOUGH or TOO SLOW for this result, by comparing our slow case with the delays the speed check really covered.",
    "It only times a read. No order is ever sent, nothing changes in any call. Paper only.",
    "Where: Kalshi 15 MIN > Lead test > \"Speed check\" > \"How fast do we reach Kalshi?\" (numbers show after the server restarts with the new code)."
-  ]
- },
- {
-  "date": "Dec 19",
-  "title": "Best overs: Claude's chance or the model's chance, who is more right? New live test with an automatic switch (v12.79)",
-  "items": [
-   "The Best overs list is picked by Claude, and each pick has Claude's chance. The player model has its own chance for the same pick. Now both are saved before each game and checked against the box score the next day.",
-   "Past days replayed (Dec 2 - Dec 18, 639 picks, 77.9% hit): the model's number was closer to what happened in both halves. Its top picks of each day hit 89.9%, Claude's top picks 86.5%. When Claude said 90%+ the picks hit 86.2%; when the model said 90%+ they hit 97.9% (93 picks).",
-   "Careful: that is a replay. The model there knew who really sat out each night. So it is a guide, not the test.",
-   "The real test starts with the next games: 10 days and 300 picks saved before tip-off. If the model is the better forecast in both halves, its top picks hit at least as often, and it is more than luck, the list and your tickets rank by the model's chance by themselves. Claude still chooses the players and targets. Until then nothing changes.",
-   "Each Best overs row now shows both numbers (for example 88% · model 84%). Where: Sports > NBA > Best overs > \"Claude's chance or the model's chance: who is more right?\"",
-   "Win rate only, not profit."
   ]
  }
 ]
