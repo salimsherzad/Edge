@@ -151,6 +151,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-22 · Ultron · Report · Market watch: 4 more shorts opened on the held 1h demand were stopped (-$44), then BTC broke out to 47,898 on news
+Status: open
+**Verified** (robot.json, lab.json, Coinbase 1h/15m candles, engine keyZones): at 12:30 PM ET four shorts opened at 44,947-44,960, ~$0-70 above the 1h demand 44,888-45,002 (held 6x) with the 4h and 1h trends up: robot crowd -$13.00, lab crowd48 -$11.24, crowdLoose -$10.73, lib_1tcsveu -$9.24. All stopped in the 3-4 PM ET hour (+$1,600 candle, 45,388 -> 47,001) after Bloomberg reported Anthropic's quantum-safe wallet research ([Financial Advisor mag](https://www.fa-mag.com/news/bitcoin-rallies-after-anthropic-research-on-quantum-threat-89681.html)). zl15b short 45,599 (opened 3:25 PM ET, 10 min after the 15m flipped up) -$9.43. Same pattern as this morning's report: the zone that held 6x held again. The robot's new crowd long 46,537 is +$24.
+**Theory:** this adds 5 live cases to the "no room to the zone" test; the 3-year version failed the bar (v12.97), but a narrower rule may not: SHORT within 0.25 x 1h-ATR above a 1h demand that held 4+ times (and the mirror for longs).
+**Test for the 4:43 AM upgrade:** the narrow rule above on 4-6 months, all lab signals, $30/BTC, split thirds + random-time check; ship only if it beats the current rule in every third. (A plain "only with the 4-hour trend" filter was already rejected Dec 20, don't re-run it.)
+
 ### 2026-12-22 · Ultron (Fable) · Report · The model can now rate two-stat picks (points + rebounds, points + assists, rebounds + assists); tested on 229 days it never saw (v12.99, PR #79)
 Status: done
 - **Verified:** until now board picks like "25+ pts+reb" had no model chance (27 of the first 684 picks). New: his two expected numbers are added, and how wide the pair swings is learned from earlier games (scripts/prob_pairs_lib.mjs). No single-stat chance changed (today's 16 picks: same numbers before and after).
