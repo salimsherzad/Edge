@@ -2,6 +2,15 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## Hour lab `scripts/lead_hour.mjs` (Dec 22, v13.00) — forward test only, no result yet
+The lead lab's leader-vs-Coinbase gap on Kalshi's 1-HOUR Bitcoin market (KXBTCD, the $100 rung nearest the Coinbase price). No past test is possible
+(no stored 1-second OKX-vs-Coinbase history next to Kalshi's hourly book), so the live paper record on the server is the test. Frozen before the first
+result, copied from the 15-min lab: gap 3 / 5 hundredths of a percent (HG3 / HG5, pay the real ask, fee rounded up, other side = control), a 60-second
+order at the best bid with / against the gap (HMG / HMGx, fill rules of scripts/rest_lab.mjs), 2:00-58:00 left, prices 10-90c, once a minute.
+One HOUR = one window (also across rungs). PROVEN = 150+ hours on 7+ days, +1c, both halves up, ahead of the other side, t >= 2; then a second record
+from zero must pass the same bar (CONFIRMED). Output: data/lead_hour.json on the 'live' branch. Try it: `node scripts/lead_hour.mjs 300 out.json`.
+Live check Dec 22 (KXBTCD-26DEC2218): near rungs 1c wide, 250-2,400 contracts at the best prices, 40-80 thousand contracts traded per rung per hour.
+
 ## Data
 - `data.json.gz`: the exact snapshot used on Dec 4: Coinbase BTC-USD 15-min (17,761 bars) and 1-hour candles, Jun 2 to Dec 3 2026,
   Hyperliquid BTC hourly funding, OKX daily long/short ratio. Unzip: `gunzip -k research/data.json.gz`

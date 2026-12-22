@@ -224,7 +224,9 @@ export function createLead(prev) {
       verdict: proven.length ? `${proven.length} signal${proven.length > 1 ? 's' : ''} proven on fresh bets (best ${proven[0].label}: ${(proven[0].ev * 100).toFixed(1)}c a bet on ${proven[0].n}).` : all.n ? `No proven edge yet: ${all.n} paper bets in ${wnd} windows, ${(all.pnl / all.n * 100).toFixed(1)}c a bet after fees. Bets in one window share one result, so windows are what count (${MINWIN}+ needed).` : 'No graded paper bets yet.',
       window: M ? { ticker: M.ticker, close: M.close } : null, waiting: S.pending.length, test: TEST, rest: restState(now), race: raceVerdict(S.mstats, S.rstarted), link: linkVerdict(S.link, raceVerdict(S.mstats, S.rstarted)), lstate: S.link, rstarted: S.rstarted, mstats: S.mstats, mpend: S.mpend, mstarted: S.mstarted, health: { leaderAgo: health.lead ? Math.round(now - health.lead) : null, coinbaseAgo: health.cb ? Math.round(now - health.cb) : null },
       stats: S.stats, pending: S.pending, recent: S.recent }; }
-  return { tick, state, get dirty() { return dirty; }, clean() { dirty = false; } };
+  // v13.00: the 1-hour lab (scripts/lead_hour.mjs) reads the same 1-second prices: newest leader-vs-Coinbase gap + the Coinbase price. Read-only.
+  const feed = () => { const t = Date.now() / 1000; return { t: lead.length ? lead[lead.length - 1][0] : 0, gap: gapBps(lead, cb, t), px: cb.length ? cb[cb.length - 1][1] : null, src }; };
+  return { tick, state, feed, get dirty() { return dirty; }, clean() { dirty = false; } };
 }
 
 // Run by hand: node scripts/lead_lab.mjs [seconds]  (watches for that long, prints what fired; saves nothing)
