@@ -31,7 +31,7 @@ const r4 = x => +x.toFixed(4);
 // one market from Kalshi -> a leg candidate: the side the price favors, what that side costs, and whether it may be used
 export function legOf(series, m) { const ya = +m.yes_ask_dollars, yb = +m.yes_bid_dollars; if (!(ya > 0 && ya < 1 && yb > 0 && yb <= ya)) return null; // needs a real two-sided price
   const mid = (ya + yb) / 2, side = mid >= 0.5 ? 'yes' : 'no', ask = side === 'yes' ? ya : r4(1 - yb), spread = r4(ya - yb);
-  return { s: series, t: m.ticker, side, ask: r4(ask), spread, ok: ask >= RULE.minAsk && ask <= RULE.maxAsk && spread <= RULE.maxSpread }; }
+  return { s: series, t: m.ticker, ev: m.event_ticker || null, side, ask: r4(ask), spread, ok: ask >= RULE.minAsk && ask <= RULE.maxAsk && spread <= RULE.maxSpread }; }
 // the direction a leg stands for inside its group (+1 / -1): for currencies +1 = the dollar goes up
 export const dirOf = L => { const g = GROUPS[groupOf(L.s)], d = L.side === 'yes' ? 1 : -1; return g && g.inv && g.inv.includes(L.s) ? -d : d; };
 
@@ -62,5 +62,6 @@ export function addFollow(fol, res) { for (const [gk, g] of Object.entries(GROUP
 // plain summary for the app
 export function summary(S) { const rows = Object.keys(STYLES).map(k => { const t = (S.tot || {})[k]; if (!t || !t.n) return { style: k, name: STYLES[k], n: 0 };
     return { style: k, name: STYLES[k], n: t.n, won: t.won, winPct: +(100 * t.won / t.n).toFixed(1), miss1Pct: +(100 * t.miss1 / t.n).toFixed(1), legs: +(t.legs / t.n).toFixed(1), cheap: +(100 * t.sumCheap / t.n).toFixed(1), dear: +(100 * t.sumDear / t.n).toFixed(1), balCheap: t.balCheap, balDear: t.balDear }; });
+  const dq = S.demoQ || null;
   const fol = Object.entries(S.follow || {}).map(([k, v]) => ({ k, n: v[0], pct: v[0] ? +(100 * v[1] / v[0]).toFixed(1) : null }));
-  return { rows, follow: fol, windows: S.windowsDone || 0, since: S.started || null }; }
+  return { rows, follow: fol, windows: S.windowsDone || 0, since: S.started || null, demoQ: dq }; }

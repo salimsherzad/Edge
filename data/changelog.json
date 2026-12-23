@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 23",
+  "title": "Combos: the robot now asks the Kalshi demo exchange for a real price on each ticket (v13.09)",
+  "items": [
+   "A combo cannot be bought from a price list: you ask, and market makers answer with a price. Every window the robot now asks the demo exchange for a price on up to 3 of its tickets ($3 of demo money each) and writes down the answer.",
+   "It does not bet on the answer yet. The first real answers show how that step has to be built.",
+   "Honest note: the demo exchange has almost no market makers (most of its 15-minute price lists are empty), so it may never answer. The purple combo box shows how often it was asked and how often it answered.",
+   "Real money: nothing bets on the real Kalshi or Coinbase account. That stays off until Salim says start."
+  ]
+ },
+ {
+  "date": "Dec 23",
   "title": "Fixed: demo orders were blocked by my own mistake for about an hour (v13.08)",
   "items": [
    "The key-reader change in v13.06 broke the robot's signing of Kalshi demo requests (a comment swallowed one line of code). From 14:22 to about 15:20 UTC the robot could not read the demo balance or send a demo order, so the 15:03 UTC BRK bet went out on paper only.",
@@ -177,16 +187,6 @@
    "What that broke: the 15-minute board at the top of the app went empty for a few seconds at each restart, and its score of our own read against Kalshi lost most rounds (the \"10 minutes left\" score was still at 0). The hourly Kalshi test ran every 16 minutes, and the live labs lost what they had in memory each time.",
    "Fixed: the server now saves everything as ONE save, so it should stay up for hours or days. The board keeps its snapshots through a real restart and never shows an empty round. The server also refreshes the nightly test files by itself every 30 minutes, and restarts itself if it ever freezes for 20 minutes.",
    "No call, bet or trading rule changed. To check tonight: the board score for \"10 minutes left\" starts counting, and the server restarts only when new code is added."
-  ]
- },
- {
-  "date": "Dec 21",
-  "title": "Crowd signal: tested on 3 earlier years, it loses. Kalshi Zone bet stopped (v12.89)",
-  "items": [
-   "Crowd signal: the same rule was run on June 2023 to June 2026, years it had never seen. 1,213 trades, 31% won, -$38 a trade per Bitcoin after cost, up in only 1 of 6 half-years. The good results are only from mid-July 2026 on. The Crowd card now says \"Not proven: practice only\" with every half-year. The robot keeps practicing it with fake money.",
-   "The \"Ready for real money?\" meter has a new line for this, so it cannot say ready while Crowd fails the earlier years.",
-   "Kalshi robot: the bet on Zone fills is stopped. The old past test priced it 7 cents too cheap (18c, while the robot really paid 25c). At a fair price the +$986 past profit shrinks to +$70, which is luck size, and live it won 10 of 32 (-$143). The lab rules keep betting on paper.",
-   "Also tested and not added: holding Crowd 48 hours, skipping repeat zone breaks on Kalshi (BRK), and a slow Bitcoin trend system from a 2025 research paper (about 22% a year since 2016, but -3% since the paper came out)."
   ]
  }
 ]
