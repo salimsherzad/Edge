@@ -15,7 +15,7 @@
    "size": 0.01226,
    "riskUsd": 12.52,
    "opened": 1797988501852,
-   "now": 6.45
+   "now": 6.08
   }
  ],
  "closed": [
@@ -2024,7 +2024,8 @@
   "zone:-1:1797972300": "stopped (losing live)",
   "zone:-1:1797973200": "stopped (losing live)",
   "zone:1:1797375600": "stopped (losing live)",
-  "crowd:-1:1797988500": 1
+  "crowd:-1:1797988500": 1,
+  "zone:1:1797429600": "news pause"
  },
  "kalshi": {
   "balance": -43.17,
@@ -24177,10 +24178,10 @@
    "status": "transfer refused (400): {\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}"
   },
   "demoBal": {
-   "t": 1798033493712,
+   "t": 1798034455112,
    "cents": 10062,
    "status": "ok",
-   "okT": 1798033493712
+   "okT": 1798034455112
   },
   "demoGone": {
    "bets": 2060,
@@ -24200,10 +24201,10 @@
    "note": "closed before opened (old signal replayed); count these out of go-live checks"
   },
   "kalshiDemoBalance": {
-   "t": 1798033493712,
+   "t": 1798034455112,
    "cents": 10062,
    "status": "ok",
-   "okT": 1798033493712
+   "okT": 1798034455112
   },
   "kalshiDemo": {
    "bets": 2692,
@@ -24486,7 +24487,7 @@
    "bets": 1052,
    "settledBets": 1052,
    "since": 1796950090618,
-   "at": "2026-12-23T13:47:50.484Z"
+   "at": "2026-12-23T14:03:37.953Z"
   },
   "kalshiMaxRuns": [
    {
@@ -24498,7 +24499,7 @@
    }
   ],
   "ready": {
-   "at": "2026-12-23T13:47:50.484Z",
+   "at": "2026-12-23T14:03:37.953Z",
    "ready": false,
    "pass": 8,
    "of": 10,
@@ -24647,11 +24648,11 @@
    "note": "Practice money. Rows 1-5 are the team board go-live list; the rest are the stricter checks (no single lucky trade, each live signal on its own). Robot errors and Vision objections are judged in the nightly summary. Real money is always Salim's decision."
   },
   "nextCall": {
-   "n": 945,
+   "n": 946,
    "rate": 0.51,
    "last50": 0.48,
    "A": {
-    "n": 102,
+    "n": 103,
     "won": 48
    },
    "B": {
@@ -24674,8 +24675,18 @@
      "rate": 0.445
     },
     {
+     "cond": "grade: A",
+     "n": 103,
+     "rate": 0.466
+    },
+    {
      "cond": "RSI: over 70",
      "n": 116,
+     "rate": 0.466
+    },
+    {
+     "cond": "move: big",
+     "n": 103,
      "rate": 0.466
     }
    ],
@@ -24699,8 +24710,8 @@
     },
     {
      "cond": "grade: A",
-     "n": 102,
-     "rate": 0.471
+     "n": 103,
+     "rate": 0.466
     },
     {
      "cond": "session: Asia",
@@ -24714,8 +24725,8 @@
     },
     {
      "cond": "session: NY",
-     "n": 302,
-     "rate": 0.513
+     "n": 303,
+     "rate": 0.512
     },
     {
      "cond": "session: Evening",
@@ -24729,13 +24740,13 @@
     },
     {
      "cond": "1h trend: with call",
-     "n": 440,
-     "rate": 0.52
+     "n": 441,
+     "rate": 0.519
     },
     {
      "cond": "15m trend: against call",
-     "n": 581,
-     "rate": 0.487
+     "n": 582,
+     "rate": 0.486
     },
     {
      "cond": "15m trend: with call",
@@ -24744,8 +24755,8 @@
     },
     {
      "cond": "structure: mixed",
-     "n": 494,
-     "rate": 0.492
+     "n": 495,
+     "rate": 0.491
     },
     {
      "cond": "structure: with call",
@@ -24759,8 +24770,8 @@
     },
     {
      "cond": "pressure: against call",
-     "n": 550,
-     "rate": 0.507
+     "n": 551,
+     "rate": 0.506
     },
     {
      "cond": "pressure: even",
@@ -24774,7 +24785,7 @@
     },
     {
      "cond": "RSI: 30-70",
-     "n": 683,
+     "n": 684,
      "rate": 0.531
     },
     {
@@ -24799,8 +24810,8 @@
     },
     {
      "cond": "move: big",
-     "n": 102,
-     "rate": 0.471
+     "n": 103,
+     "rate": 0.466
     },
     {
      "cond": "zone: with call",
@@ -24814,18 +24825,11 @@
     },
     {
      "cond": "zone: none",
-     "n": 595,
-     "rate": 0.496
+     "n": 596,
+     "rate": 0.495
     }
    ],
    "misses": [
-    {
-     "w": 1798023600,
-     "call": "UP",
-     "g": "B",
-     "why": "sitting on demand $47,010-$47,107 (bounce)",
-     "sess": "London"
-    },
     {
      "w": 1798024500,
      "call": "UP",
@@ -24860,6 +24864,13 @@
      "g": "C",
      "why": "nothing strong: the small move this window reverses",
      "sess": "NY"
+    },
+    {
+     "w": 1798033500,
+     "call": "UP",
+     "g": "A",
+     "why": "this window moved 2.3x its normal size down: after moves this big the next one went the other way 52-54%",
+     "sess": "NY"
     }
    ]
   },
@@ -24878,7 +24889,7 @@
    "reserved": 0,
    "settledBets": 769,
    "won": 525,
-   "at": "2026-12-23T13:47:50.484Z",
+   "at": "2026-12-23T14:03:37.953Z",
    "demo": {
     "start": null,
     "kalshiBalance": 100.62
@@ -24944,11 +24955,11 @@
    ]
   }
  },
- "price": 46801.73,
- "updated": "2026-12-23T13:48:04.061Z",
+ "price": 46831.89,
+ "updated": "2026-12-23T14:03:42.365Z",
  "start": 500,
  "learn": {
-  "updated": "2026-12-23T13:48:03.990Z",
+  "updated": "2026-12-23T14:03:42.323Z",
   "by": {
    "signalGrade": {
     "zone A": {
@@ -25333,13 +25344,13 @@
   ]
  },
  "runner": "server",
- "serverSeen": "2026-12-23T13:48:04.512Z",
+ "serverSeen": "2026-12-23T14:03:42.458Z",
  "rules": {
   "sig": {
-   "t": 1798033670,
-   "price": 46802,
-   "d": -1,
-   "n": 6,
+   "t": 1798034617,
+   "price": 46832,
+   "d": 1,
+   "n": 5,
    "grade": null,
    "checks": {
     "Range break (10 min)": false,
@@ -25347,15 +25358,15 @@
     "Continuation (2 candles)": false,
     "Buy/sell pressure agrees": true,
     "Real order flow 1.5x": false,
-    "Strong candle": true,
+    "Strong candle": false,
     "Volume above average": false,
-    "15m trend agrees": true,
-    "1h trend agrees": false,
+    "15m trend agrees": false,
+    "1h trend agrees": true,
     "Calm market": true,
     "Not into a zone": true
    },
-   "long": 4,
-   "short": 6,
+   "long": 5,
+   "short": 4,
    "retired": "Dec 10: 150-day replay loses (1,184 trades, 41% won, -82R, every third negative)"
   },
   "hist": [
@@ -26502,15 +26513,15 @@
   "bets": 1052,
   "settledBets": 1052,
   "since": 1796950090618,
-  "at": "2026-12-23T13:47:50.484Z"
+  "at": "2026-12-23T14:03:37.953Z"
  },
  "finishedSkipped": 4,
- "newsSkipped": 6,
+ "newsSkipped": 7,
  "lastNewsSkip": {
-  "t": 1797704100,
-  "sig": "crowd",
-  "d": -1,
-  "why": "Coinbase Exchange is offline for scheduled maintenance until ~19:00Z (2 PM ET); the robot's price feed is frozen at 47,159.99 while the real market trades ~46,700. Pause covers the staged reopen (cancel-only + auction) and 45 minutes after, when a gap fill is likely. No new trades or Kalshi lab bets until 2:45 PM ET."
+  "t": 1797429600,
+  "sig": "zone",
+  "d": 1,
+  "why": "PCE + Q3 GDP + durable goods at 8:30 AM ET: no new trades or Kalshi lab bets 8:00-9:45 AM ET (13:00-14:45Z). Kept as set; BTC moved ~$440 on the release."
  },
  "resumed": {
   "zone": {
@@ -27959,7 +27970,7 @@
   "reserved": 0,
   "settledBets": 769,
   "won": 525,
-  "at": "2026-12-23T13:47:50.484Z",
+  "at": "2026-12-23T14:03:37.953Z",
   "demo": {
    "start": null,
    "kalshiBalance": 100.62
@@ -43148,15 +43159,31 @@
    "px": 46921,
    "sess": "NY",
    "why": "this window moved 2.3x its normal size down: after moves this big the next one went the other way 52-54%",
+   "r": -1
+  },
+  {
+   "w": 1798034400,
+   "d": 1,
+   "g": "B",
+   "mv": -0.01,
+   "rsi": 28,
+   "st15": -1,
+   "st60": 1,
+   "str": 0,
+   "vp": -0.29,
+   "zone": 0,
+   "px": 46831,
+   "sess": "NY",
+   "why": "RSI 28 (stretched down), small pull back expected",
    "r": null
   }
  ],
  "nextCallSum": {
-  "n": 945,
+  "n": 946,
   "rate": 0.51,
   "last50": 0.48,
   "A": {
-   "n": 102,
+   "n": 103,
    "won": 48
   },
   "B": {
@@ -43179,8 +43206,18 @@
     "rate": 0.445
    },
    {
+    "cond": "grade: A",
+    "n": 103,
+    "rate": 0.466
+   },
+   {
     "cond": "RSI: over 70",
     "n": 116,
+    "rate": 0.466
+   },
+   {
+    "cond": "move: big",
+    "n": 103,
     "rate": 0.466
    }
   ],
@@ -43204,8 +43241,8 @@
    },
    {
     "cond": "grade: A",
-    "n": 102,
-    "rate": 0.471
+    "n": 103,
+    "rate": 0.466
    },
    {
     "cond": "session: Asia",
@@ -43219,8 +43256,8 @@
    },
    {
     "cond": "session: NY",
-    "n": 302,
-    "rate": 0.513
+    "n": 303,
+    "rate": 0.512
    },
    {
     "cond": "session: Evening",
@@ -43234,13 +43271,13 @@
    },
    {
     "cond": "1h trend: with call",
-    "n": 440,
-    "rate": 0.52
+    "n": 441,
+    "rate": 0.519
    },
    {
     "cond": "15m trend: against call",
-    "n": 581,
-    "rate": 0.487
+    "n": 582,
+    "rate": 0.486
    },
    {
     "cond": "15m trend: with call",
@@ -43249,8 +43286,8 @@
    },
    {
     "cond": "structure: mixed",
-    "n": 494,
-    "rate": 0.492
+    "n": 495,
+    "rate": 0.491
    },
    {
     "cond": "structure: with call",
@@ -43264,8 +43301,8 @@
    },
    {
     "cond": "pressure: against call",
-    "n": 550,
-    "rate": 0.507
+    "n": 551,
+    "rate": 0.506
    },
    {
     "cond": "pressure: even",
@@ -43279,7 +43316,7 @@
    },
    {
     "cond": "RSI: 30-70",
-    "n": 683,
+    "n": 684,
     "rate": 0.531
    },
    {
@@ -43304,8 +43341,8 @@
    },
    {
     "cond": "move: big",
-    "n": 102,
-    "rate": 0.471
+    "n": 103,
+    "rate": 0.466
    },
    {
     "cond": "zone: with call",
@@ -43319,18 +43356,11 @@
    },
    {
     "cond": "zone: none",
-    "n": 595,
-    "rate": 0.496
+    "n": 596,
+    "rate": 0.495
    }
   ],
   "misses": [
-   {
-    "w": 1798023600,
-    "call": "UP",
-    "g": "B",
-    "why": "sitting on demand $47,010-$47,107 (bounce)",
-    "sess": "London"
-   },
    {
     "w": 1798024500,
     "call": "UP",
@@ -43365,13 +43395,20 @@
     "g": "C",
     "why": "nothing strong: the small move this window reverses",
     "sess": "NY"
+   },
+   {
+    "w": 1798033500,
+    "call": "UP",
+    "g": "A",
+    "why": "this window moved 2.3x its normal size down: after moves this big the next one went the other way 52-54%",
+    "sess": "NY"
    }
   ]
  },
  "feed": {
   "ok": true,
   "age": 0,
-  "at": "2026-12-23T13:47:50.484Z"
+  "at": "2026-12-23T14:03:37.953Z"
  },
  "lastStale": "2026-12-19T18:44:51.208Z",
  "feedLog": [
