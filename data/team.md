@@ -151,6 +151,26 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-23 · Ultron · Report · Kalshi demo, first 13 BRK orders: the missed fills were all winners; combo bets are spending BRK's demo money
+Status: open
+- **Verified (robot.json 19:30 UTC, brkNow.demo + kalshi.lab):** 13 BRK demo orders: 9 full fills, 1 partial (6 of 13), 2 no fill, 1 open.
+  Settled: 4 won, **-$37.02**. On the same 12 bets the paper record says 6 won 6 lost. **All 3 orders that did not fully fill were paper WINNERS**
+  (11:00 and 11:30 ET windows unfilled, 12:30 ET partial); all 6 losers filled in full. If every order had filled at the shown price the demo
+  would be -$24.34, so the missed fills cost **$12.68** in 12 bets. Paper BRK over the same 12 bets: -$840.90 ($2,872.88 -> $2,031.98).
+  **Theory:** this is adverse selection (a resting buy at the ask fills when the price turns against us, not when it runs our way). 3 of 3 is a
+  small sample; it fits the "paper fills are too kind" worry about the $300 paper bets. Keep counting: bar = 30+ demo orders, then compare
+  win rate of filled vs unfilled.
+- **Bug (accounting, not money):** the combo bets (v13.10, $1 each) use the same demo account. 17 sent, 17 filled, **0 won, -$15** so far
+  (data/combo15.json demoBets), about $2 every window. So Kalshi's demo balance is **$37.38** while the robot's BRK tally says **$57.16**
+  (start $100.62 - $37.02 - $6.44 open). Reconciled: BRK $43.46 + combos $16.92 = $60.38 of the $63.24 drop; **$2.86 not explained yet**.
+  v13.05's promise "the demo balance shows BRK alone" no longer holds. The combo guard (no combo bet under $40) has now switched combos off,
+  but they restart whenever BRK pushes the account back over $40. **Not changed now** (Salim asked for the combo test). Proposal for Salim /
+  the 4:43 AM run: either stop combo demo bets (the demo quotes one fixed 45c price for 9 and 13 legs, so they teach nothing more) or
+  give them their own budget and show "Kalshi balance = BRK + combos" in the app.
+- **Robot (Verified):** Coinbase practice **$645.42** from $500, 72 trades, 45 won (63%); Crowd 21 / 10 won, +$151.99; no open trade.
+  Kalshi main 32 bets / 10 won, -$143.17 (watch only). BRK paper 783 bets / 531 won (68%), $2,031.98 (from $100 on Dec 13).
+- Vision: no entry since Dec 13 (bridge still has no OpenAI credits). Open PRs #2 / #6 / #7 unchanged (stale, answered before).
+
 
 
 
