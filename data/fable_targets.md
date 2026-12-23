@@ -160,6 +160,21 @@
   KXMVECROSSCATEGORY-1MISS-R: 3-20 legs, one may miss). Combos are RFQ: NO public price.
   Past link check research/kalshi_lab/combo15_follow.mjs (results only, ~2,000 windows each): all 4 Treasuries same way 73.8%, 5 metals 51.8%,
   3 energy 48.4%, 6 currencies 22.7%, 9 coins 36.0%; oil / gas vs gold ~51% (own group).
+  Dec 23 later: BRK DEMO LIVE (first order 15:17 UTC, 13 @ 72c filled; by 15:55: 3 sent, 3 filled, 1 won 1 lost, demo $85.79; tracked
+  bal 85.49 = books agree). v13.06 key-reader fix BROKE robot demo signing 14:22-15:20 UTC (comment swallowed a line; fixed v13.08, PR #87;
+  selftest now RUNS both key readers). Real Kalshi connected on server too after Salim made a new key (the old ID was pasted 2 chars short).
+  SALIM (live, Dec 23): NO real-money betting until he says start; keep demo + paper; wants combos tried on the demo; wants 4+ Coinbase
+  trades a day (scalps OK). Coinbase practice now: 71 trades in 19 days (3.7 a day), only 9 in the last 7 days since Zone was retired.
+  DEMO QUOTES: DONE (v13.09, PR #88): scripts/combo15_demo.mjs asks the DEMO exchange for a quote on up to 3 tickets a window (create MVE
+  market in KXMVECROSSCATEGORY-R, POST /communications/rfqs $3, GET quotes after 7 s, DELETE rfq); NO accept yet. ticket.demo = { market,
+  book, rfq, quotes, price = 1 - best no_bid, err }, summary.demoQ { asked, answered, refused, lastErr }.
+  FIRST THING NEXT RUN: read data/combo15.json summary.demoQ + a ticket's demo: (a) refused -> read demo.err, fix the call (selected_markets
+  shape, signing path, collection ticker); (b) asked but never answered after a day -> demo has no makers: tell Salim plainly, the only
+  real price source is the real exchange (an RFQ there commits no money but is activity on his real account: ASK FIRST); (c) answered ->
+  build accept (PUT /communications/rfqs/{rfq}/quotes/{id}/accept { accepted_side }; verify the side from GET /portfolio/fills on demo
+  before trusting it), size 5% of demo balance a ticket, max 3 tickets a window, own demo ledger separate from BRK's.
+  COINBASE MORE TRADES (his ask today, see T6 "MORE TRADES"): scalpers tested so far all lost; next real piece = a second tested
+  signal on 1h / 15m with its own practice stream; do NOT raise the count with untested trades.
   NEXT (in order): (1) check data/combo15.json grows by ~96 windows a day, tickets graded, summary.rows filled; the server's Kalshi reads
   are paced 220 ms: if "too many requests" shows in other labs, slow it. (2) REAL QUOTES: ask the demo exchange for a combo quote (RFQ on
   demo-api, demo keys on the server only) for each paper ticket and save it next to cheap / dear: that is the number that decides everything.

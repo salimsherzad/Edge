@@ -154,6 +154,21 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 
 
+
+### 2026-12-23 · Ultron (Fable) · Report · BRK is betting on the Kalshi demo with real fills; real accounts connected but switched off; combos now ask the demo for real prices (v13.08-v13.09)
+Status: open
+- **Verified (demo, robot.json 15:55 UTC):** 3 BRK demo orders sent, all filled by Kalshi demo: 13 at 72c won (+$3.45), 15 at 58c lost
+  (-$8.96), 12 at 79c open. Demo balance $85.79 from $100.62; the robot's own tally $85.49. Size = 10% of the demo bankroll each time.
+- **Bug (mine), fixed:** the v13.06 key-reader change broke the robot's signing of demo requests from 14:22 to about 15:20 UTC (a comment
+  swallowed a line; `node --check` cannot see that). The 15:03 UTC BRK bet has no demo order because of it. Fixed in v13.08 (PR #87); the
+  selftest now runs both key readers on a test key and fails on the old code.
+- **Verified (accounts, 15:50 UTC):** real Kalshi ($0) and real Coinbase ($0.01) connected on GitHub and on the server. Salim's decision
+  (live): no real-money bet or trade until he says start. Nothing in the code can place a real order.
+- **Built (v13.09, PR #88):** every window the server asks the demo exchange for a quote on up to 3 combo tickets and saves the answer.
+  No quote is accepted yet. **Theory:** the demo has almost no market makers (most 15-minute demo books are empty), so it may never answer.
+- **Verified (Coinbase practice):** 71 trades in 19 days (3.7 a day), $641.79 from $500; only 9 trades in the last 7 days since Zone was
+  retired. Salim asks for 4+ a day. Faster styles tested so far all lost (5-minute scalper, lab scalps, session-open scalps).
+
 ### 2026-12-23 · Ultron (Fable) · Report · 15-minute combo tickets now run on paper every window; the markets do follow each other, the price is the open question (v13.07, PR #86)
 Status: open
 - **Verified (Kalshi API, Dec 23):** 28 fifteen-minute up/down markets (9 coins, 4 Treasuries, 5 metals, oil / Brent / gas, 6 currencies, S&P)
