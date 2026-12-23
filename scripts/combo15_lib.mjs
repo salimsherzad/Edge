@@ -25,7 +25,10 @@ export const SERIES = Object.values(GROUPS).flatMap(g => g.legs);
 export const groupOf = s => Object.keys(GROUPS).find(k => GROUPS[k].legs.includes(s));
 // FIXED on Dec 23 before any ticket was graded. A change = a new style id with its record from zero.
 export const RULE = { minuteFrom: 4, minuteTo: 7, minAsk: 0.55, maxAsk: 0.93, maxSpread: 0.06, stake: 0.05, start: 100, fee: 0.07 };
-export const STYLES = { FAV: 'Strongest favorites, any market', CRYPTO: 'Coins on Bitcoin\'s side', MACRO: 'Treasuries, metals, energy, currencies on their leader\'s side', MIX: 'Coins + the rest together' };
+export const STYLES = { FAV: 'Strongest favorites, any market', CRYPTO: 'Coins on Bitcoin\'s side', MACRO: 'Treasuries, metals, energy, currencies on their leader\'s side', MIX: 'Coins + the rest together',
+  // v13.11 (Dec 23, Salim: "any number of styles and legs"): three SHORT styles, fixed before the past test (research/kalshi_lab/combo15_past.mjs) was run.
+  // New ids = their records start from zero; the four styles above are unchanged. They are added AFTER the old four, so the demo bets (first 3 tickets) stay the same.
+  TOP5: 'The 5 strongest favorites', TOP8: 'The 8 strongest favorites', RATES: 'Treasuries only, on the 10-year\'s side (3-4 legs)' };
 const r4 = x => +x.toFixed(4);
 
 // one market from Kalshi -> a leg candidate: the side the price favors, what that side costs, and whether it may be used
@@ -43,6 +46,7 @@ export function buildTickets(legs) { const ok = legs.filter(l => l && l.ok), by 
   mk('FAV', ok.slice().sort((a, b) => b.ask - a.ask || (a.s < b.s ? -1 : 1)), 5, 12);
   const cr = follow('crypto'), mac = [...follow('rates'), ...follow('metals'), ...follow('energy'), ...follow('fx')].sort((a, b) => b.ask - a.ask || (a.s < b.s ? -1 : 1));
   mk('CRYPTO', cr, 5, 9); mk('MACRO', mac, 5, 15); mk('MIX', [...cr, ...mac].sort((a, b) => b.ask - a.ask || (a.s < b.s ? -1 : 1)), 8, 20);
+  { const fav = ok.slice().sort((a, b) => b.ask - a.ask || (a.s < b.s ? -1 : 1)); mk('TOP5', fav, 5, 5); mk('TOP8', fav, 8, 8); mk('RATES', follow('rates'), 3, 4); }
   return out; }
 
 // grade one ticket: res = { series: 'yes' | 'no' }. null = a leg has no result yet. miss = number of losing legs.
