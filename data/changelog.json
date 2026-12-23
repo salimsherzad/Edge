@@ -1,6 +1,14 @@
 [
  {
   "date": "Dec 23",
+  "title": "Connection check reads a key even when extra text was pasted with it (v13.06)",
+  "items": [
+   "The real Kalshi key was saved on GitHub but the check said \"private key not readable\". A key pasted together with other text in front of it or behind it (for example the key ID) could not be read. The robot now uses only the part from BEGIN to END.",
+   "If the key is still not readable after this, it was cut short when pasted and needs to be pasted again."
+  ]
+ },
+ {
+  "date": "Dec 23",
   "title": "BRK now also bets on your Kalshi demo account: 10% of the demo balance a bet (v13.05)",
   "items": [
    "The demo account is connected and the robot sees your $100.62 of demo money.",
@@ -180,15 +188,6 @@
    "New separate page (button \"15-minute markets · UP or DOWN\" on the Trade screen, or open live15.html directly): only the name and a big UP or DOWN with Kalshi's live percentage. Four buttons like on Kalshi: Crypto (Bitcoin, Ethereum, Solana, XRP, Dogecoin, BNB, Hyperliquid, Zcash), Commodities (gold, silver, WTI oil, Brent oil, copper, natural gas, platinum, palladium), FX (euro, pound, yen, Australian and Canadian dollar) and Treasuries. A clock shows when this 15 minutes ends.",
    "Fifth button \"vs Bitcoin\": three sections. Measured from Kalshi's own results of the last 2 months (about 6,100 fifteen-minute rounds): WITH Bitcoin = Ethereum (same side 84 of 100 times), BNB 81, Solana 80, Dogecoin 79, XRP 77, Hyperliquid 73, Zcash 73. OPPOSITE = none. ON ITS OWN = everything else: silver 63, copper 62, platinum 61, gold 60 lean a little with Bitcoin; euro 53, oil 50-51, natural gas 50, Canadian dollar 48 have no link (50 is a coin flip).",
    "The groups are re-measured every night, so a market moves to another section by itself if its behaviour changes. The percentage is Kalshi's price (what people pay right now), not our prediction. It reaches the phone about a minute after Kalshi, because a phone cannot read Kalshi directly and our server passes it on."
-  ]
- },
- {
-  "date": "Dec 21",
-  "title": "Zone trade with cheaper \"waiting\" orders: tested, still no profit (v12.86)",
-  "items": [
-   "Trade > Strategy lab has a new box: \"Zone with cheaper waiting orders\". A Zone trade waits at its price to get in and waits again at its target, and waiting orders pay a smaller fee than orders that hit the market. So the question was: is the flat $30 per Bitcoin we charge in every test too harsh, and would real, cheaper fees leave a profit?",
-   "Answer: no. Counted strictly (a waiting target only counts when the price goes $5 past it; a stop sells $10 worse than its price), the four Zone versions make only +$1 to +$12 a trade BEFORE any fee this year, and they LOSE before any fee in the year before (-$9 to -$36). At 0.02% each side they lose $18 to $28 a trade this year and $50 to $77 the year before. Even with a 0% fee for waiting orders, none is up in both years.",
-   "So the fee was not the whole problem: there is no edge to protect. The Zone trade stays retired. The test re-runs every night by itself. No robot rule changed."
   ]
  }
 ]
