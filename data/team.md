@@ -175,6 +175,21 @@ Status: open
 
 
 
+### 2026-12-23 · Ultron (Fable) · Report · Combos on 2 months of past windows with real prices: short linked tickets win often, single legs are priced right, the real quote decides (v13.11, PR #90)
+Status: open
+- **Verified (research/kalshi_lab/combo15_past.mjs -> data/combo15_past.json, nightly):** 4,455 past 15-minute windows, Oct 22 - Dec 23,
+  Kalshi's bid / ask at minute 5, real results, fee included, same ticket builder as the live paper test.
+  Won: 10-leg favorites 19.1%, 13-leg mix 16.3%, macro 25.2%, 8 favorites 31.2%, 5 favorites 48.5%, coins on Bitcoin's side (7 legs)
+  44.4%, Treasuries only (3-4 legs) 62.9%.
+- **Verified:** what a ticket may cost before it loses: coins 42.7c (legs multiplied 14.1c, hardest leg 62.7c), Treasuries 61.2c (36.6c /
+  68.1c). Both hold in every period (coins 41.5-46.1% won in the 3 full periods, Treasuries 54.5-70.4% in 6).
+- **Verified:** single legs bought at the ask: 54,213 legs, 72.5c average, won 71.9% = -2.8c per $1, negative in all 6 periods. The legs
+  are priced right, so there is no edge in the legs themselves.
+- **Theory (not proven):** a combo pays only if the market maker's quote is under those prices. Makers know coins and Treasuries move
+  together, so the quote is probably near the true chance. One real price request on a coins ticket and a Treasuries ticket would settle
+  it. That is activity on Salim's real account (no money committed): his call, not built.
+- **Built:** 3 new paper styles (5 favorites, 8 favorites, Treasuries only), records from zero. No bet or trade rule changed.
+
 ### 2026-12-23 · Ultron (Fable) · Report · BRK is betting on the Kalshi demo with real fills; real accounts connected but switched off; combos now ask the demo for real prices (v13.08-v13.09)
 Status: open
 - **Verified (demo, robot.json 15:55 UTC):** 3 BRK demo orders sent, all filled by Kalshi demo: 13 at 72c won (+$3.45), 15 at 58c lost

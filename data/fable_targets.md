@@ -179,6 +179,21 @@
   1 lost, -$1.97), 2 CANCELLED UNFILLED (the paper version counted them as filled: first fill-honesty evidence, but demo books are thin).
   SALIM (live, later): free hand on demo + paper: any number of combo styles and legs, any Kalshi category with a short wait (minutes /
   hours, not days), sports tickets on demo if possible, more Coinbase trades; "just make money"; work with Vision. Real money stays OFF.
+  PAST TEST WITH PRICES + SHORT STYLES: DONE Dec 23 (v13.11, PR #90) = NEXT BUILDS (a) + (c). research/kalshi_lab/combo15_past.mjs (nightly
+  step in learn.yml, 25 min limit; cache data/combo15_past_cache.json.gz is in data/ so the workflow keeps it and fetches only new windows;
+  Kalshi counts candles as markets x minutes per request, max 10,000) -> data/combo15_past.json; app combo box "Past test with real prices".
+  Same buildTickets on Kalshi's bid / ask at minute 5, real results, 4,455 windows Oct 22 - Dec 23, 6 periods, fee in:
+  FAV 10.1 legs won 19.1% (cheap 8.3c, break-even 18.1c, dear 64.5c, room 14.5%); CRYPTO 7 legs 44.4% (14.1 / 42.7 / 62.7c, room 58.1%, worst
+  period 53.8%); MACRO 25.2% (room 23.7%); MIX 13.3 legs 16.3% (room 17.8%); TOP5 48.5% (37.4 / 46.8 / 75.6c, room 22.3%); TOP8 31.2%
+  (room 19.8%); RATES 3.6 legs 62.9% (36.6 / 61.2 / 68.1c, room 79.1%, worst 58.9%). SINGLE LEGS at the ask: 54,213, 72.5c, won 71.9% =
+  -2.8c per $1, negative in all 6 periods = legs priced right. Bar fixed before the run (300+ tickets, room >= 25%, >= 10% every period):
+  CRYPTO + RATES "worth a real quote". NOT AN EDGE: room = how much the legs move together; a maker who prices that in leaves nothing.
+  New paper styles TOP5 / TOP8 / RATES (ids appended, records from zero; demo bets still take the first 3 tickets = FAV, CRYPTO, MACRO).
+  NEXT check: combo15.json summary.rows has 7 styles after the server redeploys (RATES only in Treasury hours); combo15_past.json 'updated'
+  = today after the nightly learn run and the cache grows by ~96 windows. NEXT work: (1) ASK SALIM for one real-exchange quote on a CRYPTO
+  and a RATES ticket (commits no money; the only number that settles it: under 42.7c / 61.2c = worth a paper record at real quotes);
+  (2) point the demo bets at CRYPTO / RATES / TOP5 instead of FAV / MACRO (practice only, demo price is a fixed 45c); (3) one-leg-miss
+  price fence (miss1 rates are in the file: CRYPTO 15.6%, RATES 9.7%).
   NEXT BUILDS (one per run): (a) more paper styles side by side: 5 / 8 / 12 / 20 legs, Treasuries-only, one-leg-miss; (b) sports tickets on
   demo through the same RFQ steps (kalshi_combo.mjs legs -> KXMVESPORTSMULTIGAMEEXTENDED-R); (c) past test WITH prices for the combo styles
   (Kalshi 1-min candles at minute 5); (d) Coinbase second signal, tested; (e) real-exchange quote only with Salim's OK.
@@ -886,3 +901,4 @@
 - Dec 22 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 22:06 UTC, lead lab 22:06 UTC leader OKX, sports robot 21:41 UTC OK: h2h + prob + tickets + board_check + combos for Dec 22 (3 games), learn 16:56 UTC OK, news 21:54 UTC, selftest PASS 234 before / 237 after). MG second check 395 fills, 221 of 150 windows, day 4 of 7, +2.3c (halves +6.1 / +0.1, t 0.98): still fading, touched nothing. Open PRs #2 / #6 / #7 old, left. Did T3 hour lab (v13.00, PR #80: shadow, no result yet). Next run: check data/lead_hour.json on 'live', then T1 / T2 upkeep (engine fresh days, price mix, book value) or T0 (other leagues).
 - Dec 22 (5th run): all alive (kalshi_flow 02:13 UTC Dec 23, robot.json 02:01 UTC, sports robot 01:39 UTC OK: h2h + prob + tickets + board_check + combos + book_value for Dec 22 (3 games), learn 16:56 UTC OK, selftest PASS 237 before / 238 after). Hour lab on 'live': 4 of 150 hours, HG3 -4.4c (89 bets), HG5 +13c (27 bets, 4 hours = nothing yet), bid order -4.3c: touch nothing. Board follow-up: extra sports runs appear only after board commits (no loop). Open PRs #2 / #6 / #7 old, left. Did T2 picked-leg second try (v13.01, PR #81: not kept, search closed). Next run: T0 (other leagues: college basketball) or T1 upkeep (engine fresh days, price mix, book value V2 count); T2 next = NEXT 2 / 3 on prob_prices.
 - Dec 23 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:11 UTC, sports robot 04:39 UTC OK: h2h + prob for Dec 22 (3 games; Dec 23 not started yet), news 05:36 UTC, selftest PASS 238 before / 243 after). Vision bridge still fails (OpenAI credits, Salim's call). Open PRs #2 / #6 / #7 old, left. Did T0 college basketball head-to-head (v13.02, PR #82). Next run: check cbb_h2h.json after a sports run, then T1 upkeep (engine fresh days, price mix, book value V2 count) or T2 NEXT 2 / 3 on prob_prices; not T0 again.
+- Dec 23 (later run): all alive (kalshi_flow 18:14 UTC, robot.json 18:10 UTC, sports robot 17:44 UTC OK: h2h + nhl + cbb + prob for Dec 23, news 18:13 UTC, selftest PASS 255 before / 256 after). Did T9 past test with prices + short styles (v13.11, PR #90). Note: from this sandbox Node needs NODE_USE_ENV_PROXY=1 to reach Kalshi; a full first fetch took ~90 min here (cache is committed, so never needed again).
