@@ -1014,4 +1014,30 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!rb.includes('nd = Math.floor(0.1 * dbal / ask)') || !rb.includes("demoOrder({ ...bet, n: nd, demoFor: 'BRK' })") || rb.split('demoFor:').length !== 2) throw new Error('BRK demo size must be 10% of the demo bankroll; no other stream may claim the demo account');
     if (/api\.elections\.kalshi\.com[^'"`]*portfolio/.test(rb)) throw new Error('no order or account call may reach the real exchange');
     if (!app.includes('Same bets on the Kalshi demo account (fake money, real fills)')) throw new Error('app line missing'); }); }
+{ const C = await import('./combo15_lib.mjs'), fs = await import('node:fs'); // 15-minute combos (v13.07): paper tickets across Kalshi's 15-minute markets, graded at a cheap and a dear price
+  t('15-minute combos: legs, tickets, grading, two prices, paper only', () => {
+    if (JSON.stringify(C.RULE) !== '{"minuteFrom":4,"minuteTo":7,"minAsk":0.55,"maxAsk":0.93,"maxSpread":0.06,"stake":0.05,"start":100,"fee":0.07}') throw new Error('combo rule changed (a change = a new style id, record from zero)');
+    if (C.SERIES.length !== 28 || new Set(C.SERIES).size !== 28 || C.groupOf('KXSOL15M') !== 'crypto' || C.groupOf('KXUSDJPY15M') !== 'fx') throw new Error('markets');
+    const mk = (ya, yb) => ({ ticker: 'T', yes_ask_dollars: String(ya), yes_bid_dollars: String(yb) });
+    const up = C.legOf('KXBTC15M', mk(0.81, 0.8)), dn = C.legOf('KXETH15M', mk(0.2, 0.19)); if (up.side !== 'yes' || up.ask !== 0.81 || !up.ok || dn.side !== 'no' || dn.ask !== 0.81 || !dn.ok) throw new Error('favorite side / price ' + JSON.stringify([up, dn]));
+    if (C.legOf('KXBTC15M', mk(0.97, 0.96)).ok || C.legOf('KXBTC15M', mk(0.54, 0.5)).ok || C.legOf('KXBTC15M', mk(0.8, 0.7)).ok || C.legOf('KXBTC15M', mk(0, 0)) !== null) throw new Error('too sure / coin flip / wide price / no price must not be a leg');
+    // currencies are read as the dollar: EURUSD up = dollar down
+    if (C.dirOf({ s: 'KXEURUSD15M', side: 'yes' }) !== -1 || C.dirOf({ s: 'KXUSDJPY15M', side: 'yes' }) !== 1 || C.dirOf({ s: 'KXGOLD15M', side: 'no' }) !== -1) throw new Error('directions');
+    const L = (s, side, ask) => ({ s, t: s + '-X', side, ask, spread: 0.01, ok: ask >= 0.55 && ask <= 0.93 });
+    const legs = [L('KXBTC15M', 'yes', 0.9), L('KXETH15M', 'yes', 0.88), L('KXSOL15M', 'yes', 0.86), L('KXXRP15M', 'yes', 0.84), L('KXDOGE15M', 'yes', 0.82), L('KXBNB15M', 'no', 0.7), L('KXZEC15M', 'yes', 0.97),
+      L('KX10YRRATE15M', 'no', 0.8), L('KX2YRRATE15M', 'no', 0.78), L('KX5YRRATE15M', 'yes', 0.6), L('KXGOLD15M', 'yes', 0.96), L('KXSILVER15M', 'yes', 0.75), L('KXWTI15M', 'no', 0.9), L('KXEURUSD15M', 'yes', 0.7), L('KXUSDJPY15M', 'no', 0.72), L('KXUSDCAD15M', 'yes', 0.6)];
+    const T = C.buildTickets(legs), by = Object.fromEntries(T.map(t => [t.style, t])); if (!by.FAV || by.FAV.n !== 12 || !by.CRYPTO || !by.MACRO || !by.MIX) throw new Error('tickets ' + JSON.stringify(T.map(t => [t.style, t.n])));
+    const cs = by.CRYPTO.legs.map(l => l[0]).sort().join(); if (cs !== 'KXBTC15M,KXDOGE15M,KXETH15M,KXSOL15M,KXXRP15M') throw new Error('coins must be on Bitcoin\'s side, usable only: ' + cs); // BNB is against, ZEC too sure
+    const ms = by.MACRO.legs.map(l => l[0]).sort().join(); if (ms !== 'KX10YRRATE15M,KX2YRRATE15M,KXEURUSD15M,KXSILVER15M,KXUSDJPY15M,KXWTI15M') throw new Error('macro legs must follow their leader: ' + ms); // 5-year against the 10-year, USDCAD against the dollar read; oil leads its own group
+    if (Math.abs(by.CRYPTO.cheap - 0.9 * 0.88 * 0.86 * 0.84 * 0.82) > 1e-3 || by.CRYPTO.dear !== 0.82 || by.MIX.n !== 11 || T.some(t => t.n < 5 || t.n > 20 || !(t.cheap <= t.dear))) throw new Error('prices / sizes');
+    if (C.buildTickets(legs.slice(0, 4)).length) throw new Error('under 5 legs = no ticket');
+    const res = { KXBTC15M: 'yes', KXETH15M: 'yes', KXSOL15M: 'yes', KXXRP15M: 'yes', KXDOGE15M: 'no' }, g = C.gradeTicket(by.CRYPTO, res); if (g.won || g.miss !== 1 || C.gradeTicket(by.CRYPTO, { ...res, KXDOGE15M: 'yes' }).won !== true || C.gradeTicket(by.CRYPTO, { KXBTC15M: 'yes' }) !== null) throw new Error('grading: every leg must win; a missing result = not graded');
+    // money: $5 at 50c buys 10 contracts; win pays $10 -> +$5 minus fee 0.07 x 10 x 0.5 x 0.5 = 0.175; loss = -$5 - fee
+    if (C.payOf(5, 0.5, true) !== 4.825 || C.payOf(5, 0.5, false) !== -5.175) throw new Error('pay');
+    const tot = {}; C.addResult(tot, by.CRYPTO, { won: true, miss: 0 }); C.addResult(tot, by.CRYPTO, { won: false, miss: 1 }); const S = tot.CRYPTO; if (S.n !== 2 || S.won !== 1 || S.miss1 !== 1 || !(S.balCheap > S.balDear) || S.balDear >= 100) throw new Error('record ' + JSON.stringify(S));
+    const fol = C.addFollow({}, { KXBTC15M: 'yes', KXETH15M: 'yes', KXSOL15M: 'no', KXEURUSD15M: 'yes', KXUSDJPY15M: 'no', KXGBPUSD15M: 'no' }); if (fol.KXETH15M.join() !== '1,1' || fol.KXSOL15M.join() !== '1,0' || fol.KXUSDJPY15M.join() !== '1,1' || fol.KXGBPUSD15M.join() !== '1,0') throw new Error('follow table ' + JSON.stringify(fol));
+    const run = fs.readFileSync('scripts/combo15.mjs', 'utf8'), srv = fs.readFileSync('server/run.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
+    if (/portfolio|orders|KEY_ID|PRIVATE_KEY|method:\s*'POST'/.test(run) || !run.includes("K = 'https://api.elections.kalshi.com/trade-api/v2'")) throw new Error('the combo runner must be paper only: public reads, no keys, no orders');
+    if (!srv.includes("run('scripts/combo15.mjs')") || srv.split("'data/combo15.json'").length !== 4) throw new Error('server does not run / save the combo test');
+    if (!app.includes('15-minute combos (paper test)') || !app.includes("getJSON('data/combo15.json?t='") || !app.includes('Why two prices?')) throw new Error('app card missing'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
