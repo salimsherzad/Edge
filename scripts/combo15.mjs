@@ -5,6 +5,7 @@
 // Output: data/combo15.json. Run by hand: node scripts/combo15.mjs   (FORCE=1 ignores the minute rule, for a test run)
 import { readJSON, writeJSON, sleep } from './lib.mjs';
 import { GROUPS, SERIES, RULE, STYLES, legOf, buildTickets, gradeTicket, addResult, addFollow, summary } from './combo15_lib.mjs';
+import { askQuotes, haveKeys, bestBuy } from './combo15_demo.mjs'; // v13.09: asks the DEMO exchange what each ticket would cost (no bet is placed)
 const FILE = process.env.COMBO15_FILE || 'data/combo15.json', K = 'https://api.elections.kalshi.com/trade-api/v2', KEEP = 200, now = Date.now();
 if (!K.startsWith('https://api.elections.kalshi.com/trade-api/v2')) process.exit(1);
 // Kalshi allows only a few requests a second per address and the server has other readers: one request every 220 ms, wait and retry on "too many requests"
@@ -17,6 +18,10 @@ const wStart = Math.floor(now / 900e3) * 900e3, mm = (now - wStart) / 60e3, clos
 if ((process.env.FORCE || (mm >= RULE.minuteFrom && mm < RULE.minuteTo)) && !S.windows.some(w => w.w === wStart)) { const legs = [];
   for (const s of SERIES) { const j = await get(`/markets?series_ticker=${s}&status=open&limit=4`); const m = j && (j.markets || []).find(x => x.close_time === closeIso && x.status === 'active'); if (m) { const L = legOf(s, m); if (L) legs.push(L); } }
   const tickets = buildTickets(legs);
+  // DEMO QUOTES (v13.09): for up to 3 tickets ask Kalshi's demo exchange for a price and write down what the market makers answer
+  if (haveKeys() && tickets.length) { try { const tick = Object.fromEntries(legs.map(l => [l.s, l.t])), ev = Object.fromEntries(legs.map(l => [l.s, l.ev])); const n = await askQuotes(tickets, tick, ev), Q = (S.demoQ ||= { asked: 0, answered: 0, refused: 0, lastErr: null });
+      for (const t of tickets) { if (!t.demo) continue; if (t.demo.rfq) Q.asked++; else { Q.refused++; Q.lastErr = t.demo.err || null; } const b = bestBuy(t.demo.quotes); if (b != null) { t.demo.price = b; Q.answered++; } }
+      console.log('combo15: demo quotes asked', n, '| answered', tickets.filter(t => t.demo && t.demo.price != null).length, tickets.filter(t => t.demo && t.demo.err).map(t => t.demo.err).slice(0, 1).join('')); } catch (e) { console.log('combo15: demo quote error', e.message); } }
   S.windows.push({ w: wStart, at: now, minute: +mm.toFixed(1), seen: legs.length, legs: legs.map(l => [l.s, l.t, l.side, l.ask, l.spread, l.ok ? 1 : 0]), tickets });
   changed = true; console.log('combo15: window', closeIso, '|', legs.length, 'markets,', legs.filter(l => l.ok).length, 'usable legs,', tickets.length, 'tickets', tickets.map(t => t.style + ' ' + t.n).join(', ')); }
 
