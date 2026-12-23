@@ -969,4 +969,33 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!srv.includes("createHour({ prev: prevH, feed: () => LL.feed() })") || !srv.includes("putLive('data/lead_hour.json', LH.state(), 'Hour lab (server)')")) throw new Error('server does not run / save the hour lab');
     if (!ll.includes('return { tick, state, feed, get dirty()')) throw new Error('lead lab does not share its price feed');
     if (!app.includes('contents/data/lead_hour.json?ref=live') || !app.includes('1-hour market · the same test on the hourly Bitcoin bet') || !app.includes('${newsHtml}${hourHtml}')) throw new Error('app box missing'); }); }
+{ const TR = await import('./prob_trial_lib.mjs'), fs = await import('node:fs'); // new-days trial (v13.04): a past-test pass starts a trial, only a pass on new days switches an input on
+  t('Input trial: start + grade + fixed rule + verdict + wired', () => {
+    if (JSON.stringify(TR.RULE) !== '{"checkAt":[10,20,30,45,60],"minLines":20000,"dayShare":0.6,"t":2}') throw new Error('the trial rule was changed (a new number = a new rule, records from zero)');
+    const INP = { passed: true, switchOn: ['last1'], ran: '2026-12-22', days: 229, rows: [{ name: 'last1', label: 'last game vs his level', betterPeriods: 6, of: 6 }] }, known = ['layoff', 'last1', 'run2'], T = { trials: {} };
+    if (TR.startTrial({ trials: {} }, { ...INP, passed: false }, '2026-12-23', known) || TR.startTrial({ trials: {} }, { ...INP, switchOn: ['nope'] }, '2026-12-23', known)) throw new Error('started without a past-test pass / for an unknown input');
+    const a = TR.startTrial(T, INP, '2026-12-23', known); if (!a || a.id !== 'last1' || a.status !== 'trial' || a.since !== '2026-12-23' || TR.onList(T).length) throw new Error('start ' + JSON.stringify(a));
+    if (TR.startTrial(T, { ...INP, switchOn: ['layoff'] }, '2026-12-24', known)) throw new Error('second trial started while one runs');
+    // days: [n, live squared, candidate squared]; log errors move the same way
+    const mk = rows => Object.fromEntries(rows.map(([n, b, c], i) => [String(1000 + i), { n, sqB: b * n, sqC: c * n, lgB: 3 * b * n, lgC: 3 * c * n }]));
+    const good = Array.from({ length: 10 }, (_, i) => [3000, 0.17, 0.17 - 0.001 - 0.0001 * (i % 3)]), same = Array.from({ length: 60 }, () => [3000, 0.17, 0.17]), noisy = Array.from({ length: 60 }, (_, i) => [3000, 0.17, 0.17 + (i % 2 ? 0.002 : -0.0021)]);
+    const v1 = TR.verdict({ days: mk(good) }); if (v1.status !== 'on' || v1.at !== 10 || !v1.now.passed || v1.now.betterDays !== 10) throw new Error('clear gain must pass at 10 days ' + JSON.stringify(v1));
+    if (TR.verdict({ days: mk(good.slice(0, 9)) }).status !== 'trial' || TR.verdict({ days: mk(good.slice(0, 9)) }).next !== 10) throw new Error('no verdict before the first checkpoint');
+    if (TR.verdict({ days: mk(good.map(([n, b, c]) => [1500, b, c])) }).status !== 'trial') throw new Error('too few lines must not pass');
+    const v2 = TR.verdict({ days: mk(same) }), v3 = TR.verdict({ days: mk(noisy) }); if (v2.status !== 'dropped' || v3.status !== 'dropped' || v3.now.checks.luck || !v3.now.checks.forecast) throw new Error('no gain / a gain inside the noise must be dropped at 60 days ' + JSON.stringify([v2.status, v3]));
+    if (TR.verdict({ days: mk(noisy.slice(0, 30)) }).next !== 45) throw new Error('next checkpoint');
+    // a late start of the gain: fails at 10, passes at the 20-day checkpoint (not on day 19), and the verdict stays the same when more days arrive
+    const late = [...Array.from({ length: 6 }, () => [3000, 0.17, 0.1702]), ...Array.from({ length: 24 }, (_, i) => [3000, 0.17, 0.1685 - 0.0001 * (i % 2)])], v4 = TR.verdict({ days: mk(late.slice(0, 20)) }), v5 = TR.verdict({ days: mk(late) });
+    if (TR.check(Object.values(mk(late.slice(0, 10)))).passed || TR.verdict({ days: mk(late.slice(0, 19)) }).status !== 'trial' || v4.status !== 'on' || v4.at !== 20 || v5.status !== 'on' || v5.at !== 20) throw new Error('checkpoints ' + JSON.stringify([v4, v5]));
+    // grading: same lines for both, the candidate nearer to what happened has the lower error
+    const K = { c: 4, e: 0 }, kk = { pts: K, reb: K, ast: K, tpm: K, pra: K }, cal = { pts: null, reb: null, ast: null, tpm: null, pra: null }, got = { A: { pts: 22, reb: 8, ast: 6, tpm: 3, pra: 36 }, B: null };
+    const day = { base: { k: kk, cal }, cand: { k: kk, cal }, players: [{ p: 'A', b: { pts: 15, reb: 5, ast: 4, tpm: 2, pra: 24 }, c: { pts: 21, reb: 7.5, ast: 5.8, tpm: 2.8, pra: 34 } }, { p: 'B', b: { pts: 10, reb: 4, ast: 3, tpm: 1, pra: 17 }, c: { pts: 10, reb: 4, ast: 3, tpm: 1, pra: 17 } }] };
+    const g = TR.gradeDay(day, (p, k) => got[p] ? got[p][k] : null); if (g.pl !== 1 || g.n !== 29 || !(g.sqC < g.sqB) || !(g.lgC < g.lgB)) throw new Error('grade ' + JSON.stringify(g));
+    const g0 = TR.gradeDay({ ...day, players: [{ ...day.players[0], c: day.players[0].b }] }, (p, k) => got[p][k]); if (g0.sqB !== g0.sqC || g0.lgB !== g0.lgC) throw new Error('same numbers must grade the same');
+    T.trials.last1.days = mk(good); T.trials.last1.status = 'on'; if (TR.onList(T).join() !== 'last1' || TR.summary(T)[0].status !== 'on' || TR.summary(T)[0].days !== 10) throw new Error('on list / summary');
+    const eng = fs.readFileSync('scripts/prob_engine.mjs', 'utf8'), run = fs.readFileSync('scripts/prob_trial.mjs', 'utf8'), wf = fs.readFileSync('.github/workflows/sports.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
+    if (!eng.includes('for (const n of onList(TRIAL)) if (XTRA.includes(n)) OPT.x[n] = true;') || /INP\.switchOn/.test(eng)) throw new Error('the engine must switch inputs on only from finished trials');
+    if (wf.indexOf('node scripts/prob_trial.mjs') < wf.indexOf('node scripts/prob_engine.mjs') || wf.indexOf('node scripts/prob_trial.mjs') > wf.indexOf('node scripts/player_pages.mjs') || wf.split('node scripts/cbb_h2h.mjs').length !== 2) throw new Error('sports.yml: trial step must follow the engine; one college step');
+    if (!run.includes("writeJSON('data/sports/prob_trial.json', T)") || /robot\.json|connect/.test(run)) throw new Error('trial runner output');
+    if (!app.includes("'ON TRIAL'") || !app.includes('It changes no chance until it passes.') || !app.includes('J.inputs.trials || []')) throw new Error('app box missing'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
