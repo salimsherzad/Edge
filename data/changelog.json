@@ -1,6 +1,14 @@
 [
  {
   "date": "Dec 23",
+  "title": "Fixed: demo orders were blocked by my own mistake for about an hour (v13.08)",
+  "items": [
+   "The key-reader change in v13.06 broke the robot's signing of Kalshi demo requests (a comment swallowed one line of code). From 14:22 to about 15:20 UTC the robot could not read the demo balance or send a demo order, so the 15:03 UTC BRK bet went out on paper only.",
+   "Fixed, and the test suite now really runs the key reader with a test key, so this cannot pass unnoticed again."
+  ]
+ },
+ {
+  "date": "Dec 23",
   "title": "New: 15-minute combo tickets on paper, every window (v13.07)",
   "items": [
    "Every 15-minute window (minutes 4-7) the robot now builds up to 4 combo tickets of 5-20 legs from Kalshi's 15-minute markets: 9 coins, 4 Treasuries, 5 metals, oil and gas, 6 currencies, the S&P. Styles: strongest favorites, coins on Bitcoin's side, the rest on their leader's side, and everything together. It grades every ticket after the window and keeps a record per style.",
@@ -179,16 +187,6 @@
    "The \"Ready for real money?\" meter has a new line for this, so it cannot say ready while Crowd fails the earlier years.",
    "Kalshi robot: the bet on Zone fills is stopped. The old past test priced it 7 cents too cheap (18c, while the robot really paid 25c). At a fair price the +$986 past profit shrinks to +$70, which is luck size, and live it won 10 of 32 (-$143). The lab rules keep betting on paper.",
    "Also tested and not added: holding Crowd 48 hours, skipping repeat zone breaks on Kalshi (BRK), and a slow Bitcoin trend system from a 2025 research paper (about 22% a year since 2016, but -3% since the paper came out)."
-  ]
- },
- {
-  "date": "Dec 21",
-  "title": "15-minute board at the top of the app: 4 boxes, our own read with confidence, this round + next round (v12.88)",
-  "items": [
-   "Top of the first screen (and the simple page live15.html): two big boxes, THIS 15 MINUTES and NEXT 15 MINUTES. Inside each: Crypto, Commodities, FX and Treasuries. Every box has its main market on top (Bitcoin, Gold, Euro / US dollar, 10-year rate), the markets that follow it under it and the ones that do not next to them. Every line shows UP or DOWN with a percentage.",
-   "Who follows (Kalshi results, 2 months): all 8 other coins follow Bitcoin (73 to 84 of 100 rounds). Silver 82, platinum 75, palladium 73, copper 70 follow gold; oil and natural gas do not (about 50). The pound follows the euro (80); US dollar / Canadian dollar goes OPPOSITE (29), yen, peso and Australian dollar are on their own. The 2, 5 and 30-year rates follow the 10-year (84 to 91).",
-   "For the coins the number is now OUR OWN READ, not Kalshi: how far the real Coinbase price is from the target, against the normal move for the time left. Confidence HIGH / MED / LOW comes from the confluences that agree (Kalshi's price and Bitcoin's side). Kalshi's price is shown small next to it. Past test on 6,067 Bitcoin rounds: right 70 of 100 with 10 minutes left, 81 with 5, 90 with 2; when it said 80%+ it was right 87 to 98 of 100. \"Last 3 minutes direction\" was tested too and left out (right only 52-55).",
-   "The robot checks our read against Kalshi's price on every round by itself (saved at 10, 5 and 2 minutes left) and shows the score under the boxes. It is NOT proven to beat Kalshi yet. Gold, oil, currencies and rates still show Kalshi's price: they need a live price feed first (next build). NEXT 15 MINUTES is our estimate from history and stays close to 50%: honest, nobody knows the next round."
   ]
  }
 ]
