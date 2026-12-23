@@ -22,7 +22,7 @@
 import fs from 'node:fs'; import zlib from 'node:zlib';
 import { readJSON, writeJSON, ROOT } from './lib.mjs';
 import { recal, chance, kOf, KEYS, LINES, STAT } from './prob_model.mjs';
-import { STYLES, BANDS, NAMES, candidates, buildTickets, kalshiFee, slideP } from './prob_tickets_lib.mjs';
+import { STYLES, BANDS, NAMES, candidates, buildTickets, kalshiFee, slideP, tiltP } from './prob_tickets_lib.mjs';
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const r3 = x => +x.toFixed(3), r2 = x => +x.toFixed(2), norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
 const STAKE = 10, VETO = 0.10, KSTAT = { points: 'pts', rebounds: 'reb', assists: 'ast', threes: 'tpm', PRA: 'pra' };
@@ -55,6 +55,9 @@ const T = readJSON('data/sports/prob_tickets_test.json', null) || readJSON('rese
 // PICKED-LEG CHECK (v12.78): the nightly test also asks whether picked legs hit as often as said, and keeps a slide per band only when it
 // was the better forecast in every period. Kept slides are applied here by themselves (ticket.honest = the corrected chance); none kept = nothing changes.
 const SL = (T && T.picked && T.picked.slides) || {};
+// SECOND TRY (v13.01): a tilt inside the band (level + slope). A kept tilt takes the place of the slide for that band; none kept = nothing changes.
+const TL = (T && T.picked && T.picked.tilt && T.picked.tilt.tilts) || {};
+const honestP = (c, band) => TL[band] ? tiltP(c, TL[band]) : slideP(c, SL[band]);
 const rec = { days: doneDays.length, from: doneDays[0] || null, to: doneDays[doneDays.length - 1] || null, styles: [], priced: [], veto: null, lead: null };
 const half = doneDays.length >> 1;
 for (const S of STYLES) { const tot = ds => ds.reduce((a, d) => { const v = (L.done[d].styles || {})[S.id]; return v ? a.map((x, i) => x + v[i]) : a; }, [0, 0, 0, 0, 0, 0, 0]); const a = tot(doneDays), h1 = tot(doneDays.slice(0, half)), h2 = tot(doneDays.slice(half));
@@ -71,7 +74,7 @@ rec.verdict = !doneDays.length ? 'No graded days yet. The first results arrive a
 const P = readJSON('data/sports/prob.json', null), PL = readJSON('data/sports/prob_ledger.json', { days: {} }).days[today], V = readJSON('data/sports/value.json', null), KP = readJSON('data/sports/kalshi_props.json', null);
 const out = { updated: new Date().toISOString(), date: today, mode: 'shadow',
   note: 'Paper tickets built only from the legs with the highest model chance. In test (shadow): graded every day; win rate is not profit. Paper money is shown only where a real Kalshi price exists for every leg (multi-leg = leg prices multiplied, an estimate).',
-  test: T ? { from: T.from, to: T.to, days: T.days, ...(T.periods ? { updated: T.updated, periods: T.periods.length, allAhead: T.allAhead, styles: T.styles.length } : {}), ...(T.picked ? { picked: { keep: T.picked.keep, verdict: T.picked.verdict, bands: Object.fromEntries(Object.entries(T.picked.bands).map(([k, x]) => [k, { legs: x.legs, hit: x.hit, said: x.said, better: x.better, of: x.of, keep: x.keep, first: x.first }])) } } : {}), prices: T.prices ? { legs: T.prices.legs, from: T.prices.from, to: T.prices.to, buckets: T.prices.buckets.map(b => ({ name: b.name, n: b.n, hit: b.hit, price: b.price, model: b.model, roi: b.roi })) } : null } : null,
+  test: T ? { from: T.from, to: T.to, days: T.days, ...(T.periods ? { updated: T.updated, periods: T.periods.length, allAhead: T.allAhead, styles: T.styles.length } : {}), ...(T.picked ? { picked: { keep: T.picked.keep, verdict: T.picked.verdict, bands: Object.fromEntries(Object.entries(T.picked.bands).map(([k, x]) => [k, { legs: x.legs, hit: x.hit, said: x.said, better: x.better, of: x.of, keep: x.keep, first: x.first }])), ...(T.picked.tilt ? { tilt: { keep: T.picked.tilt.keep, verdict: T.picked.tilt.verdict, bands: Object.fromEntries(Object.entries(T.picked.tilt.bands).map(([k, x]) => [k, { legs: x.legs, better: x.better, of: x.of, keep: x.keep, first: x.first, example: x.example }])) } } : {}) } } : {}), prices: T.prices ? { legs: T.prices.legs, from: T.prices.from, to: T.prices.to, buckets: T.prices.buckets.map(b => ({ name: b.name, n: b.n, hit: b.hit, price: b.price, model: b.model, roi: b.roi })) } : null } : null,
   record: rec, today: null, last: null };
 if (P && P.date === today && (P.games || []).length && PL) { const mu = new Map(PL.players.map(x => [x.p, x.mu])); const ask = new Map(), bidOf = new Map(), byPK = new Map(); let priceSrc = null;
   const put = (name, k, line, a, b) => { const pk = nk(name) + '|' + k, key = pk + '|' + line; if (ask.has(key)) return; ask.set(key, a); if (b > 0) bidOf.set(key, b); if (!byPK.has(pk)) byPK.set(pk, []); byPK.get(pk).push(line); };
@@ -92,7 +95,7 @@ if (P && P.date === today && (P.games || []).length && PL) { const mu = new Map(
   const kLines = (p, k) => byPK.get(nk(p) + '|' + k) || [];
   const withPrice = (c, band) => { const [lo, hi] = BANDS[band]; const ln = kLines(c.p, c.k).filter(x => { const v = ch(c.p, c.k, x); return v >= lo && v < hi; }).sort((a, b) => a - b).pop(); return ln == null ? c : { ...c, line: ln, chance: ch(c.p, c.k, ln) }; };
   for (const S of STYLES) { const cands = candidates(players, S.band).map(c => withPrice(c, S.band)).sort((a, b) => b.chance - a.chance || (a.p + a.k < b.p + b.k ? -1 : 1)).filter(c => { const w = warn.get(c.p + '|' + c.k); if (w) { if (!veto.some(v => v.p === c.p && v.k === c.k && v.line === c.line)) veto.push({ p: c.p, tm: c.tm, k: c.k, line: c.line, chance: r3(c.chance), ask: priceOf(c), kLine: w.line, kChance: w.chance, kAsk: w.ask }); return false; } return true; });
-    styles[S.id] = buildTickets(cands, S.n, P.games.length, 3).map(tk => ({ said: r3(tk.said), ...(SL[S.band] ? { honest: r3(tk.legs.reduce((x, l) => x * slideP(l.chance, SL[S.band]), 1)) } : {}), legs: tk.legs.map(l => ({ p: l.p, tm: l.tm, vs: l.vs, k: l.k, line: l.line, chance: r3(l.chance), ask: priceOf(l) })) })); }
+    styles[S.id] = buildTickets(cands, S.n, P.games.length, 3).map(tk => ({ said: r3(tk.said), ...(SL[S.band] || TL[S.band] ? { honest: r3(tk.legs.reduce((x, l) => x * honestP(l.chance, S.band), 1)) } : {}), legs: tk.legs.map(l => ({ p: l.p, tm: l.tm, vs: l.vs, k: l.k, line: l.line, chance: r3(l.chance), ask: priceOf(l) })) })); }
   // frozen once the first game of the day has started (same rule as the engine's own ledger)
   const first = Math.min(...P.games.map(g => Date.parse(g.time) || Infinity));
   if (Date.now() < first || !L.days[today]) L.days[today] = { at: out.updated, styles, veto, priced, priceSrc };
