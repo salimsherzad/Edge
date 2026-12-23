@@ -103,6 +103,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: node scripts/kalshi15_board.mjs 70  # v12.87 -> data/kalshi15_groups.json (simple page live15.html)
+      - name: 15-minute combos - the ticket styles on past windows with real leg prices (Kalshi 1-minute candles at minute 5)
+        continue-on-error: true
+        timeout-minutes: 25
+        run: node research/kalshi_lab/combo15_past.mjs  # v13.11 -> data/combo15_past.json (app combo box) + data/combo15_past_cache.json.gz
       - name: Save results
         run: |
           git config user.name "edge-robot"
