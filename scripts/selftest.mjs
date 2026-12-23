@@ -998,4 +998,20 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (wf.indexOf('node scripts/prob_trial.mjs') < wf.indexOf('node scripts/prob_engine.mjs') || wf.indexOf('node scripts/prob_trial.mjs') > wf.indexOf('node scripts/player_pages.mjs') || wf.split('node scripts/cbb_h2h.mjs').length !== 2) throw new Error('sports.yml: trial step must follow the engine; one college step');
     if (!run.includes("writeJSON('data/sports/prob_trial.json', T)") || /robot\.json|connect/.test(run)) throw new Error('trial runner output');
     if (!app.includes("'ON TRIAL'") || !app.includes('It changes no chance until it passes.') || !app.includes('J.inputs.trials || []')) throw new Error('app box missing'); }); }
+{ const TL = await import('./tools.mjs'), fs = await import('node:fs'); // BRK on the Kalshi demo account (v13.05): 10% of the demo bankroll, only confirmed fills count, demo host only
+  t('BRK demo: size from the demo balance, real fills only, demo host only', () => {
+    const D = { start: 100.62, since: 1000 }, bet = (o) => ({ rule: 'BRK', t: 2000, price: 0.55, n: 538, ...o });
+    if (TL.brkDemoBal([], D) !== 100.62) throw new Error('start');
+    const open = bet({ demo: { id: 'a', n: 18, fee: 0.32 } }); if (Math.abs(TL.brkDemoBal([open], D) - (100.62 - 18 * 0.55 - 0.32)) > 1e-9) throw new Error('open stake must be held back');
+    // a full fill that won: 18 contracts pay $18, cost 18 x 0.55 + fee; the paper size (538) must not leak in
+    const f = TL.demoFill({ id: 'a', n: 18 }, { fill_count: 18, status: 'executed' }, bet({}), true); if (f.filled !== 18 || f.pnl !== +(18 - 18 * 0.55 - Math.ceil(0.07 * 18 * 0.55 * 0.45 * 100) / 100).toFixed(2) || !/^full fill 18\/18/.test(f.status)) throw new Error('fill ' + JSON.stringify(f));
+    const part = TL.demoFill({ id: 'a', n: 18 }, { fill_count: 500, status: 'executed' }, bet({}), false); if (part.filled !== 18 || part.pnl >= 0) throw new Error('fill is capped at the demo order size');
+    if (TL.demoFill({ id: 'a' }, { fill_count: 3, status: 'executed' }, { n: 5, price: 0.5 }, true).status.indexOf('partial fill 3/5') !== 0) throw new Error('old bets (no own demo size) must grade as before');
+    const won = bet({ pnl: 200, demo: { id: 'a', n: 18, fee: 0.32 }, demoFill: f }), unfilled = bet({ pnl: -300, demo: { id: 'b', n: 16, fee: 0.3 }, demoFill: { filled: 0, pnl: 0 } }), other = { rule: 'MAX', t: 2000, price: 0.7, n: 1, demo: { id: 'c', n: 1 }, demoFill: { pnl: 50 } }, before = bet({ t: 500, demo: { id: 'd', n: 9 }, demoFill: { pnl: 99 } });
+    if (Math.abs(TL.brkDemoBal([won, unfilled, other, before], { ...D, gonePnl: -2 }) - (100.62 - 2 + f.pnl)) > 1e-9) throw new Error('only BRK demo fills since the start count; no fill = no change');
+    const rb = fs.readFileSync('scripts/robot.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
+    if (!rb.includes("const DEMO = 'https://external-api.demo.kalshi.co'") || !rb.includes("if (b.demoFor !== 'BRK') return { status: 'not sent: demo account is kept for the BRK test' };")) throw new Error('demo orders must go to the demo host and only for BRK');
+    if (!rb.includes('nd = Math.floor(0.1 * dbal / ask)') || !rb.includes("demoOrder({ ...bet, n: nd, demoFor: 'BRK' })") || rb.split('demoFor:').length !== 2) throw new Error('BRK demo size must be 10% of the demo bankroll; no other stream may claim the demo account');
+    if (/api\.elections\.kalshi\.com[^'"`]*portfolio/.test(rb)) throw new Error('no order or account call may reach the real exchange');
+    if (!app.includes('Same bets on the Kalshi demo account (fake money, real fills)')) throw new Error('app line missing'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }

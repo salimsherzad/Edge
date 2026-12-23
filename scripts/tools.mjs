@@ -29,9 +29,15 @@ export function demoFill(placed, order, bet, won) {
   const num = v => v == null || v === '' ? null : +v;
   let filled = order ? num(order.fill_count_fp ?? order.fill_count) : null, src = 'order lookup';
   if (filled == null) { filled = num(placed.filled) || 0; src = 'fill at placement (lookup failed)'; }
-  filled = Math.max(0, Math.min(bet.n, filled));
+  const N = placed.n > 0 ? placed.n : bet.n; // v13.05: a demo order can have its own size (BRK demo = 10% of the demo balance, not the paper stake)
+  filled = Math.max(0, Math.min(N, filled));
   const st = order && order.status ? String(order.status) : 'unknown';
   if (!filled) return { status: `no fill (${st}, ${src})`, filled: 0, pnl: 0 };
   const fee = Math.ceil(0.07 * filled * bet.price * (1 - bet.price) * 100) / 100, pnl = +((won ? filled : 0) - filled * bet.price - fee).toFixed(2);
-  return { status: `${filled < bet.n ? 'partial' : 'full'} fill ${filled}/${bet.n} (${st}, ${src})`, filled, pnl };
+  return { status: `${filled < N ? 'partial' : 'full'} fill ${filled}/${N} (${st}, ${src})`, filled, pnl };
 }
+// 8) BRK DEMO BANKROLL (v13.05, Salim Dec 23: BRK on the Kalshi demo account at 10% of the demo balance). bets = the lab's open + closed bets,
+//    D = { start: demo balance when the test began, since, gonePnl: results of bets already trimmed off the list }.
+//    Bankroll = start + confirmed demo results (demoFill.pnl: only what Kalshi demo really filled) - stakes of demo orders still open.
+export function brkDemoBal(bets, D) { const dm = bets.filter(b => b.rule === 'BRK' && b.demo && b.demo.n > 0 && b.t >= D.since);
+  return D.start + (D.gonePnl || 0) + dm.reduce((a, b) => a + (b.demoFill ? b.demoFill.pnl : 0), 0) - dm.filter(b => b.pnl == null && b.demo.id).reduce((a, b) => a + b.demo.n * b.price + (b.demo.fee || 0), 0); }
