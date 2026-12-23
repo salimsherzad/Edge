@@ -5,7 +5,9 @@
 import crypto from 'crypto'; import { readJSON, writeJSON } from './lib.mjs';
 const env = process.env, out = { updated: new Date().toISOString() }, OUT = env.CONNECT_OUT || 'data/connect.json';
 // Keys pasted on a phone often lose their line breaks (spaces instead) or the header lines; rebuild a clean PEM.
-const pem = s => { const t = String(s || '').replace(/\\n/g, '\n').trim();
+const pem = s => { let t = String(s || '').replace(/\\n/g, '\n').trim();
+  // v13.06: keep only the part from BEGIN to END (a key pasted together with its key ID or other text in front / behind was unreadable)
+  { const a = t.search(/[-‐-―−]*\s*BEGIN\s+[A-Z ]*?PRIVATE KEY/), e = t.match(/END\s+[A-Z ]*?PRIVATE KEY\s*[-‐-―−]*/); if (a > 0 || (e && e.index + e[0].length < t.length)) t = t.slice(Math.max(0, a), e ? e.index + e[0].length : undefined); }
   // iPhones turn "-----" into long dashes; find the BEGIN/END labels whatever the dashes look like, then rebuild a clean PEM.
   const lab = (t.match(/BEGIN\s+([A-Z ]*?PRIVATE KEY)/) || [])[1];
   const body = t.replace(/[-‐-―−]*\s*(BEGIN|END)\s+[A-Z ]*?PRIVATE KEY\s*[-‐-―−]*/g, '').replace(/[^A-Za-z0-9+/=]/g, '');
