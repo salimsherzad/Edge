@@ -15,7 +15,7 @@
    "size": 0.01226,
    "riskUsd": 12.52,
    "opened": 1797988501852,
-   "now": 6
+   "now": 11.69
   }
  ],
  "closed": [
@@ -24180,7 +24180,7 @@
   "demoBal": {
    "t": 1798035432389,
    "cents": 10062,
-   "status": "ok",
+   "status": "balance error: lab is not defined",
    "okT": 1798035432389
   },
   "demoGone": {
@@ -24203,7 +24203,7 @@
   "kalshiDemoBalance": {
    "t": 1798035432389,
    "cents": 10062,
-   "status": "ok",
+   "status": "balance error: lab is not defined",
    "okT": 1798035432389
   },
   "kalshiDemo": {
@@ -24487,7 +24487,7 @@
    "bets": 1052,
    "settledBets": 1052,
    "since": 1796950090618,
-   "at": "2026-12-23T14:19:08.518Z"
+   "at": "2026-12-23T14:38:01.687Z"
   },
   "kalshiMaxRuns": [
    {
@@ -24499,7 +24499,7 @@
    }
   ],
   "ready": {
-   "at": "2026-12-23T14:19:08.518Z",
+   "at": "2026-12-23T14:38:01.687Z",
    "ready": false,
    "pass": 8,
    "of": 10,
@@ -24648,9 +24648,9 @@
    "note": "Practice money. Rows 1-5 are the team board go-live list; the rest are the stricter checks (no single lucky trade, each live signal on its own). Robot errors and Vision objections are judged in the nightly summary. Real money is always Salim's decision."
   },
   "nextCall": {
-   "n": 947,
-   "rate": 0.51,
-   "last50": 0.5,
+   "n": 948,
+   "rate": 0.511,
+   "last50": 0.52,
    "A": {
     "n": 103,
     "won": 48
@@ -24660,8 +24660,8 @@
     "won": 302
    },
    "C": {
-    "n": 257,
-    "won": 133
+    "n": 258,
+    "won": 134
    },
    "weak": [
     {
@@ -24705,8 +24705,8 @@
     },
     {
      "cond": "grade: C",
-     "n": 257,
-     "rate": 0.518
+     "n": 258,
+     "rate": 0.519
     },
     {
      "cond": "grade: A",
@@ -24725,8 +24725,8 @@
     },
     {
      "cond": "session: NY",
-     "n": 304,
-     "rate": 0.513
+     "n": 305,
+     "rate": 0.515
     },
     {
      "cond": "session: Evening",
@@ -24735,8 +24735,8 @@
     },
     {
      "cond": "1h trend: against call",
-     "n": 505,
-     "rate": 0.501
+     "n": 506,
+     "rate": 0.502
     },
     {
      "cond": "1h trend: with call",
@@ -24750,13 +24750,13 @@
     },
     {
      "cond": "15m trend: with call",
-     "n": 364,
-     "rate": 0.547
+     "n": 365,
+     "rate": 0.548
     },
     {
      "cond": "structure: mixed",
-     "n": 496,
-     "rate": 0.492
+     "n": 497,
+     "rate": 0.493
     },
     {
      "cond": "structure: with call",
@@ -24770,8 +24770,8 @@
     },
     {
      "cond": "pressure: against call",
-     "n": 552,
-     "rate": 0.507
+     "n": 553,
+     "rate": 0.508
     },
     {
      "cond": "pressure: even",
@@ -24785,7 +24785,7 @@
     },
     {
      "cond": "RSI: 30-70",
-     "n": 684,
+     "n": 685,
      "rate": 0.531
     },
     {
@@ -24800,8 +24800,8 @@
     },
     {
      "cond": "move: small",
-     "n": 615,
-     "rate": 0.525
+     "n": 616,
+     "rate": 0.526
     },
     {
      "cond": "move: medium",
@@ -24825,8 +24825,8 @@
     },
     {
      "cond": "zone: none",
-     "n": 597,
-     "rate": 0.496
+     "n": 598,
+     "rate": 0.497
     }
    ],
    "misses": [
@@ -24889,7 +24889,7 @@
    "reserved": 0,
    "settledBets": 769,
    "won": 525,
-   "at": "2026-12-23T14:19:08.518Z",
+   "at": "2026-12-23T14:38:01.687Z",
    "demo": {
     "start": null,
     "kalshiBalance": 100.62
@@ -24955,11 +24955,11 @@
    ]
   }
  },
- "price": 46838.44,
- "updated": "2026-12-23T14:19:12.757Z",
+ "price": 46373.83,
+ "updated": "2026-12-23T14:38:06.501Z",
  "start": 500,
  "learn": {
-  "updated": "2026-12-23T14:19:12.728Z",
+  "updated": "2026-12-23T14:38:06.451Z",
   "by": {
    "signalGrade": {
     "zone A": {
@@ -25344,50 +25344,32 @@
   ]
  },
  "runner": "server",
- "serverSeen": "2026-12-23T14:19:12.845Z",
+ "serverSeen": "2026-12-23T14:38:06.682Z",
  "rules": {
   "sig": {
-   "t": 1798035548,
-   "price": 46838,
-   "d": -1,
-   "n": 6,
+   "t": 1798036681,
+   "price": 46374,
+   "d": 1,
+   "n": 7,
    "grade": null,
    "checks": {
     "Range break (10 min)": false,
     "Momentum (3 min)": true,
-    "Continuation (2 candles)": false,
+    "Continuation (2 candles)": true,
     "Buy/sell pressure agrees": true,
     "Real order flow 1.5x": false,
-    "Strong candle": true,
-    "Volume above average": false,
-    "15m trend agrees": true,
-    "1h trend agrees": false,
+    "Strong candle": false,
+    "Volume above average": true,
+    "15m trend agrees": false,
+    "1h trend agrees": true,
     "Calm market": true,
     "Not into a zone": true
    },
-   "long": 5,
-   "short": 6,
+   "long": 7,
+   "short": 5,
    "retired": "Dec 10: 150-day replay loses (1,184 trades, 41% won, -82R, every third negative)"
   },
   "hist": [
-   {
-    "t": 1797945013,
-    "d": 1,
-    "grade": "A",
-    "n": 9,
-    "price": 45215,
-    "why": [
-     "Range break (10 min)",
-     "Momentum (3 min)",
-     "Continuation (2 candles)",
-     "Buy/sell pressure agrees",
-     "Volume above average",
-     "15m trend agrees",
-     "1h trend agrees",
-     "Calm market",
-     "Not into a zone"
-    ]
-   },
    {
     "t": 1797945793,
     "d": -1,
@@ -26404,6 +26386,24 @@
      "Calm market",
      "Not into a zone"
     ]
+   },
+   {
+    "t": 1798035925,
+    "d": -1,
+    "grade": "A",
+    "n": 9,
+    "price": 46716,
+    "why": [
+     "Range break (10 min)",
+     "Momentum (3 min)",
+     "Continuation (2 candles)",
+     "Buy/sell pressure agrees",
+     "Strong candle",
+     "Volume above average",
+     "15m trend agrees",
+     "Calm market",
+     "Not into a zone"
+    ]
    }
   ]
  },
@@ -26515,7 +26515,7 @@
   "bets": 1052,
   "settledBets": 1052,
   "since": 1796950090618,
-  "at": "2026-12-23T14:19:08.518Z"
+  "at": "2026-12-23T14:38:01.687Z"
  },
  "finishedSkipped": 4,
  "newsSkipped": 7,
@@ -27972,7 +27972,7 @@
   "reserved": 0,
   "settledBets": 769,
   "won": 525,
-  "at": "2026-12-23T14:19:08.518Z",
+  "at": "2026-12-23T14:38:01.687Z",
   "demo": {
    "start": null,
    "kalshiBalance": 100.62
@@ -43193,13 +43193,29 @@
    "px": 46879,
    "sess": "NY",
    "why": "nothing strong: the small move this window reverses",
+   "r": -1
+  },
+  {
+   "w": 1798036200,
+   "d": 1,
+   "g": "B",
+   "mv": -0.99,
+   "rsi": 31,
+   "st15": -1,
+   "st60": 1,
+   "str": 0,
+   "vp": -0.3,
+   "zone": 0,
+   "px": 46692,
+   "sess": "NY",
+   "why": "medium move (1.0x) down, small pull back expected",
    "r": null
   }
  ],
  "nextCallSum": {
-  "n": 947,
-  "rate": 0.51,
-  "last50": 0.5,
+  "n": 948,
+  "rate": 0.511,
+  "last50": 0.52,
   "A": {
    "n": 103,
    "won": 48
@@ -43209,8 +43225,8 @@
    "won": 302
   },
   "C": {
-   "n": 257,
-   "won": 133
+   "n": 258,
+   "won": 134
   },
   "weak": [
    {
@@ -43254,8 +43270,8 @@
    },
    {
     "cond": "grade: C",
-    "n": 257,
-    "rate": 0.518
+    "n": 258,
+    "rate": 0.519
    },
    {
     "cond": "grade: A",
@@ -43274,8 +43290,8 @@
    },
    {
     "cond": "session: NY",
-    "n": 304,
-    "rate": 0.513
+    "n": 305,
+    "rate": 0.515
    },
    {
     "cond": "session: Evening",
@@ -43284,8 +43300,8 @@
    },
    {
     "cond": "1h trend: against call",
-    "n": 505,
-    "rate": 0.501
+    "n": 506,
+    "rate": 0.502
    },
    {
     "cond": "1h trend: with call",
@@ -43299,13 +43315,13 @@
    },
    {
     "cond": "15m trend: with call",
-    "n": 364,
-    "rate": 0.547
+    "n": 365,
+    "rate": 0.548
    },
    {
     "cond": "structure: mixed",
-    "n": 496,
-    "rate": 0.492
+    "n": 497,
+    "rate": 0.493
    },
    {
     "cond": "structure: with call",
@@ -43319,8 +43335,8 @@
    },
    {
     "cond": "pressure: against call",
-    "n": 552,
-    "rate": 0.507
+    "n": 553,
+    "rate": 0.508
    },
    {
     "cond": "pressure: even",
@@ -43334,7 +43350,7 @@
    },
    {
     "cond": "RSI: 30-70",
-    "n": 684,
+    "n": 685,
     "rate": 0.531
    },
    {
@@ -43349,8 +43365,8 @@
    },
    {
     "cond": "move: small",
-    "n": 615,
-    "rate": 0.525
+    "n": 616,
+    "rate": 0.526
    },
    {
     "cond": "move: medium",
@@ -43374,8 +43390,8 @@
    },
    {
     "cond": "zone: none",
-    "n": 597,
-    "rate": 0.496
+    "n": 598,
+    "rate": 0.497
    }
   ],
   "misses": [
@@ -43426,7 +43442,7 @@
  "feed": {
   "ok": true,
   "age": 0,
-  "at": "2026-12-23T14:19:08.518Z"
+  "at": "2026-12-23T14:38:01.687Z"
  },
  "lastStale": "2026-12-19T18:44:51.208Z",
  "feedLog": [
