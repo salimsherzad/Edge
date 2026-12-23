@@ -60,3 +60,37 @@ export function pickedStudy(tickets, NP, min = 300) { const bands = Object.keys(
   R.styles = Object.values(S).map(a => ({ id: a.id, band: a.band, n: a.n, won: +(a.won / a.n).toFixed(3), said: +(a.said / a.n).toFixed(3), slid: +(a.slid / a.n).toFixed(3) }));
   R.keep = bands.filter(b => R.bands[b].keep); R.slides = Object.fromEntries(R.keep.map(b => [b, R.bands[b].slide]));
   return R; }
+
+// ---------- PICKED-LEG CHECK, SECOND TRY: A TILT INSIDE THE BAND (v13.01, Dec 22) ----------
+// The slide above failed (0 / 0 / 1 of 6 periods) because the bands are honest as a whole; the gap sits only in the day's very top
+// picks of the safe band (said 89.5%, hit 86.0%). A slide moves every leg alike, so it cannot fix that. This is the ONE allowed
+// follow-up: two numbers per band, chance' = sigmoid(a + b x logit(chance)), fitted ONLY on earlier days' picked legs. b under 1 pulls
+// the highest chances of the band down toward its middle. Same bar, fixed before the run: KEPT only if it is the better forecast in
+// every period on both error scores. If it fails too, the search stops here (no third version).
+export const tiltP = (p, w) => w ? sg(w[0] + w[1] * lg(cl(p))) : p;
+// [a, b] fitted on these legs ([{ c, hit }]) by plain logistic regression (Newton); null when too few or when the chances do not vary.
+// b is held between 0 and 2 (a band is narrow, so a wild slope is noise); at a limit only the level is fitted.
+export function fitTilt(legs, min = 300) { if (legs.length < min) return null; const hits = legs.reduce((a, l) => a + l.hit, 0); if (hits === 0 || hits === legs.length) return null;
+  const xs = legs.map(l => lg(cl(l.c))), m = xs.reduce((a, x) => a + x, 0) / xs.length, sd = Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / xs.length); if (!(sd > 1e-6)) return null;
+  let a = m, b = 1; for (let it = 0; it < 30; it++) { let g0 = 0, g1 = 0, h00 = 0, h01 = 0, h11 = 0; for (let i = 0; i < xs.length; i++) { const u = xs[i] - m, q = sg(a + b * u), e = legs[i].hit - q, w = q * (1 - q); g0 += e; g1 += e * u; h00 += w; h01 += w * u; h11 += w * u * u; }
+    const det = h00 * h11 - h01 * h01; if (!(det > 1e-12)) break; const da = (h11 * g0 - h01 * g1) / det, db = (h00 * g1 - h01 * g0) / det; a += Math.max(-1, Math.min(1, da)); b += Math.max(-1, Math.min(1, db)); if (Math.abs(da) + Math.abs(db) < 1e-9) break; }
+  if (!(b >= 0 && b <= 2) || !isFinite(a)) { b = !(b >= 0) ? 0 : 2; let lo = -8, hi = 8; for (let i = 0; i < 50; i++) { a = (lo + hi) / 2; if (xs.reduce((s, x) => s + sg(a + b * (x - m)), 0) > hits) hi = a; else lo = a; } }
+  return [+(a - b * m).toFixed(4), +b.toFixed(4)]; }
+// same walk-forward scoring as pickedStudy, with the tilt of earlier days' picked legs. Also: the day's very top picks (single-leg tickets)
+// on the scored days, said / tilted / really hit (z = gap in luck units), because that is the spot the tilt is meant to fix.
+export function tiltStudy(tickets, NP, min = 300) { const bands = Object.keys(BANDS), days = [...new Set(tickets.map(t => t.d))].sort(), perOf = new Map(tickets.map(t => [t.d, t.t])), r = x => +x.toFixed(4);
+  const R = { bands: {}, min }, Z = () => ({ n: 0, hit: 0, said: 0, tilt: 0, ll0: 0, ll1: 0, sq0: 0, sq1: 0 });
+  for (const b of bands) { const legsOf = new Map(), firstOf = new Map(); for (const t of tickets) if (t.band === b) { if (!legsOf.has(t.d)) legsOf.set(t.d, new Map()); for (const l of t.legs) legsOf.get(t.d).set(l.key, l); if (t.legs.length === 1) { if (!firstOf.has(t.d)) firstOf.set(t.d, []); firstOf.get(t.d).push(t.legs[0]); } }
+    const past = [], P = [...Array(NP)].map(Z), F = { n: 0, hit: 0, said: 0, tilt: 0 };
+    for (const d of days) { const today = [...(legsOf.get(d) || new Map()).values()]; if (past.length >= min) { const w = fitTilt(past, min), a = P[perOf.get(d)];
+        for (const l of today) { const p0 = cl(l.c), p1 = cl(tiltP(l.c, w)); a.n++; a.hit += l.hit; a.said += p0; a.tilt += p1; a.ll0 -= Math.log(l.hit ? p0 : 1 - p0); a.ll1 -= Math.log(l.hit ? p1 : 1 - p1); a.sq0 += (l.hit - p0) ** 2; a.sq1 += (l.hit - p1) ** 2; }
+        for (const l of firstOf.get(d) || []) { F.n++; F.hit += l.hit; F.said += cl(l.c); F.tilt += cl(tiltP(l.c, w)); } }
+      past.push(...today); }
+    const scored = P.filter(a => a.n >= 100), tot = P.reduce((x, a) => { for (const k in a) x[k] += a[k]; return x; }, Z()), better = scored.filter(a => a.ll1 < a.ll0 && a.sq1 < a.sq0).length, w = fitTilt(past, min);
+    const zOf = (hit, said, n) => +((hit - said) / Math.sqrt(said * (1 - said) / n)).toFixed(2), [lo, hi] = BANDS[b], top = Math.min(hi, 0.99) - 0.005;
+    R.bands[b] = { legs: tot.n, hit: tot.n ? r(tot.hit / tot.n) : null, said: tot.n ? r(tot.said / tot.n) : null, tilt: tot.n ? r(tot.tilt / tot.n) : null, logErr: tot.n ? [r(tot.ll0 / tot.n), r(tot.ll1 / tot.n)] : null, sqErr: tot.n ? [r(tot.sq0 / tot.n), r(tot.sq1 / tot.n)] : null,
+      periods: P.map(a => a.n ? { n: a.n, hit: r(a.hit / a.n), said: r(a.said / a.n), tilt: r(a.tilt / a.n), better: a.n >= 100 ? (a.ll1 < a.ll0 && a.sq1 < a.sq0 ? 1 : 0) : null } : { n: 0 }),
+      first: F.n ? { n: F.n, hit: r(F.hit / F.n), said: r(F.said / F.n), tilt: r(F.tilt / F.n), z: zOf(F.hit / F.n, F.said / F.n, F.n), zTilt: zOf(F.hit / F.n, F.tilt / F.n, F.n) } : null,
+      better, of: scored.length, keep: scored.length === NP && better === NP && !!w, w, example: w ? { low: [r(lo + 0.005), r(tiltP(lo + 0.005, w))], top: [r(top), r(tiltP(top, w))] } : null }; }
+  R.keep = bands.filter(b => R.bands[b].keep); R.tilts = Object.fromEntries(R.keep.map(b => [b, R.bands[b].w]));
+  return R; }

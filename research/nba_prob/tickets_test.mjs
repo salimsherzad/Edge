@@ -13,7 +13,7 @@
 // shorter test and saves nothing. research/nba_prob/tickets_results.json is the first, 28-day run (Dec 11), kept for the record.
 import fs from 'node:fs';
 import { buildSamples, fit, predict, lineChance, KEYS, LINES, STAT } from '../../scripts/prob_model.mjs';
-import { STYLES, candidates, buildTickets, kalshiFee, pickedStudy, BAND_NAMES } from '../../scripts/prob_tickets_lib.mjs';
+import { STYLES, candidates, buildTickets, kalshiFee, pickedStudy, tiltStudy, BAND_NAMES } from '../../scripts/prob_tickets_lib.mjs';
 import { allRows } from '../../scripts/prob_rows.mjs';
 const J = f => JSON.parse(fs.readFileSync(new URL('../../' + f, import.meta.url)));
 const rows = allRows();
@@ -62,7 +62,14 @@ if (START === FULL) { const K = R.picked = pickedStudy(PICKED, NP); console.log(
   const far = Math.max(...Object.values(K.bands).map(x => Math.abs(x.hit - x.said)));
   K.verdict = K.keep.length ? `Picked legs in ${K.keep.map(b => BAND_NAMES[b]).join(', ')} hit a little differently than said in every period: tickets now also show the corrected chance.`
     : `Picked legs hit as often as the model said (within ${(100 * far).toFixed(1)} points in every group, ${Object.values(K.bands).reduce((a, x) => a + x.legs, 0).toLocaleString('en-US')} legs on days the model never saw). No correction passed the test, so none is used.`;
-  console.log(K.verdict); }
+  console.log(K.verdict);
+  // SECOND TRY (v13.01, the one allowed follow-up; no third version): a tilt inside the band (level + slope on the chance, fitted on earlier
+  // days' picked legs only; scripts/prob_tickets_lib.mjs tiltStudy). Same bar, fixed before the run: better in all 6 periods on both scores.
+  const TL = K.tilt = tiltStudy(PICKED, NP); console.log('\n3b) SECOND TRY: tilt inside the band (level + slope), walk-forward');
+  for (const [b, x] of Object.entries(TL.bands)) console.log(b.padEnd(7), `legs ${x.legs}  hit ${pct(x.hit)}  said ${pct(x.said)}  tilted ${pct(x.tilt)}  log error ${x.logErr.join(' -> ')}  sq error ${x.sqErr.join(' -> ')}  better in ${x.better} of ${x.of}  ${x.keep ? 'KEPT' : 'not kept'}  [a, b] now ${JSON.stringify(x.w)}  | first picks n${x.first.n} hit ${pct(x.first.hit)} said ${pct(x.first.said)} (z ${x.first.z}) tilted ${pct(x.first.tilt)} (z ${x.first.zTilt})  | periods better ${x.periods.map(t => t.better ?? '-').join(' ')}`);
+  TL.verdict = TL.keep.length ? `Second try passed for ${TL.keep.map(b => BAND_NAMES[b]).join(', ')}: pulling the highest chances toward the group's middle was the better forecast in every period, so tickets there now also show the corrected chance.`
+    : `Second try (pull the highest chances of a group toward its middle) did not pass either: better in ${Object.values(TL.bands).map(x => x.better + ' of ' + x.of).join(' / ')} periods (safest / safe / strong). No correction is used; the search for one stops here.`;
+  console.log(TL.verdict); }
 
 // ---------- 2) real Kalshi prices ----------
 const SER = { KXNBAPTS: 'pts', KXNBAREB: 'reb', KXNBAAST: 'ast', KXNBA3PT: 'tpm', KXNBAPRA: 'pra' }, STATK = { points: 'pts', rebounds: 'reb', assists: 'ast', threes: 'tpm', PRA: 'pra' };
