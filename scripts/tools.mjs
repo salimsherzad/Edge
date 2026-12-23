@@ -41,3 +41,10 @@ export function demoFill(placed, order, bet, won) {
 //    Bankroll = start + confirmed demo results (demoFill.pnl: only what Kalshi demo really filled) - stakes of demo orders still open.
 export function brkDemoBal(bets, D) { const dm = bets.filter(b => b.rule === 'BRK' && b.demo && b.demo.n > 0 && b.t >= D.since);
   return D.start + (D.gonePnl || 0) + dm.reduce((a, b) => a + (b.demoFill ? b.demoFill.pnl : 0), 0) - dm.filter(b => b.pnl == null && b.demo.id).reduce((a, b) => a + b.demo.n * b.price + (b.demo.fee || 0), 0); }
+// 9) DEMO BOOKS (v13.12): the BRK demo test and the 15-minute combo bets use the SAME Kalshi demo account, so its balance is not BRK's alone.
+//    d = brkNow.demo { start, bal (BRK's share: start + results - stakes in open orders), pnl, kalshiBalance }, cb = data/combo15.json demoBets.
+//    Where every dollar went: start + BRK results - BRK open stakes + combo results - combo open stakes = what Kalshi should show; gap = what
+//    Kalshi really shows minus that (fees not counted yet, a fill not seen yet). null when the numbers are not there.
+export function demoBooks(d, cb) { if (!d || d.start == null || d.bal == null || d.pnl == null) return null; const r2 = x => +(+x).toFixed(2);
+  const combos = r2((cb && cb.pnl) || 0), combosOpen = r2((cb && cb.openUsd) || 0), brkOpen = r2(Math.max(0, d.start + d.pnl - d.bal)), expect = r2(d.start + d.pnl - brkOpen + combos - combosOpen);
+  return { start: d.start, brk: r2(d.pnl), brkOpen, combos, combosOpen, comboBets: (cb && cb.settled) || 0, comboLeft: cb && cb.left != null ? cb.left : null, expect, kalshi: d.kalshiBalance ?? null, gap: d.kalshiBalance != null ? r2(d.kalshiBalance - expect) : null }; }
