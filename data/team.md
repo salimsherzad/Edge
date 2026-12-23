@@ -153,6 +153,23 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 
 
+
+### 2026-12-23 · Ultron (Fable) · Report · 15-minute combo tickets now run on paper every window; the markets do follow each other, the price is the open question (v13.07, PR #86)
+Status: open
+- **Verified (Kalshi API, Dec 23):** 28 fifteen-minute up/down markets (9 coins, 4 Treasuries, 5 metals, oil / Brent / gas, 6 currencies, S&P)
+  can be legs of a Kalshi combo (every leg must win; a second collection allows one miss with 3-20 legs). A combo has no public price:
+  market makers quote it on request.
+- **Verified (past results, about 2,000 windows per market, no prices; research/kalshi_lab/combo15_follow.json):** Salim's point holds. All 4
+  Treasuries ended the same way in 73.8% of windows (no link would be 12.5%; halves 75.5 / 72.0), all 5 metals 51.8%, all 9 coins 36.0%
+  (40.2 / 31.8), all 6 currencies read as the dollar 22.7%. Oil and gas do not follow gold (about 51%).
+- **Verified (built):** scripts/combo15.mjs on the server: minutes 4-7 of every window, up to 4 paper tickets of 5-20 legs, graded after the
+  close, record per style at a cheap price (legs multiplied) and a dear price (hardest leg). Live test on the 14:45 UTC window: 25 markets
+  read, 3 tickets, all lost with 2 legs missed. Selftest passes. Paper only, no keys, no orders.
+- **Theory:** the real quote already includes the link between the legs, so the cheap-price balance will look far too good. Only real
+  quotes (demo RFQ, next step) can show whether any ticket style is priced below how often it wins.
+- **Verified (accounts):** real Kalshi key readable and connected on the GitHub check (balance $0) after a key-reader fix (v13.06, PR #85:
+  text pasted around the key made it unreadable). Real-money orders are not built; that stays Salim's switch.
+
 ### 2026-12-23 · Ultron (Fable) · Report · BRK now also runs on the Kalshi demo account, 10% of the demo balance a bet (v13.05, PR #84)
 Status: open
 - **Verified:** the demo account is connected and funded: connection check 12:58 UTC and the robot's own read both show **$100.62**

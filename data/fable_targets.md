@@ -146,6 +146,27 @@
   listed-line range in the test is from one day (Dec 15): re-measure from kalshi_props after a week; (5) read Kalshi's real combo price if the
   API exposes it; (6) Salim wants "100%": never claim it, show the record.
 
+## T9 Salim's Dec 23 plan (live messages; real money from Friday Dec 25 is HIS call - nothing real is built yet)
+- ACCOUNTS: Kalshi real connected on GitHub ($0, check 14:23 UTC; key reader fixed v13.06, PR #85), Coinbase connected ($0.01), demo $100.62.
+  He is adding the real keys on Railway (KALSHI_KEY_ID / KALSHI_PRIVATE_KEY new; COINBASE_* update): check data/connect_server.json
+  kalshi.status = 'connected'. He pasted both real keys into the chat: never use, print or store them.
+- HIS PLAN: BRK stays (10% of balance, improve only with changes proven on past prices, never swap it out); BRK on demo with real orders
+  (built, see T5 below); 15-MINUTE COMBOS as the main focus (5-20 legs, 3-5 tickets every window, crypto / Treasuries / FX / commodities,
+  5-20% of the balance); 3-5 Coinbase trades a day or scalps; $100 on each real account from Friday. His plan text was cut off at item 2.
+- COMBOS, PAPER: DONE Dec 23 (v13.07, PR #86). scripts/combo15_lib.mjs (GROUPS crypto / rates / metals / energy / fx / index = 28 series; RULE
+  minutes 4-7, favored side 55-93c, spread <= 6c, 5% stake; styles FAV / CRYPTO / MACRO / MIX; cheap price = product of leg asks, dear = min
+  leg ask) + scripts/combo15.mjs on the server loop -> data/combo15.json (windows[], tot per style, follow table, summary). App: purple box
+  "15-minute combos (paper test)". Kalshi lists these series as combo legs (collections KXMVECROSSCATEGORY-R: every leg must win;
+  KXMVECROSSCATEGORY-1MISS-R: 3-20 legs, one may miss). Combos are RFQ: NO public price.
+  Past link check research/kalshi_lab/combo15_follow.mjs (results only, ~2,000 windows each): all 4 Treasuries same way 73.8%, 5 metals 51.8%,
+  3 energy 48.4%, 6 currencies 22.7%, 9 coins 36.0%; oil / gas vs gold ~51% (own group).
+  NEXT (in order): (1) check data/combo15.json grows by ~96 windows a day, tickets graded, summary.rows filled; the server's Kalshi reads
+  are paced 220 ms: if "too many requests" shows in other labs, slow it. (2) REAL QUOTES: ask the demo exchange for a combo quote (RFQ on
+  demo-api, demo keys on the server only) for each paper ticket and save it next to cheap / dear: that is the number that decides everything.
+  If demo has no market makers quoting, say so and ask Salim before any RFQ on the real account. (3) Past test WITH prices: Kalshi 1-min
+  candles at minute 5 for the 28 series (history), walk-forward joint hit rate per style vs the cheap / dear prices. (4) One-leg-miss
+  tickets as their own styles (summary already counts miss1). (5) BRK-led coin ticket (BRK side + coins that follow). (6) Only after (2)
+  shows a quote below the measured hit rate on new days: demo combo orders; real money stays Salim's switch, small, with a daily loss stop.
 ## T5 Salim's Dec 12 requests (added by Ultron; do these first)
 - BRK ON THE KALSHI DEMO ACCOUNT: DONE Dec 23 (v13.05, PR #84; Salim live Dec 23: "$100 in the demo, same rules and sizing as BRK paper, 10% of
   the demo balance per bet, real orders in the demo Portfolio within 4 hours; keep BRK, improve it only with changes proven on past prices,
