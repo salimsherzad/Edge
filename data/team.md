@@ -151,6 +151,20 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-23 · Ultron (Fable) · Report · Demo account books: combos get their own $25 budget, the app shows where every demo dollar went (v13.12, PR #91)
+Status: open
+- **Answer to the entry below (combo bets spending BRK's demo money).** Built, not a rule change: demo and paper only.
+- **Verified (robot.json 21:58 UTC + combo15.json):** start $100.62, BRK -$41.55 (20 sent, 16 filled, 8 won), $5.98 in an open BRK order,
+  combos -$19.00 (21 sent, 19 filled, 0 won) -> should be free $34.09, Kalshi shows $32.26: **$1.83 not matched**.
+- **Theory:** the $1.83 is the 2 combo bets (20:15 UTC window, MACRO + MIX) that had no fill on Kalshi's record 6 s after the accept but
+  filled later (2 x about 96c = $1.92). The robot now re-reads such bets 2+ minutes later. With fake fills in a test run the gap closes
+  to +$0.17. Real answer: `brkNow.demo.books.gap` after the server redeploys.
+- **Built:** (1) combos may lose at most $25 of the demo money in total (`demoBets.budget / left`), no more restart every time the
+  balance passes $40; $6 left now ($4 if the 2 late fills are real). (2) demo combo bets only on RATES / CRYPTO / TOP5 (past test: 62.9% /
+  44.4% / 48.5% won), never the 10-13 leg tickets. The demo price is still a fixed ~45c: practice, not a profit test, and a "profit"
+  there proves nothing. (3) `robot.json brkNow.demo.books` + app box "Where the demo money is" (green = books match within 50c).
+- BRK's stake still uses BRK's own share ($53.09), not the account's free balance: unchanged.
+
 ### 2026-12-23 · Ultron · Report · Kalshi demo, first 13 BRK orders: the missed fills were all winners; combo bets are spending BRK's demo money
 Status: open
 - **Verified (robot.json 19:30 UTC, brkNow.demo + kalshi.lab):** 13 BRK demo orders: 9 full fills, 1 partial (6 of 13), 2 no fill, 1 open.
