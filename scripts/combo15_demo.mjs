@@ -14,9 +14,15 @@
 // $1 of DEMO money a ticket, at most 3 tickets a window, and no combo bet while the demo balance is under $40 (the BRK demo test shares the
 // same $100 and must keep running). The demo's fixed price says nothing about what a combo costs on the real exchange: this rehearses the
 // steps, it is not a profit test.
+// v13.12 (Dec 23, the team board's books check): the combo bets and the BRK demo test share ONE demo account, and the old guard ("no combo bet
+// under $40") let the combos restart every time BRK won the account back over $40. Now the combos have THEIR OWN BUDGET: they may lose at most
+// $25 of the demo money in total (BUDGET_USD + their own results - stakes still open); what is left belongs to BRK. The bets go on the three
+// styles the past-price test rated best (Treasuries only, coins on Bitcoin's side, the 5 favorites), not on the long tickets. And a bet whose
+// fill was not on Kalshi's record 6 s after the accept is looked up again later (lateFill): a late fill is money spent and must be counted.
 // DEMO HOST ONLY (constant below). Needs the demo keys the server already has; without them it does nothing.
 import crypto from 'node:crypto';
-const DEMO = 'https://external-api.demo.kalshi.co', BASE = '/trade-api/v2', COLLECTION = 'KXMVECROSSCATEGORY-R', ASK_USD = '1.00', MIN_BAL_CENTS = 4000, SIDE = 'no';
+const DEMO = 'https://external-api.demo.kalshi.co', BASE = '/trade-api/v2', COLLECTION = 'KXMVECROSSCATEGORY-R', ASK_USD = '1.00', MIN_BAL_CENTS = 500, SIDE = 'no';
+export const BUDGET_USD = 25, DEMO_STYLES = ['RATES', 'CRYPTO', 'TOP5'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // the same tolerant key reader as the connection check (only the BEGIN..END part, any dash style, one line or many)
 export function pem(s) { let t = String(s || '').replace(/\\n/g, '\n').trim();
@@ -35,10 +41,17 @@ const errOf = x => (x.status + ' ' + JSON.stringify(x.j && (x.j.error || x.j)).s
 export const haveKeys = () => !!(process.env.KALSHI_DEMO_KEY_ID && process.env.KALSHI_DEMO_PRIVATE_KEY);
 // the request body for one ticket: legs = [[series, side, ask]], tick = { series: market ticker }, ev = { series: event ticker }
 export const comboBody = (t, tick, ev) => ({ selected_markets: t.legs.map(([s, side]) => ({ market_ticker: tick[s], event_ticker: ev[s], side })), with_market_payload: true });
-// Ask the demo exchange for a price on each ticket (at most 3) and, when a maker answers and the demo balance allows, take it. Fills t.demo; never throws.
-export async function askQuotes(tickets, tick, ev) { if (!haveKeys()) return 0; const asked = [];
+// which tickets go to the demo: the styles of DEMO_STYLES, in that order, at most 3
+export const demoPick = tickets => DEMO_STYLES.map(st => (tickets || []).find(t => t && t.style === st)).filter(Boolean).slice(0, 3);
+// the combos' own money: budget + settled results - stakes of filled bets still waiting for their result (B = demoBets record)
+export const budgetLeft = B => +(BUDGET_USD + (+(B && B.pnl) || 0) - (+(B && B.openUsd) || 0)).toFixed(2);
+// read Kalshi's fill record for one combo market again (a fill that arrived after the first look). null = could not read.
+export async function lateFill(market) { if (!haveKeys() || !market) return null; try { const f = await req('GET', '/portfolio/fills?ticker=' + encodeURIComponent(market) + '&limit=10'); return f.ok ? sumFills(f.j.fills || []) : null; } catch (e) { return null; } }
+// Ask the demo exchange for a price on each chosen ticket (at most 3) and, when a maker answers and the combo budget allows, take it. Fills t.demo; never throws.
+// left = dollars of combo budget left (budgetLeft); each accepted quote uses ASK_USD of it.
+export async function askQuotes(tickets, tick, ev, left = BUDGET_USD) { if (!haveKeys()) return 0; const asked = [];
   let bal = null; try { const b = await req('GET', '/portfolio/balance'); if (b.ok) bal = +b.j.balance || 0; } catch (e) { }
-  for (const t of tickets.slice(0, 3)) { const D = (t.demo = { at: new Date().toISOString() });
+  for (const t of demoPick(tickets)) { const D = (t.demo = { at: new Date().toISOString() });
     try { if (t.legs.some(([s]) => !tick[s] || !ev[s])) { D.err = 'a leg has no ticker'; continue; }
       const c = await req('POST', '/multivariate_event_collections/' + COLLECTION, comboBody(t, tick, ev)); if (!c.ok) { D.err = 'combo market refused: ' + errOf(c); continue; }
       D.market = c.j.market_ticker; const m = c.j.market || {}; D.book = [m.yes_bid_dollars ?? null, m.yes_ask_dollars ?? null];
@@ -49,8 +62,8 @@ export async function askQuotes(tickets, tick, ev) { if (!haveKeys()) return 0; 
       if (!g.ok) D.err = 'quotes read refused: ' + errOf(g); else D.quotes = (g.j.quotes || []).slice(0, 5).map(x => ({ id: x.id, yes_bid: x.yes_bid_dollars ?? null, no_bid: x.no_bid_dollars ?? null, n: x.contracts_fp ?? null, status: x.status }));
       // take the best open quote (highest NO bid = cheapest YES for us)
       const best = pickQuote(D.quotes); D.bal = bal == null ? null : +(bal / 100).toFixed(2);
-      if (best && bal != null && bal >= MIN_BAL_CENTS) { const a = await req('PUT', `/communications/rfqs/${D.rfq}/quotes/${best.id}/accept`, { accepted_side: SIDE }); D.bet = a.ok ? { quote: best.id, side: SIDE, price: +(1 - +best.no_bid).toFixed(4) } : { err: 'accept refused: ' + errOf(a) }; }
-      else if (best) D.bet = { err: bal == null ? 'demo balance not readable' : 'not bet: demo balance under $' + MIN_BAL_CENTS / 100 + ' (kept for the BRK test)' };
+      if (best && bal != null && bal >= MIN_BAL_CENTS && left >= +ASK_USD) { left -= +ASK_USD; const a = await req('PUT', `/communications/rfqs/${D.rfq}/quotes/${best.id}/accept`, { accepted_side: SIDE }); D.bet = a.ok ? { quote: best.id, side: SIDE, price: +(1 - +best.no_bid).toFixed(4) } : { err: 'accept refused: ' + errOf(a) }; }
+      else if (best) D.bet = { err: bal == null ? 'demo balance not readable' : left < +ASK_USD ? 'not bet: the combo budget ($' + BUDGET_USD + ' of the demo money) is used up; the rest is kept for the BRK test' : 'not bet: demo balance under $' + MIN_BAL_CENTS / 100 };
     } catch (e) { D.err = 'error: ' + String(e.message).slice(0, 100); } }
   if (asked.some(D => D.bet && D.bet.quote)) await sleep(6000); // the maker confirms (3 s) and the trade executes (1 s)
   for (const D of asked) { try { if (D.bet && D.bet.quote) { const f = await req('GET', '/portfolio/fills?ticker=' + encodeURIComponent(D.market) + '&limit=10'); if (f.ok) D.bet.fill = sumFills(f.j.fills || []); else D.bet.fillErr = errOf(f); }

@@ -5,7 +5,7 @@
 // Output: data/combo15.json. Run by hand: node scripts/combo15.mjs   (FORCE=1 ignores the minute rule, for a test run)
 import { readJSON, writeJSON, sleep } from './lib.mjs';
 import { GROUPS, SERIES, RULE, STYLES, legOf, buildTickets, gradeTicket, addResult, addFollow, summary } from './combo15_lib.mjs';
-import { askQuotes, haveKeys, bestBuy, betPnl } from './combo15_demo.mjs'; // v13.09: asks the DEMO exchange what each ticket costs; v13.10: takes the quote with $1 of demo money
+import { askQuotes, haveKeys, bestBuy, betPnl, budgetLeft, lateFill, BUDGET_USD } from './combo15_demo.mjs'; // v13.09: asks the DEMO exchange what each ticket costs; v13.10: takes the quote with $1 of demo money
 // v13.10 SAFETY: the server waits for this script every loop. No request may hang (8 s limit each) and the whole run ends after 70 s at the latest,
 // so a slow Kalshi answer can never stall the robot's own loop.
 setTimeout(() => { console.log('combo15: stopped after 70 s (slow answers); next loop continues'); process.exit(0); }, 70e3).unref();
@@ -22,12 +22,20 @@ if ((process.env.FORCE || (mm >= RULE.minuteFrom && mm < RULE.minuteTo)) && !S.w
   for (const s of SERIES) { const j = await get(`/markets?series_ticker=${s}&status=open&limit=4`); const m = j && (j.markets || []).find(x => x.close_time === closeIso && x.status === 'active'); if (m) { const L = legOf(s, m); if (L) legs.push(L); } }
   const tickets = buildTickets(legs);
   // DEMO QUOTES (v13.09): for up to 3 tickets ask Kalshi's demo exchange for a price and write down what the market makers answer
-  if (haveKeys() && tickets.length) { try { const tick = Object.fromEntries(legs.map(l => [l.s, l.t])), ev = Object.fromEntries(legs.map(l => [l.s, l.ev])); const n = await askQuotes(tickets, tick, ev), Q = (S.demoQ ||= { asked: 0, answered: 0, refused: 0, lastErr: null });
+  if (haveKeys() && tickets.length) { try { const tick = Object.fromEntries(legs.map(l => [l.s, l.t])), ev = Object.fromEntries(legs.map(l => [l.s, l.ev])); const n = await askQuotes(tickets, tick, ev, budgetLeft(S.demoBets)), Q = (S.demoQ ||= { asked: 0, answered: 0, refused: 0, lastErr: null });
       for (const t of tickets) { if (!t.demo) continue; if (t.demo.rfq) Q.asked++; else { Q.refused++; Q.lastErr = t.demo.err || null; } const b = bestBuy(t.demo.quotes); if (b != null) { t.demo.price = b; Q.answered++; } }
-      { const B = (S.demoBets ||= { sent: 0, filled: 0, settled: 0, won: 0, pnl: 0, lastErr: null }); for (const t of tickets) { const b = t.demo && t.demo.bet; if (!b) continue; if (b.quote) { B.sent++; if (b.fill && b.fill.n > 0) B.filled++; } else B.lastErr = b.err || null; } }
+      { const B = (S.demoBets ||= { sent: 0, filled: 0, settled: 0, won: 0, pnl: 0, lastErr: null }); for (const t of tickets) { const b = t.demo && t.demo.bet; if (!b) continue; if (b.quote) { B.sent++; B.lastErr = null; if (b.fill && b.fill.n > 0) B.filled++; } else B.lastErr = b.err || null; } }
       console.log('combo15: demo quotes asked', n, '| answered', tickets.filter(t => t.demo && t.demo.price != null).length, tickets.filter(t => t.demo && t.demo.err).map(t => t.demo.err).slice(0, 1).join('')); } catch (e) { console.log('combo15: demo quote error', e.message); } }
   S.windows.push({ w: wStart, at: now, minute: +mm.toFixed(1), seen: legs.length, legs: legs.map(l => [l.s, l.t, l.side, l.ask, l.spread, l.ok ? 1 : 0]), tickets });
   changed = true; console.log('combo15: window', closeIso, '|', legs.length, 'markets,', legs.filter(l => l.ok).length, 'usable legs,', tickets.length, 'tickets', tickets.map(t => t.style + ' ' + t.n).join(', ')); }
+
+// demo combo bets: money counted only from Kalshi's own fill record (side, contracts, price)
+const newB = () => (S.demoBets ||= { sent: 0, filled: 0, settled: 0, won: 0, pnl: 0, lastErr: null });
+const settleBet = t => { const b = t.demo && t.demo.bet; if (!b || !b.fill || !(b.fill.n > 0) || t.void || b.pnl != null || t.won == null) return; const B = newB(); b.pnl = betPnl(b.fill, !!t.won); B.settled++; B.won += b.pnl > 0 ? 1 : 0; B.pnl = +(B.pnl + b.pnl).toFixed(2); changed = true; };
+// v13.12 LATE FILLS: a bet that was accepted but had no fill on the record at the first look (6 s later) is looked up once more, 2+ minutes on
+// (at most 4 a run). If Kalshi did fill it, it is counted like any other bet (and settled right here when its window is already graded).
+if (haveKeys()) { let looks = 0; for (const W of S.windows) for (const t of W.tickets || []) { const b = t.demo && t.demo.bet; if (!b || !b.quote || (b.fill && b.fill.n > 0) || b.re || now < W.at + 120e3 || looks >= 4) continue; looks++;
+    const f = await lateFill(t.demo.market); if (!f) continue; b.re = 1; changed = true; if (f.n > 0) { b.fill = f; b.late = 1; newB().filled++; console.log('combo15: late demo fill found', t.style, f.n, 'at', f.price); if (W.done) settleBet(t); } } }
 
 // 2. grade closed windows (results arrive a few minutes after the close; give up after 3 hours)
 for (const W of S.windows) { if (W.done || now < W.w + 900e3 + 150e3) continue; if (W.tried && now - W.tried < 120e3) continue; W.tried = now; changed = true; W.res = W.res || {};
@@ -35,11 +43,13 @@ for (const W of S.windows) { if (W.done || now < W.w + 900e3 + 150e3) continue; 
   const missing = W.legs.filter(([s]) => !W.res[s]).length;
   if (missing && now < W.w + 900e3 + 3 * 3600e3) continue;
   for (const t of W.tickets) { const g = gradeTicket(t, W.res); if (!g) { t.void = 1; continue; } t.won = g.won ? 1 : 0; t.miss = g.miss; addResult(S.tot, t, g); }
-  // demo combo bets: graded only from Kalshi's own fill record (side, contracts, price)
-  for (const t of W.tickets) { const b = t.demo && t.demo.bet; if (!b || !b.fill || !(b.fill.n > 0) || t.void) continue; const B = (S.demoBets ||= { sent: 0, filled: 0, settled: 0, won: 0, pnl: 0, lastErr: null }); b.pnl = betPnl(b.fill, !!t.won); B.settled++; B.won += b.pnl > 0 ? 1 : 0; B.pnl = +(B.pnl + b.pnl).toFixed(2); }
+  for (const t of W.tickets) settleBet(t); // demo combo bets: graded only from Kalshi's own fill record
   addFollow(S.follow, W.res); W.done = 1; delete W.tried; S.windowsDone = (S.windowsDone || 0) + 1;
   console.log('combo15: graded', new Date(W.w + 900e3).toISOString(), W.tickets.map(t => t.style + (t.void ? ' void' : t.won ? ' WON' : ' lost (' + t.miss + ' missed)')).join(', ') || 'no tickets'); }
 
+// the combos' own demo budget (v13.12): stakes of filled bets still waiting for a result, and what is left of the $25
+if (S.demoBets) { const B = S.demoBets, open = S.windows.flatMap(W => (W.tickets || []).filter(t => { const b = t.demo && t.demo.bet; return b && b.fill && b.fill.n > 0 && b.pnl == null && !t.void && !W.done; }).map(t => t.demo.bet.fill)), o = +open.reduce((a, f) => a + f.n * f.price + (f.fee || 0), 0).toFixed(2);
+  if (B.openUsd !== o || B.budget !== BUDGET_USD || B.left !== budgetLeft({ ...B, openUsd: o })) { B.openUsd = o; B.budget = BUDGET_USD; B.left = budgetLeft(B); changed = true; } }
 if (changed) { S.windows = S.windows.slice(-KEEP); S.updated = new Date(now).toISOString(); S.rule = RULE; S.styles = STYLES; S.groups = Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, { name: g.name, lead: g.lead, legs: g.legs }])); S.summary = summary(S);
   S.note = 'Paper only. A Kalshi combo has no public price (market makers quote it on request), so each ticket is counted at two prices: cheap (leg prices multiplied) and dear (the price of its least likely leg). The real quote sits between them.';
   writeJSON(FILE, S); }
