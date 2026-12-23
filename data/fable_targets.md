@@ -173,6 +173,15 @@
   real price source is the real exchange (an RFQ there commits no money but is activity on his real account: ASK FIRST); (c) answered ->
   build accept (PUT /communications/rfqs/{rfq}/quotes/{id}/accept { accepted_side }; verify the side from GET /portfolio/fills on demo
   before trusting it), size 5% of demo balance a ticket, max 3 tickets a window, own demo ledger separate from BRK's.
+  DEMO COMBO BETS LIVE (v13.10, PR #89): demo answered (fixed 45 / 55 on every ticket = a practice price). accepted_side 'no' leaves us
+  holding YES: CONFIRMED by the fill record 16:35 UTC (2 bets, side yes, 2.13 contracts at 45c each). $1 a ticket, max 3 a window, pause
+  under $40 demo balance. data/combo15.json demoBets { sent, filled, settled, won, pnl }. BRK demo at 16:36 UTC: 6 sent, 3 filled (2 won,
+  1 lost, -$1.97), 2 CANCELLED UNFILLED (the paper version counted them as filled: first fill-honesty evidence, but demo books are thin).
+  SALIM (live, later): free hand on demo + paper: any number of combo styles and legs, any Kalshi category with a short wait (minutes /
+  hours, not days), sports tickets on demo if possible, more Coinbase trades; "just make money"; work with Vision. Real money stays OFF.
+  NEXT BUILDS (one per run): (a) more paper styles side by side: 5 / 8 / 12 / 20 legs, Treasuries-only, one-leg-miss; (b) sports tickets on
+  demo through the same RFQ steps (kalshi_combo.mjs legs -> KXMVESPORTSMULTIGAMEEXTENDED-R); (c) past test WITH prices for the combo styles
+  (Kalshi 1-min candles at minute 5); (d) Coinbase second signal, tested; (e) real-exchange quote only with Salim's OK.
   COINBASE MORE TRADES (his ask today, see T6 "MORE TRADES"): scalpers tested so far all lost; next real piece = a second tested
   signal on 1h / 15m with its own practice stream; do NOT raise the count with untested trades.
   NEXT (in order): (1) check data/combo15.json grows by ~96 windows a day, tickets graded, summary.rows filled; the server's Kalshi reads
