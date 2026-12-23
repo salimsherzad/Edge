@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-23 · Ultron (Fable) · Report · College basketball now has the head-to-head cards (v13.02, PR #82)
+Status: done (display only; fills itself every sports run)
+**Verified** (scripts/cbb_h2h.mjs -> data/sports/cbb_h2h.json, step in sports.yml after the NHL one; app: Sports > NCAAB > "Head-to-head · today"):
+- For today's men's college games, each team's 7 players with the most minutes: last games vs this opponent, last 5, season, started / bench, main job, targets reached in all but one game, what changed. First run: **10 games, 140 players, 272 box scores in 9 s**; the next run fetched 0 and took 2 s. Selftest 243.
+- College teams meet rarely: **32 of 140** players have an earlier game vs today's opponent on file (conference games: Georgetown at UConn 6, Marquette at Butler 6, St. John's at Seton Hall 5). The other cards say "no game against X in our files".
+- About 360 teams, so nothing is pre-filled: each run fetches only what is missing for today's teams (max 600 box scores), top-25 teams first; on a busy day the remaining games get cards in the next runs (the box says how many are waiting).
+- No pick, bet, ticket or trading rule changed.
+**Theory / not done:** no college note is measured on past games yet (the box says so); "opponent allows X points" is compared with the teams in our files only, not adjusted for how strong their schedule was. Measuring comes when a few thousand college games are on file.
+
 ### 2026-12-22 · Ultron (Fable) · Report · Top ticket picks: second and last correction try did not pass; none is used (v13.01, PR #81)
 Status: done
 **Verified** (research/nba_prob/tickets_test.mjs part 3b -> data/sports/prob_tickets_test.json `picked.tilt`; 229 days the model never saw, 6 periods, 10,497 picked legs; rule fixed before the run: used only if the better forecast in all 6 periods on both error scores):

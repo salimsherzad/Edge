@@ -267,8 +267,28 @@
   over his last 5 games, so a fresh absence scores high and a long one ~0 already.)
   cold run -9.8% vs the Dec 17 pattern test "none passed": check whether cold is just falling minutes (control for minDn) before using it;
   the h2h-branch notes (last 5 vs his games against this team) and the weak-spot "why" lines are still untested wording.
+- DONE Dec 23 (v13.02, PR #82): COLLEGE BASKETBALL HEAD-TO-HEAD (third league, men's). scripts/cbb_box.mjs (ESPN box scores, month files
+  data/sports/cbb/box/YYYY-MM.json.gz; NOT pre-filled, ~360 teams: each run fetches only what is missing for the teams that play today =
+  their season so far + earlier meetings with today's opponent 3 seasons back, at most 600 a run (CBB_BUDGET), 140 s planning limit; past
+  seasons' schedules read once -> data/sports/cbb/sched.json; games without player lines -> data/sports/cbb/skip.json) + scripts/cbb_h2h.mjs
+  + cbb_h2h_lib.mjs (sports.yml step after the NHL one, timeout 240) -> data/sports/cbb_h2h.json (169 KB for 10 games, one line). Per game
+  not started (max 30 cards; top-25 teams first, then games with a line, then start time; the rest in later runs = cover.later; started
+  games and games without room keep their old card): 7 players a team by minutes in their last 5 (played in the team's last 3): last 5 vs
+  this opponent (any team on file), last 5, season, starts, main job (PTS / REB / AST), targets in all but one, changes (starting now /
+  bench now, minutes +-4 last 3 vs before, missed the last game(s), just back after 2+ missed, played for another school); team context
+  (18+ min regular not playing: 2-4 games = green "minutes go to teammates", 5+ = grey; opponent points / rebounds allowed vs the average
+  of the teams on file, +-6 = colored; 15+ spread; back-to-back / 8+ days off; neutral court). App: Sports > NCAAB > "Head-to-head · today"
+  (renderCbbH2H, loaded only on the NCAAB chip). Selftest 243. Display only. First run: 10 games, 140 players (32 with earlier games vs
+  the opponent), 272 box scores in 9 s; second run 0 new, 2 s.
+  NEXT check: cbb_h2h.json 'updated' moves every sports run, 'date' = today, box.games grows on days with new teams; on a busy Saturday
+  (100+ games) cover.later > 0 at first and shrinks run by run, and the step stays under 240 s (log line ends with the seconds); only this
+  season's month files change in a normal commit; Dec 24-25 no games -> games = [] and the app says so; in March 'types' adds tournaments.
+  NOT DONE (honest limits): no college note is measured (needs a few thousand games on file first: then copy the NHL measure() rule for
+  "regular out", "starting now", "soft / tough defense", big spread); the opponent line is not adjusted for schedule strength; ESPN's
+  college roster has almost no injury status; a transfer's games with his old school show only if that school's games are on file;
+  women's college and the WNBA (May) not built; player names open no page.
 - NEXT: (1) DONE, see above; (2) DONE Dec 21, see above (was: the per-stat sizes could replace the rules of thumb in h2h.mjs up / dn notes
-  ("X out -> more shots") with the measured size; (3) other leagues with ESPN box scores (NFL, NHL, WNBA, college).
+  ("X out -> more shots") with the measured size; (3) other leagues with ESPN box scores: NFL, NHL, college basketball DONE; WNBA in May; next real step = measure the college notes once the files are big enough.
 
 ## T1 Player-probability engine (main)
 - DONE Dec 11 (v12.02, PR #11): scripts/prob_model.mjs + scripts/prob_engine.mjs in the sports robot (after head-to-head), SHADOW mode.
@@ -790,3 +810,4 @@
   NEXT check: board_check.json has 'sigs' (non-empty strings once the board has picks) and cover.days grows; server log / run list shows a workflow_dispatch run a few minutes after each "NBA board ..." commit that changed picks (and NOT one every 3 minutes: if it loops, the robot's sigs do not match the timer's -> compare boardSigs on both sides); cover.rated / cover.final should be ~100% from Dec 22 (was 32 of 39 on Dec 20). Next run: T3 1-hour KXBTCD rungs, or T1 / T2 upkeep.
 - Dec 22 (4th run): all alive (kalshi_flow 22:13 UTC, robot.json 22:06 UTC, lead lab 22:06 UTC leader OKX, sports robot 21:41 UTC OK: h2h + prob + tickets + board_check + combos for Dec 22 (3 games), learn 16:56 UTC OK, news 21:54 UTC, selftest PASS 234 before / 237 after). MG second check 395 fills, 221 of 150 windows, day 4 of 7, +2.3c (halves +6.1 / +0.1, t 0.98): still fading, touched nothing. Open PRs #2 / #6 / #7 old, left. Did T3 hour lab (v13.00, PR #80: shadow, no result yet). Next run: check data/lead_hour.json on 'live', then T1 / T2 upkeep (engine fresh days, price mix, book value) or T0 (other leagues).
 - Dec 22 (5th run): all alive (kalshi_flow 02:13 UTC Dec 23, robot.json 02:01 UTC, sports robot 01:39 UTC OK: h2h + prob + tickets + board_check + combos + book_value for Dec 22 (3 games), learn 16:56 UTC OK, selftest PASS 237 before / 238 after). Hour lab on 'live': 4 of 150 hours, HG3 -4.4c (89 bets), HG5 +13c (27 bets, 4 hours = nothing yet), bid order -4.3c: touch nothing. Board follow-up: extra sports runs appear only after board commits (no loop). Open PRs #2 / #6 / #7 old, left. Did T2 picked-leg second try (v13.01, PR #81: not kept, search closed). Next run: T0 (other leagues: college basketball) or T1 upkeep (engine fresh days, price mix, book value V2 count); T2 next = NEXT 2 / 3 on prob_prices.
+- Dec 23 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:11 UTC, sports robot 04:39 UTC OK: h2h + prob for Dec 22 (3 games; Dec 23 not started yet), news 05:36 UTC, selftest PASS 238 before / 243 after). Vision bridge still fails (OpenAI credits, Salim's call). Open PRs #2 / #6 / #7 old, left. Did T0 college basketball head-to-head (v13.02, PR #82). Next run: check cbb_h2h.json after a sports run, then T1 upkeep (engine fresh days, price mix, book value V2 count) or T2 NEXT 2 / 3 on prob_prices; not T0 again.
