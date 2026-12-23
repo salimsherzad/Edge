@@ -1040,4 +1040,12 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (/portfolio|orders|KEY_ID|PRIVATE_KEY|method:\s*'POST'/.test(run) || !run.includes("K = 'https://api.elections.kalshi.com/trade-api/v2'")) throw new Error('the combo runner must be paper only: public reads, no keys, no orders');
     if (!srv.includes("run('scripts/combo15.mjs')") || srv.split("'data/combo15.json'").length !== 4) throw new Error('server does not run / save the combo test');
     if (!app.includes('15-minute combos (paper test)') || !app.includes("getJSON('data/combo15.json?t='") || !app.includes('Why two prices?')) throw new Error('app card missing'); }); }
+{ const fs = await import('node:fs'), cr = await import('node:crypto'); // v13.08: the key readers are RUN here (v13.06 broke the robot's one with a comment that swallowed a line; node --check could not see it)
+  t('Key readers really read a key (robot + connection check)', () => {
+    const { privateKey } = cr.generateKeyPairSync('rsa', { modulusLength: 2048 }), k = privateKey.export({ type: 'pkcs1', format: 'pem' });
+    for (const [file, name] of [['scripts/robot.mjs', 'pemFix'], ['scripts/connect.mjs', 'pem']]) { const src = fs.readFileSync(file, 'utf8'), i = src.indexOf('const ' + name + ' = s =>'), j = src.indexOf('return t; };', i); if (i < 0 || j < 0) throw new Error(file + ': key reader not found');
+      const f = new Function('crypto', src.slice(i, j + 12) + '; return ' + name + ';')(cr);
+      for (const [what, v] of [['clean', k], ['key id in front', 'a140d512-0000-0000-0000-000000000000\n\n' + k.replace('-----BEGIN', '----BEGIN')], ['text behind', k + '\nhere is my key'], ['one line', k.replace(/\n/g, ' ')], ['escaped newlines', k.replace(/\n/g, '\\n')]]) {
+        let out; try { out = f(v); cr.createPrivateKey(out); } catch (e) { throw new Error(file + ' cannot read a key (' + what + '): ' + e.message); }
+        const sig = cr.sign('sha256', Buffer.from('x'), { key: out, padding: cr.constants.RSA_PKCS1_PSS_PADDING, saltLength: cr.constants.RSA_PSS_SALTLEN_DIGEST }); if (!cr.verify('sha256', Buffer.from('x'), { key: cr.createPublicKey(privateKey), padding: cr.constants.RSA_PKCS1_PSS_PADDING, saltLength: cr.constants.RSA_PSS_SALTLEN_DIGEST }, sig)) throw new Error(file + ': signature wrong (' + what + ')'); } } }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }

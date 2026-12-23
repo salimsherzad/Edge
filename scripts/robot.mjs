@@ -177,7 +177,8 @@ L.closed.sort((a, b) => (a.exitT || 0) - (b.exitT || 0)); L.closed = L.closed.sl
 // A limit buy at the practice price that rests until the market closes; Kalshi demo settles it, so the demo balance moves.
 const DEMO = 'https://external-api.demo.kalshi.co', DKEY = process.env.KALSHI_DEMO_KEY_ID, DPEM = process.env.KALSHI_DEMO_PRIVATE_KEY;
 const pemFix = s => { let t = String(s || '').replace(/\\n/g, '\n').trim();
-  { const a = t.search(/[-\u2010-\u2015\u2212]*\s*BEGIN\s+[A-Z ]*?PRIVATE KEY/), e = t.match(/END\s+[A-Z ]*?PRIVATE KEY\s*[-\u2010-\u2015\u2212]*/); if (a > 0 || (e && e.index + e[0].length < t.length)) t = t.slice(Math.max(0, a), e ? e.index + e[0].length : undefined); } // v13.06: only BEGIN..END (text pasted in front / behind made the key unreadable) const lab = (t.match(/BEGIN\s+([A-Z ]*?PRIVATE KEY)/) || [])[1];
+  { const a = t.search(/[-\u2010-\u2015\u2212]*\s*BEGIN\s+[A-Z ]*?PRIVATE KEY/), e = t.match(/END\s+[A-Z ]*?PRIVATE KEY\s*[-\u2010-\u2015\u2212]*/); if (a > 0 || (e && e.index + e[0].length < t.length)) t = t.slice(Math.max(0, a), e ? e.index + e[0].length : undefined); } /* v13.06: only BEGIN..END (text pasted in front / behind made the key unreadable) */
+  const lab = (t.match(/BEGIN\s+([A-Z ]*?PRIVATE KEY)/) || [])[1];
   const body = t.replace(/[-\u2010-\u2015\u2212]*\s*(BEGIN|END)\s+[A-Z ]*?PRIVATE KEY\s*[-\u2010-\u2015\u2212]*/g, '').replace(/[^A-Za-z0-9+/=]/g, ''); const wrap = (body.match(/.{1,64}/g) || []).join('\n');
   for (const Lb of [lab, 'PRIVATE KEY', 'RSA PRIVATE KEY'].filter(Boolean)) { const k = `-----BEGIN ${Lb}-----\n${wrap}\n-----END ${Lb}-----\n`; try { crypto.createPrivateKey(k); return k; } catch (e) { } } return t; };
 async function demoReq(method, path, body) { const ts = String(Date.now());
