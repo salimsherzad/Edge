@@ -407,9 +407,27 @@
   the board has a two-stat pick its row shows both numbers; the morning after, prob_ledger record.pairs.days = 1 with said ~ hit;
   prob_pairs_test.json 'updated' = today after the nightly learn run. Ideas: pair lines on the player pages and in "Model chances tonight"
   (FanDuel / DraftKings price these; book_props may carry them -> book record for pairs); pairs with threes or steals / blocks need new stats.
+- DONE Dec 23 (v13.04, PR #83): NEW-DAYS TRIAL FOR INPUTS. Found: 'last1' was 5 of 6 periods for 8 nights, 6 of 6 on Dec 22 (period borders
+  move a day every night; 16 inputs x every night = many looks) and the engine had switched it on at once. Now a past-test pass only STARTS A
+  TRIAL: scripts/prob_trial.mjs + prob_trial_lib.mjs (sports.yml step right after the engine) -> data/sports/prob_trial.json { trials{id:
+  status trial / on / dropped, days{d: n, sqB, sqC, lgB, lgC}}, open{today: live numbers copied from the engine's frozen ledger day + the
+  candidate's}, on, summary }. FIXED RULE (selftest guards it): verdict only at 10 / 20 / 30 / 45 / 60 graded days; 20,000+ lines; squared AND
+  log error lower overall + both halves; better on 60%+ of days; day-level t >= 2. First passing checkpoint = on; none by 60 = dropped for good.
+  One trial at a time; the id is frozen; later past tests neither stop nor restart it. prob_engine uses onList(prob_trial.json) only.
+  last1 on trial since Dec 23 (live model back to no extra input; last1 had moved expected PRA 2.2% on average, max 11.5%).
+  Replay research/nba_prob/trial_test.mjs -> trial_results.json (rule NOT tuned on it; 230 days, 171 overlapping starts per input): useless
+  inputs (0-2 of 6 periods, 9 of them) get through the new-days check alone in 9.4% (jumpy 25%, tot 23%), layoff / last1 / run2 in 42.5%.
+  So: new days alone are no proof; past pass + new days together are much stricter than before; a small real gain is often dropped (accepted).
+  App: Model chances > "New inputs being tested" shows ON TRIAL / SWITCHED ON / DROPPED + both errors. Selftest 247. Also removed the doubled
+  college head-to-head step in sports.yml.
+  NEXT check: after the next sports run prob.json inputs.on = [] and inputs.trials[0] = last1 'trial'; prob_trial.json open has today (342-ish
+  players); the morning after: trials.last1.days has Dec 23 with n ~2,500-3,000 (if n is 0: names did not match the box scores). First
+  verdict ~Jan 2 (10 graded days; needs 20,000 lines, else waits for day 20). Do NOT change RULE or restart last1. When an input ends 'on':
+  run the nightly inputs test with BASE=<on list> (learn.yml env) so the others are tested on top of it. Idea, own id: the same trial for
+  the form3 bundle only if it passes the past test by itself.
 - NEXT (in order):
-  0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today after 09:23 UTC (takes ~6 min on 2 cores; 20-min limit);
-     prob.json has 'back' (4 rows) and 'inputs.tested'. If layoff ever passes, check prob.json inputs.on = ['layoff'] and the "why" notes read fine.
+  0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today (learn robot runs ~17:00 UTC; takes ~14 min on 2 cores; 30-min limit);
+     prob.json has 'back' (4 rows) and 'inputs.tested'. A pass there now only starts a trial (see Dec 23): check prob_trial.json, not inputs.on.
   0b. Layoff is the one real lead: try it as a minutes effect instead of a flat one (expected minutes x 0.8 for 3+ missed) and with the
      injury-report tag ("questionable" / "probable") as its own input; same test, same rule. Real game total and spread (ESPN pickcenter)
      still untested: needs a history fetch (scripts/history_backfill.mjs style) before it can go in the test.

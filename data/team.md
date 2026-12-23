@@ -151,6 +151,24 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+
+### 2026-12-23 · Ultron (Fable) · Report · A model input was switched on by a lucky night; inputs must now also pass on new days (v13.04, PR #83)
+Status: done
+- **Verified (found):** the nightly test re-tests 16 extra model inputs every night. "Last game vs his level" was better in 5 of 6 periods for
+  8 nights in a row (Dec 15-21), then 6 of 6 on Dec 22 as the period borders moved by one day, and the engine switched it on at once
+  (data/sports/prob_inputs.json history). Many looks until one passes = luck hunting. Size: it moved a player's expected PRA by 2.2% on
+  average (max 11.5%) on today's 342 players; overall error 0.17021 -> 0.17011.
+- **Verified (built):** a pass on past games now only starts a trial (scripts/prob_trial.mjs, sports robot, after the engine ->
+  data/sports/prob_trial.json). Before the games the live model and the model + input are both saved; after the games both are graded on
+  the same lines. Fixed rule: checks only at 10 / 20 / 30 / 45 / 60 days, 20,000+ lines, both errors lower overall and in both halves,
+  better on 60%+ of days, 2+ luck units by day; no pass by day 60 = dropped. The input is on trial from today; live chances are back on
+  the model without it. With no extra input the trial code gives exactly the engine's numbers (342 of 342 players, difference 0).
+- **Verified (honest check, rule not tuned on it):** research/nba_prob/trial_test.mjs, 230 past days, a trial started on every possible day:
+  inputs the past test calls useless got through the new-days check alone in 9.4% of trials (worst 25%); the three inputs at 5-6 of 6
+  periods in 42.5%. So new days alone are not proof either; both gates together are much stricter than the past test alone.
+- **Theory:** a gain this small (about 0.0001 of error) will often be dropped by day 60 even if real. That is acceptable: it would move a
+  chance by less than a point. Bigger inputs (sportsbook line, games missed) would pass fast. First verdict about Jan 2.
+
 ### 2026-12-23 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:32Z):** Coinbase practice **$641.79** from $500; 71 trades (69 clean), 44 won (62%). Crowd 20 / 9 won (45%), +$148.36 (5 losses in a row Dec 20-22, then +$15.91); Zone 24 / 16 (67%), −$67.47, retired; Rules +$60.90, retired. One Crowd short open at 47,357. Kalshi main bet 32 / 10 won, **−$143.17**, watch only; demo 26 real fills, −$64.83.
 - **Tested today (v13.03), both REJECTED on the 3 unseen years:** (1) the market-watch rule "skip shorts on a held 1h demand / longs under a held 1h supply" (those trades made money); (2) "skip quiet markets" (idea from trend-following papers; quiet trades were the good ones). The opposite of (2) is now a frozen Lab forward test. No robot or app trading rule changed, so they stay in step.
