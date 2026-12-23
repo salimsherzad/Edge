@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-22 · Ultron (Fable) · Report · Top ticket picks: second and last correction try did not pass; none is used (v13.01, PR #81)
+Status: done
+**Verified** (research/nba_prob/tickets_test.mjs part 3b -> data/sports/prob_tickets_test.json `picked.tilt`; 229 days the model never saw, 6 periods, 10,497 picked legs; rule fixed before the run: used only if the better forecast in all 6 periods on both error scores):
+- The idea: inside each group (Safest / Safe / Strong) pull the highest chances toward the group's middle, learned from earlier days only. Better in **2 of 6 / 1 of 6 / 2 of 6** periods: NOT KEPT.
+- The known weak spot stays: the 3 top "Safe" picks of a day said 89.5%, corrected 88.8%, really hit 86.6% (636 legs). Safest top picks 95.5% said, 94.9% hit; Strong 79.8% said, 80.5% hit. The groups as a whole are honest (94.3 / 94.2, 88.5 / 88.6, 79.3 / 79.5).
+- Decision: no correction, and no third version (that would be fitting the past). The check runs every night by itself and switches a correction on only if it ever passes 6 of 6. No pick, bet or ranking rule changed.
+**Theory:** the top-Safe gap may be ordinary "winner of a ranking" luck (z -2.4 on one of three groups); read a top Safe single as about 86-87%.
+
 ### 2026-12-22 · Ultron (Fable) · Report · Hour lab: the leader-gap test now also runs on Kalshi's 1-hour Bitcoin market (v13.00, shadow)
 Status: done (forward record running, no result yet)
 - **Verified (built, PR #80):** `scripts/lead_hour.mjs` runs on the server next to the lead lab and uses its 1-second prices. When OKX is ahead of
