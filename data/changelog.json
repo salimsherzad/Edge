@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 23",
+  "title": "Two Crowd filters tested on 3 past years, both rejected; new Lab test: Crowd in quiet markets (v13.03)",
+  "items": [
+   "Tested: skip Crowd shorts right on a 1-hour demand that held 4+ times (and longs right under such a supply). Rejected: those trades actually made money (+$10 a trade on 186).",
+   "Tested: skip Crowd trades when the market is quiet (idea from trend-following studies). Rejected: the quiet-market trades were the good ones (+$45 a trade vs -$69).",
+   "New in the Lab: 'Crowd, quiet markets only'. It was found after looking, so it only counts on new trades from today. The robot and the Crowd card rules did not change."
+  ]
+ },
+ {
+  "date": "Dec 23",
   "title": "College basketball now has the head-to-head cards too (v13.02)",
   "items": [
    "Sports > NCAAB > \"Head-to-head · today\": for today's men's college games, each team's 7 players with the most minutes. For each: his last games against this opponent, his last 5 games, his season, started or bench, his main job (scorer / rebounder / passer), the targets he reached in all but one game, and what changed (starting now, more or fewer minutes lately, just back after missing games, a regular teammate not playing, what the opponent allows, the sportsbook line).",
@@ -177,17 +186,6 @@
    "On the past days (Dec 2-19, 657 picks) the mix was NOT better than the model alone: forecast error 0.151 for the mix, 0.147 for the model, 0.161 for Claude (lower = closer). Top picks of each day hit 89.3% for the mix, 90.2% for the model, 86.9% for Claude. So for now the model alone looks best.",
    "A replay knows who sat out, which is exactly what Claude adds on a live day. So the live test (saved before each game, checked the next day) now keeps all three numbers. The mix ranks the list only if it beats Claude AND the model by the same fixed rule (10+ days, 300+ picks, both halves, more than luck). The rule was fixed before the first live day was checked.",
    "Nothing changes in the picks or the order today: Claude's chance is still in charge until a number passes the live test. Win rate only, not profit."
-  ]
- },
- {
-  "date": "Dec 20",
-  "title": "New: NHL head-to-head for every game tonight (v12.83)",
-  "items": [
-   "Sports > NHL now has \"Head-to-head · tonight\": for every game not started yet, each team's 9 forwards and 4 defensemen with the most ice time, and its goalies, one by one. You see what he did in his last 5 games against this opponent (on any team he was on, back to 2023), next to his last 5 games and his season, and the targets he reached in all but one of them (shots on goal, points, saves).",
-   "\"What changed\" for each player: injury report, a different team than in those games, more or less ice time or power-play time lately, regulars out, second game in two nights, how many shots the opponent allows (rank of 32), big favorite or underdog, and which goalie is expected to start.",
-   "The reasons were tested on 4,512 past games (rule fixed first, same as the NFL one). What held in every season: forwards get about 6.5% more shots and 10% more points against the 8 teams that allow the most shots, and about 7% / 9% fewer against the 8 that allow the fewest; forwards score about 6% fewer points on the second night of a back-to-back; goalies make about 8% more saves against teams that shoot a lot. The game total did not move anything clearly. The full table is in the box.",
-   "The sports robot refreshes it every run by itself. Facts to weigh, not picks: nothing here bets or changes any pick.",
-   "Fixed a self-check that had been failing since this afternoon because of a rounding slip (no numbers were wrong)."
   ]
  }
 ]

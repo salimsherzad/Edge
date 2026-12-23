@@ -74,11 +74,17 @@ const STRATS = [
     sig: (X, i) => crowdSig(X, i, 0.5, 0.5, 48) },
   { id: 'crowdLoose', name: 'Crowd, looser filter', tf: 900, exitFlip: true, desc: 'Crowd signal with a looser crowd filter (buy when funding is below its 60th percentile, sell above the 40th): about a third more trades. Stop 1.5 hourly moves, exit on the flip or after 24 hours.',
     sig: (X, i) => crowdSig(X, i, 0.6, 0.4, 24) },
+  // --- v13.03 (Ultron, Dec 23, research/crowd_quiet_test.mjs): a "skip quiet markets" filter FAILED on 3 unseen years, and the opposite showed up:
+  //     Crowd trades opened when the 1h move size was in the quietest third of its last 30 days made +0.09R a trade (519) vs -0.12R for the rest
+  //     (694); Jun-Dec 2026 +0.20R vs +0.05R. Found AFTER looking, so it is frozen here as a forward test only (robot and app unchanged).
+  { id: 'crowdQuiet', name: 'Crowd, quiet markets only', tf: 900, exitFlip: true, desc: 'The robot\'s Crowd signal, taken only when the 1-hour move size (ATR as % of price) is in the quietest third of the last 30 days. Frozen Dec 23 as a forward test: found after looking at 3 past years (+0.09R a trade vs -0.12R for the other Crowd trades), so only new trades can prove it.',
+    sig: (X, i) => { const s = crowdSig(X, i, 0.5, 0.5, 24); if (!s) return null; const k = lb(C[3600], X.c[i].t + 900 - 3600); if (k < 720) return null;
+      const v = X60atr[k] / C[3600][k].c; let below = 0; for (let q = k - 720; q < k; q++) if (X60atr[q] / C[3600][q].c < v) below++; return below / 720 < 1 / 3 ? s : null; } },
 ];
 function crowdSig(X, i, lo, hi, maxH) { const st = X.st; if (st[i] === st[i - 1]) return null; const d = st[i], tc = X.c[i].t + 900; const p = fundPct(tc); if (p == null || (d > 0 ? !(p < lo) : !(p > hi))) return null;
   const k = lb(C[3600], tc - 3600); const a60 = k >= 0 ? X60atr[k] : 0, a = X.atr[i]; if (!a60 || !a) return null; return { d, stop: 1.5 * a60 / a, tp: null, maxH }; }
 
-const need = BACKTEST ? { 60: 2880, 300: 900, 900: 400, 3600: 400 } : { 60: 300, 300: 300, 900: 300, 3600: 300 };
+const need = BACKTEST ? { 60: 2880, 300: 900, 900: 400, 3600: 400 } : { 60: 300, 300: 300, 900: 300, 3600: 780 }; // 1h: 780 (v13.03) so the Crowd quiet stream has its 30-day volatility window
 // LAB_DATA=research/data.json: 6-month replay of the 15-min and 1-hour strategies (stops checked on 15-min candles, worst case).
 const LAB_DATA = process.env.LAB_DATA; let WALK = 60;
 const C = {}; if (LAB_DATA) { const { default: fs } = await import('fs'); const D = JSON.parse(fs.readFileSync(LAB_DATA, 'utf8')); C[900] = D.c15; C[3600] = D.c60; C[60] = D.c15; C[300] = D.c15; WALK = 900; }
