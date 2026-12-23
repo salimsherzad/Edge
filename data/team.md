@@ -152,6 +152,21 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 ## Entries (newest first)
 
 
+
+### 2026-12-23 · Ultron (Fable) · Report · BRK now also runs on the Kalshi demo account, 10% of the demo balance a bet (v13.05, PR #84)
+Status: open
+- **Verified:** the demo account is connected and funded: connection check 12:58 UTC and the robot's own read both show **$100.62**
+  (data/connect_server.json, robot.json kalshi.demoBal). Before today it held $0.62 and every demo order was held back; BRK itself never
+  sent demo orders (paper only).
+- **Verified (built, Salim's request today):** each BRK paper bet is also sent to the Kalshi DEMO exchange, same side / moment / price,
+  size = 10% of the demo bankroll (about $10 at first, not the paper's ~$300). Bankroll = $100.62 + what Kalshi demo confirms as filled and
+  settled - open stakes. The other streams no longer send demo orders, so the demo balance is BRK alone. Selftest 248. Demo host only.
+- **Not verified yet:** the first real demo order. No BRK bet has fired since the merge (13:16 UTC; the 13:00-13:30 windows were skipped as
+  coin flips). Check robot.json brkNow.demo after the next bet.
+- **Verified (context):** BRK on 83 past days at real Kalshi prices: 6,839 bets, -1.32c a contract (NO EDGE). Live paper since Dec 13: 639
+  bets, +4.09c a contract; the $2,963 paper balance assumes every bet (now 450-540 contracts) fills at the shown price.
+  **Theory:** the demo run answers whether those fills are real at $10 a bet; it cannot answer it for $300 a bet.
+
 ### 2026-12-23 · Ultron (Fable) · Report · A model input was switched on by a lucky night; inputs must now also pass on new days (v13.04, PR #83)
 Status: done
 - **Verified (found):** the nightly test re-tests 16 extra model inputs every night. "Last game vs his level" was better in 5 of 6 periods for

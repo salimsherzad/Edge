@@ -147,6 +147,18 @@
   API exposes it; (6) Salim wants "100%": never claim it, show the record.
 
 ## T5 Salim's Dec 12 requests (added by Ultron; do these first)
+- BRK ON THE KALSHI DEMO ACCOUNT: DONE Dec 23 (v13.05, PR #84; Salim live Dec 23: "$100 in the demo, same rules and sizing as BRK paper, 10% of
+  the demo balance per bet, real orders in the demo Portfolio within 4 hours; keep BRK, improve it only with changes proven on past prices,
+  never swap it for another strategy"). scripts/robot.mjs BRK block: bet.demo = demoOrder({ ...bet, n: nd, demoFor: 'BRK' }), nd = 10% of
+  the demo bankroll / ask; bankroll = L.brkDemo.start (balance at first bet, $100.62) + confirmed demoFill.pnl - open demo stakes
+  (TOOLS.brkDemoBal); demoOrder sends ONLY for demoFor 'BRK' (other streams paper only); demoFill grades against demo.n; L.brkNow.demo ->
+  summary.kalshiBrk.demo -> BRK card line "Same bets on the Kalshi demo account". Connection check 12:58 UTC: demo connected, $100.62.
+  NEXT check (first thing next run): data/robot.json brkNow.demo.sent > 0 and the newest BRK bet's demo.status = 'placed on Kalshi demo'
+  (if 'demo order refused': read demo.why; 'insufficient_shard_balance' -> demoFund moves the money to shard 2 and retries once, see
+  kalshi.demoFund.status; if the order API changed, fix the body in demoOrder). After a settled bet: demoFill 'full fill N/N' and
+  brkNow.demo.bal moves; compare demo.bal with demo.kalshiBalance (Kalshi's own number): a gap that grows = bookkeeping wrong.
+  Then: paper vs demo side by side per bet (fill rate, price) = the fill-honesty answer for BRK (past test: -1.32c a contract on 83 days;
+  live paper +4.09c on 639 bets). Salim's plan item 2 ("15-minute combo bettor", crypto BTC / ETH / XRP / SOL / DOGE ...) arrived cut off: ask.
 - BRK (v12.16, live paper stream in scripts/robot.mjs, $100, 10% a bet, minutes 2-10 of each 15-min window): bet the side of a supply (UP) /
   demand (DOWN) zone break when pressure, continuation, 15m trend and the line agree; skip coin flips. Salim wants 50-90 bets in 24 h and
   will read the result. NOT backtested: replay it on 120 days of Kalshi 15-min prices (research/kalshi_timing data, fee rounded up, thirds,
