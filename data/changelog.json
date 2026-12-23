@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 23",
+  "title": "BRK now also bets on your Kalshi demo account: 10% of the demo balance a bet (v13.05)",
+  "items": [
+   "The demo account is connected and the robot sees your $100.62 of demo money.",
+   "From the next BRK bet, the same bet (same side, same moment, same price) is also sent as a real order to the Kalshi DEMO exchange. Size: 10% of the demo balance, so about $10 at first. It grows when the demo balance grows and shrinks when it loses, like the paper test. It does not copy the paper stake (about $300).",
+   "The BRK card shows the demo side: balance, orders sent, filled, won. Only what Kalshi's demo exchange really filled counts there.",
+   "The demo account is kept for this one test. The other test streams stay on paper, so the demo balance shows BRK alone.",
+   "Honest note: on 83 past days at real Kalshi prices the BRK rules lost 1.3c a contract; the live paper run since Dec 13 is ahead. The demo shows whether the orders really get filled at the paper price. Fake money only; nothing touches real money."
+  ]
+ },
+ {
+  "date": "Dec 23",
   "title": "A new model input must now also prove itself on new days before it changes any chance (v13.04)",
   "items": [
    "What happened: the model tests 16 extra inputs every night on past games. On Dec 22 one of them (\"last game vs his level\") passed for the first time, after 8 nights just under the bar, and was switched on right away. Testing many things every night until one passes can be luck.",
@@ -178,15 +189,6 @@
    "Trade > Strategy lab has a new box: \"Zone with cheaper waiting orders\". A Zone trade waits at its price to get in and waits again at its target, and waiting orders pay a smaller fee than orders that hit the market. So the question was: is the flat $30 per Bitcoin we charge in every test too harsh, and would real, cheaper fees leave a profit?",
    "Answer: no. Counted strictly (a waiting target only counts when the price goes $5 past it; a stop sells $10 worse than its price), the four Zone versions make only +$1 to +$12 a trade BEFORE any fee this year, and they LOSE before any fee in the year before (-$9 to -$36). At 0.02% each side they lose $18 to $28 a trade this year and $50 to $77 the year before. Even with a 0% fee for waiting orders, none is up in both years.",
    "So the fee was not the whole problem: there is no edge to protect. The Zone trade stays retired. The test re-runs every night by itself. No robot rule changed."
-  ]
- },
- {
-  "date": "Dec 20",
-  "title": "NHL head-to-head: Utah fix, no more wrong \"different team\" note (v12.85)",
-  "items": [
-   "Sports > NHL > Head-to-head: Utah's short name changed from UTAH (last season) to UTA (this season). The app treated them as two teams, so Utah's players (Keller, Schmaltz, Cooley...) got a wrong note \"some of these games were with UTAH: different team\". It is the same team; the note is gone and old games now show today's name.",
-   "The numbers were always right (games are matched by the team's id, not its name). Only the note and the name shown were wrong.",
-   "The robot's self-check had been failing since Utah's next game appeared in the list. It passes again (202 checks), and a new check makes sure a renamed team keeps one name."
   ]
  }
 ]
