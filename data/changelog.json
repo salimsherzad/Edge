@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 23",
+  "title": "Combo tickets now bet on the Kalshi demo account, $1 of fake money each (v13.10)",
+  "items": [
+   "The demo exchange answered the first price requests at 16:04 UTC, so the robot now takes the quote: up to 3 combo tickets every 15-minute window, $1 of demo money each. What it really bought is read back from Kalshi's own record, and only that record is used to grade the bet.",
+   "It stops betting combos while the demo balance is under $40, because the BRK test uses the same $100 and must keep running.",
+   "Honest note: the demo quoted the same price (45c) for a 9-leg and a 13-leg ticket. That looks like a demo robot with one fixed price. So these bets practise the steps; they do not show what a combo costs or earns on the real exchange.",
+   "Also: every request to Kalshi now has a time limit, so a slow answer cannot hold up the robot."
+  ]
+ },
+ {
+  "date": "Dec 23",
   "title": "Combos: the robot now asks the Kalshi demo exchange for a real price on each ticket (v13.09)",
   "items": [
    "A combo cannot be bought from a price list: you ask, and market makers answer with a price. Every window the robot now asks the demo exchange for a price on up to 3 of its tickets ($3 of demo money each) and writes down the answer.",
@@ -177,16 +187,6 @@
    "Tested on about 49,000 past rounds of 8 coins, at 10, 5 and 2 minutes left. For Bitcoin our read was right 70.5 / 80.6 / 89.3 of 100, Kalshi's price 70.8 / 81.1 / 89.8.",
    "Betting when our read and Kalshi differ lost money after fees in most checks and passed in none. So no bet uses it, and the text under the 15-minute board now says so.",
    "No call, bet or trading rule changed."
-  ]
- },
- {
-  "date": "Dec 21",
-  "title": "The server no longer restarts every 16 minutes (v12.90)",
-  "items": [
-   "Found: every time the always-on server saved the robot files, it saved them as 4 separate saves within 6 seconds, and that made the server restart. Measured on the last 300 saves: 41 of 41 such bursts restarted it, about every 16 minutes, often twice in a row (104 restarts in 11 hours; about 6 were needed).",
-   "What that broke: the 15-minute board at the top of the app went empty for a few seconds at each restart, and its score of our own read against Kalshi lost most rounds (the \"10 minutes left\" score was still at 0). The hourly Kalshi test ran every 16 minutes, and the live labs lost what they had in memory each time.",
-   "Fixed: the server now saves everything as ONE save, so it should stay up for hours or days. The board keeps its snapshots through a real restart and never shows an empty round. The server also refreshes the nightly test files by itself every 30 minutes, and restarts itself if it ever freezes for 20 minutes.",
-   "No call, bet or trading rule changed. To check tonight: the board score for \"10 minutes left\" starts counting, and the server restarts only when new code is added."
   ]
  }
 ]

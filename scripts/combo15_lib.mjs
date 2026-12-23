@@ -64,4 +64,4 @@ export function summary(S) { const rows = Object.keys(STYLES).map(k => { const t
     return { style: k, name: STYLES[k], n: t.n, won: t.won, winPct: +(100 * t.won / t.n).toFixed(1), miss1Pct: +(100 * t.miss1 / t.n).toFixed(1), legs: +(t.legs / t.n).toFixed(1), cheap: +(100 * t.sumCheap / t.n).toFixed(1), dear: +(100 * t.sumDear / t.n).toFixed(1), balCheap: t.balCheap, balDear: t.balDear }; });
   const dq = S.demoQ || null;
   const fol = Object.entries(S.follow || {}).map(([k, v]) => ({ k, n: v[0], pct: v[0] ? +(100 * v[1] / v[0]).toFixed(1) : null }));
-  return { rows, follow: fol, windows: S.windowsDone || 0, since: S.started || null, demoQ: dq }; }
+  return { rows, follow: fol, windows: S.windowsDone || 0, since: S.started || null, demoQ: dq, demoBets: S.demoBets || null }; }
