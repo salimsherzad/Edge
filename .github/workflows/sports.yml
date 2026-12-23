@@ -41,11 +41,11 @@ jobs:
         run: timeout 240 node scripts/nhl_h2h.mjs || echo "NHL head-to-head failed (kept the last file)"
       - name: College basketball head-to-head (target T0, Dec 23 - today's men's college games, each team's 7 main players vs this opponent, last 5, targets, what changed; fetches only the box scores it still misses; display only)
         run: timeout 240 node scripts/cbb_h2h.mjs || echo "College head-to-head failed (kept the last file)"
-      - name: College basketball head-to-head (target T0, Dec 23 - today's men's college games, each team's 7 main players vs this opponent, last 5, targets, what changed; fetches only the box scores it still misses; display only)
-        run: timeout 240 node scripts/cbb_h2h.mjs || echo "College head-to-head failed (kept the last file)"
       - name: Player-probability engine (target T1, Dec 11 - learns from every game, chance of every line tonight, grades itself; shadow mode)
         run: node scripts/prob_engine.mjs
         continue-on-error: true
+      - name: New-days trial for a model input (target T1, Dec 23 - an input that passed the nightly past test is graded on new days next to the live model before it may change any chance; shadow mode)
+        run: timeout 180 node scripts/prob_trial.mjs || echo "input trial failed (live model unchanged)"
       - name: Player pages (target T2, Dec 13 - history behind the tap-a-player page; hit rates, vs opponent, teammates out, defense vs position; display only)
         run: node scripts/player_pages.mjs
         continue-on-error: true
