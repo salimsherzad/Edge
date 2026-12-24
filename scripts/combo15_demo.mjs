@@ -39,6 +39,8 @@ let last = 0; async function req(method, path, body) { const id = process.env.KA
   let j = {}; try { j = await r.json(); } catch (e) { } return { ok: r.ok, status: r.status, j }; }
 const errOf = x => (x.status + ' ' + JSON.stringify(x.j && (x.j.error || x.j)).slice(0, 140));
 export const haveKeys = () => !!(process.env.KALSHI_DEMO_KEY_ID && process.env.KALSHI_DEMO_PRIVATE_KEY);
+// v13.16: a READ of the demo account for the audit (scripts/demo_audit.mjs). GET only, demo host only; never throws.
+export async function demoGet(path) { try { return await req('GET', path); } catch (e) { return { ok: false, status: 0, j: { error: String(e && e.message || e).slice(0, 100) } }; } }
 // the request body for one ticket: legs = [[series, side, ask]], tick = { series: market ticker }, ev = { series: event ticker }
 export const comboBody = (t, tick, ev) => ({ selected_markets: t.legs.map(([s, side]) => ({ market_ticker: tick[s], event_ticker: ev[s], side })), with_market_payload: true });
 // which tickets go to the demo: the styles of DEMO_STYLES, in that order, at most 3

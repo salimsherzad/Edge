@@ -45,8 +45,11 @@ export function brkDemoBal(bets, D) { const dm = bets.filter(b => b.rule === 'BR
 //    d = brkNow.demo { start, bal (BRK's share: start + results - stakes in open orders), pnl, kalshiBalance }, cb = data/combo15.json demoBets.
 //    Where every dollar went: start + BRK results - BRK open stakes + combo results - combo open stakes = what Kalshi should show; gap = what
 //    Kalshi really shows minus that (fees not counted yet, a fill not seen yet). null when the numbers are not there.
-export function demoBooks(d, cb) { if (!d || d.start == null || d.bal == null || d.pnl == null) return null; const r2 = x => +(+x).toFixed(2);
-  const combos = r2((cb && cb.pnl) || 0), combosOpen = r2((cb && cb.openUsd) || 0), brkOpen = r2(Math.max(0, d.start + d.pnl - d.bal)), expect = r2(d.start + d.pnl - brkOpen + combos - combosOpen);
+//    v13.16: late = stakes of BRK demo orders sent AFTER the Kalshi balance was read in the same run. Kalshi's number cannot contain them yet,
+//    so they are not taken off here either (before, every run with a fresh order showed a "gap" the size of that order: +$4.44 of the +$10.32
+//    at 11:05 UTC Dec 24). The order-by-order check against Kalshi's own records is scripts/demo_audit.mjs.
+export function demoBooks(d, cb, late = 0) { if (!d || d.start == null || d.bal == null || d.pnl == null) return null; const r2 = x => +(+x).toFixed(2);
+  const combos = r2((cb && cb.pnl) || 0), combosOpen = r2((cb && cb.openUsd) || 0), brkOpen = r2(Math.max(0, d.start + d.pnl - d.bal - (+late || 0))), expect = r2(d.start + d.pnl - brkOpen + combos - combosOpen);
   return { start: d.start, brk: r2(d.pnl), brkOpen, combos, combosOpen, comboBets: (cb && cb.settled) || 0, comboLeft: cb && cb.left != null ? cb.left : null, comboDiffer: (cb && cb.differ) || 0, expect, kalshi: d.kalshiBalance ?? null, gap: d.kalshiBalance != null ? r2(d.kalshiBalance - expect) : null }; }
 // 10) BRK DEMO vs PAPER, THE SAME BETS (v13.13). The paper record counts every BRK bet as filled at the shown price. The demo order of the
 //     same bet is only what Kalshi's demo exchange really filled. Per settled bet that had a demo order on the exchange:
