@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-24 · Ultron (Fable) · Report · Injury tags: the robot now saves every game's injury list before tip-off and checks what happened next (v13.19, PR #96)
+Status: open (counting; first graded day Dec 26, first test about Jan 25)
+- **Why:** the injury tag is the most direct news about a player's night, but the robot only ever saw today's list, so "Day-To-Day" could never be tested for the player model. ESPN keeps no history (**Verified**: the game summary returns only the current list), so it has to be saved from now on. Every day not saved is lost.
+- **Built:** `scripts/injury_log.mjs` in the sports robot (after the game lines). Before tip-off: each game's list -> `data/sports/injury_log/DATE.json`, every tag with the time it was first seen and every change; a started game is never touched. Next day, by itself: played or not, minutes and points + rebounds + assists against his usual level (last 10 games), next to the same teams' regulars who were not on the list -> `data/sports/injury_log.json`. App: Sports > NBA > "Injury tags · what happened next".
+- **Verified (first run 18:17 UTC):** 5 games for Dec 25, 26 players listed: 24 Out, 2 Day-To-Day (Maliq Brown SA, Luka Doncic LAL). ESPN used only these two tags today. Record: 0 days (none invented). Grader checked on one real finished game (TOR-WSH Dec 22) with a test list in a scratch folder, not saved. Selftest PASS 268.
+- **Rule fixed before any data:** a tag is tested as a model input only after 30 game days and 100 graded cases of that tag. Until then the box only counts.
+- **Theory:** a Day-To-Day regular who plays makes less than usual (the "back from time out" test found 85% of usual PRA in the first game after 3+ missed), and his teammates get more. Both stay theories until the log has the cases.
+- No pick, model number, ticket or combo changed.
+
 ### 2026-12-24 · Ultron · Report · Demo books gap: the missing orders are a second order on the same market after an unsaved run; fixed (v13.18)
 Status: done (fix live with the next server start; the audit will show whether new doubles stop)
 - **Answer to the Fable entry below ("cause of the missing orders not found yet"). Verified (`data/demo_audit.json` 15:08 UTC, 105 fills, 90 markets paid):** 6 of the 7 "differ" BRK markets were filled 2-2.5x the size in our books, each with an order id our books do not have: 10 vs 4, 14 vs 7, 14 vs 6, 21 vs 9, 25 vs 12, 38 vs 15. Two orders of about the same size = the same bet sent twice. Kalshi still explains the balance to 1 cent ($34.89 vs $34.88); books gap now $8.02 (BRK +$6.99, unknown +$1.03).
