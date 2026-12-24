@@ -24,6 +24,8 @@ jobs:
         continue-on-error: true
       - name: Real game lines (target T1, Dec 14 - sportsbook spread + total for every finished game, ESPN; tested as model inputs every night)
         run: node scripts/game_odds.mjs
+      - name: Injury tag log (target T1, Dec 24 - saves every game's injury list before tip-off, grades each tag from the box score next day; counting only)
+        run: timeout 120 node scripts/injury_log.mjs || echo "injury log failed (kept the last record)"
         continue-on-error: true
         timeout-minutes: 6
       - name: Why they went off (Salim, Dec 11 - every player's big and bad nights and the reasons; data/sports/why.json)
