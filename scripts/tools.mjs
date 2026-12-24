@@ -40,7 +40,7 @@ export function demoFill(placed, order, bet, won) {
 //    D = { start: demo balance when the test began, since, gonePnl: results of bets already trimmed off the list }.
 //    Bankroll = start + confirmed demo results (demoFill.pnl: only what Kalshi demo really filled) - stakes of demo orders still open.
 export function brkDemoBal(bets, D) { const dm = bets.filter(b => b.rule === 'BRK' && b.demo && b.demo.n > 0 && b.t >= D.since);
-  return D.start + (D.gonePnl || 0) + dm.reduce((a, b) => a + (b.demoFill ? b.demoFill.pnl : 0), 0) - dm.filter(b => b.pnl == null && b.demo.id).reduce((a, b) => a + b.demo.n * b.price + (b.demo.fee || 0), 0); }
+  return D.start + (D.gonePnl || 0) + (D.adoptPnl || 0) + dm.reduce((a, b) => a + (b.demoFill ? b.demoFill.pnl : 0), 0) - dm.filter(b => b.pnl == null && b.demo.id).reduce((a, b) => a + b.demo.n * b.price + (b.demo.fee || 0), 0); }
 // 9) DEMO BOOKS (v13.12): the BRK demo test and the 15-minute combo bets use the SAME Kalshi demo account, so its balance is not BRK's alone.
 //    d = brkNow.demo { start, bal (BRK's share: start + results - stakes in open orders), pnl, kalshiBalance }, cb = data/combo15.json demoBets.
 //    Where every dollar went: start + BRK results - BRK open stakes + combo results - combo open stakes = what Kalshi should show; gap = what
@@ -58,8 +58,8 @@ export function demoBooks(d, cb, late = 0) { if (!d || d.start == null || d.bal 
 //     would have made had it filled in full at the shown price. Orders the exchange refused (no order id) are only counted.
 export function brkDemoRow(b) { if (!b || b.rule !== 'BRK' || b.pnl == null || !b.demo || !(b.demo.n > 0) || !b.demoFill) return null;
   if (!b.demo.id) return { cat: 'refused' };
-  const N = b.demo.n, p = b.price, f = b.demoFill.filled || 0, won = (b.won != null ? b.won : b.pnl > 0) ? 1 : 0, fee = Math.ceil(0.07 * N * p * (1 - p) * 100) / 100;
-  return { cat: f >= N ? 'full' : f > 0 ? 'part' : 'none', won, need: p + fee / N, demo: b.demoFill.pnl || 0, all: (won ? N : 0) - N * p - fee }; }
+  const N = b.demo.n, p = b.price, f = b.demoFill.filled || 0, won = (b.won != null ? b.won : b.pnl > 0) ? 1 : 0, M = Math.max(N, f), fee = Math.ceil(0.07 * M * p * (1 - p) * 100) / 100; // v13.20: M = a second order taken in from Kalshi's record makes the real size bigger than N
+  return { cat: f >= N ? 'full' : f > 0 ? 'part' : 'none', won, need: p + fee / M, demo: b.demoFill.pnl || 0, all: (won ? M : 0) - M * p - fee }; }
 export function brkDemoAdd(C, r) { C = C || { n: 0, won: 0, need: 0, demo: 0, all: 0, refused: 0, full: [0, 0], part: [0, 0], none: [0, 0] }; if (!r) return C;
   if (r.cat === 'refused') { C.refused++; return C; }
   C.n++; C.won += r.won; C.need += r.need; C.demo = +(C.demo + r.demo).toFixed(2); C.all = +(C.all + r.all).toFixed(2); C[r.cat][0]++; C[r.cat][1] += r.won; return C; }
@@ -86,3 +86,26 @@ export function priorOrder(orders, ticker, side) { const num = v => v == null ||
   if (!live.length) return null; const same = live.filter(o => o.side === side);
   if (!same.length) return { other: live[0].side || 'unknown' };
   const o = same.sort((a, b) => b.filled + b.waiting - a.filled - a.waiting)[0]; return { adopt: { id: o.id, n: o.n, filled: o.filled, waiting: o.waiting }, more: same.length - 1 }; }
+// 12) KALSHI'S OWN NUMBERS INTO THE BOOKS (v13.20, Dec 24). demoFill above books a demo bet at the SHOWN price with a formula fee. The audit
+//     (scripts/demo_audit_lib.mjs) found Kalshi often fills cheaper or charges no fee (64 bets, +$12.92 by 21:53 UTC Dec 24), 7 markets hold an
+//     order the books lost (sent twice before v13.18) and 1 Bitcoin market is not in the books at all. So the demo result the app shows was
+//     $9-10 worse than the account. Once Kalshi has paid a market, ITS record is the result: mk = demo_audit.json 'mk'
+//     { ticker: { cls, side, n (contracts held), both (held both sides: left alone), cost, fee, k (dollars made, by fills + settlement), orders, t } }.
+//     Changes the bets in place and returns what it did. Only settled BRK demo bets of this test, only when the side agrees:
+//     - same order, other price / fee -> demoFill.pnl = k, filled = n; the old number stays in demoFill.shown
+//     - an order the books do not have (a second order, or one the books call refused) -> the same, flagged adopted
+//     - a Bitcoin 15-minute market with fills and NO bet in the books -> D.adopt[ticker] (its money counts in the demo bankroll: D.adoptPnl)
+//     Bookkeeping only: no order, no bet rule, no size rule. A market it cannot place for sure is left for the audit's list.
+export function demoTrue(bets, mk, D) { const out = { fixed: 0, adopted: 0, usd: 0 }; if (!mk || !D || D.start == null) return out; const r2 = x => +(+x || 0).toFixed(2), by = {};
+  for (const b of bets || []) if (b && b.rule === 'BRK' && b.ticker && b.t >= D.since) (by[b.ticker] ||= []).push(b);
+  for (const [ticker, m] of Object.entries(mk)) { if (!m || m.both || !(m.n > 0) || m.k == null || !isFinite(+m.k) || !/^KXBTC15M-/.test(ticker)) continue; const mine = (by[ticker] || []).filter(b => b.demo && b.demo.n > 0);
+    if (!mine.length) { if (m.cls !== 'other' || (m.t || 0) < D.since) continue; const A = (D.adopt ||= {}); if (A[ticker] && Math.abs(A[ticker].pnl - m.k) < 0.005) continue;
+      if (!A[ticker]) out.adopted++; out.usd = r2(out.usd + m.k - (A[ticker] ? A[ticker].pnl : 0)); A[ticker] = { pnl: r2(m.k), n: m.n, side: m.side, t: m.t || 0, ids: (m.orders || []).slice(0, 4) }; continue; }
+    if (mine.length !== 1) continue; const b = mine[0], f = b.demoFill;
+    if (b.pnl == null || !f || b.side !== m.side) continue; if (Math.abs((+f.pnl || 0) - m.k) < 0.005 && f.filled === m.n && (f.k || (b.demo.id && !(m.orders || []).some(o => o !== b.demo.id)))) continue; // already Kalshi's number
+    const shown = f.k ? +f.shown || 0 : +f.pnl || 0, N = b.demo.n, lost = !b.demo.id || (m.orders || []).some(o => o !== b.demo.id);
+    b.demoFill = { ...f, status: `${m.n < N ? 'partial' : 'full'} fill ${m.n}/${N} (Kalshi's fill record)`, filled: m.n, pnl: r2(m.k), k: 1, shown, cost: m.cost, fee: m.fee, ...(lost ? { adopted: 1 } : {}) };
+    if (!b.demo.id && m.orders && m.orders[0]) { b.demo.id = m.orders[0]; b.demo.found = 'order found in Kalshi\'s fill record'; }
+    out.fixed++; if (lost && !f.adopted) out.adopted++; out.usd = r2(out.usd + m.k - (+f.pnl || 0)); }
+  if (D.adopt) D.adoptPnl = r2(Object.values(D.adopt).reduce((a, x) => a + (+x.pnl || 0), 0));
+  return out; }

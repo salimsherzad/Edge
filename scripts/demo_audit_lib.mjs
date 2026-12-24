@@ -20,7 +20,8 @@ export function settleRow(s) { if (!s || !s.ticker) return null; const rev = s.r
 export function booksBrk(bets, since) { const B = {};
   for (const b of bets || []) { if (!b || b.rule !== 'BRK' || !b.demo || !(b.demo.n > 0) || !(b.t >= since) || !b.ticker) continue;
     const x = (B[b.ticker] ||= { pnl: 0, filled: 0, cost: 0, ids: [], done: 1, t: b.t, n: 0, side: b.side, won: null });
-    x.n += b.demo.n; if (b.demo.id) x.ids.push(b.demo.id); if (!b.demoFill) x.done = 0; else { x.pnl = r2(x.pnl + (+b.demoFill.pnl || 0)); x.filled += +b.demoFill.filled || 0; x.cost += (+b.demoFill.filled || 0) * b.price; }
+    x.n += b.demo.n; if (b.demo.id) x.ids.push(b.demo.id); if (!b.demoFill) x.done = 0; else { x.pnl = r2(x.pnl + (+b.demoFill.pnl || 0)); x.filled += +b.demoFill.filled || 0; x.cost += (+b.demoFill.filled || 0) * b.price;
+      if (b.demoFill.k) { x.k = 1; x.fix = r2((x.fix || 0) + (+b.demoFill.pnl || 0) - (+b.demoFill.shown || 0)); if (b.demoFill.adopted) x.adopted = 1; } } // v13.20: this bet's money was set to Kalshi's own record (tools.demoTrue)
     if (b.won != null) x.won = b.won ? 1 : 0; x.price = b.price; }
   return B; }
 // what the books say about the demo combo bets: windows = data/combo15.json windows. -> { market: { pnl, done } }
@@ -28,6 +29,10 @@ export function booksCombo(windows) { const C = {};
   for (const w of windows || []) for (const t of (w && w.tickets) || []) { const d = t && t.demo, b = d && d.bet; if (!d || !d.market || !b || !b.quote) continue;
     C[d.market] = { pnl: b.pnl != null ? +b.pnl : 0, done: b.pnl != null ? 1 : 0, filled: b.fill ? +b.fill.n || 0 : 0, price: b.fill ? b.fill.price : b.price, t: w.w || 0, style: t.style }; }
   return C; }
+// v13.20: whole markets the robot took into its books from Kalshi's record (robot.json brkDemo.adopt: fills with no bet in the books at all).
+export function booksAdopt(brk, adopt) { const out = { ...(brk || {}) };
+  for (const [ticker, a] of Object.entries(adopt || {})) if (a && !out[ticker]) out[ticker] = { pnl: r2(a.pnl), filled: +a.n || 0, cost: 0, ids: a.ids || [], done: 1, t: a.t || 0, n: +a.n || 0, side: a.side || null, won: null, price: null, k: 1, fix: r2(a.pnl), adopted: 1 };
+  return out; }
 // keep what the books said about bets the robot has since trimmed off its lists (mem = { brk, combo } from the last audit file)
 export function remember(mem, brk, combo, since, cap = 3000) { const out = { brk: {}, combo: {} };
   for (const [k, src, now] of [['brk', (mem && mem.brk) || {}, brk], ['combo', (mem && mem.combo) || {}, combo]]) {
@@ -45,10 +50,12 @@ export function audit({ fills, settlements, balance, start, since, brk, combo, n
   // order, same fill count, same result) is counted apart as 'price' - Kalshi filled it cheaper than the shown ask or charged no fee. The
   // listed rows are the bets where something is really wrong: an order or a fill the books do not have, or a different result.
   const sum = { brk: 0, combo: 0, other: 0 }, bk = { brk: 0, combo: 0 }, diff = { brk: 0, combo: 0, other: 0, price: 0 }, cnt = { match: 0, price: 0, differ: 0, unknown: 0, missing: 0, waiting: 0 }, rows = [];
-  let openUsd = 0, openN = 0, settled = 0, expect = +start || 0;
+  let openUsd = 0, openN = 0, settled = 0, expect = +start || 0; const mk = {};
   for (const [ticker, m] of Object.entries(M)) { const pairs = Math.min(m.yes, m.no), held = Math.max(m.yes, m.no) - pairs, side = m.yes >= m.no ? 'yes' : 'no', cls = brk[ticker] ? 'brk' : combo[ticker] ? 'combo' : 'other', b = brk[ticker] || combo[ticker] || null;
     if (!m.set) { const out = m.cost + m.fee - pairs; openUsd += out; openN++; expect -= out; if (b && b.done) { cnt.waiting++; } continue; }
     settled++; const fee = Math.max(m.fee, m.set.fee), k = r2(m.set.rev + pairs - m.cost - fee); expect += m.set.rev + pairs - m.cost - fee; sum[cls] = r2(sum[cls] + k);
+    // v13.20: what Kalshi's record says about each settled Bitcoin 15-minute market, for the robot to take into its books (tools.demoTrue)
+    if (/^KXBTC15M-/.test(ticker)) mk[ticker] = { cls, side, n: r2(held), ...(pairs > 0 ? { both: 1 } : {}), cost: r4(m.cost), fee: r2(fee), k, orders: m.orders, t: m.set.t || m.t };
     if (cls !== 'other' && !b.done) { cnt.waiting++; continue; } // Kalshi has paid, the books have not graded it yet: next run
     const booked = b ? r2(b.pnl) : 0, d = r2(k - booked); if (cls !== 'other') bk[cls] = r2(bk[cls] + booked);
     if (Math.abs(d) < 0.02) { cnt.match++; continue; }
@@ -65,7 +72,10 @@ export function audit({ fills, settlements, balance, start, since, brk, combo, n
   // bets the books count as filled that Kalshi's fill list does not have at all
   for (const [cls, src] of [['brk', brk], ['combo', combo]]) for (const [ticker, b] of Object.entries(src)) { if (M[ticker] || !b.done) continue; bk[cls] = r2(bk[cls] + (+b.pnl || 0)); if (Math.abs(+b.pnl || 0) < 0.02) continue;
     cnt.missing++; diff[cls] = r2(diff[cls] - b.pnl); rows.push({ t: b.t || 0, ticker, cls, side: b.side || null, n: 0, kalshi: 0, books: r2(b.pnl), diff: r2(-b.pnl), why: 'in our books, not on Kalshi' }); }
+  // v13.20: bets whose money in the books now IS Kalshi's record: how many, and how far the shown price + formula fee had been off
+  const fx = { n: 0, usd: 0, adopted: 0, adoptedUsd: 0 }; for (const b of Object.values(brk)) if (b && b.k && b.done) { fx.n++; fx.usd = r2(fx.usd + (b.fix || 0)); if (b.adopted) { fx.adopted++; fx.adoptedUsd = r2(fx.adoptedUsd + (b.fix || 0)); } }
+  const mkKeep = Object.fromEntries(Object.entries(mk).sort((a, b) => b[1].t - a[1].t).slice(0, 400));
   rows.sort((a, b) => b.t - a.t); const total = r2(diff.brk + diff.combo + diff.other), own = balance != null ? r2(balance - expect) : null;
   return { updated: new Date(now || Date.now()).toISOString(), since: new Date(since).toISOString(), start: r2(start), balance: balance != null ? r2(balance) : null, fills: nf, taker, markets: Object.keys(M).length, settled,
-    open: { n: openN, usd: r2(openUsd) }, expect: r2(expect), ownGap: own, kalshi: { brk: sum.brk, combo: sum.combo, other: sum.other, fees: r2(feeK) }, books: bk, diff: { ...diff, total }, counts: cnt, rows: rows.slice(0, 15), moreRows: Math.max(0, rows.length - 15),
+    open: { n: openN, usd: r2(openUsd) }, expect: r2(expect), ownGap: own, kalshi: { brk: sum.brk, combo: sum.combo, other: sum.other, fees: r2(feeK) }, books: bk, diff: { ...diff, total }, counts: cnt, fixed: fx, mk: mkKeep, rows: rows.slice(0, 15), moreRows: Math.max(0, rows.length - 15),
     verdict: !nf ? 'empty' : cnt.differ + cnt.unknown + cnt.missing === 0 ? (own != null && Math.abs(own) >= 0.5 ? 'unlisted' : cnt.price ? 'price' : 'match') : 'differ' }; }
