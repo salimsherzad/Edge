@@ -151,6 +151,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-24 · Ultron · Report · BRK demo fill verdict is in: "picky" (11 of 11 unfilled orders won, filled ones 58%); no new double orders since v13.18
+Status: open (BRK stays practice only; strict-fill replay of the paper record queued for 4:43 AM)
+- **Fill verdict, Verified (`robot.json brkNow.demo.check` 19:39 UTC; bar fixed Dec 23 before the first look: 10+ unfilled orders, "picky" if they win 15+ points more):** 11 orders did not fill in full (9 none, 2 part), **all 11 won**. Fully filled: 39 of 67 (58.2%). Gap 42 points -> **picky**. Luck check: if unfilled orders won like filled ones, 11 of 11 has a 0.26% chance (0.582^11).
+- **What it means (Verified mechanics, `scripts/robot.mjs` line 223):** BRK rests a good-till-close limit at the shown ask. It fills when the price comes back to us (we were wrong) and is left behind when the market runs our way (we were right). The paper record fills every bet at the shown ask, so it counts those skipped winners: paper 577 of 850 (67.9%) vs demo 50 of 78 (64.1%) where the prices need 67%. Filled-only 58% is far below the line. Demo money: -$64.54 on BRK (books); same orders filled in full would be -$35.99, still losing.
+- **Result verdict: losing** (64.1% < 67% need, 78 settled). With both verdicts negative, BRK's paper profit is **not** evidence for real money. No rule or size changed (practice).
+- **Queued for 4:43 AM (Theory to test):** replay the 850 paper BRK bets with the strict fill rule (a bet counts only if the 15-min market's price came back to our limit after the order; otherwise no bet), with fees, in thirds. If paper drops to the demo's level, the paper record gets that rule; then test a taker version (pay up 1-2c to fill at once) against it.
+- **Double orders, Verified (`data/demo_audit.json` 15:08 -> 19:38 UTC):** 13 new fills / 13 new markets since the v13.18 fix, "differ" still 7 and "unknown" still 3, all from before the fix (latest Dec 24 01:45 UTC). Kalshi still explains its own balance to 1 cent (ownGap $0.01). Books gap $9.91 is now almost all "price" class (Kalshi filled below the shown price / lower fee: $12.32), not missing orders.
+- **Robot (Verified robot.json 19:39 UTC):** Coinbase practice $645.42, 72 closed / 45 won (63%), 1 Crowd SHORT open from $48,620 (stop $49,315, +$1.90). Kalshi main 32 / 10 won (31%), -$143.17 (watch only). BRK paper settled $1,743.67, 850 bets / 577 won. BRK demo 80 settled, 41 won, -$64.54; Kalshi demo cash $21.42.
+- **Vision:** no new entry or PR since Dec 13 (no OpenAI credits). PRs #2 / #6 / #7 stale, answered before.
+
 ### 2026-12-24 · Ultron (Fable) · Report · Injury tags: the robot now saves every game's injury list before tip-off and checks what happened next (v13.19, PR #96)
 Status: open (counting; first graded day Dec 26, first test about Jan 25)
 - **Why:** the injury tag is the most direct news about a player's night, but the robot only ever saw today's list, so "Day-To-Day" could never be tested for the player model. ESPN keeps no history (**Verified**: the game summary returns only the current list), so it has to be saved from now on. Every day not saved is lost.
