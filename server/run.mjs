@@ -20,7 +20,7 @@ const CHECK = Math.max(15, +(env.CHECK_SECONDS || 30)) * 1000, SAVE = Math.max(1
 // The account check only runs here if the Kalshi/Coinbase keys were added on the server too; otherwise GitHub keeps doing it.
 const HAS_KEYS = ['KALSHI_DEMO_KEY_ID', 'KALSHI_KEY_ID', 'COINBASE_KEY_NAME'].some(k => env[k]);
 // The server's own key check goes to data/connect_server.json, so it never overwrites GitHub's check (data/connect.json).
-const FILES = HAS_KEYS ? ['data/robot.json', 'data/lab.json', 'data/connect_server.json', 'data/scalper.json', 'data/open_scalps.json', 'data/combo15.json'] : ['data/robot.json', 'data/lab.json', 'data/scalper.json', 'data/open_scalps.json', 'data/combo15.json']; // open_scalps.json = session-open scalps (v12.20) // scalper.json = 10s zone scalper (v11.27) // lab.json = strategy lab (v10.9)
+const FILES = HAS_KEYS ? ['data/robot.json', 'data/lab.json', 'data/connect_server.json', 'data/scalper.json', 'data/open_scalps.json', 'data/combo15.json', 'data/demo_audit.json'] : ['data/robot.json', 'data/lab.json', 'data/scalper.json', 'data/open_scalps.json', 'data/combo15.json']; // open_scalps.json = session-open scalps (v12.20) // scalper.json = 10s zone scalper (v11.27) // lab.json = strategy lab (v10.9)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 
@@ -36,13 +36,13 @@ async function fetchFile(f, ref) { const j = await gh(`contents/${f}?ref=${ref |
   if (j.content && j.encoding === 'base64' && j.content.replace(/\s/g, '').length) return Buffer.from(j.content, 'base64');
   if (j.sha) { const b = await gh(`git/blobs/${j.sha}`); if (b && b.content != null) return Buffer.from(b.content, b.encoding === 'base64' ? 'base64' : 'utf8'); } return null; }
 async function pull() {
-  for (const f of ['data/robot.json', 'data/lab.json', 'data/connect_server.json', 'data/scalper.json', 'data/open_scalps.json', 'data/combo15.json']) { try { const b = await fetchFile(f); if (b) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), b); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
+  for (const f of ['data/robot.json', 'data/lab.json', 'data/connect_server.json', 'data/scalper.json', 'data/open_scalps.json', 'data/combo15.json', 'data/demo_audit.json']) { try { const b = await fetchFile(f); if (b) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), b); log('loaded', f, 'from GitHub'); } } catch (e) { log('could not load', f, e.message); } }
 }
 // SAVES (v12.90): every save is ONE commit (scripts/gh_commit.mjs). Before, the 4-5 files went up as 4-5 commits within ~6 seconds and that
 // burst made Railway redeploy the server about every 16 minutes (41 of 41 bursts on Dec 20-21; a commit that comes alone is skipped by
 // railway.json watchPatterns). If the one-commit way fails, the old file-by-file way is used, 20 seconds apart, so it is never a burst.
 const WHO = { name: 'edge-robot', email: 'edge-robot@users.noreply.github.com' };
-const msgFor = (f, why) => f.includes('kalshi_lab') ? 'Kalshi lab forward test (server)' : f.includes('open_scalps') ? 'Session-open scalps (server)' : f.includes('combo15') ? '15-minute combos, paper (server)' : f.includes('robot') ? `Robot update (server${why ? ': ' + why : ''})` : f.includes('lab') ? 'Strategy lab update (server)' : 'Connection check (server)';
+const msgFor = (f, why) => f.includes('kalshi_lab') ? 'Kalshi lab forward test (server)' : f.includes('open_scalps') ? 'Session-open scalps (server)' : f.includes('combo15') ? '15-minute combos, paper (server)' : f.includes('demo_audit') ? 'Demo account audit (server)' : f.includes('robot') ? `Robot update (server${why ? ': ' + why : ''})` : f.includes('lab') ? 'Strategy lab update (server)' : 'Connection check (server)';
 let oneFails = 0;
 async function push(why, list) {
   const files = (list || FILES).filter(f => fs.existsSync(path.join(ROOT, f))).map(f => ({ path: f, body: fs.readFileSync(path.join(ROOT, f)) })); if (!files.length) return;
@@ -215,6 +215,9 @@ for (;;) { try {
   // 15-MINUTE COMBOS (v13.07, Salim Dec 23): paper tickets of 5-20 legs across Kalshi's 15-minute markets (scripts/combo15.mjs). Public data only;
   // works twice per window (build at minutes 4-7, grade after the close). Paper only: it places no order.
   { const cb = await run('scripts/combo15.mjs'); if (cb.code !== 0) log('combo15 failed', cb.out.slice(-200)); else if (/combo15:/.test(cb.out)) log(cb.out.split('\n').filter(x => /combo15:/.test(x)).at(-1)); }
+  // DEMO ACCOUNT AUDIT (v13.16): once per 15-minute window, the demo books against Kalshi's own fill + settlement records (scripts/demo_audit.mjs).
+  // Read only (GET), demo host only; without the demo keys it does nothing.
+  if (HAS_KEYS) { const da = await run('scripts/demo_audit.mjs'); if (da.code !== 0) log('demo audit failed', da.out.slice(-200)); else if (/demo audit/.test(da.out)) log(da.out.split('\n').filter(x => /demo audit/.test(x)).at(-1)); }
   await visionTick();
   if (ST && Date.now() - START > 5 * 60e3) await within(ST.tick(), 60e3, 'sports timer').catch(e => log('sports timer error', String(e && e.message || e).slice(0, 160)));
   if (LT && Date.now() - START > 10 * 60e3) await within(LT.tick(), 60e3, 'learn watchdog').catch(e => log('learn watchdog error', String(e && e.message || e).slice(0, 160)));
