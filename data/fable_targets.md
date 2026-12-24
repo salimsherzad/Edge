@@ -211,6 +211,22 @@
   Demo account is nearly empty (Kalshi $7.20; BRK share $31.11 because combos spent $24.74 of the same account): BRK demo orders (~$3)
   will be refused or shrunk soon -> 'refused' count rises; Salim must add demo funds for the test to go on (tell him; his call).
   Books gap now +$0.83 (still over 0.5): not explained; fee formula vs Kalshi's fee_cost is the next thing to read.
+  DEMO AUDIT: DONE Dec 24 (v13.16, PR #94). scripts/demo_audit_lib.mjs (fillRow / settleRow / booksBrk / booksCombo / remember / audit) +
+  scripts/demo_audit.mjs as a server-loop step (once per 15-min window, minutes 8-14; GET fills + settlements + balance on the DEMO host via
+  combo15_demo.mjs demoGet; nothing sent) -> data/demo_audit.json { balance, expect, ownGap, kalshi / books / diff per brk / combo / other,
+  counts match / differ / unknown / missing / waiting, rows (15 newest differing bets with 'why'), mem (books of trimmed bets), err }.
+  App: "Where the demo money is" > "Bet-by-bet check with Kalshi's own record". tools.demoBooks got a 3rd argument (late = stake of an order
+  sent after the balance read): the old box showed that order as a gap. Found from 76 saved robot.json copies: books matched to 3c at
+  21:42 UTC Dec 23, then -$3.12 (01:05) and +$5.48 (07:13) at quiet moments; real gap at 11:05 UTC = +$5.88 (shown +$10.32). Combo theory
+  of v13.15 NOT confirmed (29 of 29 have kres, differ 0). SUSPECT (not proven): BRK order 02:19 UTC Dec 24 (4 NO at 69c) is "refused" in the
+  books but the balance fell exactly $2.76 and rose exactly $4.00 after the close = +$1.24.
+  NOT TESTED ON THE LIVE DEMO ACCOUNT (no keys in the builder). FIRST THING NEXT RUN: read data/demo_audit.json: (a) missing -> server did not
+  redeploy or has no demo keys (server log line 'demo audit'); (b) err 'fills not read' -> read the status in err, fix the path / query
+  (min_ts is sent in seconds; limit 500; cursor); (c) fills = 0 but bets exist -> min_ts unit or the side fields: check fillRow against one
+  raw fill; (d) rows listed -> fix the CAUSE in robot.mjs (demoOrder answer read as refused although the order went in? demoFill using the
+  shown ask instead of the real fill price / fee?) and let demoFill take Kalshi's numbers; (e) ownGap not ~0 with no rows -> money moved
+  that is no bet (shard transfer, top-up) or settlement fee: read one raw settlement. The same audit can read the REAL account later
+  (read only) once Salim starts real bets: needs his OK and a host switch, do not build before he says so.
   NEXT BUILDS (one per run): (a) more paper styles side by side: 5 / 8 / 12 / 20 legs, Treasuries-only, one-leg-miss; (b) sports tickets on
   demo through the same RFQ steps (kalshi_combo.mjs legs -> KXMVESPORTSMULTIGAMEEXTENDED-R); (c) past test WITH prices for the combo styles
   (Kalshi 1-min candles at minute 5); (d) Coinbase second signal, tested; (e) real-exchange quote only with Salim's OK.
