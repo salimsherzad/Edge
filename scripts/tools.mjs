@@ -48,3 +48,24 @@ export function brkDemoBal(bets, D) { const dm = bets.filter(b => b.rule === 'BR
 export function demoBooks(d, cb) { if (!d || d.start == null || d.bal == null || d.pnl == null) return null; const r2 = x => +(+x).toFixed(2);
   const combos = r2((cb && cb.pnl) || 0), combosOpen = r2((cb && cb.openUsd) || 0), brkOpen = r2(Math.max(0, d.start + d.pnl - d.bal)), expect = r2(d.start + d.pnl - brkOpen + combos - combosOpen);
   return { start: d.start, brk: r2(d.pnl), brkOpen, combos, combosOpen, comboBets: (cb && cb.settled) || 0, comboLeft: cb && cb.left != null ? cb.left : null, expect, kalshi: d.kalshiBalance ?? null, gap: d.kalshiBalance != null ? r2(d.kalshiBalance - expect) : null }; }
+// 10) BRK DEMO vs PAPER, THE SAME BETS (v13.13). The paper record counts every BRK bet as filled at the shown price. The demo order of the
+//     same bet is only what Kalshi's demo exchange really filled. Per settled bet that had a demo order on the exchange:
+//     cat = full / part / none (how much of the order filled), won = the bet's real result (same for paper and demo),
+//     need = price + fee per contract (the win rate that breaks even), demo = what the demo really made, all = what the SAME order size
+//     would have made had it filled in full at the shown price. Orders the exchange refused (no order id) are only counted.
+export function brkDemoRow(b) { if (!b || b.rule !== 'BRK' || b.pnl == null || !b.demo || !(b.demo.n > 0) || !b.demoFill) return null;
+  if (!b.demo.id) return { cat: 'refused' };
+  const N = b.demo.n, p = b.price, f = b.demoFill.filled || 0, won = (b.won != null ? b.won : b.pnl > 0) ? 1 : 0, fee = Math.ceil(0.07 * N * p * (1 - p) * 100) / 100;
+  return { cat: f >= N ? 'full' : f > 0 ? 'part' : 'none', won, need: p + fee / N, demo: b.demoFill.pnl || 0, all: (won ? N : 0) - N * p - fee }; }
+export function brkDemoAdd(C, r) { C = C || { n: 0, won: 0, need: 0, demo: 0, all: 0, refused: 0, full: [0, 0], part: [0, 0], none: [0, 0] }; if (!r) return C;
+  if (r.cat === 'refused') { C.refused++; return C; }
+  C.n++; C.won += r.won; C.need += r.need; C.demo = +(C.demo + r.demo).toFixed(2); C.all = +(C.all + r.all).toFixed(2); C[r.cat][0]++; C[r.cat][1] += r.won; return C; }
+// The rule, fixed before the first look (Dec 23): under 30 settled orders = early. Result: losing when the win rate is under the win rate
+// the prices need. Fills: judged only with 10+ orders that did not fill in full; "picky" = those orders won 15+ points more often than the
+// fully filled ones (the exchange fills us when we are wrong and leaves us out when we are right); else "fair".
+export const BRK_DEMO_BAR = { n: 30, miss: 10, gap: 0.15 };
+export function brkDemoCheck(C) { if (!C || !C.n) return null; const r3 = x => +x.toFixed(3), miss = [C.part[0] + C.none[0], C.part[1] + C.none[1]], wr = a => a[0] ? r3(a[1] / a[0]) : null;
+  const wonPct = r3(C.won / C.n), need = r3(C.need / C.n), early = C.n < BRK_DEMO_BAR.n;
+  return { n: C.n, won: C.won, wonPct, need, full: { n: C.full[0], won: C.full[1] }, part: { n: C.part[0], won: C.part[1] }, none: { n: C.none[0], won: C.none[1] }, miss: { n: miss[0], won: miss[1] }, refused: C.refused,
+    demoPnl: C.demo, allPnl: C.all, missCost: +(C.all - C.demo).toFixed(2), result: early ? 'early' : wonPct < need ? 'losing' : 'winning',
+    fills: early ? 'early' : miss[0] < BRK_DEMO_BAR.miss ? 'few' : wr(miss) - wr(C.full) >= BRK_DEMO_BAR.gap ? 'picky' : 'fair', bar: BRK_DEMO_BAR }; }

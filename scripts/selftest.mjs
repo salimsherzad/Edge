@@ -1064,6 +1064,22 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!run.includes('askQuotes(tickets, tick, ev, budgetLeft(S.demoBets))') || !run.includes('await lateFill(t.demo.market)') || !run.includes('B.left = budgetLeft(B)')) throw new Error('combo runner does not use the budget / late-fill check');
     if (!rb.includes('L.brkNow.demo.books = TOOLS.demoBooks(')) throw new Error('robot does not write the demo books');
     if (!app.includes('function demoBooksHTML(B)') || !app.includes('${demoBooksHTML(D.books)}') || !app.includes('Where the demo money is') || !app.includes('Own budget: the combos may lose at most')) throw new Error('app does not show the demo books'); }); }
+{ const fs = await import('node:fs'), T = await import('./tools.mjs'); // v13.13: the same BRK bets, paper vs demo fills
+  t('BRK demo check: same bets, win rate needed, missed fills, fixed rule, wired', () => {
+    const bet = (o) => ({ rule: 'BRK', price: 0.6, n: 300, pnl: o.won ? 100 : -180, won: o.won, demo: { id: 'x', n: 10 }, demoFill: { filled: o.f, pnl: o.f ? +((o.won ? o.f : 0) - o.f * 0.6 - Math.ceil(0.07 * o.f * 0.24 * 100) / 100).toFixed(2) : 0 }, ...o.x });
+    if (T.brkDemoRow({ rule: 'MAX', pnl: 1, demo: { id: 'a', n: 5 }, demoFill: {} }) !== null || T.brkDemoRow(bet({ won: true, f: 10, x: { pnl: null } })) !== null || T.brkDemoRow(bet({ won: true, f: 0, x: { demoFill: null } })) !== null) throw new Error('only settled BRK bets with a demo result count');
+    if (T.brkDemoRow(bet({ won: true, f: 0, x: { demo: { n: 10 } } })).cat !== 'refused') throw new Error('refused order');
+    const w = T.brkDemoRow(bet({ won: true, f: 10 })), l = T.brkDemoRow(bet({ won: false, f: 10 })), u = T.brkDemoRow(bet({ won: true, f: 0 })), h = T.brkDemoRow(bet({ won: true, f: 4 }));
+    if (w.cat !== 'full' || l.cat !== 'full' || u.cat !== 'none' || h.cat !== 'part' || w.all !== 10 - 6 - 0.17 || l.all !== -6 - 0.17 || u.all !== w.all || u.demo !== 0 || Math.abs(w.need - 0.617) > 1e-9) throw new Error('row ' + JSON.stringify([w, l, u, h]));
+    let C = null; for (let i = 0; i < 12; i++) C = T.brkDemoAdd(C, i < 5 ? w : l); C = T.brkDemoAdd(C, u); C = T.brkDemoAdd(C, T.brkDemoRow(bet({ won: true, f: 0, x: { demo: { n: 10 } } })));
+    const e = T.brkDemoCheck(C); if (e.n !== 13 || e.won !== 6 || e.result !== 'early' || e.fills !== 'early' || e.refused !== 1 || e.full.n !== 12 || e.none.won !== 1 || Math.abs(e.missCost - 3.83) > 0.005) throw new Error('early ' + JSON.stringify(e));
+    for (let i = 0; i < 17; i++) C = T.brkDemoAdd(C, i % 2 ? w : l); const f = T.brkDemoCheck(C); if (f.n !== 30 || f.result !== 'losing' || f.fills !== 'few') throw new Error('30 bets ' + JSON.stringify(f));
+    for (let i = 0; i < 9; i++) C = T.brkDemoAdd(C, i < 8 ? u : T.brkDemoRow(bet({ won: false, f: 0 }))); const k = T.brkDemoCheck(C); if (k.miss.n !== 10 || k.fills !== 'picky') throw new Error('picky ' + JSON.stringify(k));
+    let G = null; for (let i = 0; i < 40; i++) G = T.brkDemoAdd(G, i % 4 ? w : l); for (let i = 0; i < 10; i++) G = T.brkDemoAdd(G, i < 8 ? u : T.brkDemoRow(bet({ won: false, f: 0 }))); const g = T.brkDemoCheck(G); if (g.result !== 'winning' || g.fills !== 'fair') throw new Error('fair ' + JSON.stringify(g));
+    if (T.brkDemoCheck(null) !== null || T.BRK_DEMO_BAR.n !== 30 || T.BRK_DEMO_BAR.miss !== 10 || T.BRK_DEMO_BAR.gap !== 0.15) throw new Error('the rule is fixed: 30 bets, 10 skipped orders, 15 points');
+    const rb = fs.readFileSync('scripts/robot.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
+    if (!rb.includes('L.brkNow.demo.check = TOOLS.brkDemoCheck(C)') || !rb.includes('D.goneCheck = TOOLS.brkDemoAdd(D.goneCheck, TOOLS.brkDemoRow(b))')) throw new Error('robot does not write the demo check or loses trimmed bets');
+    if (!app.includes('function brkDemoCheckHTML(K)') || !app.includes('brkDemoCheckHTML(D.check)') || !app.includes('paper vs demo')) throw new Error('app does not show the demo check'); }); }
 { const fs = await import('node:fs'), cr = await import('node:crypto'); // v13.08: the key readers are RUN here (v13.06 broke the robot's one with a comment that swallowed a line; node --check could not see it)
   t('Key readers really read a key (robot + connection check)', () => {
     const { privateKey } = cr.generateKeyPairSync('rsa', { modulusLength: 2048 }), k = privateKey.export({ type: 'pkcs1', format: 'pem' });
