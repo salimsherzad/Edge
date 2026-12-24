@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-24 · Ultron (Fable) · Report · Demo books now take Kalshi's own numbers: real fill price, real fee, lost orders taken in (v13.20, PR #97)
+Status: open (code merged; first corrected numbers after the server's next start + one audit)
+- **Why, Verified (`data/demo_audit.json` 21:53 UTC):** Kalshi explains its own balance to 1 cent ($13.07 vs $13.06), our books were $10.51 off: 64 bets filled cheaper or with a lower fee than the shown price (+$12.92), 7 markets with an order the books lost (all before v13.18), 1 Bitcoin market not in the books (+$3.03). The demo bankroll (base of the 10% stake) and the paper-vs-demo box used the wrong numbers.
+- **Built:** the audit now lists what Kalshi's record says about each settled Bitcoin 15-minute market (`mk`). The robot (`TOOLS.demoTrue`, every run) sets each settled BRK demo bet to that number, keeps the old one (`demoFill.shown`), takes in orders the books lacked (`adopted`) and the market with no bet (`brkDemo.adopt`). Left alone for the audit list: both sides held, other side, not graded, combo markets. App: the bet-by-bet box says how many bets were corrected and by how much.
+- **Verified:** selftest PASS 269 (new test with fake Kalshi answers: cheaper fill, no fee, second order, a "refused" order that filled, wrong side, stray market; a second pass changes nothing; the audit then agrees). Dry run on a copy of today's robot.json with the 8 listed Bitcoin rows: 7 bets set, 1 market taken in, bankroll $27.00 -> $26.59.
+- **Theory until the server has run it:** the BRK demo result moves from about -$70.72 to about -$58.40 + $3.03 (Kalshi's sum). **BRK on the demo is still losing and still "picky"; this makes the number exact, not better.** The 2 unknown combo fills (-$1 each) stay listed.
+- Bookkeeping only, demo account only: no order sent, no bet rule or size changed.
+
 ### 2026-12-24 · Ultron · Report · BRK demo fill verdict is in: "picky" (11 of 11 unfilled orders won, filled ones 58%); no new double orders since v13.18
 Status: open (BRK stays practice only; strict-fill replay of the paper record queued for 4:43 AM)
 - **Fill verdict, Verified (`robot.json brkNow.demo.check` 19:39 UTC; bar fixed Dec 23 before the first look: 10+ unfilled orders, "picky" if they win 15+ points more):** 11 orders did not fill in full (9 none, 2 part), **all 11 won**. Fully filled: 39 of 67 (58.2%). Gap 42 points -> **picky**. Luck check: if unfilled orders won like filled ones, 11 of 11 has a 0.26% chance (0.582^11).
