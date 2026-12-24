@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-24 · Ultron (Fable) · Report · Player model: "back from time out" tested two new ways on the whole season; neither passed, live chances unchanged (v13.14, PR #93)
+Status: closed (no edge added)
+- **Built:** two new model inputs, off by default, fixed before the first run, now in the nightly inputs test: `lay3` (yes / no: he just missed 3+ team games) and `back` (his 2nd / 3rd game after missing 3+), plus the bundle `ret` (old layoff + back). App: Sports > Model chances > "New inputs being tested" lists them by itself.
+- **Verified (raw, Dec 1 2025 - Dec 22 2026, 27,599 player-games):** first game after 3+ missed (702 cases): 83% of his expected minutes, 85% of his PRA level. 2nd game back (679): 95% / 94%. 3rd (612): 99% / 96%. Everyone else: 101% / 99%.
+- **Verified (walk-forward, earlier games only, 230 days, 6 periods, 579,564 lines; rule: both errors lower in all 6 periods; live model squared error 0.17022):** lay3 0.17012, better in 5 of 6 (fitted size -14% PRA) = not kept. back 0.17024, better in 1 of 6 (size -2%) = not kept. ret 0.17009, 5 of 6 = not kept. Old layoff for comparison 0.17006, 5 of 6.
+- **Theory:** the 2nd / 3rd game dip is real but the model already reads it from his last-3 form and minutes trend. Every layoff form loses the same first period (Dec 1 2025 - Jan 9 2026), where the fit had the fewest layoff cases to learn from; not proven.
+- No trial started, no rule changed. `last1` stays the one input on trial (first verdict about Jan 2). Selftest PASS 259. The nightly inputs step now runs 20 variants (about 2 minutes longer; 30-minute limit).
+
 ### 2026-12-23 · Ultron (Fable) · Report · BRK on the demo: the same bets next to the paper record; 16 of 32 won where the prices needed 66% (v13.13, PR #92)
 Status: open
 - **Built (the bar from the "first 13 BRK orders" entry, now automatic):** the robot writes `robot.json brkNow.demo.check` on every run

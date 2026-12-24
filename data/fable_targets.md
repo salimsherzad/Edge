@@ -517,9 +517,16 @@
 - NEXT (in order):
   0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today (learn robot runs ~17:00 UTC; takes ~14 min on 2 cores; 30-min limit);
      prob.json has 'back' (4 rows) and 'inputs.tested'. A pass there now only starts a trial (see Dec 23): check prob_trial.json, not inputs.on.
-  0b. Layoff is the one real lead: try it as a minutes effect instead of a flat one (expected minutes x 0.8 for 3+ missed) and with the
-     injury-report tag ("questionable" / "probable") as its own input; same test, same rule. Real game total and spread (ESPN pickcenter)
-     still untested: needs a history fetch (scripts/history_backfill.mjs style) before it can go in the test.
+  0b. DONE Dec 24 (v13.14, PR #93): layoff as a step + the games after it. prob_model.mjs XTRA + 'lay3' (yes / no: missed 3+ team games) +
+     'back' (2nd game back 1, 3rd 0.5; row._lay set in ingest = team games missed before each past game); inputs_test BUNDLE ret = layoff +
+     back. Raw: first game after 3+ missed (702) 83% minutes / 85% PRA; 2nd 95 / 94; 3rd 99 / 96. Test (230 days, 579,564 lines, base 0.17022):
+     lay3 0.17012 5 of 6 (-14% PRA), back 0.17024 1 of 6, ret 0.17009 5 of 6, layoff 0.17006 5 of 6. NONE PASSED; all lose period 1
+     (Dec 1 2025 - Jan 9 2026). Layoff family is closed unless a new data source comes. Do NOT add more layoff shapes (luck hunting).
+     Still open: the injury-report tag ("questionable" / "probable") needs a HISTORY of reports first: report.json is today's only, so
+     start saving a dated copy every sports run (data/sports/tracker/report_log) and test after 30+ days. Real game total and spread
+     (ESPN pickcenter): odds.json already feeds tot / spr / sprSt (1-2 of 6 periods), so that lead is weak too.
+     NEXT check: prob_inputs.json after the nightly learn run has 18 rows (lay3, back, ret among them); the step stays under 30 min
+     (20 variants; ~25 min on 2 cores here, GitHub was 14 min for 17).
   1. Check the first ledger day frozen with the new correction (prob_ledger.json days[...].cal.pts has 4 parts, from Dec 13) grades fine.
   2. Weak spot: playoffs + first two weeks of a season (80-90% lines hit 81.2%): shrink toward last season less/more, test; mark playoffs as an input.
   3. More inputs, keep only what improves history_test: real game total and spread (ESPN pickcenter) instead of the team-strength stand-in,
@@ -921,3 +928,4 @@
 - Dec 23 (later run): all alive (kalshi_flow 18:14 UTC, robot.json 18:10 UTC, sports robot 17:44 UTC OK: h2h + nhl + cbb + prob for Dec 23, news 18:13 UTC, selftest PASS 255 before / 256 after). Did T9 past test with prices + short styles (v13.11, PR #90). Note: from this sandbox Node needs NODE_USE_ENV_PROXY=1 to reach Kalshi; a full first fetch took ~90 min here (cache is committed, so never needed again).
 - Dec 23 (5th run, 22:13 UTC): all alive (kalshi_flow 22:13 UTC, robot.json 21:58 UTC, sports robot 21:48 UTC OK: h2h + nhl + cbb + prob for Dec 23 (15 games), watch 19:56 UTC, selftest PASS 256 before / 257 after). Open PRs #2 / #6 / #7 old, left. Did the open books bug from the team board: T9 demo books (v13.12, PR #91). Next run: check brkNow.demo.books gap, then NOT T9 again: T1 / T2 upkeep (engine fresh days, price mix, book value V2 count) or T6 Coinbase second signal (tested, own practice stream).
 - Dec 23 (6th run, 02:14 UTC Dec 24): all alive (kalshi_flow 02:13 UTC, robot.json 02:08 UTC, sports robot 01:39 UTC OK: h2h + prob for Dec 23, news 01:50 UTC, selftest PASS 257 before / 258 after). Pairs record day 1 (Dec 22) ran hot in every band, singles the same night too: a high-scoring night, not a bug. Engine fresh record 12 days: model 195 / 231, board rule 177 / 231. Open PRs #2 / #6 / #7 old, left. Did the board's 30-order bar: BRK demo check (v13.13, PR #92). Next run: NOT demo / T9 again: T1 0b (layoff as a minutes effect, injury tag) or T2 NEXT 4, or T6 second Coinbase signal; Dec 24 has no NBA games, Dec 25 has 5: check h2h + prob + combos fill on Dec 25.
+- Dec 24 (1st run, 06:14 UTC): all alive (kalshi_flow 06:13 UTC, robot.json 06:00 UTC, sports robot 02:55 UTC OK: h2h + prob for Dec 23 (15 games), news 05:16 UTC, selftest PASS 258 before / 259 after; Vision bridge still fails (OpenAI credits, Salim's call)). Demo: BRK check n 44, 26 won (59.1%, need 65.8%), result 'losing', 6 not-full orders all won; books gap +$2.11 (grew, still not explained: read fee_cost next T9 run); combo budget used up ($0.26 left, 2 of 29 won). Open PRs #2 / #6 / #7 old, left. Did T1 0b: back-from-time-out inputs (v13.14, PR #93), none passed. No NBA games Dec 24; Dec 25 has 5: check h2h + prob + combos fill. Next run: NOT T1 inputs again: T2 NEXT 4 (legs moving together), T6 second Coinbase signal, or T9 (a) more paper combo styles / demo books gap.
