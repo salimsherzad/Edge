@@ -6,7 +6,7 @@
 // Run by hand: FORCE=1 node scripts/demo_audit.mjs
 import { readJSON, writeJSON } from './lib.mjs';
 import { demoGet, haveKeys } from './combo15_demo.mjs';
-import { audit, booksBrk, booksCombo, remember } from './demo_audit_lib.mjs';
+import { audit, booksAdopt, booksBrk, booksCombo, remember } from './demo_audit_lib.mjs';
 setTimeout(() => { console.log('demo audit: stopped after 60 s (slow answers); next loop continues'); process.exit(0); }, 60e3).unref();
 const FILE = process.env.DEMO_AUDIT_FILE || 'data/demo_audit.json', now = Date.now(), mm = (now % 900e3) / 60e3;
 const old = readJSON(FILE, null) || {}, age = old.updated ? now - Date.parse(old.updated) : Infinity;
@@ -27,7 +27,8 @@ try {
   if (err) { save({ ...old, err, errAt: new Date(now).toISOString() }); console.log('demo audit:', err); process.exit(0); }
   const lab = (R.kalshi && R.kalshi.lab) || {}, bets = (lab.open || []).concat(lab.closed || []);
   const mem = remember(old.mem, booksBrk(bets, D.since), booksCombo((readJSON('data/combo15.json', null) || {}).windows), D.since);
+  mem.brk = booksAdopt(mem.brk, D.adopt); // v13.20: markets the robot took into its books from this audit's own list (robot.json brkDemo.adopt)
   const A = audit({ fills: f.rows, settlements: s.rows, balance: (+b.j.balance || 0) / 100, start: D.start, since: D.since, brk: mem.brk, combo: mem.combo, now });
   save({ ...A, note: 'Kalshi demo account, read only. kalshi = money by Kalshi\'s own fill + settlement records; books = what the robot wrote; diff = kalshi - books; ownGap = balance - (start + everything Kalshi lists): not 0 means money moved that is no bet (a top-up, a transfer).', mem });
-  console.log(`demo audit: ${A.fills} fills, ${A.settled} markets settled, price / fee only ${A.counts.price}, differ ${A.counts.differ} + not in books ${A.counts.unknown} + not on Kalshi ${A.counts.missing} = $${A.diff.total}, own gap $${A.ownGap}`);
+  console.log(`demo audit: ${A.fills} fills, ${A.settled} markets settled, set to Kalshi's numbers ${A.fixed.n} ($${A.fixed.usd}), price / fee only ${A.counts.price}, differ ${A.counts.differ} + not in books ${A.counts.unknown} + not on Kalshi ${A.counts.missing} = $${A.diff.total}, own gap $${A.ownGap}`);
 } catch (e) { save({ ...old, err: 'error: ' + String(e && e.message || e).slice(0, 140), errAt: new Date(now).toISOString() }); console.log('demo audit error', String(e && e.message || e).slice(0, 140)); }

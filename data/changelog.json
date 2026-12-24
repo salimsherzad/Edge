@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 24",
+  "title": "Demo books now take Kalshi's own numbers: real fill price, real fee, and the orders the robot had lost (v13.20)",
+  "items": [
+   "Until now the robot wrote every demo bet at the price it saw, with a fee worked out by formula. Kalshi often filled cheaper or charged no fee, so the demo result in the app was about $10 worse than the account really is.",
+   "Now, once Kalshi has paid a bet, the robot replaces its own number with Kalshi's record of that bet. This happens by itself every 15 minutes.",
+   "The 7 bets where an order was sent twice (before the fix of v13.18) and 1 bet that was missing from the books are taken in from Kalshi's record, so the demo balance the robot bets from is the real one.",
+   "The box 'Bet-by-bet check with Kalshi's own record' shows how many bets were corrected and by how much. Bookkeeping only: no bet rule or size rule changed. BRK on the demo is still losing; this only makes the number exact."
+  ]
+ },
+ {
+  "date": "Dec 24",
   "title": "Injury tags: the robot now saves every game's injury list and checks what happened next (v13.19)",
   "items": [
    "Until now the robot only saw today's injury list, so \"Day-To-Day\" or \"Questionable\" could never be tested for the player model. From now on every sports run saves each game's list before tip-off, with the time of every change.",
@@ -187,16 +197,6 @@
    "Result on 229 days the model never saw (10,497 picked legs, 6 periods): better forecast in only 2 of 6 / 1 of 6 / 2 of 6 periods (Safest / Safe / Strong). It needed 6 of 6. For the top Safe picks it moved 89.5% to 88.8% while they really hit 86.6%: too small to matter.",
    "So no correction is switched on, and we stop looking for one (a third version would just be fitting the past). Honest reading stays: treat a top \"Safe\" single as about 86-87%, not 89%. The check keeps running every night by itself; if it ever passes in all 6 periods, the tickets show the corrected chance automatically.",
    "Where to see it: Sports > NBA > Model tickets > Honest record > \"Do picked legs hit as often as the model says?\" (new part \"Second try\", after the next robot run). No pick, bet or ranking rule changed."
-  ]
- },
- {
-  "date": "Dec 22",
-  "title": "The one Kalshi test that passed a first check now also runs on the 1-hour Bitcoin market (v13.00)",
-  "items": [
-   "On the 15-minute market the only test that ever passed a first check is \"the big exchange (OKX) is ahead of Coinbase\" with an order left at the buyers' price. It is still in its second check there and has been fading (+2.3¢ a fill on new fills, not proven).",
-   "New: the robot server now runs the very same test on Kalshi's 1-hour Bitcoin bet (\"above $X when the hour ends\"), by itself, on paper: once paying the price, once as an order waiting 60 seconds at the buyers' price, each next to its opposite. It grades itself with Kalshi's own result after every hour. Nothing was tuned: same numbers as the 15-minute test, fixed before the first result.",
-   "Honest part: there is no result yet. It needs 150 different hours on 7+ days, profit after fees in both halves, more than luck, and then the same again on a new record from zero before it says PROVEN. Until then: NO BET. No robot rule changed.",
-   "Where to see it: Trade > Lead test box > \"1-hour market · the same test on the hourly Bitcoin bet\" (appears a few minutes after the server restarts; first graded hour about an hour later)."
   ]
  }
 ]
