@@ -269,6 +269,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
   <div id="ppSheet" style="display:none;position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(10px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))"></div>
   <div id="nbaProbTix"></div>
   <div id="nbaH2H"></div>
+  <div id="nbaInj"></div>
   <div id="nflH2H"></div>
   <div id="nhlH2H"></div>
   <div id="cbbH2H"></div>
@@ -384,7 +385,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '13.18';
+const VERSION = '13.19';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1669,7 +1670,21 @@ function renderH2H() { const el = $('nbaH2H'); if (!el) return; const J = H2H; i
     ${(() => { try { return h2hRestHTML(H2HR, J); } catch (e) { return ''; } })()}
     ${(() => { try { return h2hNotesHTML(H2HN); } catch (e) { return ''; } })()}
     <div class="sm" style="font-size:10px;margin-top:6px">▲ green = could help him tonight, ▼ red = could hurt. Reasons to look at, not predictions. The blue "Measured for tonight" lines are the reasons that held up on past games, with their size. ESPN box scores, updated by the sports robot.</div></div>`; }
-loadH2H(); setInterval(loadH2H, 10 * 60000);
+// INJURY TAG LOG (v13.19, Dec 24, target T1): data/sports/injury_log.json = every player's injury tag saved before tip-off and what he then
+// did (played or not, minutes and PRA against his usual level). Counting only; a tag becomes a model input only after its own test.
+let INJ = null; async function loadInj() { try { INJ = await getJSON('data/sports/injury_log.json?t=' + Date.now()); } catch (e) { INJ = null; } renderInj(); }
+function injTagsHTML(J) { if (!J || (!J.today && !J.days)) return ''; const G = '#1fd18b', RD = '#ff4d5e', AM = '#ffb020', GY = '#8a94a6', col = t => t === 'Out' ? RD : t === 'Off list' || t === 'Probable' ? G : AM, T = J.today, need = J.need || { days: 30, n: 100 };
+  const pc = (v, base) => v == null ? '<span style="color:' + GY + '">-</span>' : '<b style="color:' + (base == null ? '#c8d3e0' : v >= base - 3 ? G : RD) + '">' + v + '%</b>';
+  const row = (r, B) => '<tr><td class="l"><b style="color:' + (B ? col(r.tag || '') : '#c8d3e0') + '">' + esc(r.tag || r.move) + '</b></td><td>' + r.n + '</td><td>' + pc(r.playedPct, B && B.playedPct) + '</td><td>' + pc(r.minPct, B && B.minPct) + '</td><td>' + pc(r.praPct, B && B.praPct) + '</td></tr>';
+  const B = J.base || {}, head = '<tr><th class="l">Tag before tip-off</th><th>Cases</th><th>Played</th><th>Minutes</th><th>Pts+Reb+Ast</th></tr>';
+  const rec = J.days ? '<div class="scroll"><table>' + head + (J.tags || []).map(r => row(r, B)).join('') + row(B, null) + '</table></div><div class="sm" style="font-size:10px">Minutes and Pts+Reb+Ast = share of his usual level (last 10 games) when he played. Green = like the players not on the list, red = lower. ' + J.days + ' of ' + need.days + ' game days so far' + (J.days < need.days ? ': too early to trust.' : '.') + '</div>' + ((J.moves || []).length ? '<div style="margin-top:6px"><b>Tag changed during the day</b></div><div class="scroll"><table><tr><th class="l">First tag > last tag</th><th>Cases</th><th>Played</th><th>Minutes</th><th>Pts+Reb+Ast</th></tr>' + J.moves.map(r => row(r, null)).join('') + '</table></div>' : '')
+    : '<div class="sm">The record starts with the first games after Dec 24. After every game the robot checks: did he play, and how much of his usual minutes and points + rebounds + assists did he make. It needs ' + need.days + ' game days before any tag is tested for the player model.</div>';
+  const fdm = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), tm = iso => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const ton = T && (T.games || []).length ? '<div style="margin:6px 0 2px"><b>On the list for ' + fdm(T.date) + '</b> <span class="sm">(' + T.listed + ' players)</span></div>' + T.games.map(g => '<div style="margin:4px 0;font-size:12px"><b>' + esc(g.name) + '</b> <span class="sm">' + tm(g.start) + '</span><br>' + (g.players.length ? g.players.map(p => '<span style="white-space:nowrap"><span style="color:' + col(p.tag) + '">●</span> ' + esc(p.p) + ' <span class="sm">' + esc(p.tm) + ' · <span style="color:' + col(p.tag) + '">' + esc(p.tag) + (p.first !== p.tag ? ' (was ' + esc(p.first) + ')' : '') + '</span>' + (p.why ? ' · ' + esc(p.why) : '') + '</span></span>').join('<br>') : '<span class="sm">nobody listed</span>') + '</div>').join('') : '';
+  const rc = (J.recent || []).length ? '<details style="margin-top:6px"><summary class="sm">Last tagged players who were not ruled out (' + J.recent.length + ')</summary>' + J.recent.map(r => '<div style="font-size:12px">' + fdm(r.d) + ' · ' + esc(r.p) + ' <span class="sm">' + esc(r.tm) + ' · ' + esc(r.tag) + '</span> · ' + (r.played ? '<b style="color:' + G + '">played</b> ' + r.min + ' min' + (r.uMin ? ' (usual ' + r.uMin + ')' : '') + ', ' + r.pra + ' PRA' + (r.uPra ? ' (usual ' + r.uPra + ')' : '') : '<b style="color:' + RD + '">did not play</b>') + '</div>').join('') + '</details>' : '';
+  return '<div class="card" style="padding:10px 12px"><details' + (J.days ? '' : ' open') + '><summary><b>Injury tags · what happened next</b> <span class="sm">' + (J.days ? J.regulars + ' cases, ' + J.days + ' game days' : 'record starting') + '</span></summary>' + ton + '<div style="margin-top:8px"><b>What each tag meant so far</b></div>' + rec + rc + '<div class="sm" style="font-size:10px;margin-top:6px">Red = out, yellow = uncertain, green = cleared. Saved from ESPN before every tip-off by the sports robot. Counting only: no pick uses it yet.</div></details></div>'; }
+function renderInj() { const el = $('nbaInj'); if (!el) return; try { el.innerHTML = S.sport === 'NBA' ? injTagsHTML(INJ) : ''; } catch (e) { el.innerHTML = ''; } }
+loadH2H(); setInterval(loadH2H, 10 * 60000); loadInj(); setInterval(loadInj, 10 * 60000);
 // NFL HEAD-TO-HEAD · THIS WEEK (v12.82, Dec 20, target T0 "other leagues"): the same idea for football. scripts/nfl_h2h.mjs (sports robot) ->
 // data/sports/nfl_h2h.json: every game of the week not started yet, both teams' quarterback, runners and catchers: last 5 games vs this
 // opponent (any team he was on), last 5 games, season average, targets reached in most of them, what changed (with the measured size when
@@ -2219,7 +2234,7 @@ function renderWin() { const el = $('winToday'); if (!el) return; const W = WIN;
     ${L.games.length ? L.games.map(row).join('') : '<div class="sm" style="margin-top:6px">No games today.</div>'}</div>`; }
 loadWin(); setInterval(loadWin, 10 * 60000);
 function renderBoard() {
-  if (typeof renderOvers === 'function') renderOvers(); renderNbaPlayers(); if (typeof renderWhy === 'function') renderWhy(); if (typeof renderH2H === 'function') renderH2H(); if (typeof loadNflH2H === 'function') loadNflH2H(); if (typeof loadNhlH2H === 'function') loadNhlH2H(); if (typeof loadCbbH2H === 'function') loadCbbH2H(); if (typeof renderProb === 'function') renderProb(); if (typeof renderProbTix === 'function') renderProbTix(); renderCombo();
+  if (typeof renderOvers === 'function') renderOvers(); renderNbaPlayers(); if (typeof renderWhy === 'function') renderWhy(); if (typeof renderH2H === 'function') renderH2H(); if (typeof renderInj === 'function') renderInj(); if (typeof loadNflH2H === 'function') loadNflH2H(); if (typeof loadNhlH2H === 'function') loadNhlH2H(); if (typeof loadCbbH2H === 'function') loadCbbH2H(); if (typeof renderProb === 'function') renderProb(); if (typeof renderProbTix === 'function') renderProbTix(); renderCombo();
   const B = BOARDS[S.sport]; const el = $('boardBox');
   if (B === undefined) { el.innerHTML = `<div class="card"><span class="spin"></span> Loading today's ${esc(S.sport)} board…</div>`; return; }
   if (!B || !B.games) { el.innerHTML = `<div class="card"><h3>${IC.sports} Today's board</h3><div class="sm">The sports robot hasn't built a ${esc(S.sport)} board yet. It runs on GitHub every hour from 9 AM to 11 PM once your API key secret is set${S.sport !== 'NBA' ? ', and only for the sports turned on in its settings (ask Claude to turn on ' + esc(S.sport) + ')' : ''}.</div></div>`; return; }
