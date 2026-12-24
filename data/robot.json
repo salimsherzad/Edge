@@ -2041,7 +2041,8 @@
   "zone:-1:1797462900": "stopped (losing live)",
   "zone:-1:1797466500": "stopped (losing live)",
   "zone:-1:1797478200": "stopped (losing live)",
-  "zone:-1:1797483600": "stopped (losing live)"
+  "zone:-1:1797483600": "stopped (losing live)",
+  "zone:-1:1797499800": "stopped (losing live)"
  },
  "kalshi": {
   "balance": -43.17,
@@ -3074,7 +3075,67 @@
    }
   ],
   "lab": {
-   "open": [],
+   "open": [
+    {
+     "k": "BRK:KXBTC15M-26DEC240100-00",
+     "rule": "BRK",
+     "grade": "A",
+     "brk": 1,
+     "checks": {
+      "pressure": true,
+      "continuation": false,
+      "trend": true,
+      "line": true
+     },
+     "balBefore": 1652.72,
+     "why": "BRK: UP | supply $47,177-$47,360 broken | 3/4: +pressure -continuation +trend +line | Asia | minute 2 | 10% of $1652.72",
+     "ticker": "KXBTC15M-26DEC240100-00",
+     "side": "yes",
+     "price": 0.44,
+     "n": 375,
+     "fee": 6.47,
+     "close": "2026-12-24T06:00:00Z",
+     "t": 1798091220845,
+     "minute": 2,
+     "shard": 2,
+     "demo": {
+      "status": "placed on Kalshi demo",
+      "id": "01a2a696-b3c0-77c3-865b-362b905c471f",
+      "filled": 0,
+      "waiting": 9,
+      "n": 9,
+      "fee": 0.16,
+      "balBefore": 42.99
+     },
+     "peak": 0.999,
+     "hit85": 1798091490772,
+     "hit90": 1798091520837,
+     "hit95": 1798091520837
+    },
+    {
+     "k": "MAX:KXBTC15M-26DEC240100-00",
+     "rule": "MAX",
+     "day": "2026-12-24",
+     "balBefore": 11.4,
+     "why": "MAX: UP | distance model 64% up, pressure selling | Kalshi favors UP | 25% of $11.40",
+     "ticker": "KXBTC15M-26DEC240100-00",
+     "side": "yes",
+     "price": 0.57,
+     "n": 4,
+     "fee": 0.07,
+     "close": "2026-12-24T06:00:00Z",
+     "t": 1798091430786,
+     "minute": 5,
+     "shard": 2,
+     "demo": {
+      "status": "not sent: demo account is kept for the BRK test"
+     },
+     "peak": 0.999,
+     "hit85": 1798091490772,
+     "hit90": 1798091520837,
+     "hit95": 1798091520837
+    }
+   ],
    "closed": [
     {
      "k": "BRK:KXBTC15M-26DEC202245-45",
@@ -24522,10 +24583,10 @@
    "status": "transfer refused (400): {\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}"
   },
   "demoBal": {
-   "t": 1798090954386,
-   "cents": 1520,
+   "t": 1798091854274,
+   "cents": 1624,
    "status": "ok",
-   "okT": 1798090954386
+   "okT": 1798091854274
   },
   "demoGone": {
    "bets": 2183,
@@ -24545,10 +24606,10 @@
    "note": "closed before opened (old signal replayed); count these out of go-live checks"
   },
   "kalshiDemoBalance": {
-   "t": 1798090954386,
-   "cents": 1520,
+   "t": 1798091854274,
+   "cents": 1624,
    "status": "ok",
-   "okT": 1798090954386
+   "okT": 1798091854274
   },
   "kalshiDemo": {
    "bets": 2815,
@@ -24822,17 +24883,17 @@
    "2026-12-21": 7.33,
    "2026-12-22": 3.24,
    "2026-12-23": 11.88,
-   "2026-12-24": 10.81
+   "2026-12-24": 11.4
   },
   "kalshiMaxNow": {
    "run": 3,
-   "bal": 11.4,
+   "bal": 9.05,
    "settled": 11.4,
-   "reserved": 0,
-   "bets": 43,
+   "reserved": 2.35,
+   "bets": 44,
    "settledBets": 43,
    "since": 1798049883273,
-   "at": "2026-12-24T05:45:32.016Z"
+   "at": "2026-12-24T06:00:00.970Z"
   },
   "kalshiMaxRuns": [
    {
@@ -24851,7 +24912,7 @@
    }
   ],
   "ready": {
-   "at": "2026-12-24T05:45:32.016Z",
+   "at": "2026-12-24T06:00:00.970Z",
    "ready": false,
    "pass": 8,
    "of": 10,
@@ -25000,11 +25061,11 @@
    "note": "Practice money. Rows 1-5 are the team board go-live list; the rest are the stricter checks (no single lucky trade, each live signal on its own). Robot errors and Vision objections are judged in the nightly summary. Real money is always Salim's decision."
   },
   "nextCall": {
-   "n": 1001,
+   "n": 1002,
    "rate": 0.513,
-   "last50": 0.6,
+   "last50": 0.58,
    "A": {
-    "n": 106,
+    "n": 107,
     "won": 51
    },
    "B": {
@@ -25052,13 +25113,13 @@
     },
     {
      "cond": "grade: A",
-     "n": 106,
-     "rate": 0.481
+     "n": 107,
+     "rate": 0.477
     },
     {
      "cond": "session: Asia",
-     "n": 288,
-     "rate": 0.486
+     "n": 289,
+     "rate": 0.484
     },
     {
      "cond": "session: London",
@@ -25082,13 +25143,13 @@
     },
     {
      "cond": "1h trend: with call",
-     "n": 473,
-     "rate": 0.522
+     "n": 474,
+     "rate": 0.521
     },
     {
      "cond": "15m trend: against call",
-     "n": 610,
-     "rate": 0.492
+     "n": 611,
+     "rate": 0.491
     },
     {
      "cond": "15m trend: with call",
@@ -25107,13 +25168,13 @@
     },
     {
      "cond": "structure: against call",
-     "n": 247,
-     "rate": 0.522
+     "n": 248,
+     "rate": 0.52
     },
     {
      "cond": "pressure: against call",
-     "n": 583,
-     "rate": 0.515
+     "n": 584,
+     "rate": 0.514
     },
     {
      "cond": "pressure: even",
@@ -25127,8 +25188,8 @@
     },
     {
      "cond": "RSI: 30-70",
-     "n": 729,
-     "rate": 0.535
+     "n": 730,
+     "rate": 0.534
     },
     {
      "cond": "RSI: over 70",
@@ -25152,13 +25213,13 @@
     },
     {
      "cond": "move: big",
-     "n": 106,
-     "rate": 0.481
+     "n": 107,
+     "rate": 0.477
     },
     {
      "cond": "zone: with call",
-     "n": 344,
-     "rate": 0.549
+     "n": 345,
+     "rate": 0.548
     },
     {
      "cond": "zone: against call",
@@ -25172,13 +25233,6 @@
     }
    ],
    "misses": [
-    {
-     "w": 1798082100,
-     "call": "UP",
-     "g": "C",
-     "why": "nothing strong: the small move this window reverses",
-     "sess": "Asia"
-    },
     {
      "w": 1798083000,
      "call": "UP",
@@ -25213,32 +25267,39 @@
      "g": "C",
      "why": "nothing strong: the small move this window reverses",
      "sess": "Asia"
+    },
+    {
+     "w": 1798090200,
+     "call": "DOWN",
+     "g": "A",
+     "why": "this window moved 1.8x its normal size up: after moves this big the next one went the other way 52-54%",
+     "sess": "Asia"
     }
    ]
   },
   "kalshiBrk": {
-   "bal": 1652.72,
-   "bets": 816,
+   "bal": 1481.25,
+   "bets": 817,
    "since": 1797088258311,
    "last": {
-    "ticker": "KXBTC15M-26DEC240045-45",
+    "ticker": "KXBTC15M-26DEC240100-00",
     "minute": 2,
     "grade": "A",
-    "ask": 0.77,
-    "why": "BRK: UP | supply $47,177-$47,360 broken | 4/4: +pressure +continuation +trend +line | Asia | minute 2 | 10% of $1607.46"
+    "ask": 0.44,
+    "why": "BRK: UP | supply $47,177-$47,360 broken | 3/4: +pressure -continuation +trend +line | Asia | minute 2 | 10% of $1652.72"
    },
    "settled": 1652.72,
-   "reserved": 0,
+   "reserved": 171.47,
    "settledBets": 816,
    "won": 553,
-   "at": "2026-12-24T05:45:32.016Z",
+   "at": "2026-12-24T06:00:00.970Z",
    "demo": {
     "start": 100.62,
     "since": 1798039033479,
-    "bal": 42.99,
-    "kalshiBalance": 15.2,
-    "sent": 46,
-    "open": 0,
+    "bal": 38.87,
+    "kalshiBalance": 16.24,
+    "sent": 47,
+    "open": 1,
     "settled": 46,
     "filled": 40,
     "won": 22,
@@ -25285,24 +25346,17 @@
     "books": {
      "start": 100.62,
      "brk": -57.63,
-     "brkOpen": 0,
+     "brkOpen": 4.12,
      "combos": -24.74,
      "combosOpen": 0,
      "comboBets": 29,
      "comboLeft": 0.26,
-     "expect": 18.25,
-     "kalshi": 15.2,
-     "gap": -3.05
+     "expect": 14.13,
+     "kalshi": 16.24,
+     "gap": 2.11
     }
    },
    "log": [
-    {
-     "ticker": "KXBTC15M-26DEC232300-00",
-     "t": 1798084028080,
-     "bet": "yes",
-     "grade": "A",
-     "why": "BRK: UP | supply $46,864-$46,954 broken | 4/4: +pressure +continuation +trend +line | Asia | minute 2 | 10% of $1376.47"
-    },
     {
      "ticker": "KXBTC15M-26DEC232315-15",
      "t": 1798084927948,
@@ -25351,15 +25405,22 @@
      "bet": "yes",
      "grade": "A",
      "why": "BRK: UP | supply $47,177-$47,360 broken | 4/4: +pressure +continuation +trend +line | Asia | minute 2 | 10% of $1607.46"
+    },
+    {
+     "ticker": "KXBTC15M-26DEC240100-00",
+     "t": 1798091220845,
+     "bet": "yes",
+     "grade": "A",
+     "why": "BRK: UP | supply $47,177-$47,360 broken | 3/4: +pressure -continuation +trend +line | Asia | minute 2 | 10% of $1652.72"
     }
    ]
   }
  },
- "price": 47510.85,
- "updated": "2026-12-24T05:45:35.303Z",
+ "price": 47693.64,
+ "updated": "2026-12-24T06:00:04.883Z",
  "start": 500,
  "learn": {
-  "updated": "2026-12-24T05:45:35.265Z",
+  "updated": "2026-12-24T06:00:04.830Z",
   "by": {
    "signalGrade": {
     "zone A": {
@@ -25744,50 +25805,32 @@
   ]
  },
  "runner": "server",
- "serverSeen": "2026-12-24T05:45:35.338Z",
+ "serverSeen": "2026-12-24T06:00:04.937Z",
  "rules": {
   "sig": {
-   "t": 1798091132,
-   "price": 47511,
-   "d": 1,
+   "t": 1798092000,
+   "price": 47694,
+   "d": -1,
    "n": 6,
    "grade": null,
    "checks": {
     "Range break (10 min)": false,
     "Momentum (3 min)": true,
     "Continuation (2 candles)": true,
-    "Buy/sell pressure agrees": true,
-    "Real order flow 1.5x": false,
+    "Buy/sell pressure agrees": false,
+    "Real order flow 1.5x": true,
     "Strong candle": false,
     "Volume above average": false,
-    "15m trend agrees": true,
-    "1h trend agrees": false,
+    "15m trend agrees": false,
+    "1h trend agrees": true,
     "Calm market": true,
     "Not into a zone": true
    },
-   "long": 6,
-   "short": 4,
+   "long": 4,
+   "short": 6,
    "retired": "Dec 10: 150-day replay loses (1,184 trades, 41% won, -82R, every third negative)"
   },
   "hist": [
-   {
-    "t": 1798008494,
-    "d": 1,
-    "grade": "A",
-    "n": 9,
-    "price": 47147,
-    "why": [
-     "Range break (10 min)",
-     "Momentum (3 min)",
-     "Continuation (2 candles)",
-     "Buy/sell pressure agrees",
-     "Strong candle",
-     "Volume above average",
-     "1h trend agrees",
-     "Calm market",
-     "Not into a zone"
-    ]
-   },
    {
     "t": 1798010301,
     "d": 1,
@@ -26824,6 +26867,25 @@
      "15m trend agrees",
      "Calm market"
     ]
+   },
+   {
+    "t": 1798091520,
+    "d": 1,
+    "grade": "A",
+    "n": 10,
+    "price": 47739,
+    "why": [
+     "Range break (10 min)",
+     "Momentum (3 min)",
+     "Continuation (2 candles)",
+     "Buy/sell pressure agrees",
+     "Real order flow 1.5x",
+     "Strong candle",
+     "Volume above average",
+     "15m trend agrees",
+     "Calm market",
+     "Not into a zone"
+    ]
    }
   ]
  },
@@ -26919,7 +26981,7 @@
   "2026-12-21": 7.33,
   "2026-12-22": 3.24,
   "2026-12-23": 11.88,
-  "2026-12-24": 10.81
+  "2026-12-24": 11.4
  },
  "maxRun": {
   "run": 3,
@@ -26930,13 +26992,13 @@
  },
  "maxNow": {
   "run": 3,
-  "bal": 11.4,
+  "bal": 9.05,
   "settled": 11.4,
-  "reserved": 0,
-  "bets": 43,
+  "reserved": 2.35,
+  "bets": 44,
   "settledBets": 43,
   "since": 1798049883273,
-  "at": "2026-12-24T05:45:32.016Z"
+  "at": "2026-12-24T06:00:00.970Z"
  },
  "finishedSkipped": 4,
  "newsSkipped": 7,
@@ -26982,13 +27044,6 @@
   "gonePnl": 1259.38
  },
  "brkLog": [
-  {
-   "ticker": "KXBTC15M-26DEC212045-45",
-   "t": 1797903132191,
-   "bet": "no",
-   "grade": "A",
-   "why": "BRK: DOWN | demand $45,064-$45,113 broken | 4/4: +pressure +continuation +trend +line | Asia | minute 2 | 10% of $1132.95"
-  },
   {
    "ticker": "KXBTC15M-26DEC212100-00",
    "t": 1797904032808,
@@ -28383,31 +28438,38 @@
    "bet": "yes",
    "grade": "A",
    "why": "BRK: UP | supply $47,177-$47,360 broken | 4/4: +pressure +continuation +trend +line | Asia | minute 2 | 10% of $1607.46"
+  },
+  {
+   "ticker": "KXBTC15M-26DEC240100-00",
+   "t": 1798091220845,
+   "bet": "yes",
+   "grade": "A",
+   "why": "BRK: UP | supply $47,177-$47,360 broken | 3/4: +pressure -continuation +trend +line | Asia | minute 2 | 10% of $1652.72"
   }
  ],
  "brkNow": {
-  "bal": 1652.72,
-  "bets": 816,
+  "bal": 1481.25,
+  "bets": 817,
   "since": 1797088258311,
   "last": {
-   "ticker": "KXBTC15M-26DEC240045-45",
+   "ticker": "KXBTC15M-26DEC240100-00",
    "minute": 2,
    "grade": "A",
-   "ask": 0.77,
-   "why": "BRK: UP | supply $47,177-$47,360 broken | 4/4: +pressure +continuation +trend +line | Asia | minute 2 | 10% of $1607.46"
+   "ask": 0.44,
+   "why": "BRK: UP | supply $47,177-$47,360 broken | 3/4: +pressure -continuation +trend +line | Asia | minute 2 | 10% of $1652.72"
   },
   "settled": 1652.72,
-  "reserved": 0,
+  "reserved": 171.47,
   "settledBets": 816,
   "won": 553,
-  "at": "2026-12-24T05:45:32.016Z",
+  "at": "2026-12-24T06:00:00.970Z",
   "demo": {
    "start": 100.62,
    "since": 1798039033479,
-   "bal": 42.99,
-   "kalshiBalance": 15.2,
-   "sent": 46,
-   "open": 0,
+   "bal": 38.87,
+   "kalshiBalance": 16.24,
+   "sent": 47,
+   "open": 1,
    "settled": 46,
    "filled": 40,
    "won": 22,
@@ -28454,14 +28516,14 @@
    "books": {
     "start": 100.62,
     "brk": -57.63,
-    "brkOpen": 0,
+    "brkOpen": 4.12,
     "combos": -24.74,
     "combosOpen": 0,
     "comboBets": 29,
     "comboLeft": 0.26,
-    "expect": 18.25,
-    "kalshi": 15.2,
-    "gap": -3.05
+    "expect": 14.13,
+    "kalshi": 16.24,
+    "gap": 2.11
    }
   }
  },
@@ -44544,7 +44606,7 @@
    "px": 47380,
    "sess": "Asia",
    "why": "this window moved 1.8x its normal size up: after moves this big the next one went the other way 52-54%",
-   "r": null
+   "r": 1
   },
   {
    "w": 1798091100,
@@ -44561,14 +44623,30 @@
    "sess": "Asia",
    "why": "medium move (0.5x) up, small pull back expected",
    "r": null
+  },
+  {
+   "w": 1798092000,
+   "d": -1,
+   "g": "A",
+   "mv": 1.57,
+   "rsi": 69,
+   "st15": 1,
+   "st60": -1,
+   "str": 1,
+   "vp": 0.76,
+   "zone": 0,
+   "px": 47727,
+   "sess": "Asia",
+   "why": "this window moved 1.6x its normal size up: after moves this big the next one went the other way 52-54%",
+   "r": null
   }
  ],
  "nextCallSum": {
-  "n": 1001,
+  "n": 1002,
   "rate": 0.513,
-  "last50": 0.6,
+  "last50": 0.58,
   "A": {
-   "n": 106,
+   "n": 107,
    "won": 51
   },
   "B": {
@@ -44616,13 +44694,13 @@
    },
    {
     "cond": "grade: A",
-    "n": 106,
-    "rate": 0.481
+    "n": 107,
+    "rate": 0.477
    },
    {
     "cond": "session: Asia",
-    "n": 288,
-    "rate": 0.486
+    "n": 289,
+    "rate": 0.484
    },
    {
     "cond": "session: London",
@@ -44646,13 +44724,13 @@
    },
    {
     "cond": "1h trend: with call",
-    "n": 473,
-    "rate": 0.522
+    "n": 474,
+    "rate": 0.521
    },
    {
     "cond": "15m trend: against call",
-    "n": 610,
-    "rate": 0.492
+    "n": 611,
+    "rate": 0.491
    },
    {
     "cond": "15m trend: with call",
@@ -44671,13 +44749,13 @@
    },
    {
     "cond": "structure: against call",
-    "n": 247,
-    "rate": 0.522
+    "n": 248,
+    "rate": 0.52
    },
    {
     "cond": "pressure: against call",
-    "n": 583,
-    "rate": 0.515
+    "n": 584,
+    "rate": 0.514
    },
    {
     "cond": "pressure: even",
@@ -44691,8 +44769,8 @@
    },
    {
     "cond": "RSI: 30-70",
-    "n": 729,
-    "rate": 0.535
+    "n": 730,
+    "rate": 0.534
    },
    {
     "cond": "RSI: over 70",
@@ -44716,13 +44794,13 @@
    },
    {
     "cond": "move: big",
-    "n": 106,
-    "rate": 0.481
+    "n": 107,
+    "rate": 0.477
    },
    {
     "cond": "zone: with call",
-    "n": 344,
-    "rate": 0.549
+    "n": 345,
+    "rate": 0.548
    },
    {
     "cond": "zone: against call",
@@ -44736,13 +44814,6 @@
    }
   ],
   "misses": [
-   {
-    "w": 1798082100,
-    "call": "UP",
-    "g": "C",
-    "why": "nothing strong: the small move this window reverses",
-    "sess": "Asia"
-   },
    {
     "w": 1798083000,
     "call": "UP",
@@ -44777,13 +44848,20 @@
     "g": "C",
     "why": "nothing strong: the small move this window reverses",
     "sess": "Asia"
+   },
+   {
+    "w": 1798090200,
+    "call": "DOWN",
+    "g": "A",
+    "why": "this window moved 1.8x its normal size up: after moves this big the next one went the other way 52-54%",
+    "sess": "Asia"
    }
   ]
  },
  "feed": {
   "ok": true,
   "age": 0,
-  "at": "2026-12-24T05:45:32.016Z"
+  "at": "2026-12-24T06:00:00.970Z"
  },
  "lastStale": "2026-12-19T18:44:51.208Z",
  "feedLog": [
