@@ -9,7 +9,7 @@
 //  - Kalshi practice: when a Zone signal fires and the open 15-min market still has 4+ minutes left, buy the zone's side
 //    (UP = yes, DOWN = no) for $5 if it costs 60c or less; settled from Kalshi's own result. Kalshi fee 7% x p x (1-p) a contract.
 // Same rules as the app (index.html crowdCalc / zoneCalc). Results: data/robot.json, shown on the app's Robot card.
-import crypto from 'crypto'; import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs'; import * as TOOLS from './tools.mjs'; import { settleOpen } from './zone_exit.mjs'; import { readyMeter } from './ready_lib.mjs'; import { feedState, feedRecord } from './feed_guard.mjs';
+import crypto from 'crypto'; import { demoGet } from './combo15_demo.mjs'; import { createRequire } from 'module'; import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs'; import * as TOOLS from './tools.mjs'; import { settleOpen } from './zone_exit.mjs'; import { readyMeter } from './ready_lib.mjs'; import { feedState, feedRecord } from './feed_guard.mjs';
 const E = createRequire(import.meta.url)('../engine.js');
 // RISK 2% (v12.16, Salim Dec 12: "invest more and more in each Coinbase trade"): each practice trade already holds $300-$1,600 of Bitcoin
 // (more than the whole $500 on tight-stop Zone trades); what changes is how much is lost if the stop hits: 1% -> 2% of the balance (~$12).
@@ -470,9 +470,14 @@ try {
           // Fake money, demo host only (DEMO constant above). The demo account is kept for this one test: other streams no longer send demo orders.
           try { const D = (L.brkDemo ||= {}), c = await demoBalance(true); if (D.start == null && c != null && c >= 500) { D.start = +(c / 100).toFixed(2); D.since = now; }
             if (D.start != null) { const dbal = brkDemoBal(LB, D), nd = Math.floor(0.1 * dbal / ask);
-              bet.demo = nd >= 1 ? { ...(await demoOrder({ ...bet, n: nd, demoFor: 'BRK' })), n: nd, fee: +(Math.ceil(0.07 * nd * ask * (1 - ask) * 100) / 100).toFixed(2), balBefore: +dbal.toFixed(2) } : { status: 'not sent: 10% of the demo balance ($' + dbal.toFixed(2) + ') buys no contract', n: 0, balBefore: +dbal.toFixed(2) }; }
+              // v13.18: never a second order on one market (TOOLS.priorOrder): an order a run sent but never saved is kept, not sent again
+              const pr = nd >= 1 && DKEY && DPEM ? await (async () => { const x = await demoGet('/portfolio/orders?ticker=' + encodeURIComponent(m.ticker) + '&limit=100'); return x.ok ? TOOLS.priorOrder(x.j.orders, m.ticker, side) : null; })() : null;
+              bet.demo = pr && pr.adopt ? { status: 'placed on Kalshi demo', found: 'order already on Kalshi from a run that was not saved; kept, none sent', id: pr.adopt.id, filled: pr.adopt.filled, waiting: pr.adopt.waiting, n: pr.adopt.n, fee: +(Math.ceil(0.07 * pr.adopt.n * ask * (1 - ask) * 100) / 100).toFixed(2), balBefore: +dbal.toFixed(2) }
+                : pr && pr.other ? { status: 'not sent: the demo account already holds an order on this market (' + pr.other + ')', n: 0, balBefore: +dbal.toFixed(2) }
+                : nd >= 1 ? { ...(await demoOrder({ ...bet, n: nd, demoFor: 'BRK' })), n: nd, fee: +(Math.ceil(0.07 * nd * ask * (1 - ask) * 100) / 100).toFixed(2), balBefore: +dbal.toFixed(2) } : { status: 'not sent: 10% of the demo balance ($' + dbal.toFixed(2) + ') buys no contract', n: 0, balBefore: +dbal.toFixed(2) }; }
           } catch (e) { bet.demo = { status: 'demo order error: ' + e.message.slice(0, 80), n: 0 }; }
           LB.open.push(bet);
+          if (bet.demo && bet.demo.id) try { writeJSON(FILE, L); } catch (e) { } // v13.18: save at once; a later error in this run must not lose a sent order
           if (lg) Object.assign(lg, { bet: side, grade: gr, why }); else LOG.push({ ticker: m.ticker, t: now, bet: side, grade: gr, why }); console.log('kalshi BRK bet', side, ask, gr); }
         // v12.58 (Ultron Dec 16): the skip names the real reason; all 13 "clock can't make it" skips Dec 14-16 were another rule (MAX) already on the other side.
         else if (mm === 10) { const reason = stale ? 'stale break (bounced ' + bnc.toFixed(1) + ' hourly moves)' : !gr ? 'coin flip (' + nOk + '/4' + (brk ? ', break' : '') + ')' : ask < 0.1 || ask > 0.88 ? 'price ' + Math.round(ask * 100) + 'c' : bal < 1 ? 'balance under $1' : (() => { const o = LB.open.concat(LB.closed).find(b => b.ticker === m.ticker && b.rule && b.side !== side); return o ? o.rule + ' already bet ' + (o.side === 'yes' ? 'UP' : 'DOWN') : 'clock can\'t make it'; })(); if (!lg) LOG.push({ ticker: m.ticker, t: now, bet: null, skip: reason, why }); }

@@ -72,3 +72,17 @@ export function brkDemoCheck(C) { if (!C || !C.n) return null; const r3 = x => +
   return { n: C.n, won: C.won, wonPct, need, full: { n: C.full[0], won: C.full[1] }, part: { n: C.part[0], won: C.part[1] }, none: { n: C.none[0], won: C.none[1] }, miss: { n: miss[0], won: miss[1] }, refused: C.refused,
     demoPnl: C.demo, allPnl: C.all, missCost: +(C.all - C.demo).toFixed(2), result: early ? 'early' : wonPct < need ? 'losing' : 'winning',
     fills: early ? 'early' : miss[0] < BRK_DEMO_BAR.miss ? 'few' : wr(miss) - wr(C.full) >= BRK_DEMO_BAR.gap ? 'picky' : 'fair', bar: BRK_DEMO_BAR }; }
+// 11) ORDER ALREADY ON KALSHI (v13.18, Dec 24 team board audit): 6 BRK demo markets were filled 2-2.5x the size in our books (10 vs 4, 14 vs 7,
+//     38 vs 15): a run sent the order, then its robot.json was never written (a later step threw / the run was killed / the server restarted
+//     before the save), and the next run bet the same market again. Before sending, the robot now asks the demo account for its orders on that
+//     market. orders = Kalshi's list (GET /portfolio/orders?ticker=), side = 'yes' / 'no' (what we want to hold).
+//     -> null (nothing there: send as usual) | { adopt: {id, n, filled, waiting} } (same side: keep THAT order, send none) | { other: side } (send none).
+export function heldSide(o) { const s = String(o.side || '').toLowerCase(), a = String(o.action || 'buy').toLowerCase();
+  if (s === 'bid') return 'yes'; if (s === 'ask') return 'no'; if (s === 'yes' || s === 'no') return a === 'sell' ? (s === 'yes' ? 'no' : 'yes') : s; return null; }
+export function priorOrder(orders, ticker, side) { const num = v => v == null || v === '' ? 0 : +v || 0;
+  const live = (orders || []).filter(o => o && (o.ticker || o.market_ticker) === ticker).map(o => { const filled = num(o.fill_count_fp ?? o.fill_count), waiting = num(o.remaining_count_fp ?? o.remaining_count);
+    return { id: o.order_id, side: heldSide(o), filled, waiting, n: num(o.initial_count_fp ?? o.initial_count) || filled + waiting, st: String(o.status || '') }; })
+    .filter(o => o.id && (o.filled > 0 || (o.waiting > 0 && !/cancel/i.test(o.st))));
+  if (!live.length) return null; const same = live.filter(o => o.side === side);
+  if (!same.length) return { other: live[0].side || 'unknown' };
+  const o = same.sort((a, b) => b.filled + b.waiting - a.filled - a.waiting)[0]; return { adopt: { id: o.id, n: o.n, filled: o.filled, waiting: o.waiting }, more: same.length - 1 }; }

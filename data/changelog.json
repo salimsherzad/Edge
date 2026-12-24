@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 24",
+  "title": "Demo robot no longer sends a second order on the same market (v13.18)",
+  "items": [
+   "The demo check found 6 markets where Kalshi filled about twice the contracts our books had (10 vs 4, 14 vs 7, 38 vs 15): a run sent the order but its record was never saved, and the next run bet the same market again.",
+   "Before each demo order the robot now asks the demo account whether it already has an order on that market. If yes, it keeps that order in the books and sends none.",
+   "The record is saved right after an order goes out, so a later error in the same run can no longer lose it. Demo account only; no bet rule or size changed."
+  ]
+ },
+ {
+  "date": "Dec 24",
   "title": "First bet-by-bet check of the demo account: Kalshi's list adds up to the cent; 3 bets were missing from our books (v13.17)",
   "items": [
    "The first check ran at 6:38 AM New York: 96 fills, 80 bets paid out. Kalshi's own list explains the balance ($22.52) to 1 cent, so nothing is lost on Kalshi's side.",

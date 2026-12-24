@@ -1005,6 +1005,14 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!run.includes("writeJSON('data/sports/prob_trial.json', T)") || /robot\.json|connect/.test(run)) throw new Error('trial runner output');
     if (!app.includes("'ON TRIAL'") || !app.includes('It changes no chance until it passes.') || !app.includes('J.inputs.trials || []')) throw new Error('app box missing'); }); }
 { const TL = await import('./tools.mjs'), fs = await import('node:fs'); // BRK on the Kalshi demo account (v13.05): 10% of the demo bankroll, only confirmed fills count, demo host only
+  t('BRK demo: no second order on a market that already has one (v13.18)', () => {
+    const k = 'KXBTC15M-X'; if (TL.priorOrder([], k, 'yes') !== null || TL.priorOrder(null, k, 'no') !== null) throw new Error('empty list must send');
+    const a = TL.priorOrder([{ order_id: 'o1', ticker: k, side: 'bid', fill_count_fp: '6.00', remaining_count_fp: '0.00', initial_count_fp: '6.00', status: 'executed' }], k, 'yes');
+    if (!a || !a.adopt || a.adopt.id !== 'o1' || a.adopt.n !== 6 || a.adopt.filled !== 6) throw new Error('same-side order must be kept ' + JSON.stringify(a));
+    if (TL.priorOrder([{ order_id: 'o2', ticker: k, side: 'yes', action: 'buy', fill_count: 0, remaining_count: 0, initial_count: 5, status: 'canceled' }], k, 'yes') !== null) throw new Error('a cancelled, unfilled order does not block');
+    const o = TL.priorOrder([{ order_id: 'o3', ticker: k, side: 'ask', fill_count: 2, remaining_count: 3, status: 'resting' }], k, 'yes'); if (!o || o.other !== 'no') throw new Error('other side must block, not adopt');
+    if (TL.priorOrder([{ order_id: 'o4', ticker: 'OTHER', side: 'bid', fill_count: 2 }], k, 'yes') !== null) throw new Error('other markets do not count');
+    const r = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'); if (!/TOOLS\.priorOrder\(/.test(r) || !/if \(bet\.demo && bet\.demo\.id\) try \{ writeJSON\(FILE, L\)/.test(r)) throw new Error('robot.mjs must check Kalshi first and save at once'); });
   t('BRK demo: size from the demo balance, real fills only, demo host only', () => {
     const D = { start: 100.62, since: 1000 }, bet = (o) => ({ rule: 'BRK', t: 2000, price: 0.55, n: 538, ...o });
     if (TL.brkDemoBal([], D) !== 100.62) throw new Error('start');
