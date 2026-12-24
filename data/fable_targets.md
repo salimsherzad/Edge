@@ -220,7 +220,18 @@
   21:42 UTC Dec 23, then -$3.12 (01:05) and +$5.48 (07:13) at quiet moments; real gap at 11:05 UTC = +$5.88 (shown +$10.32). Combo theory
   of v13.15 NOT confirmed (29 of 29 have kres, differ 0). SUSPECT (not proven): BRK order 02:19 UTC Dec 24 (4 NO at 69c) is "refused" in the
   books but the balance fell exactly $2.76 and rose exactly $4.00 after the close = +$1.24.
-  NOT TESTED ON THE LIVE DEMO ACCOUNT (no keys in the builder). FIRST THING NEXT RUN: read data/demo_audit.json: (a) missing -> server did not
+  FIRST LIVE AUDIT 11:38 UTC Dec 24 (the read WORKS; v13.17, PR #95 counts price / fee-only bets apart as counts.price / diff.price): 96 fills,
+  81 markets, 80 settled; Kalshi's lists explain the balance to 1c (expect $22.51, balance $22.52, ownGap 0.01). Books $5.91 LOW: BRK by
+  Kalshi -$51.12 vs books -$56.00 (+$4.88: fills below the shown ask, maker fills with no fee; fees paid $4.22 in all), combos equal
+  (-$24.74), 3 MARKETS WITH FILLS NOT IN THE BOOKS (+$1.03; e.g. KXBTC15M-26DEC240145-45, 7 NO, +$3.03) and one market filled 10 where the
+  books have an order of 4 (KXBTC15M-26DEC232330-30). = the robot sent orders it has no note of.
+  NEXT WORK HERE (do before anything with real money; it is robot.mjs order code, demo host only, so test it with fake Kalshi answers in
+  the selftest): (1) find how an order leaves no note: server restart between demoOrder and the save (compare the missing markets' times
+  with the Railway deployments list, as in T4 Dec 21), or two BRK passes in one window; (2) ADOPT: when the audit lists a fill in a BTC
+  15-minute market the books do not have, write it into the BRK demo record (flag adopted: 1) so the bankroll and the paper-vs-demo check
+  count it; (3) demoFill takes Kalshi's real average fill price and fee (order lookup: taker_fill_cost / maker_fill_cost / fees, or the
+  audit's per-market cost) instead of the shown ask + formula fee; (4) the 02:19 UTC "refused" order: see whether it is one of the 3.
+  IF THE AUDIT FILE LOOKS WRONG, read data/demo_audit.json: (a) missing -> server did not
   redeploy or has no demo keys (server log line 'demo audit'); (b) err 'fills not read' -> read the status in err, fix the path / query
   (min_ts is sent in seconds; limit 500; cursor); (c) fills = 0 but bets exist -> min_ts unit or the side fields: check fillRow against one
   raw fill; (d) rows listed -> fix the CAUSE in robot.mjs (demoOrder answer read as refused although the order went in? demoFill using the
