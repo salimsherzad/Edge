@@ -41,7 +41,10 @@ export function audit({ fills, settlements, balance, start, since, brk, combo, n
   for (const raw of fills || []) { const f = fillRow(raw); if (!f || !f.ticker || (f.t && f.t < since)) continue; nf++; feeK += f.fee; taker += f.taker;
     const m = (M[f.ticker] ||= { yes: 0, no: 0, cost: 0, fee: 0, orders: [], t: 0, set: null }); m[f.side] += f.n; m.cost += f.n * f.px; m.fee += f.fee; if (f.order && !m.orders.includes(f.order)) m.orders.push(f.order); if (f.t > m.t) m.t = f.t; }
   for (const raw of settlements || []) { const s = settleRow(raw); if (!s || !M[s.ticker]) continue; const m = M[s.ticker]; m.set = m.set ? { ...m.set, rev: m.set.rev + s.rev, fee: Math.max(m.set.fee, s.fee) } : s; }
-  const sum = { brk: 0, combo: 0, other: 0 }, bk = { brk: 0, combo: 0 }, diff = { brk: 0, combo: 0, other: 0 }, cnt = { match: 0, differ: 0, unknown: 0, missing: 0, waiting: 0 }, rows = [];
+  // v13.17 (first live audit, 11:38 UTC Dec 24: 43 of 77 bets 'differ', most by 5-30c): a bet where only the PRICE or the FEE differs (same
+  // order, same fill count, same result) is counted apart as 'price' - Kalshi filled it cheaper than the shown ask or charged no fee. The
+  // listed rows are the bets where something is really wrong: an order or a fill the books do not have, or a different result.
+  const sum = { brk: 0, combo: 0, other: 0 }, bk = { brk: 0, combo: 0 }, diff = { brk: 0, combo: 0, other: 0, price: 0 }, cnt = { match: 0, price: 0, differ: 0, unknown: 0, missing: 0, waiting: 0 }, rows = [];
   let openUsd = 0, openN = 0, settled = 0, expect = +start || 0;
   for (const [ticker, m] of Object.entries(M)) { const pairs = Math.min(m.yes, m.no), held = Math.max(m.yes, m.no) - pairs, side = m.yes >= m.no ? 'yes' : 'no', cls = brk[ticker] ? 'brk' : combo[ticker] ? 'combo' : 'other', b = brk[ticker] || combo[ticker] || null;
     if (!m.set) { const out = m.cost + m.fee - pairs; openUsd += out; openN++; expect -= out; if (b && b.done) { cnt.waiting++; } continue; }
@@ -49,13 +52,15 @@ export function audit({ fills, settlements, balance, start, since, brk, combo, n
     if (cls !== 'other' && !b.done) { cnt.waiting++; continue; } // Kalshi has paid, the books have not graded it yet: next run
     const booked = b ? r2(b.pnl) : 0, d = r2(k - booked); if (cls !== 'other') bk[cls] = r2(bk[cls] + booked);
     if (Math.abs(d) < 0.02) { cnt.match++; continue; }
-    diff[cls] = r2(diff[cls] + d); if (cls === 'other') cnt.unknown++; else cnt.differ++;
+    diff[cls] = r2(diff[cls] + d);
     const why = []; if (cls === 'other') why.push('not in our books');
     else { if (cls === 'brk' && m.orders.some(o => !b.ids.includes(o))) why.push(b.ids.length ? 'an order our books do not have' : 'our books call this order refused');
       if (Math.abs(held - (b.filled || 0)) >= 0.01) why.push(`filled ${r2(held)}, books ${r2(b.filled || 0)}`);
       const avg = held > 0 ? m.cost / (m.yes + m.no) : null; if (avg != null && b.price != null && Math.abs(avg - b.price) >= 0.005 && Math.abs(held - (b.filled || 0)) < 0.01) why.push(`price ${r4(avg)}, books ${r4(b.price)}`);
       if (cls === 'brk' && b.won != null && held > 0 && (m.set.rev > 0) !== !!b.won) why.push('result differs');
       if (!why.length) why.push(`fee $${r2(fee)}`); }
+    if (cls !== 'other' && why.every(w => /^(price|fee) /.test(w))) { cnt.price++; diff.price = r2(diff.price + d); continue; }
+    if (cls === 'other') cnt.unknown++; else cnt.differ++;
     rows.push({ t: m.set.t || m.t, ticker, cls, side, n: r2(held), kalshi: k, books: booked, diff: d, why: why.join('; ') }); }
   // bets the books count as filled that Kalshi's fill list does not have at all
   for (const [cls, src] of [['brk', brk], ['combo', combo]]) for (const [ticker, b] of Object.entries(src)) { if (M[ticker] || !b.done) continue; bk[cls] = r2(bk[cls] + (+b.pnl || 0)); if (Math.abs(+b.pnl || 0) < 0.02) continue;
@@ -63,4 +68,4 @@ export function audit({ fills, settlements, balance, start, since, brk, combo, n
   rows.sort((a, b) => b.t - a.t); const total = r2(diff.brk + diff.combo + diff.other), own = balance != null ? r2(balance - expect) : null;
   return { updated: new Date(now || Date.now()).toISOString(), since: new Date(since).toISOString(), start: r2(start), balance: balance != null ? r2(balance) : null, fills: nf, taker, markets: Object.keys(M).length, settled,
     open: { n: openN, usd: r2(openUsd) }, expect: r2(expect), ownGap: own, kalshi: { brk: sum.brk, combo: sum.combo, other: sum.other, fees: r2(feeK) }, books: bk, diff: { ...diff, total }, counts: cnt, rows: rows.slice(0, 15), moreRows: Math.max(0, rows.length - 15),
-    verdict: !nf ? 'empty' : cnt.differ + cnt.unknown + cnt.missing === 0 ? (own != null && Math.abs(own) >= 0.5 ? 'unlisted' : 'match') : 'differ' }; }
+    verdict: !nf ? 'empty' : cnt.differ + cnt.unknown + cnt.missing === 0 ? (own != null && Math.abs(own) >= 0.5 ? 'unlisted' : cnt.price ? 'price' : 'match') : 'differ' }; }
