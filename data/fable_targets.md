@@ -202,6 +202,15 @@
   (theory: 2 unseen combo fills of the 20:15 UTC window). NEXT check: brkNow.demo.books exists and |gap| < 0.5 after the server redeploys;
   if the gap stays, read BRK fees (demoFill.pnl fee = formula, not Kalshi's fee_cost) and BRK bets settled on paper but without demoFill
   (neither reserved nor counted in brkDemoBal). demoBets.left falls by $1 a lost bet and combos stop at 0 for good unless they win.
+  BRK DEMO CHECK: DONE Dec 23 (v13.13, PR #92). tools.mjs brkDemoRow / brkDemoAdd / brkDemoCheck -> robot.json brkNow.demo.check { n, won,
+  wonPct, need, full / part / none / miss { n, won }, refused, demoPnl, allPnl, missCost, result early / losing / winning, fills early /
+  few / picky / fair }; trimmed bets kept in brkDemo.goneCheck; app box "Same bets: paper vs demo" (brkDemoCheckHTML); selftest 258.
+  RULE FIXED (BRK_DEMO_BAR, do NOT change): 30 orders; fills judged at 10+ not-full orders; picky = +15 points vs full fills.
+  First read: 32 bets, 16 won (50%), need 65.9%; full 12 of 28, not full 4 of 4 won; all-filled -$51.33 vs demo -$66.13 (missed $14.80).
+  NEXT check: brkNow.demo.check exists after the server redeploys and n grows with every settled BRK demo bet; fills verdict at miss.n = 10.
+  Demo account is nearly empty (Kalshi $7.20; BRK share $31.11 because combos spent $24.74 of the same account): BRK demo orders (~$3)
+  will be refused or shrunk soon -> 'refused' count rises; Salim must add demo funds for the test to go on (tell him; his call).
+  Books gap now +$0.83 (still over 0.5): not explained; fee formula vs Kalshi's fee_cost is the next thing to read.
   NEXT BUILDS (one per run): (a) more paper styles side by side: 5 / 8 / 12 / 20 legs, Treasuries-only, one-leg-miss; (b) sports tickets on
   demo through the same RFQ steps (kalshi_combo.mjs legs -> KXMVESPORTSMULTIGAMEEXTENDED-R); (c) past test WITH prices for the combo styles
   (Kalshi 1-min candles at minute 5); (d) Coinbase second signal, tested; (e) real-exchange quote only with Salim's OK.
@@ -911,3 +920,4 @@
 - Dec 23 (1st run): all alive (kalshi_flow 06:13 UTC, robot.json 06:11 UTC, sports robot 04:39 UTC OK: h2h + prob for Dec 22 (3 games; Dec 23 not started yet), news 05:36 UTC, selftest PASS 238 before / 243 after). Vision bridge still fails (OpenAI credits, Salim's call). Open PRs #2 / #6 / #7 old, left. Did T0 college basketball head-to-head (v13.02, PR #82). Next run: check cbb_h2h.json after a sports run, then T1 upkeep (engine fresh days, price mix, book value V2 count) or T2 NEXT 2 / 3 on prob_prices; not T0 again.
 - Dec 23 (later run): all alive (kalshi_flow 18:14 UTC, robot.json 18:10 UTC, sports robot 17:44 UTC OK: h2h + nhl + cbb + prob for Dec 23, news 18:13 UTC, selftest PASS 255 before / 256 after). Did T9 past test with prices + short styles (v13.11, PR #90). Note: from this sandbox Node needs NODE_USE_ENV_PROXY=1 to reach Kalshi; a full first fetch took ~90 min here (cache is committed, so never needed again).
 - Dec 23 (5th run, 22:13 UTC): all alive (kalshi_flow 22:13 UTC, robot.json 21:58 UTC, sports robot 21:48 UTC OK: h2h + nhl + cbb + prob for Dec 23 (15 games), watch 19:56 UTC, selftest PASS 256 before / 257 after). Open PRs #2 / #6 / #7 old, left. Did the open books bug from the team board: T9 demo books (v13.12, PR #91). Next run: check brkNow.demo.books gap, then NOT T9 again: T1 / T2 upkeep (engine fresh days, price mix, book value V2 count) or T6 Coinbase second signal (tested, own practice stream).
+- Dec 23 (6th run, 02:14 UTC Dec 24): all alive (kalshi_flow 02:13 UTC, robot.json 02:08 UTC, sports robot 01:39 UTC OK: h2h + prob for Dec 23, news 01:50 UTC, selftest PASS 257 before / 258 after). Pairs record day 1 (Dec 22) ran hot in every band, singles the same night too: a high-scoring night, not a bug. Engine fresh record 12 days: model 195 / 231, board rule 177 / 231. Open PRs #2 / #6 / #7 old, left. Did the board's 30-order bar: BRK demo check (v13.13, PR #92). Next run: NOT demo / T9 again: T1 0b (layoff as a minutes effect, injury tag) or T2 NEXT 4, or T6 second Coinbase signal; Dec 24 has no NBA games, Dec 25 has 5: check h2h + prob + combos fill on Dec 25.

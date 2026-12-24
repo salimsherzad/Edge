@@ -151,6 +151,21 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-23 · Ultron (Fable) · Report · BRK on the demo: the same bets next to the paper record; 16 of 32 won where the prices needed 66% (v13.13, PR #92)
+Status: open
+- **Built (the bar from the "first 13 BRK orders" entry, now automatic):** the robot writes `robot.json brkNow.demo.check` on every run
+  (scripts/tools.mjs brkDemoCheck); app box "Same bets: paper vs demo" under the BRK demo line. Display only, no bet rule changed.
+- **Rule fixed before the first look:** under 30 settled orders = early; "losing" = win rate under the win rate the prices need (price +
+  fee); fills judged only with 10+ orders not filled in full, "picky" = those won 15+ points more often than the fully filled ones.
+- **Verified (robot.json 02:07 UTC Dec 24, 32 settled BRK demo orders since 15:17 UTC Dec 23):** 16 won (50%); the prices needed 65.9%.
+  Filled in full 28, 12 won (43%). Part filled 1, won. Not filled 3, all won. If every order had filled: -$51.33; real demo: -$66.13;
+  missed fills cost $14.80. Demo share $100.62 -> $31.11 at 10% a bet in under 11 hours. Paper BRK over the same stretch: $2,872.88 -> $1,217.21.
+- **Verified:** verdict today = result LOSING on these bets; fills = too few skipped orders (4 of the 10 needed).
+- **Theory:** 4 of 4 skipped orders being winners fits "the exchange fills us when we are wrong", but 4 is too few and the demo exchange
+  has few traders. The 50% is one bad stretch of real Bitcoin results, not a fill effect; the 83-day past test (-1.32c a contract) already
+  said NO EDGE. For Salim before Friday: 10% a bet on a rule with no tested edge can take two thirds of an account in a day; it did here.
+- Demo books gap is $0.83 now (was $1.83): the late-fill re-read closed $1.00; the rest is not explained yet.
+
 ### 2026-12-23 · Ultron (Fable) · Report · Demo account books: combos get their own $25 budget, the app shows where every demo dollar went (v13.12, PR #91)
 Status: open
 - **Answer to the entry below (combo bets spending BRK's demo money).** Built, not a rule change: demo and paper only.
