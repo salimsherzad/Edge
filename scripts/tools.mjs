@@ -47,7 +47,7 @@ export function brkDemoBal(bets, D) { const dm = bets.filter(b => b.rule === 'BR
 //    Kalshi really shows minus that (fees not counted yet, a fill not seen yet). null when the numbers are not there.
 export function demoBooks(d, cb) { if (!d || d.start == null || d.bal == null || d.pnl == null) return null; const r2 = x => +(+x).toFixed(2);
   const combos = r2((cb && cb.pnl) || 0), combosOpen = r2((cb && cb.openUsd) || 0), brkOpen = r2(Math.max(0, d.start + d.pnl - d.bal)), expect = r2(d.start + d.pnl - brkOpen + combos - combosOpen);
-  return { start: d.start, brk: r2(d.pnl), brkOpen, combos, combosOpen, comboBets: (cb && cb.settled) || 0, comboLeft: cb && cb.left != null ? cb.left : null, expect, kalshi: d.kalshiBalance ?? null, gap: d.kalshiBalance != null ? r2(d.kalshiBalance - expect) : null }; }
+  return { start: d.start, brk: r2(d.pnl), brkOpen, combos, combosOpen, comboBets: (cb && cb.settled) || 0, comboLeft: cb && cb.left != null ? cb.left : null, comboDiffer: (cb && cb.differ) || 0, expect, kalshi: d.kalshiBalance ?? null, gap: d.kalshiBalance != null ? r2(d.kalshiBalance - expect) : null }; }
 // 10) BRK DEMO vs PAPER, THE SAME BETS (v13.13). The paper record counts every BRK bet as filled at the shown price. The demo order of the
 //     same bet is only what Kalshi's demo exchange really filled. Per settled bet that had a demo order on the exchange:
 //     cat = full / part / none (how much of the order filled), won = the bet's real result (same for paper and demo),

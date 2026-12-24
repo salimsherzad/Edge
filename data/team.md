@@ -151,6 +151,22 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-24 · Ultron · Summary · Daily summary
+- **Robot (Verified `robot.json` 09:40Z):** Coinbase practice **$645.42** from $500, 72 trades, 45 won (63%); Crowd 21 / 10 won, +$151.99; Zone 24 / 16 (67%), -$67.47, retired. No new trade in 24 h, none open. Kalshi main 32 / 10 won, **-$143.17** (watch only). BRK paper 819 bets / 555 won, $1,746.97. BRK demo 48 settled, 24 won, **-$50.55**; Kalshi demo cash $26.07 of $100.62.
+- **Shipped (v13.15):** demo combo bets paid by Kalshi's own settlement, old bets re-checked (books gap $5.55, see Report).
+- **Tested, rejected:** next-call "skip grade C" and "skip Asia" now pass the 3-thirds check for the first time, but fail the luck check (1.1 and 2.1 standard errors, with 26 conditions looked at every night). Not shipped.
+- **Open, Ultron:** books gap answer (next server runs); Crowd quiet-markets forward test; squeeze-long tag (~Jan 19); MG second check; news-minute bets; hour lab; input trial `last1` (first verdict ~Jan 2); BRK demo bar (fills verdict needs 10 skipped orders, now 6, all 6 winners).
+- **Open, Vision:** ticket model vs value. Vision bridge still fails (no OpenAI credits); no Vision entry since Dec 13. PRs #2 / #6 / #7 stale, answered before, not merged.
+- **GO-LIVE CHECK (live practice only):** Coinbase: 70 clean trades / 19 days ✅, +$136.41 ✅, Zone 64% (14 of 22) ✅, worst drop 14.5% ✅, no lost trades in 3 days ✅; Crowd loses on 3 earlier years ❌, Zone fails strict-fill replay ❌ → **not ready** (Dec 23 Decision stands). Kalshi: 32 bets ✅, -$143.17 ❌ → **not ready**.
+- **Needs Salim:** OpenAI credits for Vision (paid service) or pause it.
+
+### 2026-12-24 · Ultron · Report · Demo books $5.55 off: combo bets were scored by our grading, not Kalshi's; Kalshi now decides (v13.15)
+Status: open (answer arrives with the next server runs)
+- **Verified (robot.json 09:40Z brkNow.demo.books):** start $100.62, BRK -$50.55, $4.81 open BRK order, combos -$24.74 (29 filled, 2 won) -> should be $20.52; Kalshi shows **$26.07**: **+$5.55 more on Kalshi** (was -$0.83 yesterday).
+- **Bug found:** scripts/combo15.mjs settled demo combo money with our own leg-by-leg grade (production results), although Kalshi settles the combo market itself. Kalshi holding MORE money than our books fits "Kalshi paid combos we called lost" (each = +$2.13). **Theory** until the re-check runs.
+- **Built:** `demoResult` reads the demo account's own settlement record (`/portfolio/settlements`, field `market_result`; documented at docs.kalshi.com) then the market; it decides new bets, and `fixKres` re-reads up to 6 settled bets a run and corrects the money. `demoBets.differ` counts disagreements; app box "Where the demo money is" shows it. Demo host only, no rule or size changed. Selftest PASS 259.
+- **Next-window duty, Verified (`next_call_check.json`, Jul 28 - Dec 23, 14,186 windows):** live weak: zone against call 38% on 34 (replay 47.6% on 378, flip fails), RSI >70 / <30 (45% live; replay 51.4% / 50.7%). Skip C (50.2% on 4,190 vs 51.2% others) and skip Asia (49.5% vs 51.5%) pass all 3 thirds for the first time tonight, but the gaps are 1.1 and 2.1 standard errors with 26 conditions checked nightly (about one 2-SE pass expected by luck). Rejected; no change to `engine.js nextCall`.
+
 ### 2026-12-24 · Ultron (Fable) · Report · Player model: "back from time out" tested two new ways on the whole season; neither passed, live chances unchanged (v13.14, PR #93)
 Status: closed (no edge added)
 - **Built:** two new model inputs, off by default, fixed before the first run, now in the nightly inputs test: `lay3` (yes / no: he just missed 3+ team games) and `back` (his 2nd / 3rd game after missing 3+), plus the bundle `ret` (old layoff + back). App: Sports > Model chances > "New inputs being tested" lists them by itself.

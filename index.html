@@ -384,7 +384,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '13.14';
+const VERSION = '13.15';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2723,7 +2723,7 @@ function combo15PastHTML(P) { if (!P || !P.rows || !P.windows) return ''; const 
 let COMBO15 = null; // v13.07: 15-minute combo tickets, paper (scripts/combo15.mjs on the server -> data/combo15.json)
 // v13.12: where the demo money is. BRK and the combo bets share one Kalshi demo account (robot.json brkNow.demo.books, scripts/tools.mjs demoBooks).
 function demoBooksHTML(B) { if (!B || B.start == null) return ''; const m = x => (x < 0 ? '-' : '+') + '$' + Math.abs(x).toFixed(2), c = x => `<b class="${x >= 0 ? 'up' : 'down'}">${m(x)}</b>`, ok = B.gap != null && Math.abs(B.gap) < 0.5;
-  return `<div style="margin-top:6px;padding:6px;border:1px dashed #39c6f4;border-radius:8px"><b>Where the demo money is</b> (one account, two tests)<br>Start $${B.start.toFixed(2)} · BRK bets ${c(B.brk)} · combo bets ${c(B.combos)}${B.brkOpen + B.combosOpen > 0 ? ` · $${(B.brkOpen + B.combosOpen).toFixed(2)} in open bets` : ''}<br>Should be free: <b>$${B.expect.toFixed(2)}</b>${B.kalshi != null ? ` · Kalshi shows <b>$${B.kalshi.toFixed(2)}</b> · ${ok ? '<b class="up">books match</b>' : `<b class="down">${m(B.gap)} not matched yet</b> (a fee or a fill the robot has not read yet)`}` : ' · Kalshi balance not read'}</div>`; }
+  return `<div style="margin-top:6px;padding:6px;border:1px dashed #39c6f4;border-radius:8px"><b>Where the demo money is</b> (one account, two tests)<br>Start $${B.start.toFixed(2)} · BRK bets ${c(B.brk)} · combo bets ${c(B.combos)}${B.brkOpen + B.combosOpen > 0 ? ` · $${(B.brkOpen + B.combosOpen).toFixed(2)} in open bets` : ''}<br>Should be free: <b>$${B.expect.toFixed(2)}</b>${B.kalshi != null ? ` · Kalshi shows <b>$${B.kalshi.toFixed(2)}</b> · ${ok ? '<b class="up">books match</b>' : `<b class="down">${m(B.gap)} not matched yet</b> (a fee or a fill the robot has not read yet)`}` : ' · Kalshi balance not read'}${B.comboDiffer ? `<br><span class="sm">Combo bets Kalshi settled differently from our own grading: <b>${B.comboDiffer}</b> (Kalshi's result now decides the money).</span>` : ''}</div>`; }
 
 // v13.13: the same BRK bets, paper vs what the demo exchange really filled (robot.json brkNow.demo.check, scripts/tools.mjs brkDemoCheck).
 function brkDemoCheckHTML(K) { if (!K || !K.n) return ''; const pc = x => Math.round(100 * x) + '%', m = x => (x < 0 ? '-' : '+') + '$' + Math.abs(x).toFixed(2), c = x => `<b class="${x >= 0 ? 'up' : 'down'}">${m(x)}</b>`, wr = g => g.n ? `${g.won} of ${g.n} won (${pc(g.won / g.n)})` : 'none yet', lose = K.wonPct < K.need;

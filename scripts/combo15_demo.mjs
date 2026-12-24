@@ -47,6 +47,11 @@ export const demoPick = tickets => DEMO_STYLES.map(st => (tickets || []).find(t 
 export const budgetLeft = B => +(BUDGET_USD + (+(B && B.pnl) || 0) - (+(B && B.openUsd) || 0)).toFixed(2);
 // read Kalshi's fill record for one combo market again (a fill that arrived after the first look). null = could not read.
 export async function lateFill(market) { if (!haveKeys() || !market) return null; try { const f = await req('GET', '/portfolio/fills?ticker=' + encodeURIComponent(market) + '&limit=10'); return f.ok ? sumFills(f.j.fills || []) : null; } catch (e) { return null; } }
+// v13.15 (Dec 24, books gap): the result KALSHI gave the combo itself, read from the demo account's own settlement record (then the market).
+// Kalshi settles the combo market on its own; our leg-by-leg grading can differ. Returns 'yes' / 'no' / null (not known yet). Never throws.
+export async function demoResult(market) { if (!haveKeys() || !market) return null; try { const s = await req('GET', '/portfolio/settlements?ticker=' + encodeURIComponent(market) + '&limit=5'), r = s.ok && (s.j.settlements || []).find(x => x.ticker === market);
+    if (r && (r.market_result === 'yes' || r.market_result === 'no')) return r.market_result;
+    const m = await req('GET', '/markets/' + encodeURIComponent(market)), res = m.ok && m.j.market && m.j.market.result; return res === 'yes' || res === 'no' ? res : null; } catch (e) { return null; } }
 // Ask the demo exchange for a price on each chosen ticket (at most 3) and, when a maker answers and the combo budget allows, take it. Fills t.demo; never throws.
 // left = dollars of combo budget left (budgetLeft); each accepted quote uses ASK_USD of it.
 export async function askQuotes(tickets, tick, ev, left = BUDGET_USD) { if (!haveKeys()) return 0; const asked = [];

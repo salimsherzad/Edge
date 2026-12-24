@@ -1069,6 +1069,9 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const run = fs.readFileSync('scripts/combo15.mjs', 'utf8'), rb = fs.readFileSync('scripts/robot.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
     if (!run.includes('askQuotes(tickets, tick, ev, budgetLeft(S.demoBets))') || !run.includes('await lateFill(t.demo.market)') || !run.includes('B.left = budgetLeft(B)')) throw new Error('combo runner does not use the budget / late-fill check');
     if (!rb.includes('L.brkNow.demo.books = TOOLS.demoBooks(')) throw new Error('robot does not write the demo books');
+    // v13.15: Kalshi's own combo result decides the money; old bets are corrected once; the app shows how many differed
+    if (typeof DM.demoResult !== 'function' || !run.includes('await demoResult(t.demo.market)') || !run.includes('await fixKres();') || !run.includes('betPnl(b.fill, kr ? kr === \'yes\' : !!t.won)')) throw new Error('combo demo bets are not settled by Kalshi\'s own result');
+    if (T.demoBooks({ start: 100, bal: 90, pnl: -10, kalshiBalance: 90 }, { pnl: 0, differ: 2 }).comboDiffer !== 2 || !app.includes('B.comboDiffer')) throw new Error('combo differ count not shown');
     if (!app.includes('function demoBooksHTML(B)') || !app.includes('${demoBooksHTML(D.books)}') || !app.includes('Where the demo money is') || !app.includes('Own budget: the combos may lose at most')) throw new Error('app does not show the demo books'); }); }
 { const fs = await import('node:fs'), T = await import('./tools.mjs'); // v13.13: the same BRK bets, paper vs demo fills
   t('BRK demo check: same bets, win rate needed, missed fills, fixed rule, wired', () => {

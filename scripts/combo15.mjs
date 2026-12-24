@@ -5,7 +5,7 @@
 // Output: data/combo15.json. Run by hand: node scripts/combo15.mjs   (FORCE=1 ignores the minute rule, for a test run)
 import { readJSON, writeJSON, sleep } from './lib.mjs';
 import { GROUPS, SERIES, RULE, STYLES, legOf, buildTickets, gradeTicket, addResult, addFollow, summary } from './combo15_lib.mjs';
-import { askQuotes, haveKeys, bestBuy, betPnl, budgetLeft, lateFill, BUDGET_USD } from './combo15_demo.mjs'; // v13.09: asks the DEMO exchange what each ticket costs; v13.10: takes the quote with $1 of demo money
+import { askQuotes, haveKeys, bestBuy, betPnl, budgetLeft, lateFill, demoResult, BUDGET_USD } from './combo15_demo.mjs'; // v13.09: asks the DEMO exchange what each ticket costs; v13.10: takes the quote with $1 of demo money
 // v13.10 SAFETY: the server waits for this script every loop. No request may hang (8 s limit each) and the whole run ends after 70 s at the latest,
 // so a slow Kalshi answer can never stall the robot's own loop.
 setTimeout(() => { console.log('combo15: stopped after 70 s (slow answers); next loop continues'); process.exit(0); }, 70e3).unref();
@@ -31,11 +31,20 @@ if ((process.env.FORCE || (mm >= RULE.minuteFrom && mm < RULE.minuteTo)) && !S.w
 
 // demo combo bets: money counted only from Kalshi's own fill record (side, contracts, price)
 const newB = () => (S.demoBets ||= { sent: 0, filled: 0, settled: 0, won: 0, pnl: 0, lastErr: null });
-const settleBet = t => { const b = t.demo && t.demo.bet; if (!b || !b.fill || !(b.fill.n > 0) || t.void || b.pnl != null || t.won == null) return; const B = newB(); b.pnl = betPnl(b.fill, !!t.won); B.settled++; B.won += b.pnl > 0 ? 1 : 0; B.pnl = +(B.pnl + b.pnl).toFixed(2); changed = true; };
+// v13.15 (Dec 24): a demo combo bet is paid by KALSHI's result for the combo market, not by our own leg grading. When Kalshi's result is
+// known it decides (b.kres); until then our grade is used and the bet is looked at again later (fixKres below). B.differ counts bets where
+// Kalshi and our grading disagree (the first suspect for the "where the demo money is" gap: $5.55 more on Kalshi than the books on Dec 24).
+const settleBet = async t => { const b = t.demo && t.demo.bet; if (!b || !b.fill || !(b.fill.n > 0) || t.void || b.pnl != null || t.won == null) return; const B = newB();
+  const kr = await demoResult(t.demo.market); if (kr) { b.kres = kr; if ((kr === 'yes') !== !!t.won) B.differ = (B.differ || 0) + 1; }
+  b.pnl = betPnl(b.fill, kr ? kr === 'yes' : !!t.won); B.settled++; B.won += b.pnl > 0 ? 1 : 0; B.pnl = +(B.pnl + b.pnl).toFixed(2); changed = true; };
+// bets settled on our own grade (before v13.15, or Kalshi had no result yet): read Kalshi's result once it exists and correct the money (at most 6 a run)
+const fixKres = async () => { if (!haveKeys()) return; let looks = 0; for (const W of S.windows) for (const t of W.tickets || []) { const b = t.demo && t.demo.bet; if (!b || b.pnl == null || b.kres || !b.fill || !(b.fill.n > 0) || looks >= 6) continue; looks++;
+    const kr = await demoResult(t.demo.market); if (!kr) continue; const B = newB(), np = betPnl(b.fill, kr === 'yes'); b.kres = kr; changed = true;
+    if (np !== b.pnl) { B.differ = (B.differ || 0) + 1; B.won += (np > 0 ? 1 : 0) - (b.pnl > 0 ? 1 : 0); B.pnl = +(B.pnl - b.pnl + np).toFixed(2); console.log('combo15: Kalshi settled', t.style, 'as', kr, '- money corrected', b.pnl, '->', np); b.pnl = np; } } };
 // v13.12 LATE FILLS: a bet that was accepted but had no fill on the record at the first look (6 s later) is looked up once more, 2+ minutes on
 // (at most 4 a run). If Kalshi did fill it, it is counted like any other bet (and settled right here when its window is already graded).
 if (haveKeys()) { let looks = 0; for (const W of S.windows) for (const t of W.tickets || []) { const b = t.demo && t.demo.bet; if (!b || !b.quote || (b.fill && b.fill.n > 0) || b.re || now < W.at + 120e3 || looks >= 4) continue; looks++;
-    const f = await lateFill(t.demo.market); if (!f) continue; b.re = 1; changed = true; if (f.n > 0) { b.fill = f; b.late = 1; newB().filled++; console.log('combo15: late demo fill found', t.style, f.n, 'at', f.price); if (W.done) settleBet(t); } } }
+    const f = await lateFill(t.demo.market); if (!f) continue; b.re = 1; changed = true; if (f.n > 0) { b.fill = f; b.late = 1; newB().filled++; console.log('combo15: late demo fill found', t.style, f.n, 'at', f.price); if (W.done) await settleBet(t); } } }
 
 // 2. grade closed windows (results arrive a few minutes after the close; give up after 3 hours)
 for (const W of S.windows) { if (W.done || now < W.w + 900e3 + 150e3) continue; if (W.tried && now - W.tried < 120e3) continue; W.tried = now; changed = true; W.res = W.res || {};
@@ -43,10 +52,11 @@ for (const W of S.windows) { if (W.done || now < W.w + 900e3 + 150e3) continue; 
   const missing = W.legs.filter(([s]) => !W.res[s]).length;
   if (missing && now < W.w + 900e3 + 3 * 3600e3) continue;
   for (const t of W.tickets) { const g = gradeTicket(t, W.res); if (!g) { t.void = 1; continue; } t.won = g.won ? 1 : 0; t.miss = g.miss; addResult(S.tot, t, g); }
-  for (const t of W.tickets) settleBet(t); // demo combo bets: graded only from Kalshi's own fill record
+  for (const t of W.tickets) await settleBet(t); // demo combo bets: graded only from Kalshi's own fill record
   addFollow(S.follow, W.res); W.done = 1; delete W.tried; S.windowsDone = (S.windowsDone || 0) + 1;
   console.log('combo15: graded', new Date(W.w + 900e3).toISOString(), W.tickets.map(t => t.style + (t.void ? ' void' : t.won ? ' WON' : ' lost (' + t.miss + ' missed)')).join(', ') || 'no tickets'); }
 
+await fixKres();
 // the combos' own demo budget (v13.12): stakes of filled bets still waiting for a result, and what is left of the $25
 if (S.demoBets) { const B = S.demoBets, open = S.windows.flatMap(W => (W.tickets || []).filter(t => { const b = t.demo && t.demo.bet; return b && b.fill && b.fill.n > 0 && b.pnl == null && !t.void && !W.done; }).map(t => t.demo.bet.fill)), o = +open.reduce((a, f) => a + f.n * f.price + (f.fee || 0), 0).toFixed(2);
   if (B.openUsd !== o || B.budget !== BUDGET_USD || B.left !== budgetLeft({ ...B, openUsd: o })) { B.openUsd = o; B.budget = BUDGET_USD; B.left = budgetLeft(B); changed = true; } }
