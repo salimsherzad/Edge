@@ -1,5 +1,15 @@
 [
  {
+  "date": "Dec 24",
+  "title": "Player model: two \"back from time out\" inputs tested on the whole season; neither passed (v13.14)",
+  "items": [
+   "A player's first game after missing 3 or more team games: he played 83% of his usual minutes and made 85% of his usual points + rebounds + assists (702 cases since Dec 2025). The second game back: 95% and 94%. The third: 99% and 96%.",
+   "Two new inputs were built from that and tested the usual way (earlier games only, 6 periods, 579,564 lines): a plain yes / no for \"just missed 3+ games\", and \"2nd / 3rd game back\".",
+   "Neither passed. The yes / no was better in 5 of 6 periods (it must be 6 of 6) and helps less than the older \"games missed\" input. The 2nd / 3rd game input was better in only 1 of 6: the model already sees those games through his recent minutes.",
+   "Nothing changed in the live chances. Both inputs stay in the nightly test and show under Sports > Model chances > \"New inputs being tested\"."
+  ]
+ },
+ {
   "date": "Dec 23",
   "title": "BRK: the same bets on paper and on the demo account, side by side (v13.13)",
   "items": [
@@ -182,16 +192,6 @@
    "Kalshi and the sportsbook often price the very same player target (sportsbook over 6.5 rebounds = Kalshi \"7+ rebounds\"). Every run the robot now saves both prices in the same minute. Where Kalshi's price says the sportsbook pays too much on one side, it places a $1 paper bet at the sportsbook's real odds and grades it after the game.",
    "First look at the 5 earlier days (1,065 shared targets; guide only, the two prices were not read at the same moment): no bargain. 74 such bets brought back $0.88 per $1, and the sportsbook's chance was at least as close to what happened as Kalshi's price.",
    "Two fixed paper rules (2%+ and 5%+ too generous) now run by themselves. A rule is called PROVEN only after 300+ bets on 10+ new days with profit in both halves; tonight's list appears only then. Sports > NBA > Kalshi safest combos > \"Same target, two prices\". Paper only, nothing else changes."
-  ]
- },
- {
-  "date": "Dec 21",
-  "title": "Head-to-head notes now say what really happened in past games (v12.94)",
-  "items": [
-   "The green and red notes on the Head-to-head cards (\"X is out, more shots for him\", \"opponent missing a player\", \"back from missed games\", \"playing or scoring more lately\") were rules of thumb. The robot now replays each one on 32,303 past player-games every night and writes the real size on the card.",
-   "Held up: a 14+ point teammate out = +10% points (+14% in his first 3 games out, +5% later); main passer out = +11% assists for the guards; main rebounder out = +5% rebounds; bench player with a teammate out at his position = +31% minutes; first game back after 3+ missed games = -14% minutes and -9% points; playing more / less lately carries on; a cold scoring run carries on (-10%).",
-   "Did NOT hold up, now written in grey: \"opponent missing a scorer at his position\" (+0.8% points, nothing) and \"scoring more lately\" (a hot run did not carry over: -0.1%).",
-   "When a teammate has been out a long time the card now says his absence is already inside the player's recent numbers. New folded box under the Head-to-head section shows the full table. This explains the cards; it changes no pick."
   ]
  }
 ]

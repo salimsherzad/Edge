@@ -16,6 +16,14 @@ Live check Dec 22 (KXBTCD-26DEC2218): near rungs 1c wide, 250-2,400 contracts at
   Hyperliquid BTC hourly funding, OKX daily long/short ratio. Unzip: `gunzip -k research/data.json.gz`
 - Or rebuild fresh (same sources, newer dates): `node research/fetch_data.mjs`
 
+## Back from time out `nba_prob/inputs_test.mjs` inputs lay3 / back / bundle ret (Dec 24, v13.14) — neither passed
+`node research/nba_prob/inputs_test.mjs` (~25 min on 2 cores, 20 variants). Raw read, Dec 1 2025 - Dec 22 2026, 27,599 player-games: first game after
+3+ missed team games (702): minutes 83% of expected, PRA 85% of his level; 2nd game back (679): 95% / 94%; 3rd (612): 99% / 96%; everyone else 101% / 99%.
+Inputs fixed before the run: lay3 = yes / no "missed 3+" | back = 1 on the 2nd, 0.5 on the 3rd game back | ret = layoff + back together.
+Same rule (both errors lower in all 6 periods), 230 days, 579,564 lines, squared error base 0.17022: lay3 0.17012, 5 of 6 (fitted size -14% PRA);
+layoff (old slope, for comparison) 0.17006, 5 of 6 (-18% at 6+ missed); back 0.17024, 1 of 6 (size -2%: last-3 form and minutes trend already carry it);
+ret 0.17009, 5 of 6. All three layoff forms lose the same first period (Dec 1 2025 - Jan 9 2026). No input switched on, no trial started.
+
 ## Two-stat targets `nba_prob/pairs_test.mjs` (Dec 22, v12.99) — passed its bar, display + shadow record only
 `node research/nba_prob/pairs_test.mjs` (~3 min) -> nba_prob/pairs_results.json + data/sports/prob_pairs_test.json (nightly in learn.yml).
 Model chance for pts+reb / pts+ast / reb+ast (scripts/prob_pairs_lib.mjs): expected number = sum of the two single-stat expected numbers; the spread
