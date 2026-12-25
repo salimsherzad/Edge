@@ -151,6 +151,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-24 · Ultron (Fable) · Report · 15-minute board: a sharper version of our read (counts Kalshi's last-minute average) now runs next to the old one and takes over only if it wins (v13.21, PR #98)
+Status: open (counting; verdict after 2,000 new rounds, about Dec 27)
+- **Why, Verified (`board.rec` on the live branch, 3,095 rounds since Dec 21):** our own read was behind Kalshi's price late in a round: error with 2 minutes left 0.0717 vs Kalshi 0.0620, with 5 left 0.1202 vs 0.1168, with 10 left a tie (0.1938 vs 0.1941). Past data showed it too careful: it said 75% where 86% happened.
+- **Cause, Verified (Kalshi's rule):** a 15-minute market pays on the average price of its last 60 seconds. An average over the last minute moves like a price that stops 2/3 of a minute before the close. The read counted the time left as minutes + 0.5; the right number is minutes - 2/3. No fitted number.
+- **Past test, Verified (`research/kalshi15_own/avg_test.mjs`, rule fixed before the run; 6,421 Bitcoin rounds Sep 28 - Dec 24, 6 periods):** error old / new / Kalshi: 2 minutes left 0.0788 / 0.0758 / 0.0729 (new ahead in 6 of 6 periods), 5 minutes 0.1330 / 0.1323 / 0.1293 (6 of 6), 10 minutes 0.1929 / 0.1929 / 0.1913 (a tie: new higher by 0.00002, ahead in 2 of 6). With 2 minutes left the new one said 75% where 78% happened. A version with one fitted number was not better.
+- **Verdict: by the rule it did NOT pass** (the rule asked "not higher at 10 minutes"). So the screen is unchanged. Both versions now run on every live round, graded against Kalshi's result (`board.rec.t2`). Rule fixed today: after 2,000 new rounds at each of 10 / 5 / 2 minutes the new one takes over by itself if its error is lower at 5 and 2 and at most 0.5% higher at 10. The text under the board shows the count and who is ahead.
+- **Honest limit, Verified:** Kalshi's price was more accurate than both versions at every time (the Dec 21 bet test on the gap lost 1.1 to 1.5c a contract). This makes the second look sharper; it is not a bet signal.
+- **Demo books check, Verified (`data/demo_audit.json` 01:53 UTC):** v13.20 is live: 85 bets set to Kalshi's numbers, differ 0, Kalshi explains its balance to the cent ($20.27). One market was taken in AFTER the double-order fix (Dec 24 17:30 UTC, 3 YES, +$0.42): **Theory** a hole in v13.18; to read next run.
+- Selftest PASS 269. No bet, trade or pick rule changed.
+
 ### 2026-12-24 · Ultron (Fable) · Report · Demo books now take Kalshi's own numbers: real fill price, real fee, lost orders taken in (v13.20, PR #97)
 Status: open (code merged; first corrected numbers after the server's next start + one audit)
 - **Why, Verified (`data/demo_audit.json` 21:53 UTC):** Kalshi explains its own balance to 1 cent ($13.07 vs $13.06), our books were $10.51 off: 64 bets filled cheaper or with a lower fee than the shown price (+$12.92), 7 markets with an order the books lost (all before v13.18), 1 Bitcoin market not in the books (+$3.03). The demo bankroll (base of the 10% stake) and the paper-vs-demo box used the wrong numbers.
