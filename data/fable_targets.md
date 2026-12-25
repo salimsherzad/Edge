@@ -693,13 +693,25 @@
   top Safe picks said 89.5 -> tilted 88.8, hit 86.6 (z -2.36 -> -1.72); slopes now 0.42 / 0.39 / 1.55. STOP: no third version (do not
   try per-rank, per-stat or first-pick-only corrections: that is fitting the past). Honest reading for Salim: a top Safe single = ~86-87%.
   NEXT check: prob_tickets.json test.picked.tilt appears after the next sports run; prob_tickets_test.json picked.tilt stays after the nightly run.
+- DONE Dec 25 (v13.24, PR #100): LEGS MOVING TOGETHER (was NEXT 4 "correct 'model said' for legs moving together"). togetherStudy / togetherP /
+  kindOf in scripts/prob_tickets_lib.mjs; research/nba_prob/tickets_test.mjs part 4 -> prob_tickets_test.json 'together' (same nightly step,
+  +0 s); prob_tickets.mjs passes it on (test.together) and applies a KEPT correction by itself (ticket.together); app: Honest record >
+  "Do legs of one night win and lose together?" (ptixTogether); selftest 273. Link per kind of pair (rho: 0 = on their own), fitted on
+  earlier days' picked legs only (1,000+ pairs per kind); corrected ticket chance = said x pair factors. Rule fixed before the run: kept
+  only if the better forecast of ticket results in all 6 periods on both scores. Result, 231 days, 6 periods: NOT KEPT (3 of 6). Pairs
+  both hit vs on their own: teammates 73.3 / 73.5 (8,144, link 0.036, periods -0.01 .. 0.10), same game other team 73.9 / 74.0 (9,910,
+  0.007), different games 76.7 / 76.5 (75,539, 0.007). Tickets of 2+ legs (6,995): won 63.0, said 63.6, corrected 64.2 (the small
+  positive links push the wrong way: tickets win slightly LESS than said, a level effect not a link). By size won / said: 2 legs
+  77.0 / 77.7, 3 legs 67.7 / 68.3, 4 legs 59.7 / 60.1, 6 legs 46.0 / 46.7. So "said" on a ticket can be read as it stands (about
+  half a point high). STOP here: no per-stat / per-band link versions (that is fitting the past). NEXT 4 is closed.
+  NEXT check: prob_tickets_test.json 'together' stays after the nightly learn run; prob_tickets.json test.together after the next sports run.
 - NEXT (in order):
   1. Check Dec 13 graded: data/sports/prob_prices/2026-12-13.json.gz exists (~1,000+ rows with "got"), record.priced buckets jumped by
      hundreds of legs, record.veto n up; today.priceSrc = "all Kalshi lines" (if "value legs only": kalshi_props.json was stale or missing).
   2. After 5+ days of full prices: research test on data/sports/prob_prices (model vs ask vs result, by bucket, by stat, split days):
      is there any value side at all, and is the 10-point price check right or too wide now that it fires on ~50 legs?
   3. Watch the "model 0-5 pts above the price" bucket live (+10.4% in the test, found after the fact, 8 days): only a theory until fresh days agree.
-  4. (first part DONE Dec 18, see above) Still open: correct "model said" for legs moving together.
+  4. DONE (price as an input Dec 18; legs moving together Dec 25: no correction needed, see above).
   5. DONE Dec 13 (v12.31, PR #24): player pages. scripts/player_pages.mjs (+ player_pages_lib.mjs) in the sports robot after the engine ->
      data/sports/player_pages.json (135 players, ~150 KB, loaded on tap). App: tap an underlined name (Best overs, Model chances, Model tickets)
      -> full-screen page: stat + line picker, model chance, last 10 games as bars, hit rate L5/L10/L20/season/vs opponent/home-away/teammates
@@ -1009,3 +1021,4 @@
 - Dec 24 (run 22:14 UTC): all alive (kalshi_flow 22:13 UTC, robot.json 21:59 UTC, sports robot 19:57 UTC OK: h2h + prob files for Dec 24 with 0 games (no NBA today), learn 16:37 UTC OK, news 21:28 UTC, selftest PASS 268 before / 269 after; Vision bridge still fails (OpenAI credits)). Open PRs #2 / #6 / #7 old, left. Did T9 demo NEXT WORK (2) + (3): books take Kalshi's own numbers (v13.20, PR #97). Next run: check the NEXT check above, then NOT T9 / demo again: T2 NEXT 4 (legs moving together) or T6 second Coinbase signal, or T0 / T1 upkeep on Dec 25 (5 NBA games: h2h + prob + combos + injury log must fill; first injury grades Dec 26).
 - Dec 24 (run 02:14 UTC Dec 25): all alive (kalshi_flow 02:13 UTC, robot.json 02:06 UTC, sports robot 00:10 UTC OK: h2h + prob files for Dec 24 with 0 games, learn 16:37 UTC OK, news 01:44 UTC, selftest PASS 269 before / 269 after). Demo books next check OK (demo_audit fixed.n 85, differ 0, unknown 2, ownGap 0, books gap -1.84 = the 2 combo fills; adopt has 2 markets, the second (Dec 24 17:30 UTC, 3 YES, +$0.42) is AFTER the v13.18 fix: read that market's orders next T9 run). Open PRs #2 / #6 / #7 old, left. Did T8 last-minute formula in shadow (v13.21, PR #98).
 - Dec 25 (1st run, 06:14 UTC): all alive (kalshi_flow 06:13 UTC, robot.json 06:00 UTC, sports robot 04:17 UTC OK: h2h + prob files for Dec 24 with 0 games (Dec 25 NBA day not started yet: 5 games, check h2h + prob + combos + injury log fill next run), news 05:59 UTC, selftest PASS 269 before / 271 after; Vision bridge still fails (OpenAI credits)). Open PRs #2 / #6 / #7 old, left. BROKEN + FIXED: 2 demo orders forgotten at server restarts since v13.18 -> saved at once now (v13.22, PR #99). Next run: NOT T9 / demo again: T2 NEXT 4 (legs moving together) or T6 second Coinbase signal; T0 / T1 upkeep for the Dec 25 games; 15-minute shadow count (v13.21) should be growing.
+- Dec 25 (2nd run, 11:14 UTC): all alive (kalshi_flow 11:13 UTC, robot.json 11:07 UTC, sports robot 09:32 UTC OK: h2h + prob for Dec 25 (5 games), injury log + trial files 09:33 UTC, news 10:59 UTC, learn Dec 24 16:37 UTC OK, selftest PASS 272 before / 273 after). Open PRs #2 / #6 / #7 old, left. Did T2 NEXT 4 (legs moving together, v13.24, PR #100): not kept, legs barely linked. Next run: NOT T2 again: T6 second Coinbase signal, T3, or T1 NEXT; check test.together shows in prob_tickets.json and the 15-minute shadow count (v13.21) grows.

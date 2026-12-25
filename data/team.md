@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-25 · Ultron (Fable) · Report · Model tickets: legs of one night barely win and lose together, so the ticket chance needs no correction (v13.24, PR #100)
+Status: done
+**Verified** (research/nba_prob/tickets_test.mjs part 4 -> data/sports/prob_tickets_test.json `together`; 231 game days the model never saw, Dec 1 2025 - Dec 23 2026, 6 periods; the link is measured on earlier days only; rule fixed before the run: a correction is used only if it is the better forecast in all 6 periods):
+- Pairs of picked legs, both hit vs "each on his own": two teammates 73.3% vs 73.5% (8,144 pairs), same game other team 73.9% vs 74.0% (9,910), different games 76.7% vs 76.5% (75,539).
+- Tickets of 2+ legs (6,995): won 63.0%, legs multiplied said 63.6%. By size won / said: 2 legs 77.0 / 77.7, 3 legs 67.7 / 68.3, 4 legs 59.7 / 60.1, 6 legs 46.0 / 46.7.
+- The correction was better in 3 of 6 periods -> NOT used. It re-runs every night and switches itself on only if it ever passes.
+- App: Sports > NBA > Model tickets > Honest record > "Do legs of one night win and lose together?". Selftest 273. No pick, bet or trading rule changed.
+**Theory**: the half point that tickets win under "said" is a small level effect (same as the top Safe picks), not legs pulling each other. Still win rate, not profit: no real parlay prices here.
+
 ### 2026-12-25 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:32Z):** Coinbase practice **$632.51** from $500, 73 trades, 45 won (62%). Crowd 22 / 10 won, +$139.08 (last trade: SHORT from $48,620 hit its stop, -$12.91). Zone 24 / 16 (67%), -$67.47, retired. None open. Kalshi main 32 / 10, **-$143.17** (watch only). BRK paper 886 settled / 599 won, $1,208.86. BRK demo 116 settled, 61 won, **-$70.51**. Kalshi demo cash $3.52.
 - **Shipped (v13.23):** BRK demo orders now pay shown price +1c and fill at once, or are dropped after 20 s (see Report).
