@@ -487,7 +487,7 @@ try {
           if (lg) Object.assign(lg, { bet: side, grade: gr, why }); else LOG.push({ ticker: m.ticker, t: now, bet: side, grade: gr, why }); console.log('kalshi BRK bet', side, ask, gr); }
         // v12.58 (Ultron Dec 16): the skip names the real reason; all 13 "clock can't make it" skips Dec 14-16 were another rule (MAX) already on the other side.
         else if (mm === 10) { const reason = stale ? 'stale break (bounced ' + bnc.toFixed(1) + ' hourly moves)' : !gr ? 'coin flip (' + nOk + '/4' + (brk ? ', break' : '') + ')' : ask < 0.1 || ask > 0.88 ? 'price ' + Math.round(ask * 100) + 'c' : bal < 1 ? 'balance under $1' : (() => { const o = LB.open.concat(LB.closed).find(b => b.ticker === m.ticker && b.rule && b.side !== side); return o ? o.rule + ' already bet ' + (o.side === 'yes' ? 'UP' : 'DOWN') : 'clock can\'t make it'; })(); if (!lg) LOG.push({ ticker: m.ticker, t: now, bet: null, skip: reason, why }); }
-        L.brkLog = LOG.slice(-200); L.brkNow = { bal: +bal.toFixed(2), bets: mine.length + (BR.goneN || 0), since: BR.since, last: { ticker: m.ticker, minute: mm, grade: gr, ask, why } };
+        L.brkLog = LOG.slice(-200); L.brkNow = { bal: +bal.toFixed(2), bets: mine.length + (BR.goneN || 0), since: BR.since, last: { ticker: m.ticker, minute: mm, grade: gr, ask, why, t: now } }; // t (v13.26): the 15-minute board shows the lean of THIS round only
       } catch (e) { console.log('kalshi BRK error', e.message); } }
       // MAX (v11.39, Salim Dec 8: "why is the balance stuck? I want it to go to 0 or 100 within a day, just keep betting"): an all-out
       // PAPER/DEMO stream with NO stop rule and NO caps. Every 15-min window, between 12:00 and 8:00 left, it bets ONE side: where price
