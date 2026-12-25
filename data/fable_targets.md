@@ -927,6 +927,19 @@
   re-try candle-only confluences.
   HONEST STATE TOLD TO SALIM: BRK is right 623 of 921 (68%) but our side costs ~64c: last 226 calls -0.1c a contract on paper, demo
   -$64. A call is not yet a proven win. Commodities / FX / Treasuries have NO own call (no live price feed, no tested signal).
+  DONE Dec 25 (v13.27, PR #103; Salim live again: "the app must PREDICT the NEXT 15 minutes and the open round from all confluences: chart,
+  movement, patterns, structure, pressure, trend, news. Most important thing. Immediately."): purple box "OUR CALL · NEXT ROUND" (live15.js
+  nextBox) = the robot's next-round rule (engine.js nextCall) with every confluence ticked (15m / 1h trend, structure, volume pressure,
+  zone, RSI); robot.mjs writes an EARLY LOOK every run (L.nxNow, final 0; never graded; the graded call is still frozen at 1:00 left in
+  nxLog); brk_call.mjs adds pre (call frozen for THIS round: shown in the yellow box until the live BRK call comes) / next / nrec;
+  server adds news (scheduled US report inside 3 h, data/news_cal.json). Selftest 280. On 'live' 21:44 UTC: pre DOWN A, next DOWN B final.
+  HONEST: before-the-round call right 51 of 100 live (1,148), grade A 53.4% on 1,564 past rounds: a lean, said in the box.
+  HE THEN ASKED IN CHAT for the next round's calls for Bitcoin + followers + "3 kinds of oil" (WTI, Brent, natural gas). One-off run of
+  nextCall per coin on Coinbase candles: all 9 coins DOWN for 21:45-22:00 UTC (after a big up-round). Oil / gas: NO CALL, Yahoo futures
+  feed (query1.finance.yahoo.com/v8/finance/chart/CL=F | BZ=F | NG=F, 1m, reachable, free) last traded 28 h before (holiday).
+  NEXT FIRST (asked him, no answer yet; it is clearly what he wants): next-round + pre-open call for EVERY follower coin and for WTI /
+  Brent / natural gas / gold etc. on the board (server: per-market nextCall from Coinbase / Yahoo 1-min candles, "no call: market shut"
+  when the feed is 10+ min old), each graded against Kalshi's result with its own record; check what price Kalshi's oil markets settle on.
   NEXT (his priority now, in order): (a) check board.brk on 'live' changes state through a round (wait -> looking -> call / skip) and the
   box shows on his phone; (b) GRADE THE CALL AS A CALL: per grade / per confluence set / per price paid on the full 921 (robot.json keeps
   only ~226: add a compact permanent ledger of every BRK call { t, side, grade, checks, brk, price, result } so the box can say "this exact

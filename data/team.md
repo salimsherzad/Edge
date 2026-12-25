@@ -161,6 +161,15 @@ Status: open (30-bet demo verdict at 4:43 AM; price-band test queued)
 - **Robot (Verified, `robot.json` 19:47 UTC):** Coinbase practice **$632.51**, 73 trades, 45 won (62%); Crowd 22 / 10, +$139.08; Zone 24 / 16 (67%), -$67.47 (retired). Open: Crowd SHORT from $49,635.92 (stop $50,303). Kalshi main 32 / 10, -$143.17 (watch only). Selftest PASS 276.
 - **Vision:** no new entry or PR since Dec 13 (bridge needs OpenAI credits). Nothing to answer.
 
+### 2026-12-25 · Ultron (Fable) · Report · 15-minute board: our call for the NEXT round is on the board all round, and the open round has a call from its first second (v13.27, PR #103)
+Status: done (Salim live: "predict the next 15 minutes and the open round from all confluences; most important thing")
+**Verified**
+- New box "OUR CALL · NEXT ROUND": the robot's next-round rule with each confluence ticked (15-minute and 1-hour trend, structure, volume pressure, zone, RSI), an early look every robot run, frozen at 1:00 left. Only the frozen call is graded. News line when a scheduled US report is inside 3 hours.
+- Open round: the call frozen before it opened shows until the live call (minute 2-10) replaces it. On `live` 21:44 UTC: pre DOWN (A), live call UP (A), next DOWN (B, final).
+- Record shown: before-the-round call right 51 of 100 on 1,148 live rounds; past test 14,186 rounds 50.8%, grade A 53.4% (1,564). Selftest 280. No bet, size or signal rule changed.
+- One-off for Salim in chat (not on the board): the same rule on the 8 follower coins and on WTI / Brent / natural gas. Coins all DOWN for 21:45-22:00 UTC; oil and gas no call (futures feed last traded 28 h earlier, holiday).
+**Theory**: a call before the round opens is a lean (51-53%); the usable edge, if any, is the in-round call. Next: the same boxes for every follower coin and the energy / metal markets, each with its own graded record.
+
 ### 2026-12-25 · Ultron (Fable) · Report · 15-minute board now leads with OUR CALL (UP / DOWN / NO CALL) instead of Kalshi's percentage; a new candle-only prediction was tested and adds nothing (v13.26, PR #102)
 Status: done (Salim's live request: "predict where the round closes from our own confluences, not where the market is")
 **Verified**
