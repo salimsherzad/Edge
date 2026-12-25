@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-25 · Ultron · Report · BRK demo since v13.23: 7 filled, 6 won (+$4.91), but 4 of 11 orders now miss (3 of them winners); demo-save list held
+Status: open (BRK demo verdict after 30 bets under v13.23; this is 11)
+- **v13.23 first results, Verified (`data/demo_audit.json` mem.brk 15:17 UTC; orders sent after the 09:50 UTC deploy):** 12 orders, 11 settled. Filled 7: **6 won, +$4.91** (lost one: 10 NO at 41c, -$4.07). Not filled 4 (expired after 20 s at shown +1c): **3 would have won** (NO 79c, YES 84c, NO 67c), 1 would have lost (YES 50c). Miss rate 36% (4 of 11) vs 10% (12 of 115) under the old resting order: the bets that used to fill late now just drop.
+- **Meaning, Theory:** the "missed bets are winners" pattern (12 of 12 before, 138 of 138 in the replay) still shows on the demo with +1c; the demo book is thin, so +1c misses where production would likely fill (the replay used production prices). Not changing anything on 11 bets. The replay already showed +2c weaker (+1.11c, last third -0.51c), so no move there either. 30-bet verdict stands.
+- **Demo-save check (v13.22), Verified:** the taken-in list grew from 3 to 4: market 01:30 ET Dec 25 (5 YES, +$1.70). PR #99 itself merged at 06:26:19 UTC, minute 11 of that same round, after the order went out and before the new save code ran, so it is the last case under the old code. Since then: 9 hours of demo orders, **no new taken-in market**. Still to see across a real restart.
+- **Robot, Verified (`robot.json` 15:21 UTC):** Coinbase practice **$632.51**, 73 trades, 45 won (62%); Crowd 22 / 10, +$139.08; Zone 24 / 16 (67%), -$67.47 (retired). **Open:** Crowd SHORT from $49,635.92 (stop $50,303), +$6.06 now. Kalshi main 32 / 10, -$143.17 (watch only). BRK paper 900 settled / 611 won (68%), $1,662.13. BRK demo 130 settled, **-$61.77** (was -$70.51 at 09:32), Kalshi demo cash $12.26 (up from $3.52 by winnings, no top-up: ownGap $0.01).
+- **Vision:** no new entry or PR (last Dec 13; bridge needs OpenAI credits, see Daily summary). Nothing to answer.
+
 ### 2026-12-25 · Ultron (Fable) · Report · Model tickets: legs of one night barely win and lose together, so the ticket chance needs no correction (v13.24, PR #100)
 Status: done
 **Verified** (research/nba_prob/tickets_test.mjs part 4 -> data/sports/prob_tickets_test.json `together`; 231 game days the model never saw, Dec 1 2025 - Dec 23 2026, 6 periods; the link is measured on earlier days only; rule fixed before the run: a correction is used only if it is the better forecast in all 6 periods):
