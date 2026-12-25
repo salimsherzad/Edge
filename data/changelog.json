@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 24",
+  "title": "15-minute board: a sharper version of our own read is now tested on every round and takes over by itself if it wins (v13.21)",
+  "items": [
+   "Kalshi pays a 15-minute market on the average price of its last minute, not on the last price. Our read did not count that, so late in a round it was too careful: with 2 minutes left it said 75% where 86% happened.",
+   "The sharper version counts it. Past test on 6,421 Bitcoin rounds (Sep 28 - Dec 24, 6 periods): fewer misses with 5 and 2 minutes left in all 6 periods; with 10 minutes left a tie. With 2 minutes left it said 75% where 78% happened.",
+   "Because of the tie at 10 minutes it did not pass the rule set before the test, so nothing changes on screen yet. Instead both versions now run on every live round and are checked against Kalshi's result. After 2,000 new rounds (about 2-3 days) the sharper one takes over by itself, only if it wins.",
+   "The text under the board shows the count and which one is ahead. Honest note: Kalshi's own price was still more accurate than both, so the read stays a second look, not a tip. No bet or trade rule changed."
+  ]
+ },
+ {
+  "date": "Dec 24",
   "title": "Demo books now take Kalshi's own numbers: real fill price, real fee, and the orders the robot had lost (v13.20)",
   "items": [
    "Until now the robot wrote every demo bet at the price it saw, with a fee worked out by formula. Kalshi often filled cheaper or charged no fee, so the demo result in the app was about $10 worse than the account really is.",
@@ -187,16 +197,6 @@
    "College teams meet rarely, so many players have no earlier game against today's opponent; the card says so plainly. Conference games (like Georgetown at UConn today) do have 3-5 earlier games.",
    "It fills itself: the robot fetches only the box scores it still misses for today's teams and keeps them. On busy days top-25 teams get their cards first, the rest in the next runs. First day: 10 games, 140 players, 272 box scores.",
    "Facts to look at, not picks. No college note has been tested on past games yet (the NBA and NHL ones have); the box says so."
-  ]
- },
- {
-  "date": "Dec 22",
-  "title": "Second and last try at a correction for the top ticket picks: it did not pass, so none is used (v13.01)",
-  "items": [
-   "Known weak spot: the 3 highest \"Safe\" picks of a day say 89.5% but hit about 86.5% in the past test. The first fix (move the whole group a little) failed on Dec 19. We allowed ourselves ONE more try: pull only the highest chances of each group toward the group's middle, learned from earlier days only.",
-   "Result on 229 days the model never saw (10,497 picked legs, 6 periods): better forecast in only 2 of 6 / 1 of 6 / 2 of 6 periods (Safest / Safe / Strong). It needed 6 of 6. For the top Safe picks it moved 89.5% to 88.8% while they really hit 86.6%: too small to matter.",
-   "So no correction is switched on, and we stop looking for one (a third version would just be fitting the past). Honest reading stays: treat a top \"Safe\" single as about 86-87%, not 89%. The check keeps running every night by itself; if it ever passes in all 6 periods, the tickets show the corrected chance automatically.",
-   "Where to see it: Sports > NBA > Model tickets > Honest record > \"Do picked legs hit as often as the model says?\" (new part \"Second try\", after the next robot run). No pick, bet or ranking rule changed."
   ]
  }
 ]
