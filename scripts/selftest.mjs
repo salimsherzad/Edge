@@ -1211,4 +1211,20 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (/prob\.json|NBA\.json|kalshi_combo/.test(sc)) throw new Error('the log must not touch the board, the model or the combos');
     if (!app.includes('function injTagsHTML(J)') || !app.includes("INJ = await getJSON('data/sports/injury_log.json") || !app.includes('<div id="nbaInj"></div>') || !app.includes('Injury tags · what happened next')) throw new Error('app does not show the log');
     const j = JSON.parse(fs.readFileSync('data/sports/injury_log.json', 'utf8')); if (!j.need || j.need.days !== 30 || !Array.isArray(j.tags) || !j.base || !/no pick or rule uses this yet/.test(j.note)) throw new Error('file shape'); }); }
+// v13.22: a demo order that went out is saved to GitHub at once (scripts/demo_save.mjs + server loop)
+{ const DS = await import('./demo_save.mjs');
+  t('Demo order save: a new order saves at once, grading or trimming a bet does not, wired into the server', () => {
+    const bet = (id, tt, extra) => ({ k: 'BRK:' + id, t: tt, demo: id ? { id, n: 3 } : { status: 'not sent', n: 0 }, ...(extra || {}) });
+    const L = (open, closed) => ({ kalshi: { lab: { open, closed } } });
+    if (DS.demoPrint(null) !== '' || DS.demoPrint({}) !== '' || DS.demoPrint(L([], [])) !== '' || DS.demoPrint(L([bet('', 5)], [])) !== '') throw new Error('no order = empty print');
+    const a = L([], [bet('o1', 10), bet('o2', 20)]), pa = DS.demoPrint(a); if (pa !== 'o2') throw new Error('newest order id expected');
+    if (DS.demoOrderNew(pa, a)) throw new Error('nothing new: no save');
+    if (!DS.demoOrderNew(pa, L([bet('o3', 30)], a.kalshi.lab.closed))) throw new Error('a new order must save at once');
+    if (DS.demoOrderNew(pa, L([bet('', 30)], a.kalshi.lab.closed))) throw new Error('a bet without a demo order must not save');
+    if (DS.demoOrderNew('o3', L([], [bet('o1', 10), bet('o2', 20), bet('o3', 30, { won: true, pnl: 1 })]))) throw new Error('grading a bet must not save again');
+    if (DS.demoOrderNew('o3', L([], [bet('o2', 20), bet('o3', 30)]))) throw new Error('trimming old bets must not save');
+    if (DS.demoOrderNew('o3', L([], []))) throw new Error('an emptied list must not save');
+    if (!DS.demoOrderNew('', L([bet('o1', 10)], []))) throw new Error('first order ever must save');
+    const srv = fs.readFileSync('server/run.mjs', 'utf8'), iRobot = srv.indexOf("await run('scripts/robot.mjs')"), iSave = srv.indexOf("demoOrderNew(demoBefore, L)"), iLab = srv.indexOf("await run('scripts/lab.mjs')");
+    if (!(iRobot > 0 && iSave > iRobot && iLab > iSave) || !srv.includes("demoBefore = demoPrint(L0)") || !srv.includes("await push('demo order')") || !srv.includes('20e3 - (Date.now() - earlySave)')) throw new Error('server must save right after the robot run, before the slower steps, and keep 20 s between two saves'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
