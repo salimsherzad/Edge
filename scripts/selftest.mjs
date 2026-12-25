@@ -414,7 +414,22 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const T = JSON.parse(fs.readFileSync(new URL('../data/sports/prob_tickets_test.json', here), 'utf8')), K = T.picked && T.picked.tilt; if (!K || !K.verdict) throw new Error('prob_tickets_test.json has no second-try part');
     for (const b of Object.keys(L.BANDS)) { const y = K.bands[b]; if (!y || !(y.legs >= 1000) || y.periods.length !== 6 || y.keep !== (y.of === 6 && y.better === 6 && !!y.w) || !y.first) throw new Error('band ' + b); if (y.keep !== (K.tilts[b] != null)) throw new Error('tilts ' + b); }
     const test = fs.readFileSync(new URL('../research/nba_prob/tickets_test.mjs', here), 'utf8'), app = fs.readFileSync(new URL('../index.html', here), 'utf8');
-    if (!test.includes('K.tilt = tiltStudy(PICKED, NP)') || !app.includes('K.tilt') || !app.includes('Second try')) throw new Error('wiring'); }); }
+    if (!test.includes('K.tilt = tiltStudy(PICKED, NP)') || !app.includes('K.tilt') || !app.includes('Second try')) throw new Error('wiring'); });
+  t('model tickets: legs moving together (link measured on earlier days only, kept only when better in every period, wired)', () => { const here = new URL('.', import.meta.url);
+    // made-up season: every night one shared coin pushes all legs up or down together -> the link must be found (clearly above 0) and the correction kept; legs on their own -> link ~0, not kept
+    let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648; const mk = linked => { const out = []; for (let i = 0; i < 1200; i++) { const d = 'D' + String(i).padStart(4, '0'), tp = Math.floor(i * 6 / 1200), up = rnd() < 0.5; const legs = [...Array(12)].map((_, j) => { const c = 0.8, hit = rnd() < (linked ? (up ? 0.98 : 0.62) : c) ? 1 : 0; return { key: d + j, c, hit, tm: 'T' + (j % 4), game: 'G' + (j % 4 >> 1) }; });
+        for (let j = 0; j < 12; j += 4) { const lg = legs.slice(j, j + 4); out.push({ d, t: tp, id: '4-safe', band: 'safe', won: lg.every(l => l.hit) ? 1 : 0, legs: lg }); } for (let j = 0; j < 12; j += 2) { const lg = legs.slice(j, j + 2); out.push({ d, t: tp, id: '2-safe', band: 'safe', won: lg.every(l => l.hit) ? 1 : 0, legs: lg }); } } return out; };
+    const bad = L.togetherStudy(mk(true), 6, 120), good = L.togetherStudy(mk(false), 6, 120);
+    if (!bad.keep || !bad.rho || !(bad.rho.other > 0.1) || !(bad.tickets.together > bad.tickets.said) || Math.abs(bad.tickets.together - bad.tickets.won) > Math.abs(bad.tickets.said - bad.tickets.won)) throw new Error('linked legs not caught ' + JSON.stringify([bad.better, bad.kinds.other.rho, bad.tickets]));
+    if (good.keep || good.rho || Math.abs(good.kinds.other.rho) > 0.03) throw new Error('correction kept on legs that go their own way ' + JSON.stringify(good.kinds.other));
+    if (bad.periods[0].n >= 1800) throw new Error('first days scored without earlier pairs');
+    const a = { c: 0.8, tm: 'A', game: 'A-B' }, b = { c: 0.8, tm: 'A', game: 'A-B' }, c = { c: 0.8, tm: 'B', game: 'A-B' }, e = { c: 0.8, tm: 'C', game: 'C-D' };
+    if (L.kindOf(a, b) !== 'team' || L.kindOf(a, c) !== 'opp' || L.kindOf(a, e) !== 'other' || Math.abs(L.togetherP([a, e], null) - 0.64) > 1e-9 || Math.abs(L.togetherP([a, e], { other: 0.1 }) - 0.656) > 1e-9 || Math.abs(L.togetherP([a, b], { other: 0.1, team: -0.1 }) - 0.624) > 1e-9) throw new Error('togetherP');
+    const T = JSON.parse(fs.readFileSync(new URL('../data/sports/prob_tickets_test.json', here), 'utf8')), G = T.together; if (!G || !G.verdict) throw new Error('prob_tickets_test.json has no together part');
+    for (const k of L.KINDS) { const x = G.kinds[k]; if (!x || !(x.pairs >= 5000) || x.periods.length !== 6 || !(Math.abs(x.rho) < 0.5)) throw new Error('kind ' + k); }
+    if (!(G.tickets.n >= 5000) || G.periods.length !== 6 || G.keep !== (G.of === 6 && G.better === 6) || G.keep !== (G.rho != null)) throw new Error('keep rule');
+    const tix = fs.readFileSync(new URL('prob_tickets.mjs', here), 'utf8'), test = fs.readFileSync(new URL('../research/nba_prob/tickets_test.mjs', here), 'utf8'), app = fs.readFileSync(new URL('../index.html', here), 'utf8');
+    if (!tix.includes('T.together.keep && T.together.rho') || !tix.includes('togetherP(tk.legs.map(') || !test.includes('R.together = togetherStudy(PICKED, NP)') || !app.includes('${ptixTogether(T)}') || !app.includes('function ptixTogether(T)')) throw new Error('wiring'); }); }
 // Zone own exit (v12.39): an open Zone trade is closed at its own stop even when the rebuild no longer lists it (broken zone), never silently dropped.
 { const Z = await import('./zone_exit.mjs'), fs = await import('node:fs');
   t('zone exit: stop booked when the trade vanished from the rebuild', () => {

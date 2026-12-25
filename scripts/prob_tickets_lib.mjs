@@ -94,3 +94,38 @@ export function tiltStudy(tickets, NP, min = 300) { const bands = Object.keys(BA
       better, of: scored.length, keep: scored.length === NP && better === NP && !!w, w, example: w ? { low: [r(lo + 0.005), r(tiltP(lo + 0.005, w))], top: [r(top), r(tiltP(top, w))] } : null }; }
   R.keep = bands.filter(b => R.bands[b].keep); R.tilts = Object.fromEntries(R.keep.map(b => [b, R.bands[b].w]));
   return R; }
+
+// ---------- LEGS MOVING TOGETHER (v13.24, Dec 25; T2 NEXT 4) ----------
+// A ticket's "said" is its legs' chances multiplied, which is only right when the legs win and lose on their own. Legs of one night
+// can move together: two teammates share one ball, both teams share one game pace, and a whole night can run high or low. Measured
+// here per KIND of pair: 'team' (two teammates), 'opp' (same game, other team), 'other' (different games, same night). The link is
+// one number per kind, rho = how much more (or less) often two legs hit TOGETHER than their own chances say (0 = on their own),
+// measured ONLY on earlier days' picked legs. The corrected ticket chance multiplies every pair's factor onto "said".
+// Rule fixed before the first run: the corrected chance is KEPT only if it was the better forecast of real ticket results in EVERY
+// period on both error scores. The ticket robot applies a kept correction by itself (ticket.together); not kept = nothing changes.
+export const KINDS = ['team', 'opp', 'other'];
+export const kindOf = (a, b) => a.game === b.game ? (a.tm === b.tm ? 'team' : 'opp') : 'other';
+const RHO_LO = -0.2, RHO_HI = 0.5;
+// chance that ALL legs hit, with the pair links: said x product over pairs of (1 + rho x sqrt(qa qb / (pa pb))). legs: [{ c, tm, game }]
+export function togetherP(legs, rho) { let p = legs.reduce((s, l) => s * cl(l.c), 1); if (!rho) return p;
+  for (let i = 0; i < legs.length; i++) for (let j = i + 1; j < legs.length; j++) { const a = cl(legs[i].c), b = cl(legs[j].c), r = Math.max(RHO_LO, Math.min(RHO_HI, rho[kindOf(legs[i], legs[j])] || 0)); p *= Math.max(0.5, 1 + r * Math.sqrt((1 - a) * (1 - b) / (a * b))); }
+  return Math.min(0.999, Math.max(0.001, p)); }
+// tickets: [{ d, t (period), id, band, won, legs: [{ key, c, hit, tm, game }] }] in day order. minPairs = earlier pairs needed per kind.
+export function togetherStudy(tickets, NP, minPairs = 1000) { const days = [...new Set(tickets.map(t => t.d))].sort(), perOf = new Map(tickets.map(t => [t.d, t.t])), r = x => +x.toFixed(4);
+  const legsOf = new Map(); // day -> band -> unique legs (pairs are counted inside one band of one day, each pair once)
+  for (const t of tickets) { if (!legsOf.has(t.d)) legsOf.set(t.d, {}); const m = legsOf.get(t.d)[t.band] ||= new Map(); for (const l of t.legs) m.set(l.key, l); }
+  const Z = () => ({ n: 0, num: 0, den: 0, both: 0, exp: 0 }), past = Object.fromEntries(KINDS.map(k => [k, Z()])), perKind = Object.fromEntries(KINDS.map(k => [k, [...Array(NP)].map(Z)]));
+  const rhoNow = () => KINDS.every(k => past[k].n >= minPairs) ? Object.fromEntries(KINDS.map(k => [k, Math.max(RHO_LO, Math.min(RHO_HI, past[k].num / past[k].den))])) : null;
+  const S = () => ({ n: 0, won: 0, said: 0, tog: 0, ll0: 0, ll1: 0, sq0: 0, sq1: 0 }), P = [...Array(NP)].map(S), sizes = {}, byDay = new Map(); for (const t of tickets) { if (!byDay.has(t.d)) byDay.set(t.d, []); byDay.get(t.d).push(t); }
+  for (const d of days) { const rho = rhoNow(), t = perOf.get(d);
+    if (rho) for (const tk of byDay.get(d)) { if (tk.legs.length < 2) continue; const p0 = Math.min(0.999, Math.max(0.001, tk.legs.reduce((s, l) => s * cl(l.c), 1))), p1 = togetherP(tk.legs, rho);
+      for (const a of [P[t], sizes[tk.legs.length] ||= S()]) { a.n++; a.won += tk.won; a.said += p0; a.tog += p1; a.ll0 -= Math.log(tk.won ? p0 : 1 - p0); a.ll1 -= Math.log(tk.won ? p1 : 1 - p1); a.sq0 += (tk.won - p0) ** 2; a.sq1 += (tk.won - p1) ** 2; } }
+    for (const m of Object.values(legsOf.get(d))) { const L = [...m.values()]; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], k = kindOf(a, b), pa = cl(a.c), pb = cl(b.c);
+      for (const x of [past[k], perKind[k][t]]) { x.n++; x.num += (a.hit - pa) * (b.hit - pb); x.den += Math.sqrt(pa * (1 - pa) * pb * (1 - pb)); x.both += a.hit && b.hit ? 1 : 0; x.exp += pa * pb; } } } }
+  const scored = P.filter(a => a.n >= 100), better = scored.filter(a => a.ll1 < a.ll0 && a.sq1 < a.sq0).length, tot = P.reduce((x, a) => { for (const k in a) x[k] += a[k]; return x; }, S()), rho = rhoNow();
+  const row = a => a.n ? { n: a.n, won: r(a.won / a.n), said: r(a.said / a.n), together: r(a.tog / a.n), logErr: [r(a.ll0 / a.n), r(a.ll1 / a.n)], sqErr: [r(a.sq0 / a.n), r(a.sq1 / a.n)] } : { n: 0 };
+  const R = { minPairs, kinds: Object.fromEntries(KINDS.map(k => { const x = past[k]; return [k, { pairs: x.n, both: x.n ? r(x.both / x.n) : null, alone: x.n ? r(x.exp / x.n) : null, rho: x.den ? r(x.num / x.den) : null,
+      periods: perKind[k].map(y => y.n ? { pairs: y.n, both: r(y.both / y.n), alone: r(y.exp / y.n), rho: y.den ? r(y.num / y.den) : null } : { pairs: 0 }) }]; })),
+    tickets: row(tot), periods: P.map(a => ({ ...row(a), better: a.n >= 100 ? (a.ll1 < a.ll0 && a.sq1 < a.sq0 ? 1 : 0) : null })), sizes: Object.fromEntries(Object.entries(sizes).map(([n, a]) => [n, row(a)])), better, of: scored.length };
+  R.keep = scored.length === NP && better === NP && !!rho; R.rho = R.keep ? Object.fromEntries(KINDS.map(k => [k, r(rho[k])])) : null;
+  return R; }

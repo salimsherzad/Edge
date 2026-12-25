@@ -13,7 +13,7 @@
 // shorter test and saves nothing. research/nba_prob/tickets_results.json is the first, 28-day run (Dec 11), kept for the record.
 import fs from 'node:fs';
 import { buildSamples, fit, predict, lineChance, KEYS, LINES, STAT } from '../../scripts/prob_model.mjs';
-import { STYLES, candidates, buildTickets, kalshiFee, pickedStudy, tiltStudy, BAND_NAMES } from '../../scripts/prob_tickets_lib.mjs';
+import { STYLES, candidates, buildTickets, kalshiFee, pickedStudy, tiltStudy, togetherStudy, BAND_NAMES } from '../../scripts/prob_tickets_lib.mjs';
 import { allRows } from '../../scripts/prob_rows.mjs';
 const J = f => JSON.parse(fs.readFileSync(new URL('../../' + f, import.meta.url)));
 const rows = allRows();
@@ -34,7 +34,7 @@ days.forEach((d, i) => { if (i - at >= (d >= DAILY ? 1 : 7)) { M = fit(samples.f
   for (const who of ['model', 'board']) { const players = mk(who), yOf = new Map(players.map(p => [p.p, p.y]));
     for (const S of STYLES) { const tks = buildTickets(candidates(players, S.band), S.n, games, 3);
       for (const tk of tks) { for (const l of tk.legs) l.hit = yOf.get(l.p)[l.k] >= l.line; tk.won = tk.legs.every(l => l.hit) ? 1 : 0; add(S.id, who, per(d), tk);
-        if (who === 'model') PICKED.push({ d, t: per(d), id: S.id, band: S.band, won: tk.won, legs: tk.legs.map(l => ({ key: l.p + '|' + l.k + '|' + l.line, c: l.chance, hit: l.hit ? 1 : 0 })) }); } } } });
+        if (who === 'model') PICKED.push({ d, t: per(d), id: S.id, band: S.band, won: tk.won, legs: tk.legs.map(l => ({ key: l.p + '|' + l.k + '|' + l.line, c: l.chance, hit: l.hit ? 1 : 0, tm: l.tm, game: l.game })) }); } } } });
 for (const s of samples) if (s.d >= START) sampleOf.set(s.d + '|' + s.p, s);
 const pDays = [...Array(NP).keys()].map(t => days.filter(d => per(d) === t));
 const R = { updated: new Date().toISOString(), from: days[0], to: days[days.length - 1], days: days.length, fits, periods: pDays.map(a => ({ from: a[0], to: a[a.length - 1], days: a.length })), styles: [], prices: null };
@@ -69,7 +69,20 @@ if (START === FULL) { const K = R.picked = pickedStudy(PICKED, NP); console.log(
   for (const [b, x] of Object.entries(TL.bands)) console.log(b.padEnd(7), `legs ${x.legs}  hit ${pct(x.hit)}  said ${pct(x.said)}  tilted ${pct(x.tilt)}  log error ${x.logErr.join(' -> ')}  sq error ${x.sqErr.join(' -> ')}  better in ${x.better} of ${x.of}  ${x.keep ? 'KEPT' : 'not kept'}  [a, b] now ${JSON.stringify(x.w)}  | first picks n${x.first.n} hit ${pct(x.first.hit)} said ${pct(x.first.said)} (z ${x.first.z}) tilted ${pct(x.first.tilt)} (z ${x.first.zTilt})  | periods better ${x.periods.map(t => t.better ?? '-').join(' ')}`);
   TL.verdict = TL.keep.length ? `Second try passed for ${TL.keep.map(b => BAND_NAMES[b]).join(', ')}: pulling the highest chances toward the group's middle was the better forecast in every period, so tickets there now also show the corrected chance.`
     : `Second try (pull the highest chances of a group toward its middle) did not pass either: better in ${Object.values(TL.bands).map(x => x.better + ' of ' + x.of).join(' / ')} periods (safest / safe / strong). No correction is used; the search for one stops here.`;
-  console.log(TL.verdict); }
+  console.log(TL.verdict);
+  // ---------- 4) LEGS MOVING TOGETHER (v13.24): do legs of one night win and lose together, and does a ticket's "said" need a correction? ----------
+  // Link per kind of pair (teammates / same game other team / different games), measured on earlier days' picked legs only
+  // (scripts/prob_tickets_lib.mjs togetherStudy). Rule fixed before the first run: the corrected ticket chance is KEPT only if it was
+  // the better forecast of real ticket results in all 6 periods on both scores. The ticket robot applies a kept correction by itself.
+  const G = R.together = togetherStudy(PICKED, NP); const KN = { team: 'two teammates', opp: 'same game, other team', other: 'different games' }; console.log('\n4) LEGS MOVING TOGETHER: pairs of picked legs, both hit vs "each on his own"; link (0 = on their own)');
+  for (const [k, x] of Object.entries(G.kinds)) console.log(KN[k].padEnd(22), `pairs ${String(x.pairs).padStart(7)}  both hit ${pct(x.both)}  on their own ${pct(x.alone)}  link ${x.rho}  | periods link ${x.periods.map(t => t.rho ?? '-').join(' / ')}`);
+  console.log('tickets of 2+ legs    ', `n ${G.tickets.n}  won ${pct(G.tickets.won)}  said ${pct(G.tickets.said)}  corrected ${pct(G.tickets.together)}  log error ${G.tickets.logErr.join(' -> ')}  sq error ${G.tickets.sqErr.join(' -> ')}  better in ${G.better} of ${G.of}  ${G.keep ? 'KEPT' : 'not kept'}`);
+  for (const [n, x] of Object.entries(G.sizes)) console.log(`  ${n} legs`.padEnd(22), `n ${x.n}  won ${pct(x.won)}  said ${pct(x.said)}  corrected ${pct(x.together)}  log error ${x.logErr.join(' -> ')}`);
+  console.log('  periods better', G.periods.map(t => t.better ?? '-').join(' '), ' won / said / corrected', G.periods.map(t => t.n ? pct(t.won) + ' / ' + pct(t.said) + ' / ' + pct(t.together) : '-').join('   '));
+  const gap = Math.abs(G.tickets.won - G.tickets.said);
+  G.verdict = G.keep ? `Legs of one night do move together enough to matter: the corrected "all hit" chance was the better forecast in every period, so tickets now also show it.`
+    : `Tickets won ${(100 * G.tickets.won).toFixed(1)}% where the legs multiplied said ${(100 * G.tickets.said).toFixed(1)}% (${G.tickets.n.toLocaleString('en-US')} tickets of 2+ legs on days the model never saw${gap < 0.01 ? ': within 1 point' : ''}). A correction for legs moving together was the better forecast in only ${G.better} of ${G.of} periods, so none is used.`;
+  console.log(G.verdict); }
 
 // ---------- 2) real Kalshi prices ----------
 const SER = { KXNBAPTS: 'pts', KXNBAREB: 'reb', KXNBAAST: 'ast', KXNBA3PT: 'tpm', KXNBAPRA: 'pra' }, STATK = { points: 'pts', rebounds: 'reb', assists: 'ast', threes: 'tpm', PRA: 'pra' };
