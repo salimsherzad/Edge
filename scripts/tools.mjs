@@ -82,7 +82,7 @@ export function heldSide(o) { const s = String(o.side || '').toLowerCase(), a = 
 export function priorOrder(orders, ticker, side) { const num = v => v == null || v === '' ? 0 : +v || 0;
   const live = (orders || []).filter(o => o && (o.ticker || o.market_ticker) === ticker).map(o => { const filled = num(o.fill_count_fp ?? o.fill_count), waiting = num(o.remaining_count_fp ?? o.remaining_count);
     return { id: o.order_id, side: heldSide(o), filled, waiting, n: num(o.initial_count_fp ?? o.initial_count) || filled + waiting, st: String(o.status || '') }; })
-    .filter(o => o.id && (o.filled > 0 || (o.waiting > 0 && !/cancel/i.test(o.st))));
+    .filter(o => o.id && (o.filled > 0 || (o.waiting > 0 && !/cancel|expir/i.test(o.st))));
   if (!live.length) return null; const same = live.filter(o => o.side === side);
   if (!same.length) return { other: live[0].side || 'unknown' };
   const o = same.sort((a, b) => b.filled + b.waiting - a.filled - a.waiting)[0]; return { adopt: { id: o.id, n: o.n, filled: o.filled, waiting: o.waiting }, more: same.length - 1 }; }

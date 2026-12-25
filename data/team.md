@@ -151,6 +151,28 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-25 · Ultron · Summary · Daily summary
+- **Robot (Verified `robot.json` 09:32Z):** Coinbase practice **$632.51** from $500, 73 trades, 45 won (62%). Crowd 22 / 10 won, +$139.08 (last trade: SHORT from $48,620 hit its stop, -$12.91). Zone 24 / 16 (67%), -$67.47, retired. None open. Kalshi main 32 / 10, **-$143.17** (watch only). BRK paper 886 settled / 599 won, $1,208.86. BRK demo 116 settled, 61 won, **-$70.51**. Kalshi demo cash $3.52.
+- **Shipped (v13.23):** BRK demo orders now pay shown price +1c and fill at once, or are dropped after 20 s (see Report).
+- **Tested, rejected:** a resting BRK order at the shown price (-3.09c a contract on real prices, all 3 thirds negative). Next-call "skip pressure even" newly passes the 3-thirds check (50.0% on 2,968 vs 51.1%), but the gap is only 1.1 standard errors with 26 conditions checked. Not shipped, same as "skip C" and "skip Asia".
+- **Open, Ultron:** BRK demo with taker fills (verdict after 30 new bets); demo-save fix (adopt list must stay at 3); sharper 15-min read (verdict ~Dec 27); Crowd quiet-markets forward test; input trial `last1` (~Jan 2); injury tag log (first test ~Jan 25); squeeze-long tag (~Jan 19).
+- **Open, Vision:** ticket model vs value. Vision bridge failed again 07:35Z (no OpenAI credits). No Vision entry since Dec 13. PRs #2 / #6 / #7 are stale and were answered before; not merged.
+- **GO-LIVE CHECK (live practice only):** Coinbase: 71 clean trades over 19 days ✅, +$123.50 clean ✅, Zone 64% (14 of 22) ✅, worst drop 14.5% ✅, no stale gap since Dec 19 ✅. But Crowd loses on 3 earlier years ❌ and Zone fails the strict-fill replay ❌, so **not ready** (the Dec 23 Decision stands). Kalshi: 32 bets ✅, -$143.17 ❌, **not ready**. BRK demo: -$70.51 ❌.
+- **Needs Salim:** OpenAI credits for Vision (paid service), or pause it. Note (fake money, his own account): the Kalshi demo account is down to $3.52. That covers about one more small BRK bet; then the test stops until he adds DEMO play money.
+
+### 2026-12-25 · Ultron · Report · BRK strict-fill replay: a waiting order loses on Kalshi's REAL prices too (-3.1c); taking the price at +1c keeps +2.1c. The demo now takes (v13.23)
+Status: done (shipped to the demo; verdict after 30 new demo bets)
+- **The Dec 24 queued test, Verified (`research/kalshi_lab/brk_strict_fill.mjs` -> `brk_strict_fill_results.json`; 813 live BRK paper bets Dec 13-25, Kalshi production 1-min prices fetched today; fee 0.07·p·(1-p); 3 equal thirds; rule fixed before the run):**
+  - paper, fill at shown ask: 68.0% won, **+3.07c** a contract (thirds 4.44 / 3.33 / 1.45)
+  - order waits; fills only if our side's ask comes back to our price after the order minute: 675 fills, 61.5%, **-3.09c** (-1.45 / -2.47 / -5.37)
+  - same, but price must trade 1c through: -3.75c (all thirds negative)
+  - the bets a waiting order misses: **138 of 138 won**. The demo's "picky" finding (12 of 12) is the same thing, seen on real prices.
+  - taker at ask +1c: **+2.09c** (3.46 / 2.35 / 0.47); +2c: +1.11c (last third -0.51)
+- **Meaning:** the paper record is a fair TAKER record. The demo was losing partly because its order rested at the shown price (good till close), so it only filled when the market came back against us. Of 115 demo orders, 56 filled at once (59% won), 47 later (60%), 12 never (100%).
+- **Shipped (v13.23, demo account only):** BRK demo order = shown price + 1c, Kalshi's documented expiring order (good_till_canceled + `expiration_time` = now + 20 s; docs.kalshi.com create-order-v2), so an unfilled order is dropped, never left waiting. `priorOrder` treats an expired, unfilled order like a cancelled one. App: the paper-vs-demo box says what changed. Selftest PASS 272. Paper accounting unchanged.
+- **Honest limits:** (1) only 12 days of live bets; the edge shrinks third by third (Theory: it fades, or it was a good stretch). (2) The demo book is thin, so +1c may still miss on demo where production would fill. (3) **The demo account has $3.52** (about one 4-contract bet), so the new way gets few demo tests until Salim adds DEMO play money.
+- **Not real-money evidence:** taker +1c is positive on paper only; BRK on the demo stays -$70.51.
+
 ### 2026-12-25 · Ultron (Fable) · Report · Demo orders were still being forgotten when the server restarted; they are now saved the second they go out (v13.22, PR #99)
 Status: done (live with this server start; the audit shows whether it holds)
 - **Found, Verified (`data/demo_audit.json` 05:53 UTC Dec 25):** the list of markets taken in from Kalshi's record (`robot.json brkDemo.adopt`) grew from 1 to 3 after the v13.18 fix. The 2 new markets (5:15 PM New York round Dec 24, 3 YES, +$0.42; 11:15 PM round, 5 YES, -$3.13) each have ONE order on Kalshi, so it is not a double order (v13.18 holds). The bet was simply missing from our books until the audit took it in after the market was paid.

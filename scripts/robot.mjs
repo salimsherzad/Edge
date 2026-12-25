@@ -220,7 +220,13 @@ async function demoOrder(b, again) {
   { const B = L.kalshi.demoBal || {}, okT = B.status === 'ok' ? B.t : B.okT; if (!again && okT && Date.now() - okT < 24 * 3600e3 && B.cents != null && B.cents < Math.max(100, 100 * (b.price + 0.02))) return { status: 'not sent: demo account empty ($' + (B.cents / 100).toFixed(2) + ')', demoBalance: +(B.cents / 100).toFixed(2) }; }
   try { const path = '/trade-api/v2/portfolio/events/orders';
     // new Kalshi order API trades the YES leg only: buying NO = selling YES at (1 - NO price).
-    const yesPx = b.side === 'yes' ? b.price : 1 - b.price, body = { ticker: b.ticker, client_order_id: crypto.randomUUID(), side: b.side === 'yes' ? 'bid' : 'ask', count: b.n.toFixed(2), price: yesPx.toFixed(4), time_in_force: 'good_till_canceled', expiration_time: Math.floor(Date.parse(b.close) / 1000), self_trade_prevention_type: 'taker_at_cross' };
+    // v13.23 (Ultron Dec 25, research/kalshi_lab/brk_strict_fill.mjs): a limit that WAITS at the shown price only fills when the market comes
+    // back against us. On Kalshi's real prices (813 live BRK bets Dec 13-25) the waiting order would have lost -3.1c a contract (all 3 thirds
+    // negative) and every bet it missed won (138 of 138). Paying 1c more and taking the price at once kept +2.1c (all 3 thirds positive).
+    // So BRK demo orders now TAKE: shown price + b.take, alive b.ttl seconds; what is not filled by then is dropped (no bet), never left resting.
+    const take = b.take || 0, cl = v => Math.min(0.99, Math.max(0.01, v));
+    const yesPx = cl(b.side === 'yes' ? b.price + take : 1 - b.price - take), exp = b.ttl ? Math.min(Math.floor(Date.now() / 1000) + b.ttl, Math.floor(Date.parse(b.close) / 1000)) : Math.floor(Date.parse(b.close) / 1000);
+    const body = { ticker: b.ticker, client_order_id: crypto.randomUUID(), side: b.side === 'yes' ? 'bid' : 'ask', count: b.n.toFixed(2), price: yesPx.toFixed(4), time_in_force: 'good_till_canceled', expiration_time: exp, self_trade_prevention_type: 'taker_at_cross' };
     const { r, j } = await demoReq('POST', path, body);
     if (!r.ok && !again && /insufficient_(shard_)?balance/.test(JSON.stringify(j))) {
       if (await demoFund(b)) { await new Promise(res => setTimeout(res, 3000)); return demoOrder(b, true); }
@@ -228,7 +234,7 @@ async function demoOrder(b, again) {
       if (c >= 100 && n2 >= 1 && n2 < b.n) { const r2 = await demoOrder({ ...b, n: n2 }, true); return { ...r2, shrunk: `${b.n} -> ${n2} contracts (demo balance $${(c / 100).toFixed(2)})` }; }
       return { status: 'demo order refused (400)', why: JSON.stringify(j).slice(0, 300), demoBalance: c != null ? +(c / 100).toFixed(2) : null }; }
     if (!r.ok) return { status: 'demo order refused (' + r.status + ')', why: JSON.stringify(j).slice(0, 400) };
-    return { status: 'placed on Kalshi demo', id: j.order_id, filled: +j.fill_count || 0, waiting: +j.remaining_count || 0 };
+    return { status: 'placed on Kalshi demo', id: j.order_id, filled: +j.fill_count || 0, waiting: +j.remaining_count || 0, ...(take ? { take, limit: +(b.side === 'yes' ? yesPx : 1 - yesPx).toFixed(2), ttl: b.ttl || null } : {}) };
   } catch (e) { return { status: 'demo order error: ' + e.message.slice(0, 80) }; } }
 // DEMO FILL LEDGER (Dec 7, Vision): the Kalshi balances below are a PAPER simulation (every bet counted at the quoted ask). Real demo
 // results are settled separately from Kalshi's own order record: only confirmed filled contracts count (TOOLS.demoFill, tested on
@@ -474,7 +480,7 @@ try {
               const pr = nd >= 1 && DKEY && DPEM ? await (async () => { const x = await demoGet('/portfolio/orders?ticker=' + encodeURIComponent(m.ticker) + '&limit=100'); return x.ok ? TOOLS.priorOrder(x.j.orders, m.ticker, side) : null; })() : null;
               bet.demo = pr && pr.adopt ? { status: 'placed on Kalshi demo', found: 'order already on Kalshi from a run that was not saved; kept, none sent', id: pr.adopt.id, filled: pr.adopt.filled, waiting: pr.adopt.waiting, n: pr.adopt.n, fee: +(Math.ceil(0.07 * pr.adopt.n * ask * (1 - ask) * 100) / 100).toFixed(2), balBefore: +dbal.toFixed(2) }
                 : pr && pr.other ? { status: 'not sent: the demo account already holds an order on this market (' + pr.other + ')', n: 0, balBefore: +dbal.toFixed(2) }
-                : nd >= 1 ? { ...(await demoOrder({ ...bet, n: nd, demoFor: 'BRK' })), n: nd, fee: +(Math.ceil(0.07 * nd * ask * (1 - ask) * 100) / 100).toFixed(2), balBefore: +dbal.toFixed(2) } : { status: 'not sent: 10% of the demo balance ($' + dbal.toFixed(2) + ') buys no contract', n: 0, balBefore: +dbal.toFixed(2) }; }
+                : nd >= 1 ? { ...(await demoOrder({ ...bet, n: nd, demoFor: 'BRK', take: 0.01, ttl: 20 })), n: nd, fee: +(Math.ceil(0.07 * nd * ask * (1 - ask) * 100) / 100).toFixed(2), balBefore: +dbal.toFixed(2) } : { status: 'not sent: 10% of the demo balance ($' + dbal.toFixed(2) + ') buys no contract', n: 0, balBefore: +dbal.toFixed(2) }; }
           } catch (e) { bet.demo = { status: 'demo order error: ' + e.message.slice(0, 80), n: 0 }; }
           LB.open.push(bet);
           if (bet.demo && bet.demo.id) try { writeJSON(FILE, L); } catch (e) { } // v13.18: save at once; a later error in this run must not lose a sent order

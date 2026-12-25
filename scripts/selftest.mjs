@@ -1023,6 +1023,10 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const o = TL.priorOrder([{ order_id: 'o3', ticker: k, side: 'ask', fill_count: 2, remaining_count: 3, status: 'resting' }], k, 'yes'); if (!o || o.other !== 'no') throw new Error('other side must block, not adopt');
     if (TL.priorOrder([{ order_id: 'o4', ticker: 'OTHER', side: 'bid', fill_count: 2 }], k, 'yes') !== null) throw new Error('other markets do not count');
     const r = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8'); if (!/TOOLS\.priorOrder\(/.test(r) || !/if \(bet\.demo && bet\.demo\.id\) try \{ writeJSON\(FILE, L\)/.test(r)) throw new Error('robot.mjs must check Kalshi first and save at once'); });
+  t('BRK demo: orders take the price (+1c, 20 s) instead of waiting (v13.23)', () => {
+    const r = fs.readFileSync(new URL('./robot.mjs', import.meta.url), 'utf8');
+    if (!/demoFor: 'BRK', take: 0\.01, ttl: 20/.test(r) || !/b\.price \+ take/.test(r) || !/Date\.now\(\) \/ 1000\) \+ b\.ttl/.test(r)) throw new Error('BRK demo order must pay +1c and expire after 20 s');
+    if (TL.priorOrder([{ order_id: 'o5', ticker: 'K', side: 'bid', fill_count: 0, remaining_count: 4, status: 'expired' }], 'K', 'yes') !== null) throw new Error('an expired, unfilled order does not block'); });
   t('BRK demo: size from the demo balance, real fills only, demo host only', () => {
     const D = { start: 100.62, since: 1000 }, bet = (o) => ({ rule: 'BRK', t: 2000, price: 0.55, n: 538, ...o });
     if (TL.brkDemoBal([], D) !== 100.62) throw new Error('start');
@@ -1035,7 +1039,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (Math.abs(TL.brkDemoBal([won, unfilled, other, before], { ...D, gonePnl: -2 }) - (100.62 - 2 + f.pnl)) > 1e-9) throw new Error('only BRK demo fills since the start count; no fill = no change');
     const rb = fs.readFileSync('scripts/robot.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
     if (!rb.includes("const DEMO = 'https://external-api.demo.kalshi.co'") || !rb.includes("if (b.demoFor !== 'BRK') return { status: 'not sent: demo account is kept for the BRK test' };")) throw new Error('demo orders must go to the demo host and only for BRK');
-    if (!rb.includes('nd = Math.floor(0.1 * dbal / ask)') || !rb.includes("demoOrder({ ...bet, n: nd, demoFor: 'BRK' })") || rb.split('demoFor:').length !== 2) throw new Error('BRK demo size must be 10% of the demo bankroll; no other stream may claim the demo account');
+    if (!rb.includes('nd = Math.floor(0.1 * dbal / ask)') || !rb.includes("demoOrder({ ...bet, n: nd, demoFor: 'BRK', take: 0.01, ttl: 20 })") || rb.split('demoFor:').length !== 2) throw new Error('BRK demo size must be 10% of the demo bankroll; no other stream may claim the demo account');
     if (/api\.elections\.kalshi\.com[^'"`]*portfolio/.test(rb)) throw new Error('no order or account call may reach the real exchange');
     if (!app.includes('Same bets on the Kalshi demo account (fake money, real fills)')) throw new Error('app line missing'); }); }
 { const C = await import('./combo15_lib.mjs'), fs = await import('node:fs'); // 15-minute combos (v13.07): paper tickets across Kalshi's 15-minute markets, graded at a cheap and a dear price

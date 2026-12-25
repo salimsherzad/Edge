@@ -2,6 +2,13 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## BRK strict fill `kalshi_lab/brk_strict_fill.mjs` (Dec 25, v13.23) — waiting order rejected, taker +1c shipped to the demo
+Every live BRK paper bet (813, Dec 13-25) against Kalshi's real 1-min price record. Fee 0.07*p*(1-p), cents per contract, 3 equal thirds.
+paper (fill at shown ask) +3.07c (4.44 / 3.33 / 1.45); limit that waits, fills only if our side's ask comes back after the order minute: -3.09c
+(-1.45 / -2.47 / -5.37), 675 fills; 1c through: -3.75c; the 138 bets a waiting order misses won 138 of 138. Taker at ask +1c +2.09c (3.46 / 2.35 / 0.47),
++2c +1.11c (last third -0.51). Demo orders now take at shown +1c and expire after 20 s. Note: the edge shrinks third by third.
+Run: `node research/kalshi_lab/fetch.mjs && node research/kalshi_lab/brk_strict_fill.mjs` -> brk_strict_fill_results.json.
+
 ## Hour lab `scripts/lead_hour.mjs` (Dec 22, v13.00) — forward test only, no result yet
 The lead lab's leader-vs-Coinbase gap on Kalshi's 1-HOUR Bitcoin market (KXBTCD, the $100 rung nearest the Coinbase price). No past test is possible
 (no stored 1-second OKX-vs-Coinbase history next to Kalshi's hourly book), so the live paper record on the server is the test. Frozen before the first

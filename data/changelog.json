@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 25",
+  "title": "BRK demo orders now take the price at once (+1c) instead of waiting; a waiting order was losing on Kalshi's real prices too (v13.23)",
+  "items": [
+   "Test on all 813 live BRK practice bets (Dec 13-25) against Kalshi's real 1-minute prices: an order that waits at the shown price only fills when the market comes back against us. It would have lost 3.1c a contract, in all 3 periods, and every bet it missed (138 of 138) was a winner.",
+   "Paying 1c more and filling at once would have made +2.1c a contract, ahead in all 3 periods. So demo orders now pay shown price +1c and are dropped after 20 seconds if not filled. They no longer sit waiting.",
+   "Honest note: the edge gets smaller period by period (+3.5c, +2.4c, +0.5c). The demo will now show whether it holds. Demo account only: no real money, no bet rule or size changed.",
+   "New test script: research/kalshi_lab/brk_strict_fill.mjs."
+  ]
+ },
+ {
+  "date": "Dec 25",
   "title": "Demo orders are now saved the second they go out, so a server restart can no longer forget one (v13.22)",
   "items": [
    "What went wrong: twice since yesterday (the 5:15 PM and 11:15 PM New York rounds) the robot sent a demo bet to Kalshi and the server restarted a few minutes later, before its next save. The restarted server did not know about the bet.",
@@ -188,15 +198,6 @@
    "\"Last game vs his level\" is on trial from today. The chances you see are from the model as it was before; the difference was small (about 2% on a player's expected number).",
    "Where: Sports > NBA > Model chances > \"New inputs being tested\" shows the trial, the days graded and both error numbers.",
    "Honest check of the new rule on the past season: useless inputs got through it alone about 1 time in 11, the useful ones about 4 times in 10. Together with the nightly past test that is much stricter than before."
-  ]
- },
- {
-  "date": "Dec 23",
-  "title": "Two Crowd filters tested on 3 past years, both rejected; new Lab test: Crowd in quiet markets (v13.03)",
-  "items": [
-   "Tested: skip Crowd shorts right on a 1-hour demand that held 4+ times (and longs right under such a supply). Rejected: those trades actually made money (+$10 a trade on 186).",
-   "Tested: skip Crowd trades when the market is quiet (idea from trend-following studies). Rejected: the quiet-market trades were the good ones (+$45 a trade vs -$69).",
-   "New in the Lab: 'Crowd, quiet markets only'. It was found after looking, so it only counts on new trades from today. The robot and the Crowd card rules did not change."
   ]
  }
 ]
