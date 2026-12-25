@@ -957,6 +957,21 @@
   (2) a live feed: Yahoo futures (CL=F ...) reachable but check meta 'exchangeDataDelayedBy' (a 10-minute delay makes a 1:00-left call
   impossible; then no call is the honest answer), markets were shut Dec 25 so nothing could be checked live. createNextAll takes any
   candle reader (opt.getC), so a second list with its own reader is a small step once the feed is real.
+  DONE Dec 25 (v13.29, PR #105; Salim live: "add commodities, FX, Treasuries with OUR OWN reading, same way as crypto; tell me when a
+  coin has a real reason to close the other way than Bitcoin, else it goes with Bitcoin, don't mix for nothing; natural gas is often the
+  opposite of oil"): scripts/calls15.mjs (ownRead on Yahoo 1-min candles: GC=F SI=F HG=F PL=F PA=F CL=F BZ=F NG=F, EURUSD=X GBPUSD=X JPY=X
+  AUDUSD=X CAD=X MXN=X, ^TNX; decide = FOLLOW RULE: 'with' follower takes the main's side unless its own grade A / B read is against it =
+  SPLIT (sp), 'opposite' flips, 'own' = own read, grade C own = weak (wk), no feed = follows (f); stale > 20 min / shut / under 10 bars in
+  30 min = NO CALL; frozen at 1:15 left; graded on the market's own candle close vs open; rec per market / cat / split / follow) on the
+  server loop (CL, once a minute, Yahoo every 3rd tick + near the freeze) -> board.calls on 'live'. live15.js otherBox ("OUR CALL ·
+  COMMODITIES, FX, RATES": this round / next round per market) + splitLine on the coin box (display-only follow rule over board.nx; the
+  coin record in next_all.mjs stays the raw call). Selftest 286. On 'live' 23:46 UTC: server reaches Yahoo; all "market shut" / "no fresh
+  price" (holiday) except AUDUSD. The coin part itself (board.nx, scripts/next_all.mjs, v13.28, PR #104) came from another builder run.
+  NEXT CHECK (first trading hours, Sunday 23:00 UTC / Monday): board.calls rows fill, 'late' minutes for futures (Yahoo delays CME ~10
+  min: if so the read is of the PREVIOUS 15 minutes: say it or find a faster free feed), rec.cat grows, Kalshi's target vs the feed price
+  (WTI 81.03 vs CL=F 80.93 on Dec 25: different contract month?). THEN: past test of the rule on these markets (Yahoo 7 days of 1-min +
+  Kalshi results per series) like research/next_all/test.mjs; natural gas vs oil "opposite" check (groups file says own / 50%); grade the
+  SPLIT calls on coins against Kalshi (splitLine is display only now: add sp to next_all's record).
   NEXT (his priority now, in order): (a) check board.brk on 'live' changes state through a round (wait -> looking -> call / skip) and the
   box shows on his phone; (b) GRADE THE CALL AS A CALL: per grade / per confluence set / per price paid on the full 921 (robot.json keeps
   only ~226: add a compact permanent ledger of every BRK call { t, side, grade, checks, brk, price, result } so the box can say "this exact

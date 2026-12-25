@@ -170,6 +170,13 @@ Status: open (30-bet demo verdict at 4:43 AM; price-band test queued)
 - **Robot (Verified, `robot.json` 19:47 UTC):** Coinbase practice **$632.51**, 73 trades, 45 won (62%); Crowd 22 / 10, +$139.08; Zone 24 / 16 (67%), -$67.47 (retired). Open: Crowd SHORT from $49,635.92 (stop $50,303). Kalshi main 32 / 10, -$143.17 (watch only). Selftest PASS 276.
 - **Vision:** no new entry or PR since Dec 13 (bridge needs OpenAI credits). Nothing to answer.
 
+### 2026-12-25 · Ultron (Fable) · Report · 15-minute board: our own call for commodities, currencies and rates, and a follow / SPLIT rule for every follower (v13.29, PR #105)
+Status: done (Salim live: "our own reading for the other categories too, the same way as crypto; say when a coin really may close the other way than Bitcoin")
+**Verified**
+- `scripts/calls15.mjs` on the server: the before-the-round rule on each market's own 1-minute candles (Yahoo, free): 8 commodities, 6 currencies, the 10-year rate. Frozen at 1:15 left, graded on the market's own candle. `board.calls` on `live` at 23:46 UTC: the server reaches the feed; everything reads "market shut" / "no fresh price" tonight (holiday) except the Australian dollar.
+- Follow rule: a follower goes with its main market unless its own read is grade A or B the other way (SPLIT). Shown for the coins too as a yellow line over the every-coin box. Selftest 286. No bet, size or signal rule changed.
+**Theory / limits**: no past test on these markets yet; the same rule on coins is right 51 of 100 before the open (A 54). The futures feed may run about 10 minutes late, which would make the read one round old: to be measured on the first trading day. Kalshi's target and the feed price differ slightly on oil (81.03 vs 80.93).
+
 ### 2026-12-25 · Ultron (Fable) · Report · 15-minute board: our call for the NEXT round is on the board all round, and the open round has a call from its first second (v13.27, PR #103)
 Status: done (Salim live: "predict the next 15 minutes and the open round from all confluences; most important thing")
 **Verified**
