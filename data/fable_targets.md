@@ -912,6 +912,30 @@
   rec.h mixes both formulas (shown read): fine, t2 keeps the clean side-by-side. Ideas (each a new letter + own test): the realised part of
   the average inside the last minute (needs second-by-second prices), move size from 5-second prices, per-coin test (fetch_coin.mjs).
 
+- SALIM, LIVE, Dec 25 (angry, and right): "I told you to PREDICT where the 15-minute round closes, up or down, from our own read of all the
+  confluences. The board just tells me where the market is / Kalshi's percentage. I can see that in Kalshi. We need something we can win."
+  DONE Dec 25 (v13.26, PR #102): (1) OUR CALL box on top of the board (live15.js callBox; app + live15.html): the robot's BRK call for THIS
+  Bitcoin round = UP / DOWN / NO CALL / Looking, each confluence with a tick (zone broken, pressure, last candles, 15-min trend, side of the
+  target), grade, minute, price then, followers (ETH 84 .. of 100), honest record. scripts/brk_call.mjs (brkCall(L, now): pure reader of
+  robot.json: BRK bet of this round -> 'call'; brkLog skip -> 'skip'; brkNow.last (new field t) -> 'looking'; else 'wait') -> board.brk in
+  kalshi_flow.json on 'live' (server/run.mjs brkBoard at every board save, ~45 s). Old percentages relabelled "WHERE PRICES STAND NOW ·
+  NOT a prediction". Selftest 279. Verified on 'live' 21:33 UTC: call UP, grade A, minute 2.
+  (2) TESTED his literal ask as a new model: research/kalshi15_own/call_test.mjs + call_lib.mjs (logistic on candles only: position, momentum
+  1 / 3 / 5 / 15 min, hour + 4-hour trend, last two rounds, volume burst, range place; 6,421 BTC rounds, 6 parts, earlier parts teach).
+  ADDS NOTHING: miss call / old / Kalshi 14 min 0.2344 / 0.2344 / 0.2330, 5 min 0.1330 / 0.1319 / 0.1291; where it leans the other way
+  than Kalshi it is right 40-50%; paper bets -0.5 to -3.7c; weights besides position ~0. NOT on the board (selftest enforces). Do not
+  re-try candle-only confluences.
+  HONEST STATE TOLD TO SALIM: BRK is right 623 of 921 (68%) but our side costs ~64c: last 226 calls -0.1c a contract on paper, demo
+  -$64. A call is not yet a proven win. Commodities / FX / Treasuries have NO own call (no live price feed, no tested signal).
+  NEXT (his priority now, in order): (a) check board.brk on 'live' changes state through a round (wait -> looking -> call / skip) and the
+  box shows on his phone; (b) GRADE THE CALL AS A CALL: per grade / per confluence set / per price paid on the full 921 (robot.json keeps
+  only ~226: add a compact permanent ledger of every BRK call { t, side, grade, checks, brk, price, result } so the box can say "this exact
+  kind of call: right X of 100 at Y cents"), then show a "worth it only under Zc" line ONLY if a past test on prices shows the cheap
+  calls really win (never assume: Kalshi's price knows a lot); (c) calls for the FOLLOWER coins (ETH / SOL ... at their own Kalshi price
+  when BTC's call fires: is the follower's side cheaper than Bitcoin's? past test with fetch_coin.mjs); (d) own call for gold / oil / FX /
+  rates needs a real live price source first (find what index Kalshi settles on); (e) the only signals with a positive record are speed
+  ones (leader gap MG, +1.7c confirming): if MG is CONFIRMED, show it as a second call line.
+
 ## T4 Reliability
 - DONE Dec 21 (v12.90, PR #73): SERVER RESTART LOOP ENDED. The server saved its 4-5 files as 4-5 commits within ~6 s; Railway skips a lone
   data commit (watchPatterns) but really deploys commits that arrive inside its ~10 s check. Deployments API, 300 commits, 11.4 h: alone
@@ -1042,3 +1066,4 @@
 - Dec 25 (1st run, 06:14 UTC): all alive (kalshi_flow 06:13 UTC, robot.json 06:00 UTC, sports robot 04:17 UTC OK: h2h + prob files for Dec 24 with 0 games (Dec 25 NBA day not started yet: 5 games, check h2h + prob + combos + injury log fill next run), news 05:59 UTC, selftest PASS 269 before / 271 after; Vision bridge still fails (OpenAI credits)). Open PRs #2 / #6 / #7 old, left. BROKEN + FIXED: 2 demo orders forgotten at server restarts since v13.18 -> saved at once now (v13.22, PR #99). Next run: NOT T9 / demo again: T2 NEXT 4 (legs moving together) or T6 second Coinbase signal; T0 / T1 upkeep for the Dec 25 games; 15-minute shadow count (v13.21) should be growing.
 - Dec 25 (2nd run, 11:14 UTC): all alive (kalshi_flow 11:13 UTC, robot.json 11:07 UTC, sports robot 09:32 UTC OK: h2h + prob for Dec 25 (5 games), injury log + trial files 09:33 UTC, news 10:59 UTC, learn Dec 24 16:37 UTC OK, selftest PASS 272 before / 273 after). Open PRs #2 / #6 / #7 old, left. Did T2 NEXT 4 (legs moving together, v13.24, PR #100): not kept, legs barely linked. Next run: NOT T2 again: T6 second Coinbase signal, T3, or T1 NEXT; check test.together shows in prob_tickets.json and the 15-minute shadow count (v13.21) grows.
 - Dec 25 (3rd run, 18:14 UTC): all alive (kalshi_flow 18:13 UTC, robot.json 18:09 UTC, sports robot 17:40 UTC OK: h2h + prob + tickets for Dec 25 (5 games), test.together present, 15-minute shadow count 558 rounds (b ahead at 2 and 5 min so far), lead lab MG 'confirming' +1.7c (389 windows), hour lab 64 hours, selftest PASS 273 before / 276 after). Open PRs #2 / #6 / #7 old, left. Did T2 / T7 waiting orders on Kalshi player lines (v13.25, PR #101): no edge, fills are the bad ones. Next run: NOT T2 / T7 again: T6 second Coinbase signal or T3 (MG follow stage verdict; if CONFIRMED the next step is demo orders with Salim's OK), T1 injury log first grades (Dec 26).
+- Dec 25 (same session, Salim live ~21:20 UTC): he wants a PREDICTION on the 15-minute board, not Kalshi's number. Shipped OUR CALL box (v13.26, PR #102, see T8) + tested a candle-confluence model (adds nothing, not used). Server restarted on the merge at 21:27 UTC (minute 12), board.brk live at 21:30. Next run: T8 NEXT (a)-(b) first.

@@ -161,6 +161,16 @@ Status: open (30-bet demo verdict at 4:43 AM; price-band test queued)
 - **Robot (Verified, `robot.json` 19:47 UTC):** Coinbase practice **$632.51**, 73 trades, 45 won (62%); Crowd 22 / 10, +$139.08; Zone 24 / 16 (67%), -$67.47 (retired). Open: Crowd SHORT from $49,635.92 (stop $50,303). Kalshi main 32 / 10, -$143.17 (watch only). Selftest PASS 276.
 - **Vision:** no new entry or PR since Dec 13 (bridge needs OpenAI credits). Nothing to answer.
 
+### 2026-12-25 · Ultron (Fable) · Report · 15-minute board now leads with OUR CALL (UP / DOWN / NO CALL) instead of Kalshi's percentage; a new candle-only prediction was tested and adds nothing (v13.26, PR #102)
+Status: done (Salim's live request: "predict where the round closes from our own confluences, not where the market is")
+**Verified**
+- The board's "own read" was only position vs target (Kalshi's price shows the same); for commodities / FX / Treasuries it was Kalshi's number. Now labelled "Where prices stand now · NOT a prediction".
+- New top box "OUR CALL · Bitcoin": the robot's BRK call for this round (zone broken, pressure, last candles, 15-minute trend, side of the target; ✓ / ✗ each), or NO CALL. `scripts/brk_call.mjs` -> `board.brk` in `kalshi_flow.json` on `live`. Seen live 21:33 UTC: UP, grade A, minute 2.
+- Record shown with it (`robot.json` 21:18 UTC): right **623 of 921 (68%)**. Last 226 calls: 66% right at an average 64c, needs 66% with the fee: **-0.1c a contract on paper**. Demo orders 97 of 150, -$64.18.
+- New past test `research/kalshi15_own/call_test.mjs` (candles only: momentum 1-15 min, hour / 4-hour trend, last two rounds, volume burst, range place; 6,421 Bitcoin rounds, earlier parts teach, 5,353 scored): squared miss call / old read / Kalshi at 14 min 0.2344 / 0.2344 / 0.2330, at 5 min 0.1330 / 0.1319 / 0.1291. Where it leans the other way than Kalshi it is right 40-50%. Paper bets -0.5c to -3.7c. **Not used.**
+- Selftest 279. No bet, size or signal rule changed.
+**Theory**: the call being right 2 of 3 times is real, but the price already charges for most of it; whether some KINDS of call (grade C: 28 of 32 on file) win at their price needs the full ledger and a price test. Next: permanent ledger of every call, per-kind record, follower coins at their own price.
+
 ### 2026-12-25 · Ultron (Fable) · Report · Kalshi player lines: waiting for a better price loses less than paying the ask, but still loses (v13.25, PR #101)
 Status: done
 **Verified** (`research/kalshi_rest_props/test.mjs` -> `data/sports/rest_props_test.json`; Kalshi's own hourly bid / ask / trade record, every settled NBA player line Nov 1 - Dec 23 2026, 50 game days, 71,343 lines; rules fixed before the first result; 6 periods):
