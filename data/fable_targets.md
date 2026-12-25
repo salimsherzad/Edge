@@ -705,6 +705,25 @@
   77.0 / 77.7, 3 legs 67.7 / 68.3, 4 legs 59.7 / 60.1, 6 legs 46.0 / 46.7. So "said" on a ticket can be read as it stands (about
   half a point high). STOP here: no per-stat / per-band link versions (that is fitting the past). NEXT 4 is closed.
   NEXT check: prob_tickets_test.json 'together' stays after the nightly learn run; prob_tickets.json test.together after the next sports run.
+- DONE Dec 25 (v13.25, PR #101): WAITING ORDERS ON PLAYER LINES (was the open idea "resting buy orders at the bid: would the legs fill cheaper
+  than the ask? needs Kalshi trade prints" here and T7 NEXT 2 "the only way these combos earn is CHEAPER legs"). research/kalshi_rest_props/
+  fetch.mjs (public Kalshi: /events?series_ticker=..&status=settled&with_nested_markets=true -> /markets/candlesticks, 100 tickers a call,
+  hourly; tip-off = expected_expiration_time - 3 h; one file per game day data/sports/rest_props_days/DATE.json.gz, written once, days not
+  finished 36 h ago are left; nightly run stops 2 pages into days on file, 'all' reads everything) + scripts/rest_props_lib.mjs
+  (usable / ordersOf / bandOf / judge / restCells) + test.mjs -> data/sports/rest_props_test.json; nightly step in learn.yml; app: Kalshi
+  safest combos > "Wait for a better price?" (restPropsHTML, RPT); selftest 276. RULES FIXED BEFORE THE RUN (do NOT change; a new number =
+  a new test): order at the full hour <= tip - 6 h, NO at 1 - ask / YES at the bid, gap <= 5c, cancelled at the last full hour before tip,
+  STRICT fill = market went through our price, no maker fee (fee type quadratic), 12 groups (side x price paid), LEAD = 500+ fills, +1.0c,
+  5 of 6 periods, t >= 3 by game day, easy fills > 0. RESULT, Nov 1 - Dec 23, 50 days, 71,343 lines: NO -1.53c a filled contract (50%
+  filled, 1 of 6 periods, t -3.4), YES -0.26c (59%, 4 of 6, t -1.1); paying the ask -2.70 / -2.62c; UNFILLED orders would have made
+  +3.51 / +3.00c = the fills are the bad ones. 0 of 12 groups pass; closest YES at 90-99c +1.18c (1,219 fills, 5 of 6, t 1.8). NO
+  FORWARD STREAM (no LEAD). Kalshi keeps nested markets only for ~2 months of settled events (older = 0 markets), so the test window
+  slides; old day files stay, so the sample grows by a day a night.
+  NEXT check: rest_props_test.json 'updated' = today after the nightly learn run and 'days' grows by 1 per game day (Dec 25 is added on
+  the Dec 27 night run); step under 2 min on GitHub. From this sandbox Kalshi answers 429 in bursts (the fetch waits and retries; a
+  failed day is asked again next night). If a group ever turns LEAD by itself: build the frozen forward paper stream then (orders from
+  kalshi_props at the first run 6+ h before tip, fills from /markets/trades the next morning), not before. Do NOT try other order times
+  (3 h / 1 h), tighter gaps or per-stat cuts on this data: that is fitting the past.
 - NEXT (in order):
   1. Check Dec 13 graded: data/sports/prob_prices/2026-12-13.json.gz exists (~1,000+ rows with "got"), record.priced buckets jumped by
      hundreds of legs, record.veto n up; today.priceSrc = "all Kalshi lines" (if "value legs only": kalshi_props.json was stale or missing).
@@ -1022,3 +1041,4 @@
 - Dec 24 (run 02:14 UTC Dec 25): all alive (kalshi_flow 02:13 UTC, robot.json 02:06 UTC, sports robot 00:10 UTC OK: h2h + prob files for Dec 24 with 0 games, learn 16:37 UTC OK, news 01:44 UTC, selftest PASS 269 before / 269 after). Demo books next check OK (demo_audit fixed.n 85, differ 0, unknown 2, ownGap 0, books gap -1.84 = the 2 combo fills; adopt has 2 markets, the second (Dec 24 17:30 UTC, 3 YES, +$0.42) is AFTER the v13.18 fix: read that market's orders next T9 run). Open PRs #2 / #6 / #7 old, left. Did T8 last-minute formula in shadow (v13.21, PR #98).
 - Dec 25 (1st run, 06:14 UTC): all alive (kalshi_flow 06:13 UTC, robot.json 06:00 UTC, sports robot 04:17 UTC OK: h2h + prob files for Dec 24 with 0 games (Dec 25 NBA day not started yet: 5 games, check h2h + prob + combos + injury log fill next run), news 05:59 UTC, selftest PASS 269 before / 271 after; Vision bridge still fails (OpenAI credits)). Open PRs #2 / #6 / #7 old, left. BROKEN + FIXED: 2 demo orders forgotten at server restarts since v13.18 -> saved at once now (v13.22, PR #99). Next run: NOT T9 / demo again: T2 NEXT 4 (legs moving together) or T6 second Coinbase signal; T0 / T1 upkeep for the Dec 25 games; 15-minute shadow count (v13.21) should be growing.
 - Dec 25 (2nd run, 11:14 UTC): all alive (kalshi_flow 11:13 UTC, robot.json 11:07 UTC, sports robot 09:32 UTC OK: h2h + prob for Dec 25 (5 games), injury log + trial files 09:33 UTC, news 10:59 UTC, learn Dec 24 16:37 UTC OK, selftest PASS 272 before / 273 after). Open PRs #2 / #6 / #7 old, left. Did T2 NEXT 4 (legs moving together, v13.24, PR #100): not kept, legs barely linked. Next run: NOT T2 again: T6 second Coinbase signal, T3, or T1 NEXT; check test.together shows in prob_tickets.json and the 15-minute shadow count (v13.21) grows.
+- Dec 25 (3rd run, 18:14 UTC): all alive (kalshi_flow 18:13 UTC, robot.json 18:09 UTC, sports robot 17:40 UTC OK: h2h + prob + tickets for Dec 25 (5 games), test.together present, 15-minute shadow count 558 rounds (b ahead at 2 and 5 min so far), lead lab MG 'confirming' +1.7c (389 windows), hour lab 64 hours, selftest PASS 273 before / 276 after). Open PRs #2 / #6 / #7 old, left. Did T2 / T7 waiting orders on Kalshi player lines (v13.25, PR #101): no edge, fills are the bad ones. Next run: NOT T2 / T7 again: T6 second Coinbase signal or T3 (MG follow stage verdict; if CONFIRMED the next step is demo orders with Salim's OK), T1 injury log first grades (Dec 26).

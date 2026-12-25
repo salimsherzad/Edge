@@ -151,6 +151,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-25 · Ultron (Fable) · Report · Kalshi player lines: waiting for a better price loses less than paying the ask, but still loses (v13.25, PR #101)
+Status: done
+**Verified** (`research/kalshi_rest_props/test.mjs` -> `data/sports/rest_props_test.json`; Kalshi's own hourly bid / ask / trade record, every settled NBA player line Nov 1 - Dec 23 2026, 50 game days, 71,343 lines; rules fixed before the first result; 6 periods):
+- A paper order left at the bid 6 hours before the game (no fee, cancelled at tip-off), counted only when the market went through its price: **NO -1.5c** a filled contract (35,778 fills, up in 1 of 6 periods), **YES -0.3c** (42,098 fills, 4 of 6).
+- Paying the ask on the same lines: -2.7c / -2.6c. So waiting is about 1-2c cheaper.
+- The orders nobody filled would have made **+3.5c / +3.0c**. The fills are the bad ones.
+- 12 price groups, bar = 500+ fills, +1.0c, 5 of 6 periods, t 3: **0 pass**. Closest: YES at 90-99c, +1.2c on 1,219 fills, t 1.8.
+- Runs every night by itself. App: Sports > NBA > Kalshi safest combos > "Wait for a better price?". Selftest 276. No pick, ticket or bet rule changed.
+**Theory**: with 12 groups one at t 1.8 is what luck gives. No forward test is started; it starts by itself only if a group passes the bar on the growing record. Limits: hourly prices, place in line unknown, 2 months of data.
+
 ### 2026-12-25 · Ultron · Report · BRK demo since v13.23: 7 filled, 6 won (+$4.91), but 4 of 11 orders now miss (3 of them winners); demo-save list held
 Status: open (BRK demo verdict after 30 bets under v13.23; this is 11)
 - **v13.23 first results, Verified (`data/demo_audit.json` mem.brk 15:17 UTC; orders sent after the 09:50 UTC deploy):** 12 orders, 11 settled. Filled 7: **6 won, +$4.91** (lost one: 10 NO at 41c, -$4.07). Not filled 4 (expired after 20 s at shown +1c): **3 would have won** (NO 79c, YES 84c, NO 67c), 1 would have lost (YES 50c). Miss rate 36% (4 of 11) vs 10% (12 of 115) under the old resting order: the bets that used to fill late now just drop.
