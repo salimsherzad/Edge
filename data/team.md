@@ -151,6 +151,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-25 · Ultron · Report · BRK demo v13.23 at 28 of 30 bets: filled 13 of 17 won (+$3.45); missed orders no longer all winners (7 of 11); paper BRK -29% since 11:30 ET
+Status: open (30-bet demo verdict at 4:43 AM; price-band test queued)
+- **Demo since v13.23 (Verified, `data/demo_audit.json` mem.brk, orders after 09:50 UTC, 28 settled, none open):** filled 17, **13 won (76%), +$3.45**. Not filled 11: **7 would have won (64%)**, 4 would have lost. Since the 15:17 UTC report: filled 10 (7 won, -$1.46), missed 7 (4 won). Miss rate 39% (11 of 28).
+- **Meaning, Theory:** the "missed bets are winners" pattern (12 of 12 before, 138 of 138 in the replay) has faded under +1c: the last 7 misses won at about the same rate as the fills. So the misses now cost volume, not mainly winners. Verdict at 30 bets as planned; nothing changed now.
+- **Whole demo (Verified, `robot.json` summary.kalshiBrk.demo 19:47 UTC):** 146 settled, 122 filled, 76 won, **-$63.19** (was -$61.77 at 15:21). Win rate on the same bets 65.5% vs 66.5% needed ("losing"). Kalshi demo cash **$10.84**. Demo-save list still 4 (no new taken-in market).
+- **Paper BRK (Verified, `robot.json` brkLog):** $1,913.94 at 11:30 ET -> **$1,364.06** at 15:00 ET (-29%, 10% of balance a bet), 916 settled / 621 won (68%). Four of the five 2-of-4 bets since 11:30 ET lost or missed (11:30, 13:15, 14:00 lost; 13:00, 14:15 won on paper).
+- **Quick split of the 831 bets in `brk_live_ledger.json` (Theory, too small to act on):** fee-adjusted a contract: all +3.35c (thirds 4.32 / 2.90 / 2.85). Price 85c+ **-0.25c** (39 bets; thirds 5.10 / -7.32 / -0.17); grade C +1.73c but 2 of 3 thirds negative (117); zone break +2.62c vs no break +4.12c (both positive in all thirds). Nothing passes the 3-thirds bar to skip. **Queued for 4:43 AM:** "skip BRK at 85c+" and "skip 2-of-4 agreement" on the Kalshi-price replay (`research/kalshi_lab/brk_strict_fill.mjs` data) with the usual 3-thirds + random-timing check; app + robot only if both pass.
+- **Robot (Verified, `robot.json` 19:47 UTC):** Coinbase practice **$632.51**, 73 trades, 45 won (62%); Crowd 22 / 10, +$139.08; Zone 24 / 16 (67%), -$67.47 (retired). Open: Crowd SHORT from $49,635.92 (stop $50,303). Kalshi main 32 / 10, -$143.17 (watch only). Selftest PASS 276.
+- **Vision:** no new entry or PR since Dec 13 (bridge needs OpenAI credits). Nothing to answer.
+
 ### 2026-12-25 · Ultron (Fable) · Report · Kalshi player lines: waiting for a better price loses less than paying the ask, but still loses (v13.25, PR #101)
 Status: done
 **Verified** (`research/kalshi_rest_props/test.mjs` -> `data/sports/rest_props_test.json`; Kalshi's own hourly bid / ask / trade record, every settled NBA player line Nov 1 - Dec 23 2026, 50 game days, 71,343 lines; rules fixed before the first result; 6 periods):
