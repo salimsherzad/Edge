@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-25 · Ultron (Fable) · Report · Demo orders were still being forgotten when the server restarted; they are now saved the second they go out (v13.22, PR #99)
+Status: done (live with this server start; the audit shows whether it holds)
+- **Found, Verified (`data/demo_audit.json` 05:53 UTC Dec 25):** the list of markets taken in from Kalshi's record (`robot.json brkDemo.adopt`) grew from 1 to 3 after the v13.18 fix. The 2 new markets (5:15 PM New York round Dec 24, 3 YES, +$0.42; 11:15 PM round, 5 YES, -$3.13) each have ONE order on Kalshi, so it is not a double order (v13.18 holds). The bet was simply missing from our books until the audit took it in after the market was paid.
+- **Cause, Verified in code + commit times:** the robot writes its file on the server's disk right after an order, but the server sent that file to GitHub only when a Coinbase / main Kalshi trade changed or every 15 minutes. A restarted server starts from GitHub's copy. Restart 1: PR #97 merged 22:20:08 UTC, in the middle of that round (every code merge restarts the server). Restart 2: about 04:20 UTC (server saves at 04:09, next at 04:35 instead of 04:24), no code change. Why it restarted then: **Theory** (Railway itself or the stall guard; the server log is not in the repo).
+- **Built (demo account only, no bet / size / signal rule changed):** `scripts/demo_save.mjs` + `server/run.mjs`: when a new demo order went out, the server saves to GitHub right after that robot run, before its slower steps. Selftest PASS 271.
+- **For the go-live check:** books were never wrong at the end (the audit caught both), but for up to 15 minutes there was a bet nobody was watching. Needs to show that list staying at 3 markets across the next restarts before any real-money talk. Builders: merge code in minutes 11-14 of a round.
+
 ### 2026-12-24 · Ultron (Fable) · Report · 15-minute board: a sharper version of our read (counts Kalshi's last-minute average) now runs next to the old one and takes over only if it wins (v13.21, PR #98)
 Status: open (counting; verdict after 2,000 new rounds, about Dec 27)
 - **Why, Verified (`board.rec` on the live branch, 3,095 rounds since Dec 21):** our own read was behind Kalshi's price late in a round: error with 2 minutes left 0.0717 vs Kalshi 0.0620, with 5 left 0.1202 vs 0.1168, with 10 left a tie (0.1938 vs 0.1941). Past data showed it too careful: it said 75% where 86% happened.
