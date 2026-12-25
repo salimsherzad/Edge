@@ -2,6 +2,21 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## Waiting orders on Kalshi player lines `kalshi_rest_props/test.mjs` (Dec 25, v13.25) — no price group passed
+`node research/kalshi_rest_props/fetch.mjs && node research/kalshi_rest_props/test.mjs` -> kalshi_rest_props/results.json + data/sports/rest_props_test.json
+(nightly in learn.yml; day files data/sports/rest_props_days/DATE.json.gz, written once per game day). Public Kalshi data, no key.
+Every settled NBA player line Kalshi still lists with its events (points / rebounds / assists / threes / PRA; Nov 1 - Dec 23 2026, 50 game days,
+80,109 lines with a quote, 71,343 used: bid >= 1c, ask <= 99c, gap <= 5c). Rules fixed before the first result: order moment = the full hour at or before
+tip-off - 6 h (tip-off = Kalshi's expected expiration - 3 h, checked on 4,829 lines); buy NO at 1 - ask and YES at the bid, 1 contract, cancelled at the
+last full hour before tip-off; STRICT fill = the market went through our price (trade past it, or the other side's best price reached it), EASY = any
+trade at it; held to Kalshi's settlement (fair-price settlements paid as such); no maker fee (fee type "quadratic"); control = paying the ask + fee.
+Cents per filled contract, strict: NO all -1.53 (35,778 fills, 50% filled, 1 of 6 periods up, t -3.4), YES all -0.26 (42,098, 59%, 4 of 6, t -1.1);
+paying the ask -2.70 / -2.62; unfilled orders would have made +3.51 / +3.00 (adverse selection). By price paid, NO: -0.84 / -1.83 / -2.39 / -1.43 /
+-1.13 / -0.32; YES: -0.23 / -0.30 / -0.58 / -0.59 / +0.74 / +1.18 (YES 90-99c: 1,219 fills, 5 of 6, t 1.8). Bar (500+ fills, +1.0c, 5 of 6 periods,
+t >= 3 by game day because 12 groups are looked at, easy fills above zero too): 0 of 12 pass. No forward stream is started without a LEAD.
+Limits: hourly candles (fills inside the order's own hour are not counted), place in line unknown (strict fills are the careful side), 2 months only
+(older events no longer carry their markets in the public list), Dec 25 itself was seen only as "unfinished" and is not in the test.
+
 ## BRK strict fill `kalshi_lab/brk_strict_fill.mjs` (Dec 25, v13.23) — waiting order rejected, taker +1c shipped to the demo
 Every live BRK paper bet (813, Dec 13-25) against Kalshi's real 1-min price record. Fee 0.07*p*(1-p), cents per contract, 3 equal thirds.
 paper (fill at shown ask) +3.07c (4.44 / 3.33 / 1.45); limit that waits, fills only if our side's ask comes back after the order minute: -3.09c

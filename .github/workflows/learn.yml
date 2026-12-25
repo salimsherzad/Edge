@@ -107,6 +107,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 25
         run: node research/kalshi_lab/combo15_past.mjs  # v13.11 -> data/combo15_past.json (app combo box) + data/combo15_past_cache.json.gz
+      - name: Waiting orders on Kalshi player lines - past test (an order left at the bid 6 hours before the game, Kalshi's hourly prices; data/sports/rest_props_test.json)
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node research/kalshi_rest_props/fetch.mjs && node research/kalshi_rest_props/test.mjs  # v13.25 -> app: Kalshi safest combos > "Wait for a better price?"; one new day file a night in data/sports/rest_props_days
       - name: Save results
         run: |
           git config user.name "edge-robot"

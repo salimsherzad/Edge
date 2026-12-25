@@ -1246,4 +1246,31 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!DS.demoOrderNew('', L([bet('o1', 10)], []))) throw new Error('first order ever must save');
     const srv = fs.readFileSync('server/run.mjs', 'utf8'), iRobot = srv.indexOf("await run('scripts/robot.mjs')"), iSave = srv.indexOf("demoOrderNew(demoBefore, L)"), iLab = srv.indexOf("await run('scripts/lab.mjs')");
     if (!(iRobot > 0 && iSave > iRobot && iLab > iSave) || !srv.includes("demoBefore = demoPrint(L0)") || !srv.includes("await push('demo order')") || !srv.includes('20e3 - (Date.now() - earlySave)')) throw new Error('server must save right after the robot run, before the slower steps, and keep 20 s between two saves'); }); }
+// v13.25 REST ON PLAYER LINES (research/kalshi_rest_props): fill rules, groups, bar, wiring.
+{ const Rp = await import('./rest_props_lib.mjs');
+  t('rest on player lines: sure fills only, both sides, fee on the control, bar, wired', () => {
+    const base = { a0: 0.40, b0: 0.38, hiP: null, hiB: null, loP: null, loA: null, vol: 10, val: 0, d: '2026-11-01' }, O = r => Rp.ordersOf({ ...base, ...r });
+    let [n, y] = O({}); if (n.s || y.s || n.e || y.e) throw new Error('no trade and no move must not fill');
+    if (Math.abs(n.p - 0.60) > 1e-9 || Math.abs(y.p - 0.38) > 1e-9) throw new Error('NO waits at 1 - ask, YES at the bid');
+    [n, y] = O({ hiP: 0.40 }); if (n.s || !n.e) throw new Error('a trade AT our price is an easy fill only');
+    [n, y] = O({ hiP: 0.41 }); if (!n.s) throw new Error('a trade past our price fills NO'); if (y.s) throw new Error('an up move must not fill YES');
+    [n, y] = O({ hiB: 0.40 }); if (!n.s) throw new Error('the YES bid reaching our level fills NO');
+    [n, y] = O({ loA: 0.38 }); if (!y.s || n.s) throw new Error('the YES ask reaching the bid fills YES only');
+    [n, y] = O({ loP: 0.38 }); if (y.s || !y.e) throw new Error('a trade AT the bid is an easy fill only');
+    [n, y] = O({ loP: 0.37, val: 1 }); if (!y.s || Math.abs(y.pnl - 0.62) > 1e-9 || Math.abs(n.pnl + 0.60) > 1e-9) throw new Error('result per contract wrong');
+    if (Math.abs(y.tk - (1 - 0.40 - Rp.fee(0.40))) > 1e-9 || Rp.fee(0.40) !== 0.02 || Rp.fee(0.5) !== 0.02 || Rp.fee(0.95) !== 0.01) throw new Error('paying the ask must include the fee, rounded up');
+    [n, y] = O({ val: 0.3 }); if (Math.abs(n.pnl - 0.10) > 1e-9 || Math.abs(y.pnl + 0.08) > 1e-9) throw new Error('a fair-price settlement pays that price');
+    if (Rp.usable({ ...base, a0: 0.50, b0: 0.38 }) || Rp.usable({ ...base, b0: 0 }) || Rp.usable({ ...base, a0: 1 }) || Rp.usable({ ...base, val: null }) || !Rp.usable(base)) throw new Error('usable lines: two-sided, gap at most 5c, settled');
+    if (Rp.bandOf(0.05) !== '1-10c' || Rp.bandOf(0.10) !== '10-25c' || Rp.bandOf(0.899) !== '75-90c' || Rp.bandOf(0.99) !== '90-99c' || Rp.bandOf(0.995) !== null) throw new Error('price groups');
+    const good = { n: 600, ev: 0.012, up: 5, t: 3.1, easy: { ev: 0.01 } };
+    if (Rp.judge(good) !== 'LEAD' || Rp.judge({ ...good, n: 400 }) !== 'too few' || Rp.judge({ ...good, t: 2.9 }) !== 'no' || Rp.judge({ ...good, up: 4 }) !== 'no' || Rp.judge({ ...good, ev: 0.009 }) !== 'no' || Rp.judge({ ...good, easy: { ev: -0.001 } }) !== 'no') throw new Error('the bar must need all of: fills, size, periods, luck check, easy fills');
+    const rows = []; for (let i = 0; i < 60; i++) rows.push({ ...base, d: '2026-11-' + String(1 + i % 12).padStart(2, '0'), hiP: i % 2 ? 0.45 : null, val: i % 2 ? 1 : 0 });
+    const R = Rp.restCells(rows), cn = R.cells.find(c => c.side === 'no' && c.band === '50-75c'), an = R.cells.find(c => c.side === 'no' && c.band === 'all');
+    if (R.days !== 12 || R.lines !== 60 || cn.orders !== 60 || cn.n !== 30 || Math.abs(cn.ev + 0.60) > 1e-9 || Math.abs(cn.missed - 0.40) > 1e-9 || cn.status !== 'too few' || an.status !== 'sum' || R.leads.length || !/No price group passed/.test(R.verdict)) throw new Error('cells: filled orders lose, missed ones would have won, no lead');
+    const J = JSON.parse(fs.readFileSync('data/sports/rest_props_test.json', 'utf8')); if (!(J.days >= 40) || !(J.lines > 50000) || J.cells.length !== 14 || !J.verdict || !J.rule || J.rule.bar.t !== 3 || J.rule.leadHours !== 6) throw new Error('rest_props_test.json shape');
+    for (const c of J.cells) if (c.status === 'LEAD' && Rp.judge(c) !== 'LEAD') throw new Error('a LEAD in the file must pass the bar'); if (J.leads.length !== J.cells.filter(c => c.status === 'LEAD').length) throw new Error('leads list out of step');
+    const wf = fs.readFileSync('.github/workflows/learn.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), fe = fs.readFileSync('research/kalshi_rest_props/fetch.mjs', 'utf8');
+    if (!wf.includes('node research/kalshi_rest_props/fetch.mjs') || !wf.includes('node research/kalshi_rest_props/test.mjs')) throw new Error('not in the nightly run');
+    if (!app.includes('function restPropsHTML(R)') || !app.includes("try { return restPropsHTML(RPT); } catch (e) { return ''; }") || !app.includes("RPT = await getJSON('data/sports/rest_props_test.json")) throw new Error('app box not wired');
+    if (!fe.includes("'data', 'sports', 'rest_props_days'") || !fe.includes('36 * 3600e3') || /method:|POST|Authorization|KALSHI_/.test(fe)) throw new Error('fetch: day files under data/, unfinished days left out, public reads only'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }

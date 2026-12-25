@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 25",
+  "title": "Kalshi player lines: does WAITING for a better price beat paying the ask? Tested on 71,343 lines: it loses less, but still no profit (v13.25)",
+  "items": [
+   "New past test on Kalshi's own hourly prices: 50 game days (Nov 1 - Dec 23), every NBA player line. A paper order waits at the bid 6 hours before the game, pays no fee, and is cancelled at tip-off.",
+   "Result: a filled waiting order made -1.5¢ per $1 contract on NO and -0.3¢ on YES. Paying the ask on the same lines made -2.7¢ and -2.6¢. So waiting is cheaper, but not a profit.",
+   "Why: the orders nobody filled would have made +3.5¢ / +3.0¢. The market mostly sells you a leg when the news has turned against it.",
+   "None of the 12 price groups passed the bar that was fixed before the run. Closest: YES at 90-99¢, +1.2¢, which is not past the luck check.",
+   "Where: Sports > NBA > Kalshi safest combos > \"Wait for a better price?\". It updates by itself every night. No pick, ticket or bet changed."
+  ]
+ },
+ {
+  "date": "Dec 25",
   "title": "Model tickets: do legs of one night win and lose together? Tested on the whole season: barely, so no correction is used (v13.24)",
   "items": [
    "New check on 231 game days the model never saw (93,593 pairs of picked legs): two teammates both hit 73.3% where each on his own says 73.5%; same game, other team 73.9% vs 74.0%; different games 76.7% vs 76.5%. The legs barely pull each other.",
@@ -186,17 +197,6 @@
   "items": [
    "The real Kalshi key was saved on GitHub but the check said \"private key not readable\". A key pasted together with other text in front of it or behind it (for example the key ID) could not be read. The robot now uses only the part from BEGIN to END.",
    "If the key is still not readable after this, it was cut short when pasted and needs to be pasted again."
-  ]
- },
- {
-  "date": "Dec 23",
-  "title": "BRK now also bets on your Kalshi demo account: 10% of the demo balance a bet (v13.05)",
-  "items": [
-   "The demo account is connected and the robot sees your $100.62 of demo money.",
-   "From the next BRK bet, the same bet (same side, same moment, same price) is also sent as a real order to the Kalshi DEMO exchange. Size: 10% of the demo balance, so about $10 at first. It grows when the demo balance grows and shrinks when it loses, like the paper test. It does not copy the paper stake (about $300).",
-   "The BRK card shows the demo side: balance, orders sent, filled, won. Only what Kalshi's demo exchange really filled counts there.",
-   "The demo account is kept for this one test. The other test streams stay on paper, so the demo balance shows BRK alone.",
-   "Honest note: on 83 past days at real Kalshi prices the BRK rules lost 1.3c a contract; the live paper run since Dec 13 is ahead. The demo shows whether the orders really get filled at the paper price. Fake money only; nothing touches real money."
   ]
  }
 ]
