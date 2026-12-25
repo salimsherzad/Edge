@@ -1299,7 +1299,22 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!js.includes('This part is NOT a prediction')) throw new Error('the position part must say it is not the prediction');
     const srv = fs.readFileSync('server/run.mjs', 'utf8'), rb = fs.readFileSync('scripts/robot.mjs', 'utf8'), lib = fs.readFileSync('scripts/brk_call.mjs', 'utf8');
     if (!srv.includes("import('../scripts/brk_call.mjs')") || !srv.includes('brk: brkBoard()') || !rb.includes('ask, why, t: now }') || /fetch\(|writeFile|demoOrder/.test(lib)) throw new Error('server board carries the call; the reader only reads');
-    if (!fs.readFileSync('index.html', 'utf8').includes('live15.js?v=1326') || !fs.readFileSync('live15.html', 'utf8').includes('live15.js?v=1326')) throw new Error('pages must load the new board script'); });
+    if (!fs.readFileSync('index.html', 'utf8').includes('live15.js?v=1327') || !fs.readFileSync('live15.html', 'utf8').includes('live15.js?v=1327')) throw new Error('pages must load the new board script'); });
+  t('next-round call on the board: early look all round, frozen call, pre-open call for the open round, news line, record', () => {
+    const R0 = 1798233300000, w = R0 / 1000, nxe = (W, d, g, r) => ({ w: W, d, g, mv: 0.6, rsi: 44, st15: -1, st60: 1, str: 0, vp: -0.3, zone: 1, why: 'medium move', r });
+    const L = { kalshi: { lab: { open: [], closed: [] } }, nxLog: [nxe(w, -1, 'A', null)], nxNow: { ...nxe(w + 900, 1, 'B', null), t: R0 + 200e3, final: 0 }, nextCallSum: { n: 1148, rate: 0.51, last50: 0.56, A: { n: 121, won: 58 }, B: { n: 723, won: 367 }, C: { n: 304, won: 160 } } };
+    let c = Bc.brkCall(L, R0 + 210e3); if (!c.pre || c.pre.side !== 'down' || c.pre.grade !== 'A' || !c.next || c.next.side !== 'up' || c.next.final !== 0 || c.next.w !== w + 900 || c.nrec.n !== 1148) throw new Error('pre = the call frozen for this round, next = the early look');
+    if (Bc.brkCall(L, R0 + 200e3 + 301e3).next) throw new Error('an early look older than 5 minutes must not show');
+    if (Bc.brkCall({ ...L, nxNow: { ...L.nxNow, w: w } }, R0 + 210e3).next) throw new Error('an early look for another round must not show');
+    c = Bc.brkCall({ ...L, nxNow: null, nxLog: L.nxLog.concat([nxe(w + 900, -1, 'C', null)]) }, R0 + 870e3); if (!c.next || c.next.final !== 1 || c.next.side !== 'down') throw new Error('the frozen call is final');
+    const js = fs.readFileSync('live15.js', 'utf8'), mod = { exports: {} }; new Function('module', js)(mod); const now = Math.round(Date.now() / 1000), cc = Bc.brkCall(L, R0 + 210e3); cc.t = now; cc.close = now + 300; cc.next.w = cc.close; cc.news = { t: now + 1500, keys: ['CPI'], tier: 'big' };
+    mod.exports._set({ t: now, rows: [], brk: cc }, { rows: [] }); let h = mod.exports.nextBox();
+    if (!h.includes('OUR CALL · NEXT ROUND') || !h.includes('▲ UP') || !h.includes('early look') || !h.includes('1-hour trend up') || !h.includes('15-minute trend down') || !h.includes('inflation report (CPI) in 25 min') || !h.includes('51 of 100') || !h.includes('1148')) throw new Error('next box: side, early look, confluences, news, record');
+    h = mod.exports.callBox(); if (!h.includes('▼ DOWN') || !h.includes('Called BEFORE this round opened')) throw new Error('an open round with no live call yet shows the pre-open call');
+    mod.exports._set({ t: now, rows: [], brk: { ...cc, next: { ...cc.next, w: cc.close + 900 } } }, { rows: [] }); if (mod.exports.nextBox().includes('▲ UP')) throw new Error('a call for another round must not show as next');
+    const rb = fs.readFileSync('scripts/robot.mjs', 'utf8'), srv = fs.readFileSync('server/run.mjs', 'utf8');
+    if (!rb.includes('L.nxNow = { w: w0n + 900') || !rb.includes('L.nxNow = { ...fin, t: now, final: 1 }') || !srv.includes('news_cal.json')) throw new Error('robot early look + server news line wired');
+    const i1 = rb.indexOf('L.nxLog = NXL.slice(-1500); }'), i2 = rb.indexOf('L.nxNow = { w: w0n + 900'); if (!(i1 > 0 && i2 > i1) || /NXL\.push\([^)]*nxNow/.test(rb)) throw new Error('the early look must never enter the graded record'); });
   t('candle-confluence call: past test file says what it found, model not on the board', () => {
     const J = JSON.parse(fs.readFileSync('research/kalshi15_own/call_test_results.json', 'utf8')); if (!(J.rounds > 5000) || J.parts !== 6 || !J.left[14] || !J.left[5]) throw new Error('call_test_results.json shape');
     for (const L of Object.keys(J.left)) { const m = J.left[L].money; if (m.pass && !(m.bets >= 200 && m.ev >= 0.01 && m.up >= 4 && m.t >= 2 && m.ev > m.ctl)) throw new Error('a passing horizon must meet the bar'); }

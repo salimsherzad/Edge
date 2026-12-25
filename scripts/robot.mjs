@@ -578,6 +578,13 @@ try { const left = 900 - (Tn % 900), NXL = (L.nxLog ||= []);
         NXL.push({ w: w0 + 900, d: R.d, g: R.gr, mv: +R.mv.toFixed(2), rsi: Math.round(R.rsi), st15: R.st15, st60: R.st60, str: R.str, vp: +R.vp.toFixed(2), zone: R.zone, px: Math.round(live), sess: h < 3 || h >= 20 ? 'Asia' : h < 8 ? 'London' : h < 16 ? 'NY' : 'Evening', why: R.why, r: null }); } }
     for (const x of NXL) if (x.r == null && Tn >= x.w + 960) { const o = c1.find(b => b.t === x.w), c = c1.find(b => b.t === x.w + 840); if (o && c) x.r = c.c > o.o ? 1 : c.c < o.o ? -1 : 0; else if (Tn > x.w + 7200) x.r = 0; }
     L.nxLog = NXL.slice(-1500); }
+  // EARLY LOOK (v13.27, Salim Dec 25: "the app must predict the NEXT 15 minutes all the time, from every confluence"): the same rule
+  // (E.nextCall) worked out on every run of the round, so the board can show where the next round's call is heading long before 1:00 left.
+  // Display only: NOT graded and NOT in the record (the graded call is still the one frozen at 1:00 left, above). final = 1 once frozen.
+  try { const w0n = Math.floor(Tn / 900) * 900, fin = (L.nxLog || []).find(x => x.w === w0n + 900);
+    if (fin) L.nxNow = { ...fin, t: now, final: 1 };
+    else { const c1n = (await cb(60, 150)).filter(b => b.t + 60 <= Tn), obn = c1n.find(b => b.t === w0n), Rn = obn ? E.nextCall(c15, c60, c1n, live, obn.o, Tn) : null;
+      if (Rn) L.nxNow = { w: w0n + 900, d: Rn.d, g: Rn.gr, mv: +Rn.mv.toFixed(2), rsi: Math.round(Rn.rsi), st15: Rn.st15, st60: Rn.st60, str: Rn.str, vp: +Rn.vp.toFixed(2), zone: Rn.zone, px: Math.round(live), why: Rn.why, t: now, final: 0 }; } } catch (e) { }
   const G = L.nxLog.filter(x => x.r), hit = x => x.r === x.d ? 1 : 0, rate = xs => xs.length ? +(xs.reduce((a, x) => a + hit(x), 0) / xs.length).toFixed(3) : null;
   const conds = {
     ['grade']: x => x.g, ['session']: x => x.sess, ['1h trend']: x => x.st60 === x.d ? 'with call' : 'against call', ['15m trend']: x => x.st15 === x.d ? 'with call' : 'against call',

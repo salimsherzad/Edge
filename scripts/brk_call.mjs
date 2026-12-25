@@ -25,4 +25,12 @@ export function brkCall(L, nowMs) { const now = nowMs || Date.now(), round = Mat
     rec.grades = {}; for (const b of done) { const g = rec.grades[b.grade] ||= { n: 0, won: 0 }; g.n++; if (b.won) g.won++; }
     rec.last = done.slice(-12).map(b => ({ s: b.side === 'yes' ? 'u' : 'd', w: b.won ? 1 : 0 })); }
   const D = N.demo && N.demo.check; if (D && D.n) rec.demo = { n: D.n, won: D.won, pnl: N.demo.pnl != null ? r2(N.demo.pnl) : null, result: D.result || null };
-  out.rec = rec; return out; }
+  out.rec = rec;
+  // v13.27 THE ROUND BEFORE IT OPENS: the robot's next-round call (engine.js nextCall: size of this round's move, RSI, zones, with the
+  // 15-minute / 1-hour trend, structure and volume pressure as confluences). pre = the call that was frozen for THIS round before it opened;
+  // next = the call for the NEXT round (early look on every run, frozen at 1:00 left). Record = every frozen call, graded by the robot.
+  const nx = x => x ? { w: x.w, side: x.d > 0 ? 'up' : 'down', grade: x.g, why: x.why, st15: x.st15, st60: x.st60, str: x.str, vp: x.vp, zone: x.zone, rsi: x.rsi, mv: x.mv } : null;
+  const NL = (L && L.nxLog) || [], pre = NL.find(x => x.w === round / 1000), nn = L && L.nxNow && L.nxNow.w === round / 1000 + 900 && now - L.nxNow.t < 300e3 ? L.nxNow : NL.find(x => x.w === round / 1000 + 900);
+  if (pre) out.pre = nx(pre); if (nn) out.next = { ...nx(nn), final: nn.final === 0 ? 0 : 1 };
+  const S = L && L.nextCallSum; if (S && S.n) out.nrec = { n: S.n, rate: S.rate, last50: S.last50, A: S.A, B: S.B, C: S.C };
+  return out; }
