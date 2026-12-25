@@ -9,7 +9,7 @@
 // RULE FIXED BEFORE THE APP SHOWED ANYTHING: WITH Bitcoin = same side in 65%+ of windows in BOTH halves of the history; OPPOSITE = 35% or
 // less in both halves; everything else = ON ITS OWN (50% is a coin flip). Re-measured every night, so a market changes group by itself.
 // This says how markets move TOGETHER in the same 15 minutes. It is not a prediction: Kalshi's price already knows it.
-import { ownUp, volOf, confidence, HORIZONS, newRec, addRec } from './kalshi15_own.mjs';
+import { ownUp, ownUp2, useOf, maybeSwitch, volOf, confidence, HORIZONS, newRec, addRec } from './kalshi15_own.mjs';
 const API = 'https://api.elections.kalshi.com/trade-api/v2';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const LIST = [
@@ -73,13 +73,15 @@ export function createBoard(opt = {}) {
   if (sn0 && Array.isArray(sn0.pend)) pend = sn0.pend.filter(g => g && g.close > t00 - 1800 && Array.isArray(g.rows)).map(g => ({ close: g.close, rows: g.rows.filter(r => r && r.tk && r.snaps && !r.done).map(r => ({ tk: r.tk, snaps: r.snaps })) })).filter(g => g.rows.length).slice(-4);
   async function own(now) { if (now - lastPx < 14) return; lastPx = now; const ks = OWN.filter(k => M.has(k)); if (!ks.length) return;
     const P = await Promise.all(ks.map(k => getPx(k)));
-    ks.forEach((k, i) => { const m = M.get(k), c = P[i]; if (!c || c.length < 30) return; const p = ownUp(c.at(-1), m.strike, volOf(c.slice(0, -1)), Math.max(0, (m.close - now) / 60)); if (p == null) return; const v = Math.min(99, Math.max(1, Math.round(p * 100))); if (v !== m.own) dirty = true; m.own = v; m.px = c.at(-1); });
+    ks.forEach((k, i) => { const m = M.get(k), c = P[i]; if (!c || c.length < 30) return; const vol = volOf(c.slice(0, -1)), left = Math.max(0, (m.close - now) / 60), pc = p => p == null ? null : Math.min(99, Math.max(1, Math.round(p * 100))), a = pc(ownUp(c.at(-1), m.strike, vol, left)), b2 = pc(ownUp2(c.at(-1), m.strike, vol, left)); if (a == null) return; const v = useOf(rec) === 2 && b2 != null ? b2 : a; // v13.21: both formulas every time; the board shows the one in charge
+      if (v !== m.own) dirty = true; m.own = v; m.ownA = a; m.ownB = b2; m.px = c.at(-1); });
     const b = M.get('BTC'), bs = b && b.own != null ? (b.own >= 50 ? 1 : -1) : null;
     for (const k of ks) { const m = M.get(k); if (m.own == null) continue; m.conf = confidence(m.own, { kalshi: m.up == null ? null : (m.up >= 50 ? 1 : -1), main: k === 'BTC' ? null : bs });
-      const left = (m.close - now) / 60; for (const L of HORIZONS) if (left <= L && left > L - 1.5 && !(m.snaps ||= {})[L]) m.snaps[L] = { o: m.own, k: m.up, c: m.conf }; } }
+      const left = (m.close - now) / 60; for (const L of HORIZONS) if (left <= L && left > L - 1.5 && !(m.snaps ||= {})[L]) m.snaps[L] = { o: m.own, k: m.up, c: m.conf, ...(m.ownA != null && m.ownB != null ? { a: m.ownA, b: m.ownB } : {}) }; } }
   async function grade(now) { const g = pend.find(x => now > x.close + 90 && now - (x.tried || 0) > 60); if (!g) return; g.tried = now;
     const j = await get(`${API}/markets?limit=200&tickers=${g.rows.map(r => r.tk).join(',')}`);
     for (const y of (j && j.markets) || []) { const r = g.rows.find(z => z.tk === y.ticker); if (!r || r.done || (y.result !== 'yes' && y.result !== 'no')) continue; addRec(rec, r.snaps, y.result === 'yes' ? 1 : 0); r.done = 1; dirty = true; }
+    if (maybeSwitch(rec, new Date(now * 1000).toISOString().slice(0, 10))) dirty = true; // v13.21: the last-minute formula takes over by itself once it has won on 2,000+ new rounds
     if (g.rows.every(r => r.done) || now > g.close + 1800) pend = pend.filter(x => x !== g); }
   async function tick(nowMs = Date.now()) { const now = nowMs / 1000, W = windowTag(nowMs);
     if (W.close !== win) { let old = [...M.values()].filter(m => m.snaps).map(m => ({ tk: m.tk, snaps: m.snaps })); if (!win && sn0 && sn0.win && sn0.win < W.close && sn0.win > now - 1800 && sn0.cur && !pend.some(g => g.close === sn0.win)) { old = Object.values(sn0.cur).filter(r => r && r.tk && r.snaps).map(r => ({ tk: r.tk, snaps: r.snaps })); if (old.length) pend.push({ close: sn0.win, rows: old }); old = []; } // restarted across a round's end: the saved round still gets graded

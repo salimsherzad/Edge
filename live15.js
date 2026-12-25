@@ -46,7 +46,14 @@
   function record() { var R = B && B.rec, h = ''; if (R && R.h) { var parts = []; [10, 5, 2].forEach(function (L) { var x = R.h[L]; if (x && x.n >= 20) parts.push(L + ' min left: ours right ' + Math.round(x.o / x.n * 100) + ' of 100, Kalshi ' + Math.round(x.k / x.n * 100) + ' of 100 (' + x.n + ' rounds)'); });
       var c = R.conf || {}, cf = ['high', 'medium', 'low'].filter(function (k) { return c[k] && c[k].n >= 10; }).map(function (k) { return k.toUpperCase() + ' right ' + Math.round(c[k].r / c[k].n * 100) + ' of 100 (' + c[k].n + ')'; });
       h = parts.length ? '<b>Our read, checked live since ' + esc(R.since) + ':</b> ' + parts.join(' · ') + (cf.length ? '. By confidence (5 min left): ' + cf.join(', ') : '') + '. ' : '<b>Our read is being checked live</b> against every result since ' + esc(R.since) + ' (numbers appear after 20 rounds). '; }
-    return h; }
+    return h + t2Text(R); }
+  // v13.21: the "last minute" formula runs next to the one on screen; same rule as scripts/kalshi15_own.mjs t2Verdict (2,000 new rounds)
+  function t2Text(R) { if (!R) return ''; var why = 'it counts that Kalshi pays on the average price of the last minute, so it is surer late in a round';
+    if (R.use === 2) return '<b>Sharper read in charge since ' + esc((R.sw && R.sw.day) || '') + ':</b> ' + why + '. It won on ' + ((R.sw && R.sw.n) || 0) + ' new rounds next to the old one. ';
+    var T = R.t2, n = 0, need = 2000, sofar = ''; if (T && T.h) { n = Math.min.apply(null, [10, 5, 2].map(function (L) { return (T.h[L] && T.h[L].n) || 0; }));
+      if (n >= 200) { var w = function (L) { var x = T.h[L]; return x.b < x.a ? '<span class="k15-up">ahead</span>' : '<span class="k15-dn">behind</span>'; }; sofar = ' So far it is ' + w(2) + ' with 2 minutes left, ' + w(5) + ' with 5 and ' + w(10) + ' with 10.'; } }
+    if (n >= need) { var ok = T.h[5].b < T.h[5].a && T.h[2].b < T.h[2].a && T.h[10].b <= T.h[10].a * 1.005; if (!ok) return '<b>Sharper version tested on ' + n + ' new rounds: it did not win</b>, so the read stays as it is.' + sofar + ' '; }
+    return '<b>Sharper version in test:</b> ' + why + '. Past test (6,421 Bitcoin rounds): fewer misses with 5 and 2 minutes left in 6 of 6 periods, a tie with 10 left. With 2 minutes left the read on screen said 75% where 86% happened; the sharper one said 75% where 78% happened. Now both run on every round: ' + n + ' of ' + need + ' new rounds checked.' + sofar + ' It takes over by itself only if it wins on those new rounds. Kalshi\'s own price was still the most accurate of the three. '; }
   function head() { var now = Date.now() / 1000, end = Math.ceil(now / 900) * 900, s = Math.max(0, Math.round(end - now)), mm = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2), age = B && B.t ? Math.round(now - B.t) : null;
     var st = state === 'wait' ? 'Waiting for the robot server to send the numbers…' : !B ? (state === 'net' ? 'Cannot reach the numbers right now. Trying again…' : 'Loading…') : age > 300 ? '<span style="color:#ff4d5e">Numbers are ' + Math.round(age / 60) + ' min old</span>' : 'Updated ' + (age < 60 ? age + ' s' : Math.round(age / 60) + ' min') + ' ago';
     return { mm: mm, st: st }; }
@@ -68,5 +75,5 @@
     draw(); loadGroups(); setTimeout(loadLive, 1500); setInterval(tick, 1000); setInterval(loadLive, 75000); setInterval(loadGroups, 6 * 3600e3);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - got > 30000) loadLive(); }); }
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount(); }
-  if (typeof module !== 'undefined') module.exports = { nextUp: nextUp };
+  if (typeof module !== 'undefined') module.exports = { nextUp: nextUp, t2Text: t2Text };
 })();
