@@ -15,7 +15,7 @@
    "size": 0.01814,
    "riskUsd": 12.65,
    "opened": 1798204520388,
-   "now": -2.05
+   "now": -5.76
   }
  ],
  "closed": [
@@ -3184,7 +3184,33 @@
       "fee": 0.09,
       "balBefore": 33.18
      },
-     "peak": 0.61
+     "peak": 0.977,
+     "hit85": 1798234684424,
+     "hit90": 1798234773532,
+     "hit95": 1798234773532
+    },
+    {
+     "k": "MAX:KXBTC15M-26DEC251645-45",
+     "rule": "MAX",
+     "day": "2026-12-25",
+     "balBefore": 1.86,
+     "why": "MAX: UP | distance model 78% up, pressure buying | Kalshi favors UP | 25% of $1.86",
+     "ticker": "KXBTC15M-26DEC251645-45",
+     "side": "yes",
+     "price": 0.7,
+     "n": 1,
+     "fee": 0.02,
+     "close": "2026-12-25T21:45:00Z",
+     "t": 1798234384418,
+     "minute": 3,
+     "shard": 2,
+     "demo": {
+      "status": "not sent: demo account is kept for the BRK test"
+     },
+     "peak": 0.977,
+     "hit85": 1798234684424,
+     "hit90": 1798234773532,
+     "hit95": 1798234773532
     }
    ],
    "closed": [
@@ -26007,10 +26033,10 @@
    "status": "transfer refused (400): {\"error\":{\"code\":\"insufficient_balance\",\"message\":\"insufficient balance\"}}"
   },
   "demoBal": {
-   "t": 1798234327825,
-   "cents": 664,
+   "t": 1798234628579,
+   "cents": 374,
    "status": "ok",
-   "okT": 1798234327825
+   "okT": 1798234628579
   },
   "demoGone": {
    "bets": 2455,
@@ -26030,10 +26056,10 @@
    "note": "closed before opened (old signal replayed); count these out of go-live checks"
   },
   "kalshiDemoBalance": {
-   "t": 1798234327825,
-   "cents": 664,
+   "t": 1798234628579,
+   "cents": 374,
    "status": "ok",
-   "okT": 1798234327825
+   "okT": 1798234628579
   },
   "kalshiDemo": {
    "bets": 3087,
@@ -26308,17 +26334,17 @@
    "2026-12-22": 3.24,
    "2026-12-23": 11.88,
    "2026-12-24": 4.99,
-   "2026-12-25": 2.41
+   "2026-12-25": 1.86
   },
   "kalshiMaxNow": {
    "run": 3,
-   "bal": 1.86,
+   "bal": 1.14,
    "settled": 1.86,
-   "reserved": 0,
-   "bets": 169,
+   "reserved": 0.72,
+   "bets": 170,
    "settledBets": 169,
    "since": 1798049883273,
-   "at": "2026-12-25T21:32:04.302Z"
+   "at": "2026-12-25T21:39:33.532Z"
   },
   "kalshiMaxRuns": [
    {
@@ -26337,7 +26363,7 @@
    }
   ],
   "ready": {
-   "at": "2026-12-25T21:32:04.302Z",
+   "at": "2026-12-25T21:39:33.532Z",
    "ready": false,
    "pass": 8,
    "of": 10,
@@ -26723,12 +26749,12 @@
    "reserved": 99.23,
    "settledBets": 922,
    "won": 623,
-   "at": "2026-12-25T21:32:04.302Z",
+   "at": "2026-12-25T21:39:33.532Z",
    "demo": {
     "start": 100.62,
     "since": 1798039033479,
     "bal": 30.24,
-    "kalshiBalance": 6.64,
+    "kalshiBalance": 3.74,
     "sent": 153,
     "open": 1,
     "settled": 152,
@@ -26777,15 +26803,15 @@
     "books": {
      "start": 100.62,
      "brk": -67.44,
-     "brkOpen": 0,
+     "brkOpen": 2.94,
      "combos": -24.74,
      "combosOpen": 0,
      "comboBets": 29,
      "comboLeft": 0.26,
      "comboDiffer": 0,
-     "expect": 8.44,
-     "kalshi": 6.64,
-     "gap": -1.8
+     "expect": 5.5,
+     "kalshi": 3.74,
+     "gap": -1.76
     }
    },
    "log": [
@@ -26848,11 +26874,11 @@
    ]
   }
  },
- "price": 49718.94,
- "updated": "2026-12-25T21:32:08.544Z",
+ "price": 49923.55,
+ "updated": "2026-12-25T21:39:37.485Z",
  "start": 500,
  "learn": {
-  "updated": "2026-12-25T21:32:08.522Z",
+  "updated": "2026-12-25T21:39:37.458Z",
   "by": {
    "signalGrade": {
     "zone A": {
@@ -27237,50 +27263,32 @@
   ]
  },
  "runner": "server",
- "serverSeen": "2026-12-25T21:32:08.572Z",
+ "serverSeen": "2026-12-25T21:39:37.539Z",
  "rules": {
   "sig": {
-   "t": 1798234324,
-   "price": 49719,
+   "t": 1798234773,
+   "price": 49924,
    "d": 1,
-   "n": 6,
-   "grade": null,
+   "n": 10,
+   "grade": "A",
    "checks": {
-    "Range break (10 min)": false,
+    "Range break (10 min)": true,
     "Momentum (3 min)": true,
-    "Continuation (2 candles)": false,
+    "Continuation (2 candles)": true,
     "Buy/sell pressure agrees": true,
-    "Real order flow 1.5x": false,
+    "Real order flow 1.5x": true,
     "Strong candle": true,
-    "Volume above average": false,
+    "Volume above average": true,
     "15m trend agrees": false,
     "1h trend agrees": true,
     "Calm market": true,
     "Not into a zone": true
    },
-   "long": 6,
-   "short": 4,
+   "long": 10,
+   "short": 5,
    "retired": "Dec 10: 150-day replay loses (1,184 trades, 41% won, -82R, every third negative)"
   },
   "hist": [
-   {
-    "t": 1798118954,
-    "d": 1,
-    "grade": "A",
-    "n": 9,
-    "price": 48587,
-    "why": [
-     "Range break (10 min)",
-     "Momentum (3 min)",
-     "Continuation (2 candles)",
-     "Buy/sell pressure agrees",
-     "Volume above average",
-     "15m trend agrees",
-     "1h trend agrees",
-     "Calm market",
-     "Not into a zone"
-    ]
-   },
    {
     "t": 1798120814,
     "d": -1,
@@ -28296,6 +28304,25 @@
      "Calm market",
      "Not into a zone"
     ]
+   },
+   {
+    "t": 1798234773,
+    "d": 1,
+    "grade": "A",
+    "n": 10,
+    "price": 49924,
+    "why": [
+     "Range break (10 min)",
+     "Momentum (3 min)",
+     "Continuation (2 candles)",
+     "Buy/sell pressure agrees",
+     "Real order flow 1.5x",
+     "Strong candle",
+     "Volume above average",
+     "1h trend agrees",
+     "Calm market",
+     "Not into a zone"
+    ]
    }
   ]
  },
@@ -28392,7 +28419,7 @@
   "2026-12-22": 3.24,
   "2026-12-23": 11.88,
   "2026-12-24": 4.99,
-  "2026-12-25": 2.41
+  "2026-12-25": 1.86
  },
  "maxRun": {
   "run": 3,
@@ -28403,13 +28430,13 @@
  },
  "maxNow": {
   "run": 3,
-  "bal": 1.86,
+  "bal": 1.14,
   "settled": 1.86,
-  "reserved": 0,
-  "bets": 169,
+  "reserved": 0.72,
+  "bets": 170,
   "settledBets": 169,
   "since": 1798049883273,
-  "at": "2026-12-25T21:32:04.302Z"
+  "at": "2026-12-25T21:39:33.532Z"
  },
  "finishedSkipped": 4,
  "newsSkipped": 7,
@@ -29872,12 +29899,12 @@
   "reserved": 99.23,
   "settledBets": 922,
   "won": 623,
-  "at": "2026-12-25T21:32:04.302Z",
+  "at": "2026-12-25T21:39:33.532Z",
   "demo": {
    "start": 100.62,
    "since": 1798039033479,
    "bal": 30.24,
-   "kalshiBalance": 6.64,
+   "kalshiBalance": 3.74,
    "sent": 153,
    "open": 1,
    "settled": 152,
@@ -29926,15 +29953,15 @@
    "books": {
     "start": 100.62,
     "brk": -67.44,
-    "brkOpen": 0,
+    "brkOpen": 2.94,
     "combos": -24.74,
     "combosOpen": 0,
     "comboBets": 29,
     "comboLeft": 0.26,
     "comboDiffer": 0,
-    "expect": 8.44,
-    "kalshi": 6.64,
-    "gap": -1.8
+    "expect": 5.5,
+    "kalshi": 3.74,
+    "gap": -1.76
    }
   }
  },
@@ -48597,7 +48624,7 @@
  "feed": {
   "ok": true,
   "age": 0,
-  "at": "2026-12-25T21:32:04.302Z"
+  "at": "2026-12-25T21:39:33.532Z"
  },
  "lastStale": "2026-12-19T18:44:51.208Z",
  "feedLog": [
