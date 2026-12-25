@@ -940,6 +940,23 @@
   NEXT FIRST (asked him, no answer yet; it is clearly what he wants): next-round + pre-open call for EVERY follower coin and for WTI /
   Brent / natural gas / gold etc. on the board (server: per-market nextCall from Coinbase / Yahoo 1-min candles, "no call: market shut"
   when the feed is 10+ min old), each graded against Kalshi's result with its own record; check what price Kalshi's oil markets settle on.
+  DONE Dec 25 (v13.28, PR #104): THE COINS HALF OF "NEXT FIRST". scripts/next_all.mjs (createNextAll, on the server; callOf = engine.js
+  nextCall on each coin's own Coinbase 15m / 1h / 1m candles, all 9 coins): early look about once a minute, frozen between 1:15 and 0:05
+  left (f = 1), frozen call = 'pre' of the round while it runs, graded against KALSHI'S result (one request, 4 ticker endings per coin,
+  from 90 s after the close, dropped + counted 'lost' after 45 min), record per coin / grade in board.nx (kalshi_flow.json on 'live';
+  restart keeps record + waiting calls). live15.js allBox "OUR CALL · EVERY COIN" (count line "NEXT ROUND: 7 of 9 coins DOWN", row per
+  coin, record, past test from data/next_all_test.json). Past test research/next_all/test.mjs (data: fetch_coin.mjs per coin, 62 days asked,
+  53 came; bar fixed first: 500 bets, +1.0c, 3 of 3 thirds, t 3): 44,597 rounds, right 51.4% (52.4 / 51.0 / 51.0), grade A 53.6% (54.1 /
+  52.9 / 53.8), money at Kalshi's price after minute 1 + fee: all -1.66c, A +0.04c, B -1.75c, C -2.10c, control -2.61c; 9 of 9 agree
+  52.4%, -0.98c; per coin 50.0% (BNB) - 52.5% (ETH); NEAR A +2.47c on 522 (t 1.2, luck level). NOTHING PASSES: a lean, said in the box.
+  Selftest 284. NOT nightly: the past test is one-off (9 coins x 3 min of fetching); the live record grades itself.
+  NEXT check: board.nx on 'live' has t fresh, coins.*.next every minute, f = 1 in the last minute, rec.n grows by 9 a round (about 860 a
+  day); if rec.n stays 0 after 2 rounds read the server log line "every-coin call" (Coinbase refusing 9-27 reads a minute, or the
+  Kalshi ticker endings). HYPE / ZEC trade thinly on Coinbase (minutes without a candle): no call when 10+ min quiet.
+  STILL OPEN from "NEXT FIRST": WTI / Brent / natural gas / gold etc. Need (1) what Kalshi's commodity 15-minute markets settle on,
+  (2) a live feed: Yahoo futures (CL=F ...) reachable but check meta 'exchangeDataDelayedBy' (a 10-minute delay makes a 1:00-left call
+  impossible; then no call is the honest answer), markets were shut Dec 25 so nothing could be checked live. createNextAll takes any
+  candle reader (opt.getC), so a second list with its own reader is a small step once the feed is real.
   NEXT (his priority now, in order): (a) check board.brk on 'live' changes state through a round (wait -> looking -> call / skip) and the
   box shows on his phone; (b) GRADE THE CALL AS A CALL: per grade / per confluence set / per price paid on the full 921 (robot.json keeps
   only ~226: add a compact permanent ledger of every BRK call { t, side, grade, checks, brk, price, result } so the box can say "this exact
@@ -1080,3 +1097,4 @@
 - Dec 25 (2nd run, 11:14 UTC): all alive (kalshi_flow 11:13 UTC, robot.json 11:07 UTC, sports robot 09:32 UTC OK: h2h + prob for Dec 25 (5 games), injury log + trial files 09:33 UTC, news 10:59 UTC, learn Dec 24 16:37 UTC OK, selftest PASS 272 before / 273 after). Open PRs #2 / #6 / #7 old, left. Did T2 NEXT 4 (legs moving together, v13.24, PR #100): not kept, legs barely linked. Next run: NOT T2 again: T6 second Coinbase signal, T3, or T1 NEXT; check test.together shows in prob_tickets.json and the 15-minute shadow count (v13.21) grows.
 - Dec 25 (3rd run, 18:14 UTC): all alive (kalshi_flow 18:13 UTC, robot.json 18:09 UTC, sports robot 17:40 UTC OK: h2h + prob + tickets for Dec 25 (5 games), test.together present, 15-minute shadow count 558 rounds (b ahead at 2 and 5 min so far), lead lab MG 'confirming' +1.7c (389 windows), hour lab 64 hours, selftest PASS 273 before / 276 after). Open PRs #2 / #6 / #7 old, left. Did T2 / T7 waiting orders on Kalshi player lines (v13.25, PR #101): no edge, fills are the bad ones. Next run: NOT T2 / T7 again: T6 second Coinbase signal or T3 (MG follow stage verdict; if CONFIRMED the next step is demo orders with Salim's OK), T1 injury log first grades (Dec 26).
 - Dec 25 (same session, Salim live ~21:20 UTC): he wants a PREDICTION on the 15-minute board, not Kalshi's number. Shipped OUR CALL box (v13.26, PR #102, see T8) + tested a candle-confluence model (adds nothing, not used). Server restarted on the merge at 21:27 UTC (minute 12), board.brk live at 21:30. Next run: T8 NEXT (a)-(b) first.
+- Dec 25 (4th run, 22:14 UTC): all alive (kalshi_flow 22:13 UTC, robot.json 22:02 UTC, sports robot 21:51 UTC OK: h2h + prob for Dec 25 (5 games), selftest PASS 280 before / 284 after). Open PRs #2 / #6 / #7 old, left. Did T8 (mid-build, Salim's top ask): our call for every coin (v13.28, PR #104): past test says lean only (51.4%, grade A 53.6%, about break-even). Next run: check board.nx fills and grades; then NOT T8 unless broken: T1 injury log first grades (Dec 26) or T6 second Coinbase signal or T3 MG follow verdict; T8 commodities need a real live feed first (weekday).

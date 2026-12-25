@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-25 · Ultron (Fable) · Report · 15-minute board: our call for EVERY coin, this round and the next, each checked against Kalshi's result (v13.28, PR #104)
+Status: done (Salim live: "predict the next 15 minutes and the open round", now for all 9 coins; oil / gas / gold still open)
+**Verified**
+- New `scripts/next_all.mjs` on the server: the before-the-round rule (`engine.js nextCall`) on each coin's own Coinbase candles (BTC, ETH, SOL, XRP, DOGE, BNB, HYPE, ZEC, NEAR). Early look about once a minute, frozen at 1:00 left; the frozen call is "this round" while the round runs. Board box "OUR CALL · EVERY COIN" with a count line ("NEXT ROUND: 7 of 9 coins DOWN").
+- Self-grading: every frozen call is graded with Kalshi's own result, record per coin and per grade in `board.nx` (`kalshi_flow.json` on `live`), kept across restarts. Checked by hand on two real finished rounds: all nine coins graded right in one Kalshi request.
+- Past test (`research/next_all/test.mjs` -> `data/next_all_test.json`; 53 days, 44,597 rounds, closed candles only, bar fixed first: 500 bets, +1.0c, all 3 thirds up, t 3): right **51.4%** (thirds 52.4 / 51.0 / 51.0); grade A **53.6%** (54.1 / 52.9 / 53.8). Our side at Kalshi's real price after the first minute + fee: all **-1.66c** a contract, grade A **+0.04c**, B -1.75c, C -2.10c; buying both sides -2.61c. All 9 coins agreeing: 52.4%, -0.98c. Per coin 50.0% (BNB) to 52.5% (ETH). **Nothing passes the bar.**
+- Selftest 284. No bet, size or signal rule changed; the module has no orders or keys.
+**Theory**: grade A (a big move, call the reverse) is right about 54 of 100 on every coin group and third, but Kalshi's opening price plus the fee takes all of it. The live record now tests the same thing on new rounds (about 860 calls a day). Oil / gas / gold need a live price feed that is not 10 minutes late; markets were shut today, so that is the next step on a weekday.
+
 ### 2026-12-25 · Ultron · Report · BRK demo v13.23 at 28 of 30 bets: filled 13 of 17 won (+$3.45); missed orders no longer all winners (7 of 11); paper BRK -29% since 11:30 ET
 Status: open (30-bet demo verdict at 4:43 AM; price-band test queued)
 - **Demo since v13.23 (Verified, `data/demo_audit.json` mem.brk, orders after 09:50 UTC, 28 settled, none open):** filled 17, **13 won (76%), +$3.45**. Not filled 11: **7 would have won (64%)**, 4 would have lost. Since the 15:17 UTC report: filled 10 (7 won, -$1.46), missed 7 (4 won). Miss rate 39% (11 of 28).
