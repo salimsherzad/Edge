@@ -155,7 +155,9 @@ try { let prev = null; if (TOKEN) { try { const j = await gh('contents/data/kals
 // OUR CALL on the board (v13.26, Salim Dec 25: "predict the close from our own confluences, not Kalshi's price"): the robot's BRK call for this
 // round + its record, read from the robot's own file on this disk at every board save (scripts/brk_call.mjs; read only, never throws).
 let BRKCALL = null; try { BRKCALL = (await import('../scripts/brk_call.mjs')).brkCall; } catch (e) { log('brk call failed to load', e.message); }
-function brkBoard() { try { if (!BRKCALL) return null; return BRKCALL(JSON.parse(fs.readFileSync(new URL('../data/robot.json', import.meta.url), 'utf8')), Date.now()); } catch (e) { return null; } }
+function brkBoard() { try { if (!BRKCALL) return null; const o = BRKCALL(JSON.parse(fs.readFileSync(new URL('../data/robot.json', import.meta.url), 'utf8')), Date.now());
+    try { const ev = (JSON.parse(fs.readFileSync(new URL('../data/news_cal.json', import.meta.url), 'utf8')).events || []).map(e => ({ t: Date.parse(e.t) / 1000, keys: e.keys, tier: e.tier })).filter(e => e.t > Date.now() / 1000 - 900 && e.t < Date.now() / 1000 + 3 * 3600).sort((a, b) => a.t - b.t)[0]; if (ev) o.news = ev; } catch (e) { } // v13.27: a scheduled US report inside 3 hours
+    return o; } catch (e) { return null; } }
 let BD = null; try { let prevB = null; if (TOKEN) { try { const j = await gh('contents/data/kalshi_flow.json?ref=live'); if (j && j.content) prevB = JSON.parse(Buffer.from(j.content, 'base64').toString()).board || null; } catch (e) { } } // keeps the own-read record across restarts
   BD = (await import('../scripts/kalshi15_board.mjs')).createBoard({ prev: prevB }); log('15-minute board on: every 10s'); } catch (e) { log('15-minute board failed to start', e.message); }
 if (BD) (async () => { await sleep(12e3); for (;;) { const t0 = Date.now(); try { await Promise.race([BD.tick(), new Promise((_, rej) => setTimeout(() => rej(new Error('board tick timed out')), 60e3))]); } catch (e) { log('15-minute board error', String(e && e.message || e).slice(0, 160)); }
