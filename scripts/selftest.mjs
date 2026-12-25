@@ -1299,7 +1299,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!js.includes('This part is NOT a prediction')) throw new Error('the position part must say it is not the prediction');
     const srv = fs.readFileSync('server/run.mjs', 'utf8'), rb = fs.readFileSync('scripts/robot.mjs', 'utf8'), lib = fs.readFileSync('scripts/brk_call.mjs', 'utf8');
     if (!srv.includes("import('../scripts/brk_call.mjs')") || !srv.includes('brk: brkBoard()') || !rb.includes('ask, why, t: now }') || /fetch\(|writeFile|demoOrder/.test(lib)) throw new Error('server board carries the call; the reader only reads');
-    if (!fs.readFileSync('index.html', 'utf8').includes('live15.js?v=1327') || !fs.readFileSync('live15.html', 'utf8').includes('live15.js?v=1327')) throw new Error('pages must load the new board script'); });
+    if (!fs.readFileSync('index.html', 'utf8').includes('live15.js?v=1328') || !fs.readFileSync('live15.html', 'utf8').includes('live15.js?v=1328')) throw new Error('pages must load the new board script'); });
   t('next-round call on the board: early look all round, frozen call, pre-open call for the open round, news line, record', () => {
     const R0 = 1798233300000, w = R0 / 1000, nxe = (W, d, g, r) => ({ w: W, d, g, mv: 0.6, rsi: 44, st15: -1, st60: 1, str: 0, vp: -0.3, zone: 1, why: 'medium move', r });
     const L = { kalshi: { lab: { open: [], closed: [] } }, nxLog: [nxe(w, -1, 'A', null)], nxNow: { ...nxe(w + 900, 1, 'B', null), t: R0 + 200e3, final: 0 }, nextCallSum: { n: 1148, rate: 0.51, last50: 0.56, A: { n: 121, won: 58 }, B: { n: 723, won: 367 }, C: { n: 304, won: 160 } } };
@@ -1319,4 +1319,40 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const J = JSON.parse(fs.readFileSync('research/kalshi15_own/call_test_results.json', 'utf8')); if (!(J.rounds > 5000) || J.parts !== 6 || !J.left[14] || !J.left[5]) throw new Error('call_test_results.json shape');
     for (const L of Object.keys(J.left)) { const m = J.left[L].money; if (m.pass && !(m.bets >= 200 && m.ev >= 0.01 && m.up >= 4 && m.t >= 2 && m.ev > m.ctl)) throw new Error('a passing horizon must meet the bar'); }
     if ((J.replace || J.pass.length) ? false : /call_lib|callUp/.test(fs.readFileSync('scripts/kalshi15_board.mjs', 'utf8') + fs.readFileSync('live15.js', 'utf8'))) throw new Error('a model that did not pass must not be on the board'); }); }
+// v13.28 OUR CALL FOR EVERY COIN (scripts/next_all.mjs -> board.nx -> live15.js allBox): early look, frozen call, Kalshi grading, record.
+{ const Nx = await import('./next_all.mjs'), W0 = 1798233300, base = gen(60 * 80, 60, 500, 0.4, W0 - 60 * 60 * 70); let clock = W0 + 300, err = null; const st = {};
+  const aggT = g => { const o = []; let c = null; for (const b of base) { if (b.t > clock) break; const k = Math.floor(b.t / g) * g; if (!c || c.t !== k) { if (c) o.push(c); c = { ...b, t: k }; } else { c.h = Math.max(c.h, b.h); c.l = Math.min(c.l, b.l); c.c = b.c; c.v += b.v; } } if (c) o.push(c); return o.slice(-300); };
+  const kal = []; const mk = opt => Nx.createNextAll({ now: () => clock * 1000, gap: 0, getC: async (k, g) => k === 'ZEC' ? aggT(g).filter(b => b.t < clock - 3000) : aggT(g), get: async u => { kal.push(u); return { markets: Nx.COINS.map(x => ({ ticker: x.s + '-26DEC25XXXX-00', close_time: new Date((W0 + 1800) * 1000).toISOString(), result: x.k === 'ETH' ? 'no' : 'yes' })) }; }, ...opt });
+  try { const N = mk({}); await N.tick(); st.early = N.state();
+    clock = W0 + 840; await N.tick(); st.frozen = N.state();
+    clock = W0 + 930; await N.tick(); st.open = N.state();
+    clock = W0 + 1850; await N.tick(); st.late = N.state(); st.kal0 = kal.length; // round W0+900 closed 50 s ago: too early to ask Kalshi; the look for round W0+1800 was never frozen
+    clock = W0 + 1800 + 995; await N.tick(); st.graded = N.state(); st.kal1 = kal.length;
+    const N2 = mk({ prev: st.graded }); st.again = N2.state(); } catch (e) { err = e; }
+  t('every-coin call: early look, frozen at 1:00 left, this round = the frozen call, only frozen calls graded with Kalshi\'s result, restart keeps the record', () => {
+    if (err) throw err; const ks = Nx.COINS.map(x => x.k); if (ks.length !== 9 || ks[0] !== 'BTC') throw new Error('nine coins');
+    const e = st.early.coins.BTC; if (!e.next || e.next.f !== 0 || e.next.w !== W0 + 900 || e.pre || e.pend.length) throw new Error('early look: not final, nothing waiting for a grade');
+    if (st.early.coins.ZEC.next) throw new Error('a coin with no trade for 10 minutes gets no call');
+    const f = st.frozen.coins.BTC; if (!f.next || f.next.f !== 1 || f.next.w !== W0 + 900) throw new Error('frozen at 1:00 left');
+    const o = st.open.coins.BTC; if (!o.pre || o.pre.w !== W0 + 900 || o.pre.d !== f.next.d || o.pend.length !== 1 || !o.next || o.next.w !== W0 + 1800 || o.next.f !== 0) throw new Error('the frozen call becomes this round\'s call and waits for its grade');
+    const l = st.late.coins.BTC; if (l.pre || l.pend.length !== 1 || st.kal0 !== 0 || l.rec.n !== 0) throw new Error('an early look that was never frozen is not a call and is never graded; no grade before Kalshi can have a result');
+    const g = st.graded.coins, b = g.BTC, et = g.ETH; if (b.rec.n !== 1 || b.pend.length || b.rec.w !== (f.next.d > 0 ? 1 : 0) || b.last !== (f.next.d > 0 ? 'w' : 'l') || b.rec[f.next.g][0] !== 1) throw new Error('graded once with Kalshi\'s result (yes = UP)');
+    if (et.rec.n !== 1 || et.rec.w !== (st.frozen.coins.ETH.next.d < 0 ? 1 : 0) || g.ZEC.rec.n !== 0 || st.kal1 !== 1) throw new Error('each coin graded on its own market, one Kalshi request');
+    if (st.again.coins.BTC.rec.n !== 1 || st.again.since !== st.graded.since) throw new Error('restart keeps the record');
+    const c1 = base.filter(x => x.t <= W0 + 300), fut = base.filter(x => x.t <= W0 + 900), a15 = (clock = W0 + 300, aggT(900)), a60 = aggT(3600), A = Nx.callOf(a15, a60, c1, W0 + 300), B2 = Nx.callOf(a15, a60, fut, W0 + 300);
+    if (!A || JSON.stringify(A) !== JSON.stringify(B2)) throw new Error('candles after the reading time must not change the call');
+    const C = { rec: { n: 0, w: 0, A: [0, 0], B: [0, 0], C: [0, 0] }, last: '' }; Nx.addResult(C, { d: 1, g: 'A' }, true); Nx.addResult(C, { d: 1, g: 'B' }, false); if (C.rec.n !== 2 || C.rec.w !== 1 || C.rec.A[1] !== 1 || C.rec.B[1] !== 0 || C.last !== 'wl') throw new Error('record maths'); });
+  t('every-coin call on the board: next-round count, this round, record, honest past test, wired, read only', () => {
+    const js = fs.readFileSync('live15.js', 'utf8'), mod = { exports: {} }; new Function('module', js)(mod); const now = Math.round(Date.now() / 1000), end = Math.ceil(now / 900) * 900, T = JSON.parse(fs.readFileSync('data/next_all_test.json', 'utf8'));
+    const c = (d, g, w, f) => ({ w, d, g, mv: d > 0 ? -1.4 : 0.7, rsi: 55, st15: 1, st60: 1, str: 0, vp: 0, zone: 0, f, t: now }), coins = {}; Nx.COINS.forEach((x, i) => { coins[x.k] = { rec: { n: 40, w: 22, A: [10, 6], B: [20, 11], C: [10, 5] }, last: 'wl', pre: c(1, 'B', end - 900, 1), next: c(i < 7 ? -1 : 1, i ? 'B' : 'A', end, 0), pend: [] }; });
+    mod.exports._set({ t: now, rows: [], nx: { t: now, since: '2026-12-25', lost: 0, coins } }, { rows: [] }, T); let h = mod.exports.allBox();
+    if (!h.includes('OUR CALL · EVERY COIN') || !h.includes('NEXT ROUND: 7 of 9 coins ▼ DOWN') || !h.includes('Dogecoin') || !h.includes('right 55 of 100 (40)') || !h.includes('198 of 360') || !h.includes('early look') || !h.includes('after a big move down') || !h.includes('lean, not a bet') || !h.includes('Past test')) throw new Error('box: count, coins, record, past test, lean');
+    mod.exports._set({ t: now, rows: [], nx: { t: now - 400, since: '2026-12-25', coins } }, { rows: [] }, T); if (mod.exports.allBox().includes('▼ DOWN')) throw new Error('numbers older than 5 minutes must not show a call');
+    mod.exports._set({ t: now, rows: [] }, { rows: [] }, T); if (mod.exports.allBox() !== '') throw new Error('no data = no box');
+    if (!(T.rounds > 40000) || !T.all || !T.grades.A || Object.keys(T.coins).length !== 9 || T.bar.bets !== 500 || T.bar.per !== 0.01) throw new Error('past test file shape');
+    for (const s of [T.all, ...Object.values(T.grades), ...Object.values(T.coins), ...Object.values(T.agree)]) if (s.pass && !(s.bets >= 500 && s.per >= 0.01 && s.perThirds.every(v => v > 0) && s.t >= 3)) throw new Error('a passing group must meet the bar');
+    const srv = fs.readFileSync('server/run.mjs', 'utf8'), lib = fs.readFileSync('scripts/next_all.mjs', 'utf8');
+    if (!srv.includes("import('../scripts/next_all.mjs')") || !srv.includes('nx: NX.state()') || !srv.includes('PREVNX = (prevB && prevB.nx)') || !js.includes('allBox() +') || !js.includes('data/next_all_test.json')) throw new Error('server + board wired');
+    if (/method:\s*'POST'|writeFile|demoOrder|KALSHI_|process\.env/.test(lib)) throw new Error('the every-coin call only reads: no orders, no keys, no files');
+    if (!T.pass.length && /next_all/.test(fs.readFileSync('scripts/robot.mjs', 'utf8'))) throw new Error('a lean that did not pass must not reach the robot\'s bets'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
