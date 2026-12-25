@@ -2,6 +2,20 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## Candle-confluence call for the 15-minute close `kalshi15_own/call_test.mjs` (Dec 25, v13.26) — adds nothing, not on the board
+`node research/kalshi15_own/call_test.mjs` -> kalshi15_own/call_test_results.json (model: kalshi15_own/call_lib.mjs). Salim: "predict the close from all the
+confluences, not where the market is". Logistic model on the coin's own 1-minute candles: position vs target (the old read), momentum 1 / 3 / 5 / 15 min,
+hour and 4-hour trend, the last two rounds' results, signed volume burst, place in the hour's range. No Kalshi price inside. Rules fixed first:
+6,421 Bitcoin rounds Sep 28 - Dec 4 in 6 parts, part 1 teaches, parts 2-6 are called with weights from earlier parts only (5,353 rounds scored),
+one fit per minutes-left; replaces the old read only if lower squared miss in 4 of 5 parts at 14, 10 and 5 min; money test = our call 5+ points
+above ask + fee -> paper bet, pass = 200+ bets, +1.0c, 4 of 5 parts, t >= 2, ahead of the other side.
+Squared miss call / old read / Kalshi middle: 14 min 0.2344 / 0.2344 / 0.2330; 10 min 0.1940 / 0.1941 / 0.1924; 5 min 0.1330 / 0.1319 / 0.1291;
+3 min 0.0991 / 0.0979 / 0.0937. Ahead of the old read in 2 / 3 / 2 / 1 / 0 / 2 of 5 parts (14 / 12 / 10 / 7 / 5 / 3 min); ahead of Kalshi 0-2 of 5.
+Rounds where the call and Kalshi lean to different sides: call right 49.7 / 46.3 / 46.3 / 43.8 / 40.3 / 39.1%. Money test, cents a contract:
+-0.5 / -2.4 / -2.2 / -1.3 / -3.7 / -0.6 (396-912 bets each), none passes. Fitted weights besides position are all near zero (largest 0.17).
+So candle momentum / trend / last-round confluences do not predict the close beyond "where the price is now", and the price already has that.
+What IS on the board as "our call" is the robot's BRK rule (zones + pressure + candles + trend), with its live record (scripts/brk_call.mjs).
+
 ## Waiting orders on Kalshi player lines `kalshi_rest_props/test.mjs` (Dec 25, v13.25) — no price group passed
 `node research/kalshi_rest_props/fetch.mjs && node research/kalshi_rest_props/test.mjs` -> kalshi_rest_props/results.json + data/sports/rest_props_test.json
 (nightly in learn.yml; day files data/sports/rest_props_days/DATE.json.gz, written once per game day). Public Kalshi data, no key.
