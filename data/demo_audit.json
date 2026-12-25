@@ -1,26 +1,26 @@
 {
- "updated": "2026-12-25T22:08:16.301Z",
+ "updated": "2026-12-25T22:38:14.436Z",
  "since": "2026-12-23T15:17:13.479Z",
  "start": 100.62,
- "balance": 0.22,
+ "balance": 11.22,
  "fills": 181,
  "taker": 108,
  "markets": 163,
- "settled": 161,
+ "settled": 163,
  "open": {
-  "n": 2,
-  "usd": 6.42
+  "n": 0,
+  "usd": 0
  },
- "expect": 0.21,
+ "expect": 11.21,
  "ownGap": 0.01,
  "kalshi": {
-  "brk": -67.39,
+  "brk": -62.81,
   "combo": -24.74,
   "other": -2,
   "fees": 8.9
  },
  "books": {
-  "brk": -67.39,
+  "brk": -62.81,
   "combo": -24.74
  },
  "diff": {
@@ -31,20 +31,44 @@
   "total": -2
  },
  "counts": {
-  "match": 159,
+  "match": 161,
   "price": 0,
   "differ": 0,
   "unknown": 2,
   "missing": 0,
-  "waiting": 1
+  "waiting": 0
  },
  "fixed": {
-  "n": 121,
-  "usd": 16.9,
+  "n": 123,
+  "usd": 16.89,
   "adopted": 11,
   "adoptedUsd": -1.42
  },
  "mk": {
+  "KXBTC15M-26DEC251715-15": {
+   "cls": "brk",
+   "side": "yes",
+   "n": 6,
+   "cost": 3.42,
+   "fee": 0.1,
+   "k": 2.48,
+   "orders": [
+    "01a2af39-c6e8-7296-9e60-da15fd78680f"
+   ],
+   "t": 1798237349033
+  },
+  "KXBTC15M-26DEC251645-45": {
+   "cls": "brk",
+   "side": "yes",
+   "n": 5,
+   "cost": 2.9,
+   "fee": 0,
+   "k": 2.1,
+   "orders": [
+    "01a2af1e-4bc0-7307-872f-8f09a1f38d1f"
+   ],
+   "t": 1798237349033
+  },
   "KXBTC15M-26DEC251630-30": {
    "cls": "brk",
    "side": "no",
@@ -1641,22 +1665,36 @@
  "note": "Kalshi demo account, read only. kalshi = money by Kalshi's own fill + settlement records; books = what the robot wrote; diff = kalshi - books; ownGap = balance - (start + everything Kalshi lists): not 0 means money moved that is no bet (a top-up, a transfer).",
  "mem": {
   "brk": {
-   "KXBTC15M-26DEC251715-15": {
+   "KXBTC15M-26DEC251730-30": {
     "pnl": 0,
     "filled": 0,
     "cost": 0,
+    "ids": [],
+    "done": 1,
+    "t": 1798237026262,
+    "n": 5,
+    "side": "yes",
+    "won": 0,
+    "price": 0.65
+   },
+   "KXBTC15M-26DEC251715-15": {
+    "pnl": 2.48,
+    "filled": 6,
+    "cost": 3.3600000000000003,
     "ids": [
      "01a2af39-c6e8-7296-9e60-da15fd78680f"
     ],
-    "done": 0,
+    "done": 1,
     "t": 1798236126128,
     "n": 6,
     "side": "yes",
-    "won": null,
+    "won": 1,
+    "k": 1,
+    "fix": -0.05,
     "price": 0.56
    },
    "KXBTC15M-26DEC251645-45": {
-    "pnl": 2.06,
+    "pnl": 2.1,
     "filled": 5,
     "cost": 2.8499999999999996,
     "ids": [
@@ -1667,6 +1705,8 @@
     "n": 5,
     "side": "yes",
     "won": 1,
+    "k": 1,
+    "fix": 0.04,
     "price": 0.57
    },
    "KXBTC15M-26DEC251630-30": {
