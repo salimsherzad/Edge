@@ -12,6 +12,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { commitFiles, blobSha } from '../scripts/gh_commit.mjs';
+import { demoPrint, demoOrderNew } from '../scripts/demo_save.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const env = process.env;
@@ -197,7 +198,7 @@ process.on('unhandledRejection', e => log('unhandled rejection', String(e && e.m
 // ALWAYS). At most one restart per 20 minutes, so it can never become a restart loop.
 let lastPass = Date.now(); setInterval(() => { if (Date.now() - lastPass > 20 * 60e3) { log('STALL GUARD: no robot pass finished in 20 minutes; stopping so the server is started again'); process.exit(1); } }, 60e3).unref();
 for (;;) { try {
-  const t0 = Date.now(), before = fingerprint(read('data/robot.json'));
+  const t0 = Date.now(), L0 = read('data/robot.json'), before = fingerprint(L0), demoBefore = demoPrint(L0);
   await briefTick();
   await kalshiTargetTick();
   const r = await run('scripts/robot.mjs');
@@ -205,6 +206,11 @@ for (;;) { try {
   const L = read('data/robot.json');
   if (L) { L.runner = 'server'; L.serverSeen = new Date().toISOString(); fs.writeFileSync(path.join(ROOT, 'data/robot.json'), JSON.stringify(L, null, 1) + '\n'); }
   if (r.out && r.out !== lastPrint) { log(r.out.split('\n').at(-1)); lastPrint = r.out; }
+  // DEMO ORDER SAVE (v13.22): a Kalshi demo order that just went out is saved to GitHub NOW, before the slower steps below. A restart
+  // (code merge = redeploy, or Railway's own) starts again from GitHub's copy; until now that copy could be 15 minutes old and the order was
+  // forgotten (2 cases Dec 24-25). Data files only, so it can never cause a redeploy; at most one save per order.
+  let earlySave = 0;
+  if (TOKEN && demoOrderNew(demoBefore, L)) { try { await push('demo order'); earlySave = Date.now(); lastSave = earlySave; log('demo order saved to GitHub at once'); } catch (e) { log('demo order save failed', String(e && e.message || e).slice(0, 160)); } }
   if (HAS_KEYS && Date.now() - lastConnect > CONNECT_EVERY) { const c = await run('scripts/connect.mjs', { CONNECT_OUT: 'data/connect_server.json' }); if (c.code !== 0) log('connection check failed', c.out.slice(-300)); lastConnect = Date.now(); }
   // STRATEGY LAB (v10.9): practice-only experiments on every timeframe, each with its own fake $500 (scripts/lab.mjs).
   const labBefore = labPrint(read('data/lab.json')); const lr = await run('scripts/lab.mjs');
@@ -227,6 +233,7 @@ for (;;) { try {
   // 5 minutes after a start; otherwise every SAVE minutes. Keeps GitHub Pages under its ~10 builds/hour.
   const tradeChanged = fingerprint(L) !== before, labDue = labChanged && Date.now() - lastLabSave > 5 * 60e3, warm = Date.now() - START > 5 * 60e3;
   const changed = tradeChanged || (warm && labDue);
+  if (earlySave && changed) await sleep(Math.max(0, 20e3 - (Date.now() - earlySave))); // never two commits inside Railway's ~10-second check
   if (TOKEN && (changed || (warm && Date.now() - lastSave > SAVE))) { await push(tradeChanged ? 'trade' : ''); lastSave = Date.now(); lastLabSave = Date.now(); if (SC) { SC.clean(); lastScalpSave = Date.now(); } if (changed) log('change saved to GitHub'); }
   lastPass = Date.now();
   await sleep(Math.max(1000, CHECK * (fails > 3 ? 4 : 1) - (Date.now() - t0)));

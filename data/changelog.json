@@ -1,5 +1,15 @@
 [
  {
+  "date": "Dec 25",
+  "title": "Demo orders are now saved the second they go out, so a server restart can no longer forget one (v13.22)",
+  "items": [
+   "What went wrong: twice since yesterday (the 5:15 PM and 11:15 PM New York rounds) the robot sent a demo bet to Kalshi and the server restarted a few minutes later, before its next save. The restarted server did not know about the bet.",
+   "Nothing was lost: the bet-by-bet check with Kalshi found both bets after they were paid and took them into the books (+$0.42 and -$3.13). But for up to 15 minutes there was a bet nobody was watching.",
+   "Fix: the moment a demo order goes out, the server now saves it to GitHub right away, before doing anything else. A restart then starts with the bet already in its books.",
+   "Why the server restarts: every code update restarts it (that explains the first case); the second restart had no update behind it, cause not known yet. Safety fix only: no bet rule or size changed. This must stay clean for a few days before any real-money talk."
+  ]
+ },
+ {
   "date": "Dec 24",
   "title": "15-minute board: a sharper version of our own read is now tested on every round and takes over by itself if it wins (v13.21)",
   "items": [
@@ -187,16 +197,6 @@
    "Tested: skip Crowd shorts right on a 1-hour demand that held 4+ times (and longs right under such a supply). Rejected: those trades actually made money (+$10 a trade on 186).",
    "Tested: skip Crowd trades when the market is quiet (idea from trend-following studies). Rejected: the quiet-market trades were the good ones (+$45 a trade vs -$69).",
    "New in the Lab: 'Crowd, quiet markets only'. It was found after looking, so it only counts on new trades from today. The robot and the Crowd card rules did not change."
-  ]
- },
- {
-  "date": "Dec 23",
-  "title": "College basketball now has the head-to-head cards too (v13.02)",
-  "items": [
-   "Sports > NCAAB > \"Head-to-head · today\": for today's men's college games, each team's 7 players with the most minutes. For each: his last games against this opponent, his last 5 games, his season, started or bench, his main job (scorer / rebounder / passer), the targets he reached in all but one game, and what changed (starting now, more or fewer minutes lately, just back after missing games, a regular teammate not playing, what the opponent allows, the sportsbook line).",
-   "College teams meet rarely, so many players have no earlier game against today's opponent; the card says so plainly. Conference games (like Georgetown at UConn today) do have 3-5 earlier games.",
-   "It fills itself: the robot fetches only the box scores it still misses for today's teams and keeps them. On busy days top-25 teams get their cards first, the rest in the next runs. First day: 10 games, 140 players, 272 box scores.",
-   "Facts to look at, not picks. No college note has been tested on past games yet (the NBA and NHL ones have); the box says so."
   ]
  }
 ]
