@@ -1316,7 +1316,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!js.includes('This part is NOT a prediction')) throw new Error('the position part must say it is not the prediction');
     const srv = fs.readFileSync('server/run.mjs', 'utf8'), rb = fs.readFileSync('scripts/robot.mjs', 'utf8'), lib = fs.readFileSync('scripts/brk_call.mjs', 'utf8');
     if (!srv.includes("import('../scripts/brk_call.mjs')") || !srv.includes('brk: brkBoard()') || !rb.includes('ask, why, t: now }') || /fetch\(|writeFile|demoOrder/.test(lib)) throw new Error('server board carries the call; the reader only reads');
-    if (!fs.readFileSync('index.html', 'utf8').includes('live15.js?v=1336') || !fs.readFileSync('live15.html', 'utf8').includes('live15.js?v=1336')) throw new Error('pages must load the new board script'); });
+    if (!fs.readFileSync('index.html', 'utf8').includes('live15.js?v=1337') || !fs.readFileSync('live15.html', 'utf8').includes('live15.js?v=1337')) throw new Error('pages must load the new board script'); });
   t('next-round call on the board: early look all round, frozen call, pre-open call for the open round, news line, record', () => {
     const R0 = 1798233300000, w = R0 / 1000, nxe = (W, d, g, r) => ({ w: W, d, g, mv: 0.6, rsi: 44, st15: -1, st60: 1, str: 0, vp: -0.3, zone: 1, why: 'medium move', r });
     const L = { kalshi: { lab: { open: [], closed: [] } }, nxLog: [nxe(w, -1, 'A', null)], nxNow: { ...nxe(w + 900, 1, 'B', null), t: R0 + 200e3, final: 0 }, nextCallSum: { n: 1148, rate: 0.51, last50: 0.56, A: { n: 121, won: 58 }, B: { n: 723, won: 367 }, C: { n: 304, won: 160 } } };
@@ -1377,6 +1377,36 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!srv.includes("import('../scripts/next_all.mjs')") || !srv.includes('nx: NX.state()') || !srv.includes('PREVNX = (prevB && prevB.nx)') || !js.includes('allBox() +') || !js.includes('data/next_all_test.json')) throw new Error('server + board wired');
     if (/method:\s*'POST'|writeFile|demoOrder|KALSHI_|process\.env/.test(lib)) throw new Error('the every-coin call only reads: no orders, no keys, no files');
     if (!T.pass.length && /next_all/.test(fs.readFileSync('scripts/robot.mjs', 'utf8'))) throw new Error('a lean that did not pass must not reach the robot\'s bets'); }); }
+// v13.37 MARKET-WIDE RUN: run rule, live tag, Kalshi's real price read once, paper record, past price test file, board line.
+{ const Nx = await import('./next_all.mjs'), W0 = 1798233300, w = W0 + 900; let clock = W0 + 930, err = null; const st = {}, asked = [];
+  const coins = Object.fromEntries(Nx.COINS.map((x, i) => [x.k, { rec: { n: 0, w: 0, A: [0, 0], B: [0, 0], C: [0, 0] }, last: '', pre: null, pend: [], next: { w, d: 1, g: i === 8 ? 'B' : 'A', mv: i === 8 ? -0.7 : -1.4, rsi: 40, rd: i === 7 ? 0 : -1, f: 1, t: W0 + 840 } }]));
+  const mk = prev => Nx.createNextAll({ now: () => clock * 1000, gap: 0, prev, getC: async () => null, get: async u => { asked.push(clock); return { markets: Nx.COINS.map(x => ({ ticker: x.s + '-26DEC25XXXX-00', close_time: new Date((w + 900) * 1000).toISOString(), yes_ask_dollars: '0.5500', yes_bid_dollars: '0.5300', result: clock > w + 900 ? 'yes' : '' })) }; } });
+  try { const N = mk({ since: '2026-12-25', coins }); await N.tick(); st.open = N.state(); st.a0 = asked.length; clock = w + 70; await N.tick(); st.priced = N.state(); st.a1 = asked.length; clock = w + 100; await N.tick(); st.a2 = asked.length;
+    clock = w + 900 + 995; await N.tick(); st.graded = N.state(); st.again = mk(st.graded).state();
+    const c2 = JSON.parse(JSON.stringify(coins)); c2.BTC.next.rd = 0; c2.ETH.next.rd = 1; c2.SOL.next.rd = 0; clock = W0 + 930; const M = mk({ since: '2026-12-25', coins: c2 }); await M.tick(); st.none = M.state(); } catch (e) { err = e; }
+  t('market-wide run: 3 rounds the same way on 7+ coins, grade A turn-back calls tagged, Kalshi\'s price read once, paper record after the result', () => {
+    if (err) throw err; const up = { o: 1, c: 2 }, dn = { o: 2, c: 1 };
+    if (Nx.runDir(-1.2, [dn, dn]) !== -1 || Nx.runDir(0.3, [up, up]) !== 1 || Nx.runDir(-1.2, [up, dn]) !== 0 || Nx.runDir(0, [dn, dn]) !== 0 || Nx.runDir(1, [up]) !== 0) throw new Error('a run = the round now ending and the two before it the same way');
+    if (Nx.marketRun([-1, -1, -1, -1, -1, -1, -1, 0, 1]).d !== -1 || Nx.marketRun([-1, -1, -1, -1, -1, -1, 0, 0, 1]).d !== 0 || Nx.marketRun([1, 1, 1, 1, 1, 1, 1, 1, 1]).n !== 9 || Nx.RUN_COINS !== 7 || Nx.RUN_LEN !== 3) throw new Error('market run needs 7 of 9 coins');
+    const o = st.open; if (!o.run || o.run.w !== w || o.run.d !== -1 || o.run.n !== 8) throw new Error('market run state of the running round');
+    if (o.coins.BTC.pend[0].run !== 1 || o.coins.ZEC.pend[0].run || o.coins.NEAR.pend[0].run || st.a0 !== 0) throw new Error('only grade A calls on coins in the run are tagged; no price before 1:00 into the round');
+    if (st.priced.coins.BTC.pend[0].price !== 0.55 || st.a1 !== 1 || st.a2 !== 1) throw new Error('Kalshi\'s ask for our side read once, 60-150 s into the round');
+    const R = st.graded.runRec; if (R.n !== 7 || R.w !== 7 || R.bets !== 7 || R.rounds !== 1 || R.miss !== 0 || Math.abs(R.cents - 7 * 43) > 0.01) throw new Error('paper record: hit - price - fee per $1 contract ' + JSON.stringify(R));
+    if (st.graded.coins.BTC.rec.n !== 1 || st.graded.coins.ZEC.rec.n !== 1 || st.again.runRec.n !== 7 || st.again.runRec.since !== R.since) throw new Error('normal record untouched; restart keeps the run record');
+    if (st.none.run.d !== 0 || Object.values(st.none.coins).some(c => c.pend.some(p => p.run))) throw new Error('fewer than 7 coins in a run = no tag'); });
+  t('market-wide run: past price test file, bar, board line, read only', () => {
+    const T = JSON.parse(fs.readFileSync('data/next_run_test.json', 'utf8')), src = fs.readFileSync('research/next_all/run_test.mjs', 'utf8'), js = fs.readFileSync('live15.js', 'utf8'), lib = fs.readFileSync('scripts/next_all.mjs', 'utf8');
+    if (T.bar.bets !== 500 || T.bar.per !== 0.01 || T.bar.t !== 3 || T.runCoins !== 7 || T.runLen !== 3 || !/BAR = \{ bets: 500, per: 0\.01, thirds: 3, t: 3 \}/.test(src)) throw new Error('the bar was fixed before the first result: do not change it');
+    if (!(T.rounds > 4000) || !T.main || !T.follow || Object.keys(T.groups).length < 8 || !(T.marketRunRounds > 100)) throw new Error('test file shape');
+    for (const g of Object.values(T.groups)) if (g.pass && !(g.bets >= 500 && g.per >= 0.01 && g.perThirds.every(v => v > 0) && g.t >= 3)) throw new Error('a passing group must meet the bar');
+    if (!T.main.pass && /runRec|marketRun|next_run_test/.test(fs.readFileSync('scripts/robot.mjs', 'utf8'))) throw new Error('a run call that did not pass must not reach the robot\'s bets');
+    if (/method:\s*'POST'|writeFile|demoOrder|KALSHI_|process\.env/.test(lib)) throw new Error('read only');
+    const mod = { exports: {} }; new Function('module', js)(mod); const now = Math.round(Date.now() / 1000), end = Math.ceil(now / 900) * 900, cs = {}; Nx.COINS.forEach((x, i) => { cs[x.k] = { rec: { n: 0, w: 0 }, pre: null, next: { w: end, d: 1, g: 'A', mv: -1.4, rd: i < 8 ? -1 : 0, f: 0, t: now }, pend: [] }; });
+    const nx = { t: now, since: '2026-12-26', coins: cs, runRec: { n: 5, w: 3, bets: 4, cents: 12.5, since: '2026-12-26' } }; mod.exports._set({ t: now, rows: [], nx }, { rows: [] }, null, null, T); let h = mod.exports.allBox();
+    if (!h.includes('THE WHOLE MARKET IS RUNNING ▼ DOWN: 8 of 9 coins fell 3 rounds in a row') || !h.includes('do not chase the run') || !h.includes('right 3 of 5') || !h.includes('+3.1¢') || !h.includes(T.marketRunRounds + ' rounds like this')) throw new Error('run line on the board');
+    Nx.COINS.forEach((x, i) => { cs[x.k].next.rd = i < 6 ? -1 : 0; }); if (mod.exports.allBox().includes('THE WHOLE MARKET')) throw new Error('6 coins is not a market run');
+    nx.run = { w: end - 900, d: 1, n: 7 }; if (!mod.exports.allBox().includes('RUNNING ▲ UP: 7 of 9 coins rose 3 rounds in a row before this round')) throw new Error('run state of the running round');
+    if (!js.includes('data/next_run_test.json') || !fs.readFileSync('index.html', 'utf8').includes('live15.js?v=1337')) throw new Error('board loads the test file; cache tag bumped'); }); }
 // v13.29 OUR CALL FOR COMMODITIES, FX AND RATES + the follow / split rule (scripts/calls15.mjs -> board.calls -> live15.js otherBox, splitLine).
 { const Cl = await import('./calls15.mjs');
   t('every-market calls: follow rule, split only with a real reason, no price = no call, frozen call graded, wired', () => {

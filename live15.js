@@ -23,7 +23,7 @@
     '.k15-high{background:#1fd18b;color:#06110c}.k15-medium{background:#ffb648;color:#1a1204}.k15-low{background:#2b3748;color:#c6d0dc}.k15-s{display:block;font-size:10px;color:#93a1b3;font-weight:500}';
   var SHORT = { EURUSD: 'Euro / US dollar', GBPUSD: 'Pound / US dollar', USDJPY: 'US dollar / Yen', AUDUSD: 'Australian dollar', USDCAD: 'US dollar / Canadian', USDMXN: 'US dollar / Peso', US2Y: '2-year rate', US5Y: '5-year rate', US10Y: '10-year rate', US30Y: '30-year rate', WTI: 'WTI oil', NATGAS: 'Natural gas' };
   var CATS = [['crypto', 'Crypto'], ['commodities', 'Commodities'], ['fx', 'FX (currencies)'], ['treasuries', 'Treasuries (US rates)']];
-  var G = null, B = null, T = null, KD = null, kOpen = false, got = 0, state = 'load', els = [];
+  var G = null, B = null, T = null, RT = null, KD = null, kOpen = false, got = 0, state = 'load', els = [];
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function getJ(u, ms) { var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms || 8000); return fetch(u, { signal: c.signal, cache: 'no-store' }).then(function (r) { clearTimeout(t); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }, function (e) { clearTimeout(t); throw e; }); }
   // our estimate of UP for the next round (same formula as scripts/kalshi15_board.mjs nextUp)
@@ -117,6 +117,17 @@
   // before-the-round rule on each coin's own candles (scripts/next_all.mjs -> board.nx), graded against Kalshi's result, record per coin.
   var CN = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', XRP: 'XRP', DOGE: 'Dogecoin', BNB: 'BNB', HYPE: 'Hyperliquid', ZEC: 'Zcash', NEAR: 'NEAR' };
   function nxWhy(x) { var m = x.mv || 0, a = Math.abs(m); if (a > 1) return 'after a big move ' + (m > 0 ? 'up' : 'down'); if (a > 0.5) return 'after a move ' + (m > 0 ? 'up' : 'down'); if (Math.abs((x.rsi == null ? 50 : x.rsi) - 50) > 20) return 'RSI ' + x.rsi + ', stretched ' + (x.rsi > 50 ? 'up' : 'down'); if (x.zone) return x.zone > 0 ? 'on a buyers\' zone' : 'under a sellers\' zone'; return 'nothing strong'; }
+  // v13.37 MARKET-WIDE RUN (Salim Dec 26: the board called UP on 7 coins while everything kept falling). When 7+ of the 9 coins went the same way
+  // 3 rounds in a row the box says so, with what the past price test found for the round after (data/next_run_test.json) and the live record.
+  function runLine(N, end, fresh) { if (!N || !N.coins) return ''; var ks = Object.keys(CN).filter(function (k) { return N.coins[k]; }), u = 0, d = 0, n = 0, when = 'next';
+    if (fresh) ks.forEach(function (k) { var x = N.coins[k].next; if (x && x.w === end) { n++; if (x.rd > 0) u++; else if (x.rd < 0) d++; } });
+    if (!(n === 9 && Math.max(u, d) >= 7)) { var R0 = N.run; if (R0 && R0.w === end - 900 && R0.d && R0.n >= 7) { u = R0.d > 0 ? R0.n : 0; d = R0.d < 0 ? R0.n : 0; when = 'now'; } else return ''; }
+    var up = u > d, m = Math.max(u, d), col = up ? '#1fd18b' : '#ff4d5e', c1 = function (v) { return (v >= 0 ? '+' : '-') + Math.abs(v * 100).toFixed(1) + '¢'; }, pc = function (v) { return Math.round(v * 100); };
+    var h = '<div class="k15-why" data-k15="run" style="border:1px solid ' + col + ';border-radius:10px;padding:6px 8px;margin:6px 0"><b style="color:' + col + '">THE WHOLE MARKET IS RUNNING ' + (up ? '▲ UP' : '▼ DOWN') + ': ' + m + ' of 9 coins ' + (up ? 'rose' : 'fell') + ' 3 rounds in a row' + (when === 'now' ? ' before this round' : '') + '.</b>';
+    if (RT && RT.main && RT.follow && RT.follow.hit != null) { var F = RT.follow, M = RT.main;
+      h += ' What came next in the past (' + RT.marketRunRounds + ' rounds like this, ' + esc(RT.from) + ' to ' + esc(RT.to) + '): the next round kept going ' + (up ? 'up' : 'down') + ' <b>' + pc(F.hit) + ' of 100</b> times and turned back ' + (100 - pc(F.hit)) + ' of 100. At Kalshi\'s real price with the fee: betting WITH the run <span class="k15-dn">' + c1(F.per) + '</span> per $1 (a loser); the turn-back call after a big move ' + c1(M.per) + ' (' + M.bets + ' bets, right ' + pc(M.hit) + ' of 100)' + (M.pass ? ', passed the test.' : ', but not in every period: <b>not proven</b>. So: do not chase the run, and the bounce is a lean, not a bet.'); }
+    var L = N.runRec; if (L && L.n > 0) h += ' <b>Live check since ' + esc(L.since || '') + ':</b> turn-back calls in a run right ' + L.w + ' of ' + L.n + (L.bets > 0 ? ', ' + (L.cents >= 0 ? '+' : '-') + Math.abs(L.cents / L.bets).toFixed(1) + '¢ per $1 at Kalshi\'s price (' + L.bets + ' paper bets)' : '') + '.';
+    return h + '</div>'; }
   function allBox() { var N = B && B.nx, now = Date.now() / 1000; if (!N || !N.coins) return ''; var end = Math.ceil(now / 900) * 900, fresh = N.t && now - N.t < 300, ks = Object.keys(CN).filter(function (k) { return N.coins[k]; }); if (!ks.length) return '';
     // v13.36 (Salim Dec 26: "the app gives me the opposite side of the market"): every call shows how often calls of its grade were right, and a
     // call for the round that is running shows in green / red whether the live price is on its side of the target right now.
@@ -136,7 +147,7 @@
     if (T && T.all && T.grades && T.grades.A) { var c1 = function (v) { return (v >= 0 ? '+' : '-') + Math.abs(v * 100).toFixed(1) + '¢'; }; rec += ' <b>Past test</b> (' + T.rounds.toLocaleString('en-US') + ' rounds of the nine coins, ' + esc(T.from) + ' to ' + esc(T.to) + '): right ' + pc(T.all.hit, 1) + ' of 100; grade A ' + pc(T.grades.A.hit, 1) + ' of 100. Buying our side at Kalshi\'s real price after the first minute, with the fee: <span class="k15-dn">' + c1(T.all.per) + '</span> per $1 contract on all calls, grade A ' + c1(T.grades.A.per) + ' (about break-even). ' + (T.pass && T.pass.length ? '' : 'No coin and no grade passed the bar for betting. ') + 'So before a round opens this is a <b>lean, not a bet</b>.'; }
     return '<div class="k15-mb k15-nx"><div class="k15-mh"><span class="k15-mt">OUR CALL · EVERY COIN</span><span class="k15-ck">next starts in <span data-k15="mm">' + head().mm + '</span></span></div><div class="k15-dim">The same chart read (size of the move, RSI, zones, trend) on each coin\'s own price. "This round" was called before it opened. "Next round" is an early look until it is frozen at 1:00 left. Grade A is the strongest.</div>' + head2 +
       (win + lose ? '<div class="k15-why" style="border:1px solid ' + (lose > win ? '#ff4d5e' : '#1fd18b') + ';border-radius:10px;padding:6px 8px;margin:6px 0"><b style="color:' + (lose > win ? '#ff4d5e' : '#1fd18b') + '">THIS ROUND RIGHT NOW: ' + (lose > win ? 'the market is going AGAINST our calls on ' + lose + ' of ' + (win + lose) + ' coins.' : 'our calls are ahead on ' + win + ' of ' + (win + lose) + ' coins.') + '</b>' + (lose > win ? ' These calls were made before the round opened and they bet on a bounce after a move. When the move keeps going, they lose. Do not read them as where the price is now.' : '') + '</div>' : '') +
-      (fresh ? splitLine(N, end) : '') + '<div class="k15-g3">' + rows + '</div><div class="k15-rec">' + rec + '</div></div>'; }
+      runLine(N, end, fresh) + (fresh ? splitLine(N, end) : '') + '<div class="k15-g3">' + rows + '</div><div class="k15-rec">' + rec + '</div></div>'; }
   // v13.29 (Salim Dec 25: "when a coin has a real reason to close the other way than Bitcoin, tell me; when it has none it goes with Bitcoin,
   // don't mix them"): the FOLLOW RULE on the coin calls (display only; same rule as scripts/calls15.mjs decide). A coin with its own real
   // reason (grade A or B) against Bitcoin's call = possible SPLIT; a coin with nothing strong (grade C) goes with Bitcoin.
@@ -170,7 +181,7 @@
     var a = appBoard(); if (a && (!B || a.t > B.t)) { B = a; state = 'ok'; draw(); } }
   function loadGroups() { getJ('data/kalshi15_groups.json?t=' + Date.now()).then(function (j) { G = j; draw(); }, function () { }); }
   function loadKinds() { getJ('data/brk_kinds.json?t=' + Date.now()).then(function (j) { KD = j; draw(); }, function () { }); }
-  function loadTest() { getJ('data/next_all_test.json?t=' + Date.now()).then(function (j) { T = j; draw(); }, function () { }); }
+  function loadTest() { getJ('data/next_all_test.json?t=' + Date.now()).then(function (j) { T = j; draw(); }, function () { }); getJ('data/next_run_test.json?t=' + Date.now()).then(function (j) { RT = j; draw(); }, function () { }); }
   function loadLive() { if (document.hidden) return; var a = appBoard(); if (a && Date.now() / 1000 - a.t < 100) { B = a; state = 'ok'; got = Date.now(); draw(); return; }
     var use = function (f) { B = f.board || B; state = f.board ? 'ok' : 'wait'; got = Date.now(); draw(); };
     getJ('https://api.github.com/repos/salimsherzad/edge/contents/data/kalshi_flow.json?ref=live').then(function (j) { use(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), function (c) { return c.charCodeAt(0); })))); },
@@ -181,5 +192,5 @@
     document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.getAttribute && d.getAttribute('data-k15') === 'kinds') kOpen = !!d.open; }, true);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - got > 30000) loadLive(); }); }
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount(); }
-  if (typeof module !== 'undefined') module.exports = { nextUp: nextUp, t2Text: t2Text, callBox: callBox, nextBox: nextBox, allBox: allBox, otherBox: otherBox, splitLine: splitLine, kindLine: kindLine, kindTable: kindTable, _set: function (b, g, t, k) { B = b; G = g; T = t || null; KD = k || null; } };
+  if (typeof module !== 'undefined') module.exports = { nextUp: nextUp, t2Text: t2Text, callBox: callBox, nextBox: nextBox, allBox: allBox, runLine: runLine, otherBox: otherBox, splitLine: splitLine, kindLine: kindLine, kindTable: kindTable, _set: function (b, g, t, k, rt) { B = b; G = g; T = t || null; KD = k || null; RT = rt || null; } };
 })();
