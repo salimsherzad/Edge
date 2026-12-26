@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-26 · Ultron (Fable) · Report · Player model passed its first test on new days: best picks 85% vs 76% for counting his last 10 games (v13.31, PR #107)
+Status: done
+**Verified** (data/sports/prob_ledger.json, scripts/prob_stage_lib.mjs; selftest PASS 290): the bar fixed on Dec 11 (10+ new days, 150+ legs, best 20 a day 3+ points ahead of the counting rule, ahead in both halves) is met since the Dec 22 games. 13 new days, Dec 11 - Dec 23: model's best 20 a day 213 of 251 (84.9%), counting rule's best 20 192 of 251 (76.5%). Model better on 7 days, worse on 3, same on 3. Luck check (every sign flip of the daily differences): 2.5% reach this lead by chance. Past walk-forward said 82.9% vs 73.9%.
+**Verified**: the lead is thin in the first half (first 6 days 91 vs 90 of 111) and strong in the second (122 vs 102 of 140). The robot re-checks it every run; the app badge turns red (TEST 1 LOST) by itself if it falls back.
+**Verified**: nothing switched. Test 2 (model vs Claude's own chance on the real board picks, scripts/board_check.mjs) is at day 4 of 10, 138 of 300 picks; only that one hands the ranking of "Best overs" and the tickets to the model.
+**Theory**: this is a hit-rate result, not money. No price test (Kalshi or sportsbook) has passed; a better list of likely lines pays only where a price is wrong.
+App: Sports > NBA > "Model chances · tonight" shows a green TEST 1 PASSED badge and a box "Where the model stands" (from the next sports run with games).
+
 ### 2026-12-26 · Ultron (Fable) · Report · 15-minute board: every call is graded by its kind; no kind has passed, one is ahead but not proven (v13.30, PR #106)
 Status: done
 **Verified** (data/brk_kinds.json, research/kalshi_lab/brk_kinds.mjs; selftest PASS 288): all 864 settled live BRK calls (Dec 13 - Dec 26), cut by grade and by what Kalshi charged for our side, counted like the replay ($10 a bet, fee included). All calls: right 68 of 100, had to be right 65, +2.8c per $1 contract on paper; the past replay of the same rules -1.5c (5,317 rounds).
