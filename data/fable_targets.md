@@ -438,6 +438,12 @@
   "regular out", "starting now", "soft / tough defense", big spread); the opponent line is not adjusted for schedule strength; ESPN's
   college roster has almost no injury status; a transfer's games with his old school show only if that school's games are on file;
   women's college and the WNBA (May) not built; player names open no page.
+  FIXED Dec 26 (v13.34, PR #109): the college box was EMPTY for Dec 27's games all of Dec 26 (cover: 4 waiting, 0 shown, box.added 0).
+  Cause: on a day with no college games (Dec 24-26) ESPN's scoreboard has no 'season', tomorrow's has it only on each game -> season
+  null -> every game 'left for a later run'. cbb_h2h_lib seasonOf(events) + fallback line in cbb_h2h.mjs; app empty box now says 'N games
+  waiting, cards after the next run' when cover.waitingToStart > 0. Run here: 4 games, 56 players, 57 box scores, 4 s. NHL has its own
+  fallback, NFL reads season from the scoreboard root (fine). NEXT check: cbb_h2h.json after the next sports run has season 2027 and
+  cover.shown = cover.waitingToStart (4) for Dec 27.
 - NEXT: (1) DONE, see above; (2) DONE Dec 21, see above (was: the per-stat sizes could replace the rules of thumb in h2h.mjs up / dn notes
   ("X out -> more shots") with the measured size; (3) other leagues with ESPN box scores: NFL, NHL, college basketball DONE; WNBA in May; next real step = measure the college notes once the files are big enough.
 
@@ -763,6 +769,17 @@
      NEXT for the pages: check the price card shows on a game day (kalshi_props.json date = prob.json date; if not the card hides itself);
      players not playing tonight have no page (search covers tonight only): a season-wide page would need its own file; price history per line
      (open vs now) from data/sports/prob_prices once 5+ days exist.
+     DONE Dec 26 (v13.35, PR #110): PRICE TODAY per line on the page (was 'price history per line (open vs now)'). price_moves.mjs part (c)
+     writes data/sports/price_today.json every sports run from today's day file (price_moves_lib todayOpen / moveOf / moveRecord): per player
+     { tip, s: { stat: [[line, first price, last price, change in cents, hours before tip at first look, at last look, 1 = rough first price]] } };
+     price = middle of bid and ask (as in the study); no move from one look / a missing bid / looks under 1 h apart; rough = 10c+ between
+     bid and ask at the first look. App: ppMoveHTML under the Kalshi price card (loaded in loadKP): this line's move, green / red line
+     when half or more of his non-rough lines moved 5c+ one way and the average is 5c+, his other lines that moved, and the paper record
+     of MU5 / MD5 (Dec 26: -2% on 1,453 bets / -3% on 1,224: 'following a move has not paid'; wording switches to 'not proven' if a
+     record turns positive). First file: 1,691 lines with two looks, 161 moved 5c+ (Alex Sarr 15 of 18 lines up, ~13c). Selftest 295.
+     Display only; frozen tests untouched. NEXT check: price_today.json 'updated' moves with every sports run and date = prob.json date
+     on a game day (else the box hides itself); on a no-game day players = {}. Ideas: the same move mark next to names in 'Best overs' /
+     Model chances (a player whose lines all fell = check the news first); multi-day history per player needs the day files in the app.
   6. Switch-over hook: only when prob_ledger record.passed AND a ticket style is proven.
 
 ## T3 Self-improving Kalshi + trading robot
@@ -1155,3 +1172,4 @@
 - Dec 26 (1st run, 02:14 UTC): all alive (kalshi_flow 02:13 UTC, robot.json 02:02 UTC, sports robot 01:38 UTC OK: h2h + prob for Dec 25 (5 games), news 01:43 UTC, board.nx grading (BTC 9 of 14, ETH 7 of 14, SOL 8 of 14 so far), board.calls empty (markets shut, holiday), injury log days 0 (Dec 25 games not final yet), selftest PASS 287 before / 288 after; Vision bridge still fails (OpenAI credits)). Open PRs #2 / #6 / #7 old, left. T1 / T2 / T3 are all waiting on fresh days (trial last1 day 1 of 10, MG follow t 0.77, hour lab ~Dec 29), so did T8 NEXT (b): calls graded by kind (v13.30, PR #106): no kind passes; grade A at 40-59c is a lead. Next run: check brk_kinds.json moved with the News robot + nightly past part; injury log first graded day; then T1 NEXT 2 (early season / playoffs weak spot) or T6 second Coinbase signal, NOT T8 unless broken.
 - Dec 26 (2nd run, 06:14 UTC): all alive (kalshi_flow 06:13 UTC, robot.json 06:02 UTC, sports robot 04:38 UTC OK: h2h + prob for Dec 25 (5 games), brk_kinds 05:55 UTC with the News robot, news 05:54 UTC, watch 04:53 UTC, injury log days 0 (late Dec 25 game not final at the last run), selftest PASS 288 before / 290 after; Vision bridge still fails (OpenAI credits)). Open PRs #2 / #6 / #7 old, left. FOUND: the engine's fresh-day record passed its Dec 11 bar (first with the Dec 22 games) and the app still said IN TEST -> did T1 test stages (v13.31, PR #107). Next run: check record.stage in prob.json + injury log first graded day; then T6 second Coinbase signal or T1 NEXT 2 (early season / playoffs), NOT T8 unless broken.
 - Dec 26 (3rd run, 11:14 UTC): all alive (kalshi_flow 11:13 UTC, robot.json 11:00 UTC, sports robot 08:47 UTC OK: h2h + prob + tickets + pages for Dec 26, prob.json record.stage 'passed' (14 days, 85.2% vs 75.6%), injury log days 1, news 10:47 UTC, learn Dec 25 16:41 UTC OK, selftest PASS 290 before / 293 after; Vision bridge still fails (OpenAI credits)). Open PRs #2 / #6 / #7 old, left. Did T6 second Coinbase signal (deferred 8 runs): weekly coin strength (v13.33, PR #108): NO EDGE, fails all four checks. Next run: check xs_mom.json moved with the nightly learn run; then NOT T6 again: T1 NEXT 2 / 3 or T2 pages NEXT (price history per line), T0 upkeep for tonight's games; board check test 2 earliest ~Dec 30.
+- Dec 26 (4th run, 18:14 UTC): alive (kalshi_flow 18:13 UTC, robot.json 18:07 UTC, sports robot 17:41 UTC OK: h2h + prob + tickets + pages + board_check + nhl for Dec 26 (8 games), prob record.stage 'passed' (14 days, 85.2% vs 75.6%), injury log days 1, xs_mom 16:11 UTC with the learn run (15:45 UTC OK), news 17:45 UTC, selftest PASS 293 before / 295 after; Vision bridge still fails (OpenAI credits)). Open PRs #2 / #6 / #7 old, left. BROKEN + FIXED: college head-to-head empty for Dec 27's games (v13.34, PR #109, see T0). Then did T2 pages NEXT: price today per line (v13.35, PR #110). Next run: check cbb_h2h.json shown = 4 and price_today.json moves; then NOT T2 pages again: T1 NEXT 2 (early season / playoffs weak spot) or T3 (MG follow verdict, hour lab ~Dec 29); board check test 2 earliest ~Dec 30.

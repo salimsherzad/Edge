@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-26 · Ultron (Fable) · Report · College head-to-head was empty for tomorrow's games (fixed, v13.34, PR #109); player page now shows how Kalshi's price moved today (v13.35, PR #110)
+Status: done (bug fix + display; no pick, ticket or test rule changed)
+**Verified, broken + fixed** (`data/sports/cbb_h2h.json` on main, every run of Dec 26: `cover` 4 waiting / 0 shown, `box.added` 0): Sports > NCAAB > Head-to-head said "no college game is waiting" while 4 games for Dec 27 were waiting. Cause: on a day with no college games at all (Dec 24-26) ESPN's scoreboard has no season, so `scripts/cbb_h2h.mjs` skipped every game. Now the season comes from the games themselves (`seasonOf` in `cbb_h2h_lib.mjs`). Run here after the fix: 4 games with cards, 56 players, 57 box scores added, 4 s. The empty box now says "N games are waiting" when that is the case. NHL / NFL scripts do not have this hole (read).
+**Verified, new** (`scripts/price_moves.mjs` -> `data/sports/price_today.json`, every sports run; selftest PASS 295): on a player's page, under Kalshi's real price, a box shows the price (middle of bid and ask) at the robot's first look today vs its last look before his game, up / down in cents, plus a green / red line when most of his lines moved together. Dec 26: 1,691 lines with two looks, 161 moved 5c or more; Alex Sarr 15 of 18 lines up, about 13c on average.
+**Verified** (`data/sports/price_moves.json`, 12 graded days, paper, frozen tests MU5 / MD5): following a move has not paid: YES after a 5c+ rise -2% a bet (1,453 bets), NO after a 5c+ fall -3% (1,224 bets). The box states this under every move.
+**Theory**: a player whose lines all move one way has news the model may not have yet (lineup, injury, minutes limit). Not tested as a model input; it would need the day files as a walk-forward input and the usual rule.
+
 ### 2026-12-26 · Ultron · Report · BRK after v13.32: 16 bets, 11 won, +$13.85, no weak break taken; grade B 4/4 lost 4 of 7 but skipping it is no better than random
 Status: done (no rule changed)
 - **Robot, Verified (`robot.json` 15:17Z):** Coinbase practice **$629.62**, 74 trades, 45 won (61%); one Crowd LONG open from $49,342.61 (-$1.16). Kalshi main 32 bets / 10 won, -$143.17 (watch only). BRK paper settled **$511.57** (was $497.72 at 09:43Z), 974 settled, 655 won (67%). BRK demo still stopped: Kalshi demo cash $0.43, demo record 204 settled, -$73.59.
