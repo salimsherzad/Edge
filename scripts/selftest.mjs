@@ -615,6 +615,21 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!fs.readFileSync('.github/workflows/sports.yml', 'utf8').includes('scripts/price_moves.mjs')) throw new Error('not in the sports robot');
     const j = JSON.parse(fs.readFileSync('data/sports/price_moves.json', 'utf8')); for (const x of j.tests) if (x.status === 'proven' && !(x.fresh.n >= 300 && x.fresh.days >= 10 && x.fresh.roi > 0 && x.fresh.t >= 2)) throw new Error('proven too early: ' + x.id);
     const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function priceMovesHTML(M)') || !app.includes("try { return priceMovesHTML(PMV); } catch (e) { return ''; }")) throw new Error('app box missing'); }); }
+// Price today on the player page (v13.35): first look vs last look per line from the day file; one look or no bid = no move; rough first price flagged.
+{ const Pm = await import('./price_moves_lib.mjs'), fs = await import('node:fs');
+  t('price today: first vs last look per line, no move from one look, rough first price, record, wired', () => {
+    const day = { date: '2027-01-05' }, tips = { 'A B': '2027-01-06T00:00:00Z' }, pr = (a1, b1, a2, b2) => ({ 'A B': { pts: [[10, a1, b1], [20, a2, b2]] } });
+    Pm.addSnapshot(day, '2027-01-05T10:00:00Z', pr(0.50, 0.46, 0.30, 0.10), tips, () => 0.7); Pm.addSnapshot(day, '2027-01-05T23:00:00Z', pr(0.60, 0.58, 0.20, 0.18), tips, () => 0.6);
+    const T = Pm.todayOpen(day), P = T.players['A B']; if (T.date !== '2027-01-05' || T.lines !== 2 || T.moved !== 1 || !P || P.tip !== '2027-01-06T00:00:00.000Z') throw new Error('today file ' + JSON.stringify(T).slice(0, 200));
+    const [a, b] = P.s.pts; if (a[0] !== 10 || a[1] !== 0.48 || a[2] !== 0.59 || a[3] !== 11 || a[4] !== 14 || a[5] !== 1 || a[6] !== 0) throw new Error('line row ' + a.join());
+    if (b[0] !== 20 || b[3] !== -1 || b[6] !== 1) throw new Error('rough first price ' + b.join()); // 20c mid -> 19c mid, first look had 20c between bid and ask
+    if (Pm.moveOf([[5, 0.5, 0.4, null], [5, 0.5, 0.4, null], 1]) !== null || Pm.moveOf([[9, 0.5, null, null], [1, 0.6, 0.5, null], 2]) !== null || Pm.moveOf([[9, 0.5, 0.4, null], [8.5, 0.6, 0.5, null], 2]) !== null) throw new Error('one look / no bid / under an hour must give no move');
+    const one = { date: 'x', lines: { 'C|pts|5': [[5, 0.5, 0.4, null], [5, 0.5, 0.4, null], 1] } }; if (Pm.todayOpen(one).lines !== 0 || Pm.todayOpen(null).lines !== 0) throw new Error('empty day');
+    const R = Pm.moveRecord({ gradedDays: 3, drift: { errOpen: 0.2, errClose: 0.1 }, tests: [{ id: 'MU5', status: 'testing', all: { n: 10, days: 3, roi: -0.02 } }, { id: 'MD5', status: 'testing', all: { n: 0 } }] }); if (!R.up || R.up.n !== 10 || R.down !== null || R.days !== 3) throw new Error('record');
+    const j = JSON.parse(fs.readFileSync('data/sports/price_today.json', 'utf8')); if (!j.players || !('record' in j) || !('date' in j)) throw new Error('file shape');
+    for (const P of Object.values(j.players)) for (const rows of Object.values(P.s)) for (const r of rows) if (r.length !== 7 || !(r[1] > 0 && r[1] < 1 && r[2] > 0 && r[2] < 1) || Math.abs(r[3] - (r[2] - r[1]) * 100) > 0.6 || !(r[4] - r[5] >= 1)) throw new Error('bad row ' + r.join());
+    if (!fs.readFileSync('scripts/price_moves.mjs', 'utf8').includes('todayOpen(loadDay(DIR, d))')) throw new Error('not written by the price-moves step');
+    const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function ppMoveHTML(name, k, line, date)') || !app.includes('price += ppMoveHTML(p.name, k, line, PROB.date)') || !app.includes("getJSON('data/sports/price_today.json?t='")) throw new Error('app box missing'); }); }
 // Price + model mix (v12.70): the mix is fitted on earlier days only; a useless model gets no weight; nothing is proven on days already seen.
 { const Pb = await import('./price_blend_lib.mjs');
   t('price mix: walk-forward, model weight honest, frozen tests, proven only on new days', () => {

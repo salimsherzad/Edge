@@ -385,7 +385,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '13.34';
+const VERSION = '13.35';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -1955,7 +1955,26 @@ let PP = null, PPT = 0, PPN = null, PPK = 'pts', PPL = null;
 // the Head-to-head box open the page too. Same sums as priceRead in scripts/player_pages_lib.mjs (selftest checks them). Display only.
 let KP = null, KPT = 0, KPI = null, PPF = false, PPQ = '';
 const ppNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/[^a-z]/g, '');
-async function loadKP() { if (KP && Date.now() - KPT < 5 * 60000) return; try { KP = await getJSON('data/sports/kalshi_props.json?t=' + Date.now()); KPT = Date.now(); KPI = {}; for (const n of Object.keys(KP.props || {})) KPI[ppNorm(n)] = KP.props[n]; } catch (e) { KP = KP || { props: {} }; KPI = KPI || {}; } }
+async function loadKP() { if (KP && Date.now() - KPT < 5 * 60000) return; try { KP = await getJSON('data/sports/kalshi_props.json?t=' + Date.now()); KPT = Date.now(); KPI = {}; for (const n of Object.keys(KP.props || {})) KPI[ppNorm(n)] = KP.props[n]; } catch (e) { KP = KP || { props: {} }; KPI = KPI || {}; }
+  try { const T = await getJSON('data/sports/price_today.json?t=' + Date.now()); window.PTD = T; window.PTDI = {}; for (const n of Object.keys(T.players || {})) window.PTDI[ppNorm(n)] = T.players[n]; } catch (e) { } } // v13.35: today's first price vs the last one per line (scripts/price_moves.mjs)
+// v13.35 PRICE TODAY on the player page: Kalshi's price for this line at the robot's first look today vs its last look before his game
+// (middle of bid and ask, the same number the "Buy early or late?" study uses), plus what such moves have meant so far. Display only.
+function ppMoveHTML(name, k, line, date) { const T = window.PTD, P = T && T.date === date && window.PTDI ? window.PTDI[ppNorm(name)] : null; if (!P) return '';
+  const rows = (P.s || {})[k] || [], r = rows.find(x => x[0] === line), GR = '#1fd18b', RD = '#ff4d5e', ct = v => Math.round(v * 100) + '¢', all = Object.values(P.s || {}).flat().filter(x => !x[6]);
+  const hrs = h => h >= 1.5 ? Math.round(h) + ' hours' : h >= 0.75 ? 'about an hour' : Math.max(1, Math.round(h * 60)) + ' minutes';
+  let top = '';
+  if (r) { const d = r[3], col = d >= 2 ? GR : d <= -2 ? RD : '#c8d3e0', word = d >= 2 ? `▲ up ${d}¢` : d <= -2 ? `▼ down ${-d}¢` : 'about the same';
+    top = `<div style="font-size:13px"><b>${ct(r[1])}</b> at the first look (${hrs(r[4])} before his game) → <b>${ct(r[2])}</b> at the last look (${hrs(r[5])} before) · <b style="color:${col}">${word}</b></div>
+      ${Math.abs(d) >= 5 ? `<div style="font-size:12px;margin-top:3px;color:${col}">${d > 0 ? 'People are paying more for this line now: the market thinks it is MORE likely than earlier today.' : 'People are paying less for this line now: the market thinks it is LESS likely than earlier today.'} Often that is lineup or injury news - check before using.</div>` : ''}
+      ${r[6] ? `<div class="sm" style="font-size:11px;margin-top:2px">The first price was rough: few orders that early (10¢ or more between buyers and sellers).</div>` : ''}`; }
+  else top = `<div class="sm" style="font-size:12px">No two looks at this line yet today (needs prices at least an hour apart, before his game).</div>`;
+  // all of his lines together: one direction on most of them = news about him, not about one line
+  let whole = ''; if (all.length >= 4) { const up = all.filter(x => x[3] >= 5).length, dn = all.filter(x => x[3] <= -5).length, av = Math.round(all.reduce((a, x) => a + x[3], 0) / all.length);
+    if (up >= all.length * 0.5 && av >= 5) whole = `<div style="font-size:12px;margin-top:5px;color:${GR};font-weight:800">▲ Most of his lines rose today (${up} of ${all.length}, about ${av}¢ on average): the market expects MORE from him than earlier today.</div>`;
+    else if (dn >= all.length * 0.5 && av <= -5) whole = `<div style="font-size:12px;margin-top:5px;color:${RD};font-weight:800">▼ Most of his lines fell today (${dn} of ${all.length}, about ${-av}¢ on average): the market expects LESS from him than earlier today.</div>`; }
+  const R = T.record || {}, pct = v => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%', rec = R.up && R.down ? `<div class="sm" style="font-size:11px;margin-top:5px">What a move has meant so far (${R.days} days, paper): after a rise of 5¢ or more, buying YES late made <b style="color:${R.up.roi >= 0 ? GR : RD}">${pct(R.up.roi)}</b> a bet (${R.up.n.toLocaleString()} bets); after a fall of 5¢ or more, buying NO late made <b style="color:${R.down.roi >= 0 ? GR : RD}">${pct(R.down.roi)}</b> (${R.down.n.toLocaleString()} bets). ${R.up.roi < 0 && R.down.roi < 0 ? 'So a move shows what the market learned, but following it has not paid: the new price already includes it.' : 'Not proven: a paper count on few days, no rule has passed its test.'}</div>` : '';
+  const others = rows.filter(x => x[0] !== line && Math.abs(x[3]) >= 5).slice(0, 6).map(x => `<span style="border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:11px;font-weight:800">${x[0]}+ <span style="color:${x[3] > 0 ? GR : RD}">${x[3] > 0 ? '▲' : '▼'}${Math.abs(x[3])}¢</span></span>`).join('');
+  return `<div class="card" style="padding:10px 12px"><div class="sm">Kalshi's price today · first look vs last look before his game</div>${top}${whole}${others ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;align-items:center"><span class="sm" style="font-size:11px">His other lines that moved:</span>${others}</div>` : ''}${rec}</div>`; }
 function ppAll() { const out = []; for (const g of (PROB && PROB.games) || []) for (const t of g.teams) { const o = g.teams.find(x => x !== t); for (const p of t.players) out.push({ p, t, o }); } return out; }
 function ppA(name) { if (!PROB || !PROB._n) { if (!PROB) return ''; PROB._n = new Set(ppAll().map(x => x.p.name)); } return PROB._n.has(name) ? `data-pp="${esc(name)}" style="cursor:pointer;text-decoration:underline dotted #8a99ab;text-underline-offset:3px"` : ''; }
 function ppFind(q) { const n = ppNorm(q), all = ppAll(); if (!n) return all.slice().sort((a, b) => b.p.st.pts.exp - a.p.st.pts.exp).slice(0, 30);
@@ -2010,6 +2029,7 @@ function renderPP() { const el = $('ppSheet'); if (!el) return;
   else if (KL && KL.length) { const have = KL.filter(x => st.lines[x[0]] != null && x[1] > 0);
     price = have.length ? `<div class="card" style="padding:10px 12px"><div class="sm">Kalshi has no price for ${line}+ ${LN[k]}. Lines it does price (tap one):</div><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">${have.map(x => `<button data-ppline="${x[0]}" style="${pill(false, '#e8eef5')};font-size:12px;padding:4px 8px">${x[0]}+ <b>${ct(x[1])}</b></button>`).join('')}</div></div>` : ''; }
   else if (KL) price = `<div class="sm" style="margin:8px 2px;font-size:12px">Kalshi lists no ${LN[k]} line for him right now.</div>`;
+  try { price += ppMoveHTML(p.name, k, line, PROB.date); } catch (e) { }
   if (!H) { el.innerHTML = close + head + price + `<div class="sm" style="margin-top:10px">${PP ? 'His game history is not in the file yet (it fills at the next sports robot run).' : 'Loading his games…'}</div>`; return; }
   const sea = H.g.filter(x => x[0] >= PP.seasonStart), hr = a => [a.filter(x => val(x) >= line).length, a.length], lastN = n => H.g.slice(-n), old = n => lastN(n).some(x => x[0] < PP.seasonStart);
   const tile = (label, r, note) => { const v = r[1] ? r[0] / r[1] : null, c = v == null ? 'var(--dim)' : v >= 0.7 ? '#1fd18b' : v >= 0.5 ? '#ffd23f' : '#ff4d5e';

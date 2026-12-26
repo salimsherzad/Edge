@@ -85,3 +85,18 @@ export function buildMoves(days, got, freshFrom = FRESH_FROM) { days = [...days]
       + (when == null ? '' : when === 'same' ? 'Safe legs cost the same early and late.' : `Safe legs were ${Math.abs(dc * 100).toFixed(1)}c cheaper ${when === 'early' ? 'early in the day' : 'close to the game'}.`) + (proven.length ? '' : ` Tests: ${fresh} of ${NEED.days} fresh days; no rule has earned a bet.`);
   return { days: days.length, gradedDays: graded.length, from: days.length ? days[0].date : null, to: days.length ? days[days.length - 1].date : null, freshFrom, freshDays: fresh, lines, graded: rows.length, voids, waiting, both: B.length,
     rule: { openMinH: OPEN_MIN_H, closeMaxH: CLOSE_MAX_H, gapMinH: GAP_MIN_H }, drift, cost, safeCheaper: when, safeDiff: dc == null ? null : r4(dc), tests, need: NEED, verdict }; }
+// ---------- v13.35: TODAY'S FIRST PRICE vs THE LAST ONE, per line, for the player pages (display only) ----------
+// One line's move in the day file: middle of bid and ask at the first look vs at the last look before his game (the same "price" the
+// study uses). null when a side has no bid, or both looks are the same run (under 1 hour apart): then there is no move to show.
+// rough = the first look had a 10c+ gap between bid and ask (few orders that early), so the first price is only a rough number.
+export function moveOf(L) { const o = L && L[0], c = L && L[1]; if (!o || !c || o[2] == null || c[2] == null || !(o[0] - c[0] >= 1)) return null;
+  const om = (o[1] + o[2]) / 2, cm = (c[1] + c[2]) / 2; return { open: r3(om), close: r3(cm), d: Math.round((cm - om) * 100), hOpen: o[0], hClose: c[0], rough: o[1] - o[2] >= 0.10 - 1e-9 ? 1 : 0 }; }
+// The whole day file -> a small file the app reads on a player's page: { date, first, last, lines, moved, players: { name: { tip, s: { stat: [[line, first price, last price, change in cents, hours before tip-off at the first look, at the last look, 1 = rough first price], ...] } } } }
+export function todayOpen(day) { const players = {}; let lines = 0, moved = 0;
+  for (const [key, L] of Object.entries((day && day.lines) || {})) { const i = key.lastIndexOf('|'), j = key.lastIndexOf('|', i - 1), player = key.slice(0, j), k = key.slice(j + 1, i), line = +key.slice(i + 1), m = moveOf(L); if (!m || !STATS.includes(k)) continue;
+    const P = players[player] = players[player] || { tip: (day.tips || {})[player] || null, s: {} }; (P.s[k] = P.s[k] || []).push([line, m.open, m.close, m.d, m.hOpen, m.hClose, m.rough]); lines++; if (Math.abs(m.d) >= 5) moved++; }
+  for (const P of Object.values(players)) for (const k of Object.keys(P.s)) P.s[k].sort((a, b) => a[0] - b[0]);
+  return { date: (day && day.date) || null, first: (day && day.first) || null, last: (day && day.last) || null, lines, moved, players }; }
+// What a 5+ point move has meant so far, from the study's two frozen tests (all days on file; paper): shown under the move on the page.
+export function moveRecord(S) { const t = id => { const x = ((S && S.tests) || []).find(y => y.id === id); return x && x.all && x.all.n ? { n: x.all.n, days: x.all.days, roi: x.all.roi, status: x.status } : null; };
+  return { up: t('MU5'), down: t('MD5'), days: (S && S.gradedDays) || 0, errOpen: S && S.drift ? S.drift.errOpen : null, errClose: S && S.drift ? S.drift.errClose : null }; }

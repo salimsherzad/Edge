@@ -15,7 +15,8 @@
 import fs from 'node:fs'; import zlib from 'node:zlib';
 import { readJSON, ROOT } from './lib.mjs';
 import { recal, chance, kOf } from './prob_model.mjs';
-import { addSnapshot, buildMoves, STATS } from './price_moves_lib.mjs';
+import { addSnapshot, buildMoves, STATS, todayOpen, moveRecord } from './price_moves_lib.mjs';
+const TODAY = process.env.MOVES_TODAY || ROOT + '/data/sports/price_today.json';
 const DIR = process.env.MOVES_DIR || ROOT + '/data/sports/price_moves', OUT = process.env.MOVES_OUT || ROOT + '/data/sports/price_moves.json', RES = process.env.PRICE_DIR || ROOT + '/data/sports/prob_prices';
 export const nk = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/[^a-z]/g, '');
 const gz = f => JSON.parse(zlib.gunzipSync(fs.readFileSync(f)));
@@ -47,4 +48,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const S = study();
   fs.writeFileSync(OUT, JSON.stringify({ updated: new Date().toISOString(), mode: 'paper', src: 'Kalshi NBA player lines: the first price the robot saw each day and the last one before each player\'s game, graded from the box scores', stats: STATS, ...S,
     note: `Early = first price of the day, ${S.rule.openMinH}+ hours before his game. Late = last price inside the final ${S.rule.closeMaxH} hours. "Back" = what $1 brought back on average after Kalshi's fee. A player who did not play is a void. The four tests have fixed rules; days before ${S.freshFrom} were seen when the rules were written and cannot prove anything.` }));
+  // (c) v13.35: today's first price vs the last one per line, for the player pages (display only; the app shows it under Kalshi's price)
+  try { const d = (KP && KP.date) || (P && P.date) || null, T = d ? todayOpen(loadDay(DIR, d)) : { date: null, first: null, last: null, lines: 0, moved: 0, players: {} };
+    fs.writeFileSync(TODAY, JSON.stringify({ updated: new Date().toISOString(), ...T, record: moveRecord(S),
+      note: 'Per line: Kalshi\'s price (middle of bid and ask) at the robot\'s first look today and at its last look before his game, and the change in cents. Rows: [line, first, last, change, hours before tip-off at the first look, at the last look, 1 = rough first price (10c+ between bid and ask)]. record = what a 5+ point move has meant so far in the paper study (price_moves.json). Display only.' }) + '\n');
+    console.log('price moves: today file', T.date, '|', T.lines, 'lines with two looks,', T.moved, 'moved 5c or more'); } catch (e) { console.log('price moves: today file failed', e.message); }
   console.log('price moves:', S.days, 'days,', S.both, 'lines with an early and a late price | error early', S.drift.errOpen, 'late', S.drift.errClose, '| safe legs cheaper:', S.safeCheaper, S.safeDiff, '| tests', S.tests.map(t => `${t.id} ${t.all.n} bets back ${t.all.roi == null ? '-' : (1 + t.all.roi).toFixed(3)} (fresh ${t.fresh.n}) ${t.status}`).join(', ')); }
