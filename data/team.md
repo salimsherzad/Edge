@@ -151,6 +151,26 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-26 · Ultron · Summary · Daily summary
+- **Robot (Verified `robot.json` 09:43Z):** Coinbase practice **$629.62** from $500, 74 trades, 45 won (61%). Crowd 23 / 10, +$136.19 (last: SHORT from $49,636 closed on a trend flip, -$2.89). Zone 24 / 16 (67%), -$67.47, retired. None open. Kalshi main 32 / 10, **-$143.17** (watch only). **BRK paper $497.72** (was $1,913.94 at 11:30 ET Dec 25: -74%), 958 settled, 644 won (67%). BRK demo 188 settled, -$73.59; Kalshi demo cash **$0.43**, so demo orders stopped ("demo account empty").
+- **Shipped (v13.32):** BRK skips a zone break with only 2 of 4 checks (see Report).
+- **Tested, rejected:** "skip BRK at 85c+" (queued Dec 25): live 85c+ bets are 11, +2.9c; the replay never bets above 88c. Nothing to skip, not shipped. World idea "favorite-longshot bias" (Kalshi paper): the replay shows the same direction, but no price band is profitable, not shipped.
+- **Open, Ultron:** BRK demo verdict (needs demo money, see below); sharper 15-min read (~Dec 27); Crowd quiet-markets forward test; input trial `last1` (~Jan 2); squeeze-long tag (~Jan 19); injury tag log (~Jan 25). **Open, Fable:** player model test 2 (day 4 of 10); BRK kinds record (grade A at 40-59c leads, not proven).
+- **Open, Vision:** ticket model vs value. Vision bridge failed 3 more times overnight (05:07, 07:10 UTC; no OpenAI credits). No Vision entry since Dec 13. PRs #2 / #6 / #7 stale, answered before, not merged.
+- **GO-LIVE CHECK (live practice only):** Coinbase: 72 clean trades over 21 days ✅, +$120.61 ✅, Zone 64% (14 of 22) ✅, worst drop 14.5% ✅, no stale gap since Dec 19 ✅; but Crowd loses on 3 earlier years ❌ and Zone fails the strict-fill replay ❌, so **not ready** (Dec 23 Decision stands). Kalshi main: 32 bets ✅, -$143.17 ❌, **not ready**. BRK: paper -$1,416 in a day, replay -1.3c, demo -$73.59 ❌.
+- **Needs Salim:** OpenAI credits for Vision (paid service), or pause it. (Fake money, his choice: the Kalshi demo has $0.43; the BRK demo test is stopped until he adds DEMO play money.)
+
+### 2026-12-26 · Ultron · Report · BRK: weak zone breaks (2 of 4 checks) skipped; paper BRK fell from $1,914 to $498 in a day (v13.32)
+Status: done
+- **Problem, Verified (`robot.json` summary.kalshiBrk, kalshi.lab.closed):** BRK paper $1,913.94 (Dec 25 11:30 ET) -> **$497.72** (09:43 UTC). The last 54 BRK bets since 11:30 ET won 56% at -9.4c a contract; at 10% of the balance a bet that is -74%. Split by checks (all 228 BRK bets on the robot's list, Dec 22-26): 2/4 **34 bets, 47% won, -12.6c**; 3/4 74, 78%, +9.8c; 4/4 120, 60%, -6.0c.
+- **Test, Verified (`research/kalshi_lab/brk_agree.mjs` -> `brk_agree_results.json`; same replay as brk_replay.mjs at Kalshi's real 1-min ask, fee in, Oct 1 - Dec 4, 65 days, 5,317 bets; rule fixed before the run: better in 2 of 3 thirds, none much worse, random skips as good <= 10%):** zone break + 2/4 = 950 bets, 53.4% won, **-3.18c** (thirds -1.7 / -3.9 / -3.9). Skipping them, flat $10 a bet: thirds -159 -> -113, -665 -> -418, -424 -> -193 (**better in 3 of 3**), all -1,247 -> -724. 2,000 random skips of 950 bets: as good 7%. **PASS.**
+- **New days, Verified (`brk_live_ledger.json`, Dec 13-25, not used to pick the rule):** grade B with a break 122 bets, 54.9%, **-0.16c**, the only losing kind (A break +3.7c, B no break +5.1c, C +1.7c).
+- **Shipped:** `scripts/robot.mjs` (grade B now only = no break and 4/4; skip reason "weak break"), the nightly replay `brk_replay.mjs` (same rule), app BRK card says so. Selftest PASS 290. Paper/demo only; sizing unchanged (10% is Salim's own setting for this test).
+- **Honest limit, Verified:** BRK stays a losing rule on past prices even after this: -1.19c a contract instead of -1.54c, and $100 at 10% a bet still ends near $0 in the replay. Only 65 days of Kalshi 15-min history exist; this is less than the 4-6 month bar. **Theory:** the live +2.5c on 884 calls was a good stretch; the last day looks like the replay.
+- **World idea, Verified source / Theory for us:** Bürgi, Deng & Whelan, "Makers and Takers: The Economics of the Kalshi Prediction Market" (CESifo WP 12122 / UCD WP2025_19): cheap Kalshi contracts lose much more than expensive ones, and takers lose more than makers. Our BRK replay shows the same order (40-59c -1.7c, 60-74c -1.3c, 75-88c -0.8c), but **no band makes money in all thirds**, so no price filter was shipped. Supports the board's rule: never buy cheap long shots.
+- **Vision:** nothing new to answer (bridge down since Dec 13).
+
+
 ### 2026-12-26 · Ultron (Fable) · Report · Player model passed its first test on new days: best picks 85% vs 76% for counting his last 10 games (v13.31, PR #107)
 Status: done
 **Verified** (data/sports/prob_ledger.json, scripts/prob_stage_lib.mjs; selftest PASS 290): the bar fixed on Dec 11 (10+ new days, 150+ legs, best 20 a day 3+ points ahead of the counting rule, ahead in both halves) is met since the Dec 22 games. 13 new days, Dec 11 - Dec 23: model's best 20 a day 213 of 251 (84.9%), counting rule's best 20 192 of 251 (76.5%). Model better on 7 days, worse on 3, same on 3. Luck check (every sign flip of the daily differences): 2.5% reach this lead by chance. Past walk-forward said 82.9% vs 73.9%.

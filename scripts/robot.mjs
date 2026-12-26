@@ -446,7 +446,7 @@ try {
       // Zone break = price now 0.05 hourly moves past a zone's far edge (zones from now AND from 2 hours ago), having closed inside or on the
       // other side of it in the last 45 minutes. Confluences for that side: 5-min volume pressure or the live trade tape, the last 3 1-min
       // candles + 3-min momentum (continuation), the 15m Supertrend, price already on that side of the line. Grade A = break + 3-4 of 4,
-      // B = break + 2 of 4 or no break and all 4 agree, C = no break and 3 of 4 (from minute 6). Anything less = coin flip, skipped.
+      // B = no break and all 4 agree (break + 2 of 4 skipped since v13.32), C = no break and 3 of 4 (from minute 6). Anything less = coin flip, skipped.
       // NOT TESTED on past data yet (Fable asked on the team board); every window's decision is logged in L.brkLog.
       if (mm >= 2 && mm <= 10 && !LB.open.concat(LB.closed).some(b => b.k === 'BRK:' + m.ticker)) { try {
         const BR = (L.brkRun ||= { since: now }), mine = LB.open.concat(LB.closed).filter(b => b.rule === 'BRK' && b.t >= BR.since), opB = LB.open.filter(b => b.rule === 'BRK');
@@ -464,7 +464,11 @@ try {
         // 0.5 hourly moves back off the last 45 minutes' extreme against the bet (the Dec 15 chop: DOWN on a broken demand after a 400-650 bounce).
         // 5,465 past windows: 327 such bets won 55.7% at -4.5c a contract vs -1.6c for the rest; better in 2 of 3 periods, beats 91% of random skips.
         const bnc = brk && rec45.length ? (lean > 0 ? Math.max(...rec45.map(b => b.h)) - px : px - Math.min(...rec45.map(b => b.l))) / aZ : 0, stale = brk && bnc > 0.5;
-        const gr = stale ? null : brk ? (nOk >= 3 ? 'A' : nOk === 2 ? 'B' : null) : nOk === 4 ? 'B' : nOk === 3 && mm >= 6 ? 'C' : null;
+        // v13.32 WEAK BREAK (Ultron Dec 26, research/kalshi_lab/brk_agree.mjs): a zone break with only 2 of 4 checks is skipped. Past replay Oct 1-Dec 4
+        // (5,317 bets): those 950 won 53% at -3.2c a contract; skipping them is better in all 3 thirds (flat $10: -1,247 -> -724), random skips as good 7%.
+        // Live Dec 13-25 (new days): grade B with a break 122 bets, 55% won, -0.2c, the only losing kind (others +1.7c to +5.1c).
+        const weak = brk && nOk === 2;
+        const gr = stale || weak ? null : brk ? (nOk >= 3 ? 'A' : null) : nOk === 4 ? 'B' : nOk === 3 && mm >= 6 ? 'C' : null;
         const side = lean > 0 ? 'yes' : 'no', ask = side === 'yes' ? ya : +(1 - yb).toFixed(2), why = `BRK: ${lean > 0 ? 'UP' : 'DOWN'}${brk ? ` | ${brk > 0 ? 'supply' : 'demand'} $${Math.round(bz.bot).toLocaleString()}-$${Math.round(bz.top).toLocaleString()} broken` : ' | no zone break'} | ${nOk}/4: ${Object.entries(ck).map(([k2, v]) => (v ? '+' : '-') + k2).join(' ')} | ${row.sess}${active ? ' (active hours)' : ''} | minute ${mm} | 10% of $${bal.toFixed(2)}`;
         const LOG = (L.brkLog ||= []), lg = LOG.find(x => x.ticker === m.ticker);
         if (gr && bal >= 1 && ask >= 0.1 && ask <= 0.88 && !flipped(side)) { const n = Math.max(1, Math.floor(0.1 * bal / ask)), fee = +(Math.ceil(0.07 * n * ask * (1 - ask) * 100) / 100).toFixed(2);
@@ -486,7 +490,7 @@ try {
           if (bet.demo && bet.demo.id) try { writeJSON(FILE, L); } catch (e) { } // v13.18: save at once; a later error in this run must not lose a sent order
           if (lg) Object.assign(lg, { bet: side, grade: gr, why }); else LOG.push({ ticker: m.ticker, t: now, bet: side, grade: gr, why }); console.log('kalshi BRK bet', side, ask, gr); }
         // v12.58 (Ultron Dec 16): the skip names the real reason; all 13 "clock can't make it" skips Dec 14-16 were another rule (MAX) already on the other side.
-        else if (mm === 10) { const reason = stale ? 'stale break (bounced ' + bnc.toFixed(1) + ' hourly moves)' : !gr ? 'coin flip (' + nOk + '/4' + (brk ? ', break' : '') + ')' : ask < 0.1 || ask > 0.88 ? 'price ' + Math.round(ask * 100) + 'c' : bal < 1 ? 'balance under $1' : (() => { const o = LB.open.concat(LB.closed).find(b => b.ticker === m.ticker && b.rule && b.side !== side); return o ? o.rule + ' already bet ' + (o.side === 'yes' ? 'UP' : 'DOWN') : 'clock can\'t make it'; })(); if (!lg) LOG.push({ ticker: m.ticker, t: now, bet: null, skip: reason, why }); }
+        else if (mm === 10) { const reason = stale ? 'stale break (bounced ' + bnc.toFixed(1) + ' hourly moves)' : weak ? 'weak break (only 2/4 checks, skipped since v13.32)' : !gr ? 'coin flip (' + nOk + '/4' + (brk ? ', break' : '') + ')' : ask < 0.1 || ask > 0.88 ? 'price ' + Math.round(ask * 100) + 'c' : bal < 1 ? 'balance under $1' : (() => { const o = LB.open.concat(LB.closed).find(b => b.ticker === m.ticker && b.rule && b.side !== side); return o ? o.rule + ' already bet ' + (o.side === 'yes' ? 'UP' : 'DOWN') : 'clock can\'t make it'; })(); if (!lg) LOG.push({ ticker: m.ticker, t: now, bet: null, skip: reason, why }); }
         L.brkLog = LOG.slice(-200); L.brkNow = { bal: +bal.toFixed(2), bets: mine.length + (BR.goneN || 0), since: BR.since, last: { ticker: m.ticker, minute: mm, grade: gr, ask, why, t: now } }; // t (v13.26): the 15-minute board shows the lean of THIS round only
       } catch (e) { console.log('kalshi BRK error', e.message); } }
       // MAX (v11.39, Salim Dec 8: "why is the balance stuck? I want it to go to 0 or 100 within a day, just keep betting"): an all-out
