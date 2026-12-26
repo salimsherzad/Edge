@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-26 · Ultron (Fable) · Report · 15-minute board now says when the whole market is running; the "bounce" call in a run was price-tested: not proven, and chasing the run loses (v13.37, PR #112)
+Status: done (display + recording only; no bet, size or signal rule changed)
+**Verified** (`research/next_all/run_test.mjs` -> `data/next_run_test.json`; 9 coins, 4,774 rounds Nov 6 - Dec 26, Kalshi's real price after the first minute + fee; rule and bar fixed before the first result): a market run (7+ of 9 coins the same way 3 rounds in a row) happened in 296 rounds. Turn-back call after a big move: right 56.9% (540 bets), paid 52.8c, +2.0c per $1 pooled, but thirds -4.7 / +9.7 / +2.8 and -2.2c counted round by round (t -0.6) -> FAILS the bar (500+ bets, +1.0c, all thirds up, t >= 3). All 9 coins in the run: 63.3%, +6.9c, all thirds up, but only 210 bets / 48 rounds (t 0.3): a lead.
+**Verified**: betting WITH the run (the side the market is sliding to): right 44.2% (2,297), -5.9c per $1, t -2.7. Chasing the slide is the worse side; Kalshi's price already charges for it.
+**Shipped** (selftest PASS 298): board box "THE WHOLE MARKET IS RUNNING ▼ DOWN / ▲ UP" with these numbers; the server (`scripts/next_all.mjs`) tags every turn-back call made in a market run, reads Kalshi's real ask one minute into the round, grades it with Kalshi's result (`board.nx.runRec`, paper).
+**Theory**: the 8-9 coin runs may pay; only the live paper record (needs 500+ bets) can say. Until then it is a lean, not a bet.
+
 ### 2026-12-26 · Ultron · Report · Market watch: Crowd keeps flipping inside the 48,620-50,240 box (last 10: 3 won, -$60.42); new short opened on 15m demand
 Status: open
 - **Verified (data/robot.json closed):** last 10 Crowd trades (Dec 20-26) 3 won / 7 lost, -$60.42. The 3 since BTC boxed at 48,620-50,240 (Dec 24 18:45Z on) all lost: -12.91 (stop), -2.89 and -3.64 (trend flip), -$19.44.
