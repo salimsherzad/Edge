@@ -70,6 +70,8 @@
   touch targets and no slippage). Coinbase publishes no single maker rate for US futures (help pages: per-account fee schedule): cases
   are examples. Zone work (2) closed: no cheaper-order path. NEXT check: zone_maker.json 'updated' = today after the nightly learn run.
   Still open here: (4) Kalshi Zone bet re-check. The second signal for "more trades" is still open: nothing tested earns after costs.
+  (4) CLOSED (seen Dec 26): the other Ultron re-checked it on Dec 21 (v12.89, research/kalshi_zone_bet.mjs honest price modes,
+  kalshi_zone_parity.mjs): the Kalshi bet on a Zone fill is WATCH ONLY since then (robot.mjs KZONE_WATCH). Nothing left to do here.
 - SIZE GROWS WITH THE BALANCE + READY METER: DONE Dec 15 (v12.43, PR #34). scripts/ready_lib.mjs (readyMeter: go-live list + stricter checks:
   profit without the best trade, live signals together, each live signal 20+ trades and in profit without its best) -> robot.mjs writes
   summary.ready every run (try/catch); app Trade tab > Coinbase robot box: "Ready for real money?" bar + rows + "Trade size grows with the
@@ -980,6 +982,23 @@
   when BTC's call fires: is the follower's side cheaper than Bitcoin's? past test with fetch_coin.mjs); (d) own call for gold / oil / FX /
   rates needs a real live price source first (find what index Kalshi settles on); (e) the only signals with a positive record are speed
   ones (leader gap MG, +1.7c confirming): if MG is CONFIRMED, show it as a second call line.
+  DONE Dec 26 (v13.30, PR #106): NEXT (b), THE CALL GRADED AS A CALL. research/kalshi_lab/brk_kinds_lib.mjs (kinds / stat / status, RULE) +
+  brk_kinds.mjs -> data/brk_kinds.json: brk_live_ledger.json (kept by brk_live_check.mjs, was already the permanent ledger) + newest
+  closed BRK bets from robot.json (read only), cut by grade / price level (under 40c, 40-59c, 60-74c, 75c+) / minute / zone break / grade x
+  price (12 kinds; 25 groups looked at); per group n, right %, need % at the price paid, cents per contract ($10 a bet, fee, like the
+  replay), halves, t, days, 'past' = same group in the replay's bets (brk_replay_bets.json, only on the nightly run; the hourly run keeps
+  the last 'past'). Nightly in learn.yml after brk_live_check, hourly in news.yml (writes only on a change). live15.js kindLine (under a
+  live call: "Calls like this one ... right X of 100 in N, must be right Y") + kindTable (fold, stays open across redraws) in callBox;
+  loadKinds every 30 min. BAR FIXED BEFORE THE FIRST LOOK (selftest guards; do NOT change): few < 100; PAYS = 300+ calls, 10+ days, +1c,
+  both halves up, t >= 2 AND past replay of the kind up on 300+; ahead live only = 'lead' (yellow). First read, 864 calls Dec 13-26:
+  right 68, need 65, +2.8c paper (past -1.5c on 5,317, cache to Dec 4 here; nightly run uses the full replay). NO KIND PASSES. Leads:
+  grade A at 40-59c (113 calls, 66 vs 55 needed, +10.5c, t 2.3; past -2.9c on 552), 40-59c level (322, +5.7c, t 2.1; past -1.6c).
+  60-74c -0.4c (345). The "worth it only under Zc" line was NOT added: no price level passes (40-59c is a lead whose past replay loses).
+  NEXT check: brk_kinds.json 'updated' moves within ~1 h of new settled calls (News robot step "BRK calls graded by kind") and
+  past.span.to = yesterday after the nightly learn run (past.n ~7,000); the line shows under a live call on the board. If a kind ever
+  turns 'pays' by itself: only then add "worth it only at this price" to the call line and tell Salim. Open from the list: (a) phone
+  check of board.brk states, (c) follower coins at their own Kalshi price, (d) live feed for gold / oil, (e) MG as a second call line
+  only if CONFIRMED (follow record Dec 26: 743 fills, +1.3c, t 0.77: confirming, not there).
 
 ## T4 Reliability
 - DONE Dec 21 (v12.90, PR #73): SERVER RESTART LOOP ENDED. The server saved its 4-5 files as 4-5 commits within ~6 s; Railway skips a lone
@@ -1113,3 +1132,4 @@
 - Dec 25 (3rd run, 18:14 UTC): all alive (kalshi_flow 18:13 UTC, robot.json 18:09 UTC, sports robot 17:40 UTC OK: h2h + prob + tickets for Dec 25 (5 games), test.together present, 15-minute shadow count 558 rounds (b ahead at 2 and 5 min so far), lead lab MG 'confirming' +1.7c (389 windows), hour lab 64 hours, selftest PASS 273 before / 276 after). Open PRs #2 / #6 / #7 old, left. Did T2 / T7 waiting orders on Kalshi player lines (v13.25, PR #101): no edge, fills are the bad ones. Next run: NOT T2 / T7 again: T6 second Coinbase signal or T3 (MG follow stage verdict; if CONFIRMED the next step is demo orders with Salim's OK), T1 injury log first grades (Dec 26).
 - Dec 25 (same session, Salim live ~21:20 UTC): he wants a PREDICTION on the 15-minute board, not Kalshi's number. Shipped OUR CALL box (v13.26, PR #102, see T8) + tested a candle-confluence model (adds nothing, not used). Server restarted on the merge at 21:27 UTC (minute 12), board.brk live at 21:30. Next run: T8 NEXT (a)-(b) first.
 - Dec 25 (4th run, 22:14 UTC): all alive (kalshi_flow 22:13 UTC, robot.json 22:02 UTC, sports robot 21:51 UTC OK: h2h + prob for Dec 25 (5 games), selftest PASS 280 before / 284 after). Open PRs #2 / #6 / #7 old, left. Did T8 (mid-build, Salim's top ask): our call for every coin (v13.28, PR #104): past test says lean only (51.4%, grade A 53.6%, about break-even). Next run: check board.nx fills and grades; then NOT T8 unless broken: T1 injury log first grades (Dec 26) or T6 second Coinbase signal or T3 MG follow verdict; T8 commodities need a real live feed first (weekday).
+- Dec 26 (1st run, 02:14 UTC): all alive (kalshi_flow 02:13 UTC, robot.json 02:02 UTC, sports robot 01:38 UTC OK: h2h + prob for Dec 25 (5 games), news 01:43 UTC, board.nx grading (BTC 9 of 14, ETH 7 of 14, SOL 8 of 14 so far), board.calls empty (markets shut, holiday), injury log days 0 (Dec 25 games not final yet), selftest PASS 287 before / 288 after; Vision bridge still fails (OpenAI credits)). Open PRs #2 / #6 / #7 old, left. T1 / T2 / T3 are all waiting on fresh days (trial last1 day 1 of 10, MG follow t 0.77, hour lab ~Dec 29), so did T8 NEXT (b): calls graded by kind (v13.30, PR #106): no kind passes; grade A at 40-59c is a lead. Next run: check brk_kinds.json moved with the News robot + nightly past part; injury log first graded day; then T1 NEXT 2 (early season / playoffs weak spot) or T6 second Coinbase signal, NOT T8 unless broken.

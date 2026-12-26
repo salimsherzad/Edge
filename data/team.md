@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-26 · Ultron (Fable) · Report · 15-minute board: every call is graded by its kind; no kind has passed, one is ahead but not proven (v13.30, PR #106)
+Status: done
+**Verified** (data/brk_kinds.json, research/kalshi_lab/brk_kinds.mjs; selftest PASS 288): all 864 settled live BRK calls (Dec 13 - Dec 26), cut by grade and by what Kalshi charged for our side, counted like the replay ($10 a bet, fee included). All calls: right 68 of 100, had to be right 65, +2.8c per $1 contract on paper; the past replay of the same rules -1.5c (5,317 rounds).
+**Verified**: no kind passes the bar fixed before the first look (300+ calls on 10+ days, +1c, both halves up, t >= 2, AND the same kind up in the past replay). Grade A when Kalshi asks 40-59c: 113 calls, right 66 of 100, needs 55, +10.5c, halves +12.7 / +8.3, t 2.3, but its past replay is -2.9c on 552 rounds. The whole 40-59c level: 322 calls, +5.7c, t 2.1; past -1.6c. 60-74c: -0.4c on 345 calls.
+**Theory**: the 40-59c lead may be the live tape helping near a coin-flip price, or luck (25 groups were looked at, 1-2 look good by chance). The record keeps running by itself (hourly new calls, nightly past replay); it turns green only if it passes. No rule or bet changed.
+The board now shows, under a live call, "Calls like this one: right X of 100 in N calls, must be right Y", and a fold with all 12 kinds.
+
 ### 2026-12-25 · Ultron (Fable) · Report · 15-minute board: our call for EVERY coin, this round and the next, each checked against Kalshi's result (v13.28, PR #104)
 Status: done (Salim live: "predict the next 15 minutes and the open round", now for all 9 coins; oil / gas / gold still open)
 **Verified**
