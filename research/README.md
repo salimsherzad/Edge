@@ -2,6 +2,14 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## Next-round model for the nine coins `next_model/fit.mjs` (Dec 26, Salim live: "find a way to predict") — no better than the rule on the board, not shipped
+`node research/next_model/fit.mjs` -> next_model/results.json. Logistic model, chance of UP for the next 15-minute round: own move, market move, Bitcoin move
+(normal-size units), RSI, rounds in a row, interactions. Coinbase 15-min candles, 9 coins, 62 days, 52,383 rounds; walk-forward in 6 blocks (weights from
+earlier days only), 43,096 rounds scored. Right 51.6% (by block 53.6 / 52.6 / 51.3 / 50.4 / 49.4: fading), the plain "call the reverse" rule 51.5%.
+By how sure it was: said 51% -> 50.6%; 53% -> 52.4%; 55% -> 52.8%; 57% -> 55.1% (1,705 calls; blocks 45.9 to 61.0); 60% -> 52.0% (812; last block 35.7).
+So it is not calibrated at the top and not better than the board rule. Hit rate only, no price. Same day, one-off checks (not saved as scripts):
+trend / structure / last direction each 49-50% on 20,000 rounds; "call the reverse" after a big move in a market-wide run 57.7% (691), halves 58.9 / 56.5.
+
 ## Strong coins vs weak coins `xs_momentum/test.mjs` (Dec 26, v13.33) — no edge, paper count on new weeks only
 `node research/xs_momentum/fetch.mjs && node research/xs_momentum/test.mjs` -> data/xs_mom.json (nightly in learn.yml; rules in scripts/xs_mom_lib.mjs).
 Search for a second trading signal in a family not tested before (coins against each other, not Bitcoin's own chart). Source: Liu, Tsyvinski & Wu,
