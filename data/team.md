@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-26 · Ultron (Fable) · Report · 15-minute board showed UP on 7 of 9 coins while the market fell; calls now say LOSING now in red (v13.36, PR #111)
+Status: done (display only; Salim live ~4:23 PM ET)
+**Verified** (his screenshots, `board.nx` + `board.rows`): round 4:15-4:30 PM ET, every coin 0.2-0.6% below its target, Kalshi 96-99% down, box "OUR CALL · EVERY COIN" showed UP B on 7 coins. Those are calls frozen before the round (`engine.js nextCall`: after a move, call the reverse); the box never said they were losing.
+**Shipped** (`live15.js`, selftest PASS 295): each "This round" call shows AHEAD now / LOSING now with the distance to the target; a red line on top when most are losing; every call shows its grade's live hit rate.
+**Verified, rule not changed** (one-off check, 9 coins, 2,984 rounds since Nov 25, Coinbase 15-min candles): "call the reverse" after a big move right 53.2% (2,907), medium 51.0% (6,891); during a run (3+ rounds the same way, 7+ coins together) big 57.7% (691; halves 58.9 / 56.5), medium 54.0% (793). Turning the rule around in a slide would be worse. Hit rate only, no price test.
+**Theory**: "big move during a market-wide run" (57.7%) is a lead for the grade A price test; needs Kalshi's real ask + fee before it means anything.
+
 ### 2026-12-26 · Ultron · Report · BRK since v13.32: 29 bets, -$56.91; grade B 4/4 now 5 of 11 (-$244) but still no proof to skip it; paper BRK $511 -> $441
 Status: open (no rule changed; one data gap queued for 4:43 AM)
 - **Robot, Verified (`robot.json` 19:39Z):** Coinbase practice **$629.62**, 74 trades, 45 won (61%); Crowd LONG from $49,342.61 still open (+$0.86). Kalshi main 32 bets / 10 won, -$143.17 (watch only). **BRK paper settled $440.81** (15:17Z $511.57, 09:43Z $497.72), 987 settled, 663 won (67%). BRK demo stopped (Kalshi demo cash $0.43), demo record 217 settled, -$73.59.
