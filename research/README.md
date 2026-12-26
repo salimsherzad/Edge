@@ -2,6 +2,24 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## Strong coins vs weak coins `xs_momentum/test.mjs` (Dec 26, v13.33) — no edge, paper count on new weeks only
+`node research/xs_momentum/fetch.mjs && node research/xs_momentum/test.mjs` -> data/xs_mom.json (nightly in learn.yml; rules in scripts/xs_mom_lib.mjs).
+Search for a second trading signal in a family not tested before (coins against each other, not Bitcoin's own chart). Source: Liu, Tsyvinski & Wu,
+"Common Risk Factors in Cryptocurrency" (NBER w25882; sample 2014-2018): strongest fifth minus weakest fifth by the last 1-4 weeks, weekly, best at 3 weeks
+(4.1% a week before costs), only among large coins. Rules fixed before the first run: the 10 large Coinbase coins already on file (BTC ETH SOL LTC BCH
+LINK XRP DOGE ADA AVAX), Monday 00:00 UTC, 6+ coins, long the strongest fifth / short the weakest fifth, equal money, one week, cost 0.10% of everything
+traded; verdict = the 3-week version; pass = profit in all 3 thirds + in the last 104 weeks + t >= 2 + ahead of 95% of random picks.
+Jul 29 2019 - Dec 21 2026, 386 weeks (all after the paper's sample), percent of the weekly stake added up, after cost:
+3 weeks (verdict) +118.3%, t 0.92, thirds +95.3 / +24.4 / -1.3, last 104 weeks -32.0%, random 93.6% -> FAIL on all four checks.
+1 week +207.2% (t 1.88, thirds +175.9 / +57.5 / -26.1, last 104 -46.5%, random 99.7%); 2 weeks +22.1% (t 0.19); 4 weeks +96.4% (t 0.80, last 104 -90.2%).
+3-week rule by year: 2019 -8.4, 2020 +68.8, 2021 +36.5, 2022 +5.9, 2023 +30.5, 2024 +6.5, 2025 +19.3, 2026 -40.9. Holding all coins: +339%, worst fall 126.5%.
+So the effect was there until about 2023 and is gone / reversed since (every version loses 41-62% in 2026). "Buy the weak, sell the strong" is NOT a rule:
+it shows in one year only and was seen after the fact. The file keeps a forward count of the fixed 3-week rule on weeks starting Dec 28 2026 or later.
+Limits: today's large coins only (dead coins missing, flatters the past), equal weights, no funding, shorting needs a futures contract per coin.
+Data fix found on the way: `fetch_daily.mjs` skips one day at every 300-day page edge and stops a coin's history at the first failed request
+(XRP came back with 1,259 days instead of 2,858). `xs_momentum/fetch.mjs` overlaps the pages, retries, never drops saved days; research/daily_crypto.json
+now has no holes (XRP: 3 real ones). The Dec 21 slow-trend test read the file with holes (a hole on one day shifts its daily returns slightly; not re-run).
+
 ## Candle-confluence call for the 15-minute close `kalshi15_own/call_test.mjs` (Dec 25, v13.26) — adds nothing, not on the board
 `node research/kalshi15_own/call_test.mjs` -> kalshi15_own/call_test_results.json (model: kalshi15_own/call_lib.mjs). Salim: "predict the close from all the
 confluences, not where the market is". Logistic model on the coin's own 1-minute candles: position vs target (the old read), momentum 1 / 3 / 5 / 15 min,

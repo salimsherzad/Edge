@@ -385,7 +385,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '13.32';
+const VERSION = '13.33';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2653,8 +2653,26 @@ function renderOpenScalps() { const el = $('openScalpCard'); if (!el) return; co
       <div class="note">Every night the robot re-tests ${T.data ? T.data.days + ' days' : '6 months'} of prices. Every 30 days it re-picks the best rule for each open using past trades only${(X.pick || {}).date ? ' (last pick ' + esc(X.pick.date) + ')' : ''}. A rule moves to the real robot only if it keeps winning on NEW trades here.</div></details>
     <div class="note" style="margin-top:6px">Updated ${X.updated ? tStr(Date.parse(X.updated)) : '—'}.</div></div>`;
 }
-async function loadLab() { loadOpenScalps(); try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } try { ZVJ = await getJSON('data/zone_variants.json?t=' + Date.now()); } catch (e) { } try { ZMJ = await getJSON('data/zone_maker.json?t=' + Date.now()); } catch (e) { } renderLab(); }
+async function loadLab() { loadOpenScalps(); try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } try { ZVJ = await getJSON('data/zone_variants.json?t=' + Date.now()); } catch (e) { } try { ZMJ = await getJSON('data/zone_maker.json?t=' + Date.now()); } catch (e) { } try { XSJ = await getJSON('data/xs_mom.json?t=' + Date.now()); } catch (e) { } renderLab(); }
 // v12.86 (Dec 21): would cheaper "resting" orders save the Zone trade? research/zone_coins/maker.mjs (nightly) -> data/zone_maker.json.
+let XSJ = null;
+// v13.33: weekly coin-strength test (research/xs_momentum/test.mjs -> data/xs_mom.json). Display only; picks are shown only if the rule passed.
+function xsHTML() { const S = XSJ; if (!S || !Array.isArray(S.versions) || !S.versions.length) return '';
+  const G = '#1fd18b', Rd = '#ff4d5e', pc = v => v == null ? '—' : `<b style="color:${v > 0 ? G : Rd}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}%</b>`, V = S.versions.find(v => v.verdict) || S.versions[0], F = S.forward || {};
+  const row = v => `<div style="margin:7px 0;padding-top:6px;border-top:1px solid var(--line,#2a3140)"><b>Strongest of the last ${v.k} week${v.k > 1 ? 's' : ''}</b>${v.verdict ? ' <span class="pill">the rule</span>' : ''}
+      <div class="row sm" style="margin:2px 0"><span>All ${v.all.n} weeks, costs in</span><span>${pc(v.all.total)} · weeks won ${v.all.won}%</span></div>
+      <div class="row sm" style="margin:2px 0"><span>Early / middle / latest third</span><span>${v.thirds.map(t => pc(t.total)).join(' / ')}</span></div>
+      <div class="row sm" style="margin:2px 0"><span>Last 2 years</span><span>${pc(v.last.total)}</span></div>
+      <div class="row sm" style="margin:2px 0"><span>Better than random coin picks</span><span><b style="color:${v.beatsRandom >= 95 ? G : Rd}">${Math.round(v.beatsRandom)} of 100</b> (needs 95)</span></div></div>`;
+  const yrs = (V.years || []).map(y => `${esc(y.y)} ${pc(y.total)}`).join(' · ');
+  return `<details><summary class="sm" style="cursor:pointer;padding:4px 0">Strong coins vs weak coins (weekly): <b style="color:${S.pass ? G : Rd}">${S.pass ? 'passed the past test' : 'no edge'}</b> ▸</summary><div class="note">
+    An idea from a well-known study: every Monday buy the large coins that rose most in the last weeks and bet against the ones that rose least, for one week. Tested on ${S.coins.length} large Coinbase coins (${esc(S.coins.join(', '))}), ${esc(S.from)} to ${esc(S.to)}, with a 0.1% cost on everything traded. The rule and the bar were fixed before the first result. Percent = of the money put in each week, added up.
+    <div style="margin:6px 0;padding:6px 8px;border-radius:8px;border:1px solid ${S.pass ? G : Rd}"><b style="color:${S.pass ? G : Rd}">${esc(S.verdict)}</b></div>
+    ${S.versions.map(row).join('')}
+    <div class="sm" style="margin-top:6px">The rule, year by year: ${yrs}</div>
+    <div class="sm" style="margin-top:6px">Just holding all the coins in the same weeks: ${pc(S.basket.total)}, with a worst fall of ${S.basket.drop}%.</div>
+    <div class="sm" style="margin-top:6px"><b>New weeks (paper, from ${esc(F.from || '')}):</b> ${F.n ? `${F.n} week${F.n > 1 ? 's' : ''}, ${pc(F.total)}` : 'none finished yet'}. The robot counts every new week by itself each night.${S.pass && S.thisWeek ? ` This week on paper: hold ${esc(S.thisWeek.long.join(', '))}; against ${esc(S.thisWeek.short.join(', '))}.` : ' No picks are shown while the rule has not passed.'}</div>
+    <div class="sm" style="font-size:11px;opacity:.85;margin-top:6px">${esc(S.limits || '')} Updated ${esc(String(S.updated || '').slice(0, 10))}.</div></div></details>`; }
 let ZMJ = null;
 function zmHTML() { const S = ZMJ; if (!S || !Array.isArray(S.rows) || !Array.isArray(S.feeCases)) return '';
   const G = '#1fd18b', Rd = '#ff4d5e', money = v => v == null ? '—' : (v < 0 ? '−$' : '+$') + Math.abs(v), col = v => v > 0 ? G : Rd, num = v => Number(v).toLocaleString('en-US'), pass = (S.leads || []).length;
@@ -2702,6 +2720,7 @@ function renderLab() {
     <details><summary class="sm" style="cursor:pointer;padding:4px 0">Why the lab shorts lose in this downtrend: 3 fixes tested, none helps ▸</summary><div class="note">Same 12 live strategies, 6 months of Bitcoin (Jun 3 - Dec 5), $30/BTC. Shorts in total: now -33R. Wider stops (1.5x): better in all 3 thirds for only 2 of 12. Stop beyond the last swing: 0 of 12. Wait for a bounce before selling (Dec 19): -95R (25% bounce) and -156R (50% bounce), because the orders that fill are mostly the trades going wrong. Nothing changed; files research/stop_width_test.mjs, stop_swing_test.mjs, bounce_entry_test.mjs.</div></details>
     ${(() => { try { return zvHTML(); } catch (e) { return ''; } })()}
     ${(() => { try { return zmHTML(); } catch (e) { return ''; } })()}
+    ${(() => { try { return xsHTML(); } catch (e) { return ''; } })()}
     ${rows.map(r).join('') || '<div class="sm">No strategies yet.</div>'}
     ${Ls ? `<details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">What we tested (books, ICT, ${C ? C.tested.toLocaleString('en-US') : ''} versions) ▸</summary>
       <div class="note">${Ls.library ? `${Ls.library.tested} book/ICT rules on 6 months of Bitcoin: ${Ls.library.passed} passed every period (random fake strategies pass ${Math.round(Ls.library.luck.fakePassRate * 1000) / 10}% of the time, so ~${Ls.library.luck.expectedLuckyPasses} passes are expected from luck alone).` : ''}

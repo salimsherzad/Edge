@@ -1428,4 +1428,30 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const eng = fs.readFileSync('scripts/prob_engine.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
     if (!eng.includes('rec.stage = stageOf(L.done)') || !/rec\.passed = doneDays\.length >= 10 && rec\.model\[0\] >= 150 && .*>= 0\.03/.test(eng)) throw new Error('engine wiring / the Dec 11 bar changed');
     if (!app.includes('probStageHTML(R)') || !app.includes('probStageBadge(R)') || !app.includes('Until then Claude\\\'s chance stays in charge') && !app.includes("Until then Claude's chance stays in charge")) throw new Error('app wiring'); }); }
+{ const X = await import('./xs_mom_lib.mjs'), fs = await import('node:fs'); // coin strength (v13.33): weekly strongest vs weakest coins, fixed rule, honest verdict, paper only
+  t('coin strength: Monday prices, picks, cost, fixed bar, forward weeks only after the rule was written, wired', () => {
+    const mon = Date.UTC(2026, 0, 5) / 1000, D = {}, names = ['A', 'B', 'C', 'D', 'E', 'F'];   // 6 fake coins, 8 Mondays; coin A always +10% a week, F always -10%
+    names.forEach((c, i) => { D[c] = []; for (let d = 0; d < 8 * 7; d++) { const w = d / 7, g = [0.10, 0.02, 0.01, 0, -0.01, -0.10][i]; D[c].push({ t: mon + d * 86400, o: 100 * (1 + g) ** w, c: 1 }); } });
+    if (!X.isMonday(mon) || X.isMonday(mon + 86400) || X.isMonday(mon + 3600)) throw new Error('Monday 00:00 UTC only');
+    const P = X.mondays(D, names), W = X.weeksOf(P); if (W.length !== 3 || W[0].t !== mon + 4 * 7 * 86400 || W[0].coins.length !== 6) throw new Error('weeks need 4 Mondays before and one after: ' + W.length);
+    const open = X.weeksOf(P, true); if (open.length !== 4 || !open.at(-1).open || open.at(-1).coins[0].next !== null) throw new Error('the newest Monday is an open week without a result');
+    const sel = X.pick(W[0], 3); if (sel.q !== 1 || sel.long[0] !== 'A' || sel.short[0] !== 'F') throw new Error('strongest long, weakest short');
+    const r = X.weekResult(W[0], sel, {}); if (Math.abs(r.gross - 0.10) > 1e-9 || Math.abs(r.cost - X.COST * 1) > 1e-12 || Math.abs(r.net - (0.10 - 0.001)) > 1e-9) throw new Error('week result: half long +10%, half short -10% = +10%, cost on $1 traded');
+    const r2 = X.weekResult(W[1], sel, r.wt); if (r2.cost !== 0) throw new Error('same coins next week = nothing traded = no cost');
+    if (X.qOf(10) !== 2 || X.qOf(6) !== 1 || X.qOf(4) !== 1) throw new Error('a fifth of the coins, at least 1');
+    const mk = a => a.map((net, i) => ({ t: mon + i * 7 * 86400, net, gross: net }));
+    const good = X.judge(mk(Array.from({ length: 300 }, (_, i) => i % 3 ? 0.02 : -0.01)), 99); if (!good.pass) throw new Error('steady profit + ahead of random passes');
+    if (X.judge(mk(Array.from({ length: 300 }, (_, i) => i < 200 ? 0.03 : -0.01)), 99).pass) throw new Error('a losing latest third must fail');
+    if (X.judge(mk(Array.from({ length: 300 }, (_, i) => i % 3 ? 0.02 : -0.01)), 94).pass) throw new Error('under 95% of random must fail');
+    if (X.judge(mk(Array.from({ length: 300 }, (_, i) => i % 2 ? 0.201 : -0.2)), 99).pass) throw new Error('t under 2 must fail');
+    const fw = X.forward([{ t: Date.UTC(2026, 11, 21) / 1000, net: 0.5, long: [], short: [] }, { t: Date.UTC(2026, 11, 28) / 1000, net: 0.01, long: ['A'], short: ['F'] }]); if (fw.n !== 1 || fw.total !== 1 || fw.from !== '2026-12-28') throw new Error('forward record = weeks from Dec 28 only');
+    if (X.VERDICT_K !== 3 || X.COST !== 0.001 || X.BAR.random !== 95 || X.BAR.t !== 2 || X.BAR.lastWeeks !== 104 || X.COINS.length !== 10 || X.FORWARD_FROM !== '2026-12-28') throw new Error('the fixed rule or bar was changed');
+    const F = JSON.parse(fs.readFileSync('data/xs_mom.json', 'utf8')), V = F.versions.find(v => v.verdict);
+    if (F.mode !== 'paper' || F.versions.length !== 4 || !V || V.k !== 3 || !(F.weeks > 300) || V.all.n !== F.weeks || V.thirds.length !== 3) throw new Error('xs_mom.json shape');
+    const ok = V.thirds.every(x => x.total > 0) && V.last.total > 0 && V.all.t >= 2 && V.beatsRandom >= 95; if (F.pass !== ok || V.pass !== ok || /^NO EDGE/.test(F.verdict) === ok) throw new Error('verdict does not follow the fixed bar');
+    if (F.forward.from !== '2026-12-28' || F.forward.weeks.some(w => w.week < '2026-12-28')) throw new Error('forward record holds an old week');
+    const wf = fs.readFileSync('.github/workflows/learn.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), fe = fs.readFileSync('research/xs_momentum/fetch.mjs', 'utf8'), te = fs.readFileSync('research/xs_momentum/test.mjs', 'utf8');
+    if (!wf.includes('node research/xs_momentum/fetch.mjs && node research/xs_momentum/test.mjs') || !app.includes('function xsHTML()') || !app.includes("data/xs_mom.json?t=") || !app.includes('return xsHTML()')) throw new Error('coin strength not wired (nightly step / app box)');
+    if (!app.includes('No picks are shown while the rule has not passed') || !/S\.pass && S\.thisWeek/.test(app)) throw new Error('picks must stay hidden until the rule passes');
+    if (/order|api[_-]?key|secret|robot\.json/i.test(fe + te) || !fe.includes('end = start + DAY')) throw new Error('fetch / test: read only, pages overlap a day'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
