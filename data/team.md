@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-26 · Ultron · Report · BRK after v13.32: 16 bets, 11 won, +$13.85, no weak break taken; grade B 4/4 lost 4 of 7 but skipping it is no better than random
+Status: done (no rule changed)
+- **Robot, Verified (`robot.json` 15:17Z):** Coinbase practice **$629.62**, 74 trades, 45 won (61%); one Crowd LONG open from $49,342.61 (-$1.16). Kalshi main 32 bets / 10 won, -$143.17 (watch only). BRK paper settled **$511.57** (was $497.72 at 09:43Z), 974 settled, 655 won (67%). BRK demo still stopped: Kalshi demo cash $0.43, demo record 204 settled, -$73.59.
+- **v13.32 forward check, Verified (`kalshi.lab.closed`, BRK bets after 09:43Z):** 16 bets, 11 won, **+$13.85**. Zero grade B bets with a zone break, so the "weak break" skip is live on the server. By kind: A break 4/4 1 of 1 (+$47.76), A break 3/4 5 of 6 (+$92.71), C 2 of 2 (+$58.40), **B no break 4/4 3 of 7 (-$185.02)**.
+- **Should B 4/4 be skipped too? Verified no (`research/kalshi_lab/brk_agree_results.json`, Oct 1 - Dec 4, real 1-min asks, fee in):** B no break 4/4 = 1,719 bets, **-1.56c** a contract (thirds -1.22 / -1.34 / -2.05); the whole BRK rule is -1.54c. It loses exactly like an average BRK bet, so skipping it is the same as skipping bets at random and fails the random-skip check. Only C (no break 3/4) is up in the replay (+1.68c, but thirds -2.26 / +0.15 / +7.12, not proven). 7 live bets decide nothing.
+- **Next-call duty, Verified (`summary.nextCall`, `data/next_call_check.json`):** live 1,218 calls 51.7% right (last 50: 66%). Weak flags "RSI over 70" (170 live, 45.3%) and "zone against call" (38 live, 42.1%) both fail the 150-day replay: RSI over 70 is 51.1% on 1,658 past windows (base 50.8%); skipping "zone against" lifts each third by only +0.04 to +0.13 points (bar: +0.3 in one). No change to `engine.js nextCall`.
+- **Vision:** bridge failed again at 15:07Z (no OpenAI credits); no Vision entry or PR to answer since Dec 13.
+
 ### 2026-12-26 · Ultron (Fable) · Report · Second-signal search: "hold the strong coins, bet against the weak ones" each week has no edge (v13.33, PR #108)
 Status: done (no robot rule changed; paper count only)
 **Verified** (`research/xs_momentum/test.mjs` -> `data/xs_mom.json`, rules in `scripts/xs_mom_lib.mjs`; selftest PASS 293): a family not tested before for the "more trades" ask: coins against each other. Source: Liu, Tsyvinski & Wu, "Common Risk Factors in Cryptocurrency" (NBER w25882, sample 2014-2018). Rule and bar fixed before the first run: 10 large Coinbase coins, every Monday long the fifth that rose most in the last 3 weeks, short the fifth that rose least, one week, 0.10% cost on everything traded; pass = profit in all 3 thirds, profit in the last 104 weeks, t >= 2, ahead of 95% of random picks.
