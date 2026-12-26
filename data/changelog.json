@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 26",
+  "title": "New test: buy the strong coins, bet against the weak ones each week - no edge (v13.33)",
+  "items": [
+   "A search for a second trading signal: every Monday hold the 2 large coins that rose most in the last 3 weeks and bet against the 2 that rose least (a rule from a well-known study).",
+   "7 years, 10 Coinbase coins, 386 weeks, costs in: it made money in 2019-2023, then stopped. Last 2 years -32%, 2026 alone -41%. Fails the bar that was fixed before the test, so nothing is traded.",
+   "Trade tab > Strategy lab > \"Strong coins vs weak coins (weekly)\" shows the numbers. The robot re-runs it every night and keeps a paper count on new weeks from Dec 28.",
+   "Also fixed: the daily price download skipped one day in every 300; the new one has no holes."
+  ]
+ },
+ {
+  "date": "Dec 26",
   "title": "BRK skips weak zone breaks (only 2 of 4 checks) (v13.32)",
   "items": [
    "The BRK Kalshi test no longer bets a zone break when only 2 of its 4 checks agree.",
@@ -196,17 +206,6 @@
    "Two new inputs were built from that and tested the usual way (earlier games only, 6 periods, 579,564 lines): a plain yes / no for \"just missed 3+ games\", and \"2nd / 3rd game back\".",
    "Neither passed. The yes / no was better in 5 of 6 periods (it must be 6 of 6) and helps less than the older \"games missed\" input. The 2nd / 3rd game input was better in only 1 of 6: the model already sees those games through his recent minutes.",
    "Nothing changed in the live chances. Both inputs stay in the nightly test and show under Sports > Model chances > \"New inputs being tested\"."
-  ]
- },
- {
-  "date": "Dec 23",
-  "title": "BRK: the same bets on paper and on the demo account, side by side (v13.13)",
-  "items": [
-   "New box under the BRK demo line: \"Same bets: paper vs demo\". It shows how many of the bets won, and how often BRK must win at the prices it paid just to break even.",
-   "First read, 32 bets since this afternoon: 16 won (50%). At those prices it needed 66%. On the demo account that is -$66 from $100 in one day at 10% a bet.",
-   "It also shows which orders Kalshi demo filled. Filled in full: 12 of 28 won. Not filled or part filled: 4 of 4 won. So far every skipped order was a winner, and that cost $14.80. Four orders is too few for a verdict; the robot gives one at 10.",
-   "The paper record counts every bet as filled, so it would count those 4 winners. That is why the demo number is the more honest one.",
-   "The robot updates the box by itself after every bet. Nothing real: demo and paper only. No bet rule changed."
   ]
  }
 ]

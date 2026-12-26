@@ -111,6 +111,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 12
         run: node research/kalshi_rest_props/fetch.mjs && node research/kalshi_rest_props/test.mjs  # v13.25 -> app: Kalshi safest combos > "Wait for a better price?"; one new day file a night in data/sports/rest_props_days
+      - name: Strong coins vs weak coins - weekly coin-strength test (10 large Coinbase coins, daily candles; past test + paper count on new weeks; data/xs_mom.json)
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node research/xs_momentum/fetch.mjs && node research/xs_momentum/test.mjs  # v13.33 -> app: Strategy lab box "Strong coins vs weak coins"
       - name: Save results
         run: |
           git config user.name "edge-robot"
