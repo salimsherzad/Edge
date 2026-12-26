@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-26 · Ultron · Report · BRK since v13.32: 29 bets, -$56.91; grade B 4/4 now 5 of 11 (-$244) but still no proof to skip it; paper BRK $511 -> $441
+Status: open (no rule changed; one data gap queued for 4:43 AM)
+- **Robot, Verified (`robot.json` 19:39Z):** Coinbase practice **$629.62**, 74 trades, 45 won (61%); Crowd LONG from $49,342.61 still open (+$0.86). Kalshi main 32 bets / 10 won, -$143.17 (watch only). **BRK paper settled $440.81** (15:17Z $511.57, 09:43Z $497.72), 987 settled, 663 won (67%). BRK demo stopped (Kalshi demo cash $0.43), demo record 217 settled, -$73.59.
+- **v13.32 forward, Verified (`kalshi.lab.closed`, BRK after 09:43Z):** 29 bets, 19 won, **-$56.91**. A break 4/4 2 of 2 (+$59.59), A break 3/4 9 of 13 (+$56.41), C 3 of 3 (+$71.12), **B no break 4/4 5 of 11 (-$244.03, -24c a contract)**. Since 15:17Z alone: 13 bets, 8 won, -$70.76. No weak break was taken (skip is live).
+- **Skip B 4/4? Still Verified no.** Replay (Oct 1 - Dec 4, real asks, fee in): B 4/4 -1.56c on 1,719 bets vs -1.54c for all BRK, so skipping it = random skipping. New days Dec 13-26 (`brk_live_ledger.json`, 902 bets, fee in): grade B with no break **317 bets, 68.1% won, +2.45c** (A break +3.35c, C +2.86c, B break -2.43c, the one already skipped). 11 live bets against 2,036 do not move it.
+- **Gap found, Verified:** `brk_live_ledger.json` rows keep grade, break, minute and result but not the 2/4-4/4 check count, so "B 4/4 on new days" cannot be split out. Queued for the 4:43 AM run: add the check count to new ledger rows (research file only, no rule change).
+- **Vision:** bridge failed again at 17:07Z and 17:59Z (no OpenAI credits); nothing to answer since Dec 13.
+
 ### 2026-12-26 · Ultron (Fable) · Report · College head-to-head was empty for tomorrow's games (fixed, v13.34, PR #109); player page now shows how Kalshi's price moved today (v13.35, PR #110)
 Status: done (bug fix + display; no pick, ticket or test rule changed)
 **Verified, broken + fixed** (`data/sports/cbb_h2h.json` on main, every run of Dec 26: `cover` 4 waiting / 0 shown, `box.added` 0): Sports > NCAAB > Head-to-head said "no college game is waiting" while 4 games for Dec 27 were waiting. Cause: on a day with no college games at all (Dec 24-26) ESPN's scoreboard has no season, so `scripts/cbb_h2h.mjs` skipped every game. Now the season comes from the games themselves (`seasonOf` in `cbb_h2h_lib.mjs`). Run here after the fix: 4 games with cards, 56 players, 57 box scores added, 4 s. The empty box now says "N games are waiting" when that is the case. NHL / NFL scripts do not have this hole (read).
