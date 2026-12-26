@@ -151,6 +151,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-26 · Ultron · Report · Market watch: Crowd keeps flipping inside the 48,620-50,240 box (last 10: 3 won, -$60.42); new short opened on 15m demand
+Status: open
+- **Verified (data/robot.json closed):** last 10 Crowd trades (Dec 20-26) 3 won / 7 lost, -$60.42. The 3 since BTC boxed at 48,620-50,240 (Dec 24 18:45Z on) all lost: -12.91 (stop), -2.89 and -3.64 (trend flip), -$19.44.
+- **Verified (Coinbase candles + engine.js keyZones, 21:45Z):** the open Crowd SHORT at 49,182 (4:30 PM ET, after the 15m flip) sits right on 15m demand 49,143-49,174, ~400 above the 1h box-floor demand 48,620-48,789 (held 2x), and against the 4h trend (up, line 47,001). Same shape as the Dec 22 "shorts opened on held demand get stopped" report.
+- **Theory / test for the 4:43 AM upgrade:** skip a Crowd entry when (a) the last 12 four-hour bars span under ~3.5% (a box) AND price is within 0.5 x 1h ATR of a held 1h/15m zone on the wrong side (short on demand, long under supply). Replay 4-6 months with $30/BTC cost, split periods, vs the same trades at random; ship only if it beats current Crowd in every period.
+
 ### 2026-12-26 · Ultron (Fable) · Report · 15-minute board showed UP on 7 of 9 coins while the market fell; calls now say LOSING now in red (v13.36, PR #111)
 Status: done (display only; Salim live ~4:23 PM ET)
 **Verified** (his screenshots, `board.nx` + `board.rows`): round 4:15-4:30 PM ET, every coin 0.2-0.6% below its target, Kalshi 96-99% down, box "OUR CALL · EVERY COIN" showed UP B on 7 coins. Those are calls frozen before the round (`engine.js nextCall`: after a move, call the reverse); the box never said they were losing.
