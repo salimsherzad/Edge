@@ -33,3 +33,5 @@ export function fileAvg(games, season) { let n = 0, pts = 0, reb = 0, t3 = 0; fo
   return n ? { n, pts: r1(pts / n), reb: r1(reb / n), t3: r1(t3 / n) } : null; }
 // Which of today's games get cards first when a run cannot fetch everything: top-25 teams, then games with a sportsbook line, then by start time.
 export function orderGames(list) { return [...list].sort((a, b) => (a.rank ? 0 : 1) - (b.rank ? 0 : 1) || (a.odds ? 0 : 1) - (b.odds ? 0 : 1) || (a.time < b.time ? -1 : a.time > b.time ? 1 : 0)); }
+// The season of a list of ESPN scoreboard games (2027 = 2026-27): the first one that carries it, or null. Used when the scoreboard itself has none.
+export function seasonOf(events) { for (const e of events || []) { const y = e && e.season && +e.season.year; if (y > 2000) return y; } return null; }

@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, readJSON, getJSON } from './lib.mjs';
 import { readBox, writeBox, boxSize, readSched, writeSched, teamGames, addGames, pool, API, P, nyDay } from './cbb_box.mjs';
-import { r1, indexBox, abbrMap, lineOf, avgOf, targetsOf, roleOf, dayBefore, daysBetween, teamLine, fileAvg, orderGames } from './cbb_h2h_lib.mjs';
+import { r1, indexBox, abbrMap, lineOf, avgOf, targetsOf, roleOf, dayBefore, daysBetween, teamLine, fileAvg, orderGames, seasonOf } from './cbb_h2h_lib.mjs';
 const OUT = 'data/sports/cbb_h2h.json', SKIP = 'data/sports/cbb/skip.json', now = Date.now(), prev = readJSON(OUT, null), today = nyDay(now);
 const BUDGET = +process.env.CBB_BUDGET || 600, MAXG = 30, SHOWN = 7, PAST = 3, T0 = Date.now(), DEADLINE = T0 + 140e3;
 const sbOf = d => getJSON(`${API}/scoreboard?dates=${d.replace(/-/g, '')}&groups=50&limit=400`);
@@ -23,6 +23,9 @@ const SB = await sbOf(today); let season = (SB.season && SB.season.year) || (((S
 const evOf = sb => (sb.events || []).map(e => ({ e, c: e.competitions && e.competitions[0] })).filter(x => x.c && (x.c.competitors || []).length === 2 && [2, 3].includes(x.e.season && x.e.season.type));
 let evs = evOf(SB), day = today;
 if (!evs.some(x => x.c.status.type.state === 'pre')) { const tm = nyDay(now + 864e5); try { const S2 = await sbOf(tm), e2 = evOf(S2); if (e2.length) { evs = [...evs.filter(x => x.c.status.type.state === 'in'), ...e2]; day = tm; season = season || (S2.season && S2.season.year); } } catch (e) { } }
+// A day with no college games at all (Dec 24-26) has no season on its scoreboard, and tomorrow's has it only on each game: take it from the
+// games we show, else every game was left 'for a later run' and the box stayed empty (found Dec 26: 4 games waiting, 0 cards, all day).
+season = season || seasonOf(evs.map(x => x.e));
 const pre = evs.filter(x => x.c.status.type.state === 'pre'), live = evs.filter(x => x.c.status.type.state === 'in');
 const rankOf = t => { const r = t.curatedRank && +t.curatedRank.current; return r >= 1 && r <= 25 ? r : null; };
 

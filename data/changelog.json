@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 26",
+  "title": "Fixed: college basketball head-to-head was empty for tomorrow's games (v13.34)",
+  "items": [
+   "Sports > NCAAB > \"Head-to-head\" said \"no college game is waiting\" all day, while 4 games for Dec 27 were waiting.",
+   "Cause: on a day with no college games at all (Dec 24-26) the robot could not tell which season it is, so it skipped every game. It now reads the season from the games themselves.",
+   "Fixed and checked: the 4 games of Dec 27 have their cards (56 players). If games ever wait without cards again, the box now says so instead of \"no game\"."
+  ]
+ },
+ {
+  "date": "Dec 26",
   "title": "New test: buy the strong coins, bet against the weak ones each week - no edge (v13.33)",
   "items": [
    "A search for a second trading signal: every Monday hold the 2 large coins that rose most in the last 3 weeks and bet against the 2 that rose least (a rule from a well-known study).",
@@ -196,16 +205,6 @@
    "The demo account had $5.55 more than the robot's books said. Combo bets were scored by our own leg-by-leg check, not by how Kalshi actually settled the combo.",
    "Now Kalshi's own settlement record decides the money for every demo combo bet, and older bets are re-checked and corrected by themselves.",
    "The 'Where the demo money is' box shows how many combo bets Kalshi settled differently from us."
-  ]
- },
- {
-  "date": "Dec 24",
-  "title": "Player model: two \"back from time out\" inputs tested on the whole season; neither passed (v13.14)",
-  "items": [
-   "A player's first game after missing 3 or more team games: he played 83% of his usual minutes and made 85% of his usual points + rebounds + assists (702 cases since Dec 2025). The second game back: 95% and 94%. The third: 99% and 96%.",
-   "Two new inputs were built from that and tested the usual way (earlier games only, 6 periods, 579,564 lines): a plain yes / no for \"just missed 3+ games\", and \"2nd / 3rd game back\".",
-   "Neither passed. The yes / no was better in 5 of 6 periods (it must be 6 of 6) and helps less than the older \"games missed\" input. The 2nd / 3rd game input was better in only 1 of 6: the model already sees those games through his recent minutes.",
-   "Nothing changed in the live chances. Both inputs stay in the nightly test and show under Sports > Model chances > \"New inputs being tested\"."
   ]
  }
 ]
