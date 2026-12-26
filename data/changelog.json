@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 26",
+  "title": "15-minute board: says when the whole market is running, and what the past says comes next (v13.37)",
+  "items": [
+   "Salim: the board called UP on 7 coins while every coin kept falling. Now, when 7 or more of the 9 coins went the same way 3 rounds in a row, a box in \"OUR CALL · EVERY COIN\" says THE WHOLE MARKET IS RUNNING ▼ DOWN (red) or ▲ UP (green).",
+   "Past test with Kalshi’s real prices and fee (4,774 rounds, 296 of them in a market run): the next round kept going the same way only 44 of 100 times. Betting WITH the run lost 5.9¢ per $1. So chasing the slide is the worse side.",
+   "The turn-back call after a big move was right 57 of 100 (540 bets, +2.0¢ per $1), but it lost in the first third of the days and is not ahead round by round. Not proven: a lean, not a bet.",
+   "The server now checks this by itself: every turn-back call made in a market run is priced at Kalshi’s real ask one minute into the round and graded with Kalshi’s result. The box shows that live record. Nothing bets on it."
+  ]
+ },
+ {
+  "date": "Dec 26",
   "title": "15-minute board: a call that the market is running over now says so in red (v13.36)",
   "items": [
    "Salim: the board said UP on every coin while every coin was far below its target. Those were calls made BEFORE the round opened (a bounce after a move down), and the box did not say they were losing.",
@@ -194,17 +204,6 @@
    "The demo check found 6 markets where Kalshi filled about twice the contracts our books had (10 vs 4, 14 vs 7, 38 vs 15): a run sent the order but its record was never saved, and the next run bet the same market again.",
    "Before each demo order the robot now asks the demo account whether it already has an order on that market. If yes, it keeps that order in the books and sends none.",
    "The record is saved right after an order goes out, so a later error in the same run can no longer lose it. Demo account only; no bet rule or size changed."
-  ]
- },
- {
-  "date": "Dec 24",
-  "title": "First bet-by-bet check of the demo account: Kalshi's list adds up to the cent; 3 bets were missing from our books (v13.17)",
-  "items": [
-   "The first check ran at 6:38 AM New York: 96 fills, 80 bets paid out. Kalshi's own list explains the balance ($22.52) to 1 cent, so nothing is lost on Kalshi's side.",
-   "Our books were $5.91 too low. BRK on the demo really stands at -$51.12, not -$56.00.",
-   "Most of it is small: Kalshi often filled a bet a few cents cheaper than the price we saw, or charged no fee. Those bets are now counted apart, not as errors.",
-   "The real problem: 3 bets are on Kalshi but not in our books at all (+$1.03 together), and one bet filled 10 contracts where our books say 4. The robot sent an order and then lost its note of it. That must be fixed before any real money; it is the next piece of work.",
-   "The box \"Where the demo money is\" now lists only the bets that really differ. Demo and paper only, no bet rule changed."
   ]
  }
 ]

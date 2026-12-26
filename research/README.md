@@ -452,3 +452,9 @@ an opposite zone. Skip room < 0.5 x 1h ATR: kept 144 trades -$70 a trade vs skip
 `node research/fetch_oi_years.mjs && node research/crowd_oi_test.mjs` (Binance BTCUSDT hourly open interest from data.binance.vision daily metrics).
 Squeeze long = price up and OI down over the prior 3 h. Unseen: squeeze longs -$45 (380) vs other longs -$13 (382); skip filter better 4 of 6, worst -$36
 (bar -$15), beats random 67% (bar 90%). Holdout Jun-Dec 2026 (also skipping flush shorts): +$175 vs +$65 but first half worse; flush shorts +$23. Re-check on new data only.
+
+## 15-minute rounds: the turn-back call during a market-wide run `next_all/run_test.mjs` (Dec 26, v13.37) — not proven
+`node research/kalshi15_own/fetch_coin.mjs <COIN> <folder>/<COIN> 62` for the nine coins, then `node research/next_all/run_test.mjs <folder>` -> `data/next_run_test.json`.
+Run = 7+ of 9 coins went the same way 3 rounds in a row (296 of 4,774 rounds, Nov 6 - Dec 26). Bar fixed first: 500+ bets, +1.0c, all 3 thirds up, t >= 3 per round.
+Turn-back call after a big move: right 56.9% (540 bets), paid 52.8c, +2.0c per $1 pooled, thirds -4.7 / +9.7 / +2.8, per round -2.2c, t -0.6 -> FAILS.
+Betting WITH the run: right 44.2% (2,297), -5.9c, t -2.7. Grade A outside a run +0.4c. Live paper record at Kalshi's real ask: `board.nx.runRec` (scripts/next_all.mjs).
