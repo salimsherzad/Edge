@@ -12,6 +12,7 @@
 import { readJSON, writeJSON } from './lib.mjs';
 import { movesOf } from './h2h_factors_lib.mjs';
 import { allRows, gameOdds } from './prob_rows.mjs';
+import { stageOf } from './prob_stage_lib.mjs';
 import { buildSamples, fit, predict, lineChance, recal, chance, kOf, KEYS, LINES, STAT, NAMES, OPT, XTRA, XNAME, xOn, xAll } from './prob_model.mjs';
 import { onList, summary as trialSummary } from './prob_trial_lib.mjs';
 import { PAIRS as PAIRS_A, PKEYS, PLINES, fitPairs, pairChance, pairVal } from './prob_pairs_lib.mjs';
@@ -78,6 +79,8 @@ rec.matchup = [0, 0]; for (const d of doneDays) for (const t of L.done[d].matchu
 const half = doneDays.length >> 1, hs = ds => { const a = ds.reduce((s, d) => [s[0] + L.done[d].model[0], s[1] + L.done[d].model[1], s[2] + L.done[d].board[0], s[3] + L.done[d].board[1]], [0, 0, 0, 0]); return a[0] && a[2] ? a[1] / a[0] - a[3] / a[2] : 0; };
 rec.passed = doneDays.length >= 10 && rec.model[0] >= 150 && rec.model[1] / rec.model[0] - rec.board[1] / rec.board[0] >= 0.03 && hs(doneDays.slice(0, half)) > 0 && hs(doneDays.slice(half)) > 0;
 rec.verdict = !doneDays.length ? 'No graded days yet. The first results arrive after tonight\'s games.' : rec.passed ? 'Engine is ahead of the board rule on fresh days (10+ days, both halves).' : doneDays.length < 10 ? `In test: ${doneDays.length} of 10 fresh days graded.` : 'In test: not clearly ahead of the board rule yet.';
+// where the engine stands in its tests, in plain words, with a luck check (v13.31; scripts/prob_stage_lib.mjs reads the same record and the same Dec 11 bar)
+rec.stage = stageOf(L.done);
 for (const d of doneDays.slice(0, -60)) delete L.done[d].top; // keep the files small
 
 // ---------- 2. tonight ----------
