@@ -619,7 +619,26 @@
   first half is thin: if it turns 'fell' the box goes red by itself, do NOT touch the bar); when board_check.json on = true the box's
   test 2 row turns green by itself (check the wording then).
   1. Check the first ledger day frozen with the new correction (prob_ledger.json days[...].cal.pts has 4 parts, from Dec 13) grades fine.
-  2. Weak spot: playoffs + first two weeks of a season (80-90% lines hit 81.2%): shrink toward last season less/more, test; mark playoffs as an input.
+  2. DONE Dec 27 (v13.38, PR #113): WEAK SPOT + A THIRD SEASON. Measured first: lines called 80-90% hit 84.4% in the playoffs (bench players
+     79.7%, their PRA 83% of expected, minutes 89%), 82.4% in a team's first 10 games of a season (first 5: 81.3%, all bands low, PRA 96%), 85.5% elsewhere.
+     With 2 seasons the model had never seen a playoff run or a season start before predicting one -> NEW DATA: every 2024-25 game
+     (data/sports/tracker/history_2024.json.gz, 1,315 games; history_backfill.mjs takes FILE / FROM / TO / SEASON; prob_rows.mjs olderRows / allRows3).
+     research/nba_prob/third_season_test.mjs (rules fixed first; weekly in learn.yml when prob_third.json is 6+ days old; ~8 min) -> data/sports/prob_third.json:
+     PART A 2 vs 3 seasons, 232 days, 584,165 lines, 6 periods: PASSED 6 of 6 (error 0.17070 -> 0.17034, log 6 of 6, best 20% 82.9 -> 83.1, board rule 73.9).
+     Weak spots NOT fixed by it (playoffs 83.8%, bench 80.5%, season start 82.1%). PART B inputs on 3 seasons (prob_model.mjs XTRA 'po' = playoff game x
+     bench share, 'ss' = season start level; left out of inputs_test.mjs via ELSEWHERE): po 4 of 6 (size -20% PRA; playoff bench 80-90% lines 80.5 -> 86.1,
+     230 lines; May 20 - Nov 14 worse), ss 1 of 6 (-3%), both 3 of 6 -> NOT KEPT. Season-start level idea is closed.
+     A pass only starts a NEW-DAYS TRIAL: scripts/prob_third.mjs + prob_third_lib.mjs (sports.yml after the input trial) -> data/sports/prob_third_trial.json
+     (id 'older', started Dec 26, same RULE as input trials, checks at 10 / 20 / 30 / 45 / 60 game days; saves only BEFORE the first tip, 3-season model
+     learns from games before today only; a late look differs a lot (statuses change): never drop the 'early' guard). Live model reads 3 seasons only
+     when it ends 'on' (prob_rows.mjs modelRows, used by prob_engine + prob_trial). prob.json 'third' -> app box "A third season of games to learn from".
+     NEXT check: prob_third_trial.json open has Dec 27 after the first pre-tip sports run (learned ~56,400 player-games, ~20 s more), days = 1 on Dec 28;
+     prob.json has 'third'; first check after 10 game days (~Jan 6). When it ends 'on': re-run the nightly research tests on allRows3 too (they
+     still use allRows) and say so on the board. 'po' is a LEAD for the April 2027 playoffs: before them, (a) the live engine must pass tonight's
+     playoff flag to state.features (10th argument; h2h.json game needs season type) and the tracker must save row.po for this season's games,
+     (b) start it as its own new-days trial on playoff days (new id, rule fixed first). Do NOT switch it on from the past test.
+     Not tried (each needs its own fixed rule): wider curve (spread input) in a team's first 5 games; "role just changed" (started 1-4 of his last 5:
+     PRA 83-92% of expected in the weak spots, 100% in 2025-26 regular season, 92% this season).
   3. More inputs, keep only what improves history_test: real game total and spread (ESPN pickcenter) instead of the team-strength stand-in,
      confirmed starters, due-down / bounce-back after a big or bad game, reasons from data/sports/why.json, injury exits as a separate risk.
   4. Re-run the ticket test (research/nba_prob/tickets_test.mjs) over the full season with allRows (it still uses this season only).
@@ -1188,3 +1207,4 @@
 - Dec 26 (Salim live in the 11:14 UTC session, ~21:25 UTC): he asked for up / down per coin all day, then sent screenshots: board said UP on 7 of 9 coins while all were far below target. Shipped v13.36 (PR #111): "This round" calls show AHEAD / LOSING now + red line + hit rate per grade (live15.js allBox, cache tag v=1336). Rule NOT turned around: in a run (3+ rounds same way, 7+ coins) the reverse call was right 57.7% after a big move (691), 54.0% medium (793). NEXT (T8): price-test that group (grade A during a market-wide run) with Kalshi's real ask in research/next_all/test.mjs, bar fixed first; chart confluences he asked for (trend, structure) called the next close 49-50% on 20,000 rounds: not added.
 - Dec 26 (same live session, ~21:35 UTC): Salim wants a side + percentage for EVERY coin every round, never "no lean". Built + tested a next-round model (research/next_model/fit.mjs, 43,096 rounds walk-forward): 51.6% vs the board rule 51.5%, top band not calibrated -> NOT shipped. In chat always give UP or DOWN + the honest percentage. NEXT (T8): price-test "big move during a market-wide run" (57.7%) with Kalshi's real ask.
 - Dec 26 (5th run, 22:14 UTC): all alive (kalshi_flow 22:13 UTC, robot.json 22:01 UTC, sports robot 21:41 UTC OK: h2h + prob + price_today for Dec 26, cbb_h2h for Dec 27, watch 21:27 UTC, news 21:46 UTC, selftest PASS 295 before / 298 after). Open PRs #2 / #6 / #7 old, left. Did T8 NEXT from Salim's live session: price test of the turn-back call in a market-wide run (v13.37, PR #112): NOT PROVEN (+2.0c pooled, fails thirds and per-round t); with the run -5.9c. Live paper record board.nx.runRec + run box on the board. Next run: check runRec on 'live'; then NOT T8 unless broken: T1 NEXT 2 (early season / playoffs weak spot) or T3 (MG follow verdict, hour lab ~Dec 29); board check test 2 earliest ~Dec 30.
+- Dec 27 (1st run, 02:14 UTC): all alive (kalshi_flow 02:13 UTC, robot.json 02:02 UTC, sports robot 01:26 UTC OK: h2h + prob + price_today for Dec 26 (8 games), cbb_h2h for Dec 27 shown 4, watch 21:27 UTC, xs_mom 16:11 UTC, board.nx.runRec on 'live' (0 bets yet), selftest PASS 298 before / 303 after). Open PRs #2 / #6 / #7 old, left. Did T1 NEXT 2 (weak spot): third season of games passed the past test 6 of 6 and is on a new-days trial; playoff / season-start inputs not kept (v13.38, PR #113). Next run: check prob_third_trial.json fills before the first tip on Dec 27 and prob.json has 'third'; then NOT T1 again unless broken: T3 (MG follow verdict, hour lab ~Dec 29) or T0 upkeep; board check test 2 earliest ~Dec 30.

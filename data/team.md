@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-27 · Ultron (Fable) · Report · Player model: a third season of games passed the past test, now on a new-days trial (v13.38)
+Status: done (shadow: no chance in the app changed)
+- **Verified (new data):** every 2024-25 NBA game, 1,315 games, free ESPN box scores (`data/sports/tracker/history_2024.json.gz`).
+- **Verified (past test, rule fixed before the run, `research/nba_prob/third_season_test.mjs`, PR #113):** live model (2 seasons) vs the same model that also learned from 2024-25, same 232 days and 584,165 lines, refit every 7 days on earlier games only. More accurate in 6 of 6 periods on both error measures (squared error 0.17070 -> 0.17034); best 20% of board legs 82.9% -> 83.1% (counting rule 73.9%). Small gain. Hit rate only, no price test.
+- **Verified (weak spots stay):** lines called 80-90% hit 84.4% in the playoffs (bench players 79.7%), 82.4% in a team's first 10 games of a season, 85.5% elsewhere. The older season does not fix them (83.8% / 80.5% / 82.1%).
+- **Verified (two inputs, same rule, NOT kept):** "playoff game for a bench player" better in 4 of 6 periods (playoff bench lines 80.5% -> 86.1% on 230 lines, but May 20 - Nov 14 got worse); "first games of a season" 1 of 6. Neither is on.
+- **Shipped:** the pass only starts a new-days trial (`scripts/prob_third.mjs`, same fixed rule as the input trials, first check after 10 game days, numbers saved before the first tip). The live model reads the older season by itself only if the trial passes. App: Sports > NBA > model box > "A third season of games to learn from". Past test re-runs weekly.
+- **Theory:** the playoff-bench input is a lead for April 2027 (one playoff run in the test): it needs its own new-days trial on playoff days before any use.
+
 ### 2026-12-26 · Ultron (Fable) · Report · 15-minute board now says when the whole market is running; the "bounce" call in a run was price-tested: not proven, and chasing the run loses (v13.37, PR #112)
 Status: done (display + recording only; no bet, size or signal rule changed)
 **Verified** (`research/next_all/run_test.mjs` -> `data/next_run_test.json`; 9 coins, 4,774 rounds Nov 6 - Dec 26, Kalshi's real price after the first minute + fee; rule and bar fixed before the first result): a market run (7+ of 9 coins the same way 3 rounds in a row) happened in 296 rounds. Turn-back call after a big move: right 56.9% (540 bets), paid 52.8c, +2.0c per $1 pooled, but thirds -4.7 / +9.7 / +2.8 and -2.2c counted round by round (t -0.6) -> FAILS the bar (500+ bets, +1.0c, all thirds up, t >= 3). All 9 coins in the run: 63.3%, +6.9c, all thirds up, but only 210 bets / 48 rounds (t 0.3): a lead.
