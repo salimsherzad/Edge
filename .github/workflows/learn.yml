@@ -120,6 +120,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: node research/xs_momentum/fetch.mjs && node research/xs_momentum/test.mjs  # v13.33 -> app: Strategy lab box "Strong coins vs weak coins"
+      - name: Betting against the crowd's fee - daily funding-extremes test (10 large coins, Binance / OKX public fee history + the daily candles fetched above; past test + paper count on new days; data/funding_ext.json)
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node research/funding_ext/fetch.mjs; node research/funding_ext/test.mjs  # v13.42 -> app: Strategy lab box "Betting against the crowd's fee"; cache data/funding_ext_cache.json.gz (a failed fetch keeps the saved payments, the test still runs)
       - name: NHL player chances - walk-forward past test (every finished NHL game on file, 6 blocks, the model learns only from earlier games; rule fixed first; data/sports/nhl_prob_test.json)
         continue-on-error: true
         timeout-minutes: 4

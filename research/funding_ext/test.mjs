@@ -1,0 +1,28 @@
+// CROWD FEE EXTREMES test: bet against the crowd for one day when a coin's futures fee ("funding") is at a 90-day extreme (rules + source: scripts/funding_ext_lib.mjs).
+// Run: node research/xs_momentum/fetch.mjs && node research/funding_ext/fetch.mjs && node research/funding_ext/test.mjs
+// -> data/funding_ext.json (nightly in learn.yml; app: Trade tab > Strategy lab box "Betting against the crowd's fee"). Paper only.
+import fs from 'fs'; import zlib from 'node:zlib'; import * as X from '../../scripts/funding_ext_lib.mjs';
+const D = JSON.parse(fs.readFileSync(new URL('../daily_crypto.json', import.meta.url))), C = JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('../../data/funding_ext_cache.json.gz', import.meta.url))));
+const OUT = new URL('../../data/funding_ext.json', import.meta.url), PAY = {}; let okxPay = 0;
+for (const c of X.COINS) { if (!(D[c] || []).length || !(C[c]?.pay || []).length) { console.error('no data for', c); process.exit(1); } PAY[c] = C[c].pay; okxPay += C[c].pay.filter(x => x[2]).length; }
+const r1 = v => Math.round(v * 1000) / 10, yr = t => X.day(t).slice(0, 4), lastT = Math.max(...X.COINS.map(c => D[c].at(-1).t));
+const versions = X.VERSIONS.map(v => { const { rows, elig } = X.trades(D, PAY, v), j = X.judge(rows, X.luck(rows, elig), lastT), side = s => { const a = rows.filter(r => r.side === s), st = X.stats(a.map(r => r.net)); return { n: st.n, total: st.total, won: st.won, perTrade: st.mean }; };
+  const years = {}; for (const r of rows) (years[yr(r.t)] ||= []).push(r.net); const perCoin = X.COINS.map(c => { const st = X.stats(rows.filter(r => r.c === c).map(r => r.net)); return { coin: c.replace('-USD', ''), n: st.n, total: st.total }; });
+  const gross = rows.reduce((a, r) => a + r.gross, 0);
+  return { id: v.id, cut: v.cut, hold: v.hold, verdict: !!v.verdict, ...j, beforeCost: r1(gross), withCrowd: r1(-gross - X.COST * rows.length) /* the opposite bets, same cost: seen after the fact, NOT a rule */, long: side(1), short: side(-1), years: Object.entries(years).map(([y, a]) => ({ y, total: X.stats(a).total, n: a.length })), perCoin, first: X.day(rows[0].t), rows }; });
+const V = versions.find(v => v.verdict); if (V.trades < 500) { console.error('too few trades', V.trades); process.exit(1); }
+let prev = null; try { prev = JSON.parse(fs.readFileSync(OUT)).ledger; } catch (e) { }
+const ledger = X.ledgerAdd(prev, D, PAY), F = X.forward(ledger);
+// what the fee looks like right now (the newest 00:00 UTC on file), every coin: shown as a read, never as a tip while the rule has not passed
+const now = X.COINS.map(c => { const O = D[c].filter(b => b.t % X.DAY === 0), t = O.at(-1).t, Fm = X.feeSeries(PAY[c], O.slice(-100).map(b => b.t)), r = X.read(Fm, t); return r ? { coin: c.replace('-USD', ''), day: X.day(t), feeYear: Math.round(r.f * 365 * 1000) / 10, higher: Math.round(r.hi * 100), lower: Math.round(r.lo * 100), side: r.side } : null; }).filter(Boolean);
+const why = { thirds: 'not up in every third', last: 'down in the last year', t: 'too close to luck', random: 'not ahead of random days' };
+const out = { updated: new Date().toISOString(), mode: 'paper', source: 'Idea: BIS Working Paper 1087 "Crypto carry" (Schmeling, Schrimpf, Todorov): a high futures premium tends to come before forced selling. Fee data: Binance public files; newest weeks OKX.',
+  rule: `Every day 00:00 UTC, each of ${X.COINS.length} large coins: when the fee leveraged traders paid over the last ${X.WIN_DAYS} days is higher than on ${100 - X.CUT * 100}% of the ${X.HIST_DAYS} days before, bet DOWN for one day; when it is lower than on ${100 - X.CUT * 100}% of them, bet UP. Coinbase price, 00:00 to 00:00 UTC. Cost ${X.COST * 100}% a trade.`,
+  bar: `Fixed before the first run: profit in all 3 thirds, profit in the last ${X.BAR.lastDays} days, t >= ${X.BAR.t} (by day), ahead of ${X.BAR.random}% of random days.`,
+  coins: X.COINS.map(c => c.replace('-USD', '')), from: V.first, to: X.day(lastT), days: V.all.n, trades: V.trades, okxPayments: okxPay,
+  pass: V.pass, verdict: V.pass ? `PASSED on past days: ${V.all.total > 0 ? '+' : ''}${V.all.total}% over ${V.trades} trades after cost. Paper record on new days decides.` : `NO EDGE: betting against the fee is ${V.all.total > 0 ? '+' : ''}${V.all.total}% over ${V.trades} trades after cost${V.all.total > 0 ? ', but' : ' and'} fails its bar (${Object.entries(V.checks).filter(([, ok]) => !ok).map(([k]) => why[k]).join(', ')}).`,
+  versions: versions.map(({ rows, first, ...v }) => v), forward: F, ledger, now,
+  limits: 'The 10 coins are today\'s large ones (coins that died are missing: this flatters the past). The fee is Binance\'s (OKX for the newest weeks), the price is Coinbase\'s. Betting DOWN needs a futures contract for each coin. Fee payments during the day are not counted (they would help a little: the bet is on the side that receives the fee).' };
+fs.writeFileSync(OUT, JSON.stringify(out));
+console.log(out.verdict); for (const v of out.versions) console.log(`${v.id} cut ${v.cut} hold ${v.hold}: ${v.trades} trades on ${v.all.n} days, net ${v.all.total}% (before cost ${v.beforeCost}%), per trade ${v.perTrade}%, won ${v.won}%, t ${v.all.t}, thirds ${v.thirds.map(t => t.total).join(' / ')}, last365 ${v.last.total}% (${v.last.n} days), random ${v.beatsRandom}%, long ${v.long.n}: ${v.long.total}% short ${v.short.n}: ${v.short.total}%, years ${v.years.map(y => y.y.slice(2) + ':' + y.total).join(' ')}`);
+console.log('per coin', V.perCoin.map(x => `${x.coin} ${x.n}: ${x.total}`).join(' | ')); console.log(out.from, '->', out.to, 'OKX payments', okxPay, 'forward', JSON.stringify(F), 'now', JSON.stringify(now));
