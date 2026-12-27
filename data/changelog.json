@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 27",
+  "title": "NFL: model chances for every quarterback, runner and catcher (test mode) (v13.43)",
+  "items": [
+   "New on Sports > NFL: \"Model chances · this week\". A model reads every finished NFL game on file (1,661 games since 2021) and says each player's chance to reach a target in his next game: passing yards, completions, passing touchdowns, rushing yards, carries, catches, receiving yards, a touchdown.",
+   "It uses his last 16 / 6 / 3 games, how much he is used lately, the opponent's defense, home or away, the sportsbook line, a week off or a short week. Each player's card also shows the yards / catches / carries the model expects.",
+   "Past test, rule fixed before the first run: PASSED. On 245 game days it never saw (2023 to now), its best 20 chances a game day came in 82.8% of the time; plain counting of his last 10 games 80.0%. Better in 6 of 6 parts of the calendar, and its percentages were honest (when it said 75% it happened 75%).",
+   "Test mode: no pick, no bet, no price checked. This is a hit-rate result only. The robot now saves its chances before every kick-off, grades them from the box scores by itself, and shows the record on the same box (first graded game day: tonight's Jaguars at Cowboys).",
+   "The bar for new days is fixed: 10 game days, best picks 3 points above counting. With few NFL days left this season, that verdict comes around the Super Bowl or next September."
+  ]
+ },
+ {
+  "date": "Dec 27",
   "title": "New test: betting against the crowd's fee on 10 coins. Result: no edge (v13.42)",
   "items": [
    "A new idea for a second trading signal, tested before anything is traded: on futures the crowded side pays a fee to the other side. When traders pay an unusually high fee to bet a coin UP, bet DOWN for one day; when the fee is unusually low, bet UP.",
@@ -198,16 +209,6 @@
    "Whole tickets: 6,995 tickets of 2+ legs won 63.0% where the legs multiplied said 63.6% (2 legs 77.0 vs 77.7, 6 legs 46.0 vs 46.7).",
    "A correction for legs moving together was the better forecast in only 3 of 6 periods (it needs 6 of 6), so none is used. The check re-runs every night and switches a correction on by itself if it ever passes.",
    "Where: Sports > NBA > Model tickets > Honest record > \"Do legs of one night win and lose together?\". Paper only: no pick or bet rule changed."
-  ]
- },
- {
-  "date": "Dec 25",
-  "title": "BRK demo orders now take the price at once (+1c) instead of waiting; a waiting order was losing on Kalshi's real prices too (v13.23)",
-  "items": [
-   "Test on all 813 live BRK practice bets (Dec 13-25) against Kalshi's real 1-minute prices: an order that waits at the shown price only fills when the market comes back against us. It would have lost 3.1c a contract, in all 3 periods, and every bet it missed (138 of 138) was a winner.",
-   "Paying 1c more and filling at once would have made +2.1c a contract, ahead in all 3 periods. So demo orders now pay shown price +1c and are dropped after 20 seconds if not filled. They no longer sit waiting.",
-   "Honest note: the edge gets smaller period by period (+3.5c, +2.4c, +0.5c). The demo will now show whether it holds. Demo account only: no real money, no bet rule or size changed.",
-   "New test script: research/kalshi_lab/brk_strict_fill.mjs."
   ]
  }
 ]

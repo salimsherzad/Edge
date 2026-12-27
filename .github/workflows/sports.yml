@@ -39,6 +39,8 @@ jobs:
         continue-on-error: true
       - name: NFL head-to-head (target T0, Dec 20 - this week's games, each quarterback / runner / catcher vs this opponent, what changed, measured reasons; display only)
         run: timeout 240 node scripts/nfl_h2h.mjs || echo "NFL head-to-head failed (kept the last file)"
+      - name: NFL player chances (targets T0 + T1, Dec 27 - a model learns from every finished NFL game, says each quarterback's / runner's / catcher's chance for yards / catches / carries / a touchdown in his next game, grades itself next to the counting rule; shadow mode, no pick, no bet)
+        run: timeout 120 node scripts/nfl_prob.mjs || echo "NFL chances failed (kept the last file)"
       - name: NHL head-to-head (target T0, Dec 20 - tonight's games, each forward / defenseman / goalie vs this opponent, what changed, measured reasons; display only)
         run: timeout 240 node scripts/nhl_h2h.mjs || echo "NHL head-to-head failed (kept the last file)"
       - name: NHL player chances (targets T0 + T1, Dec 27 - a model learns from every finished NHL game, says each skater's chance for shots / point / goal / assist tonight, grades itself next to the counting rule; shadow mode, no pick, no bet)

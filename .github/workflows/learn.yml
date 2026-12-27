@@ -132,6 +132,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: node research/nhl_goalie/test.mjs  # v13.41 -> app: Sports > NHL > "Goalie saves · tonight" > The past test
+      - name: NFL player chances - walk-forward past test (every finished NFL game on file, 6 blocks, the model learns only from earlier games; rule fixed first; data/sports/nfl_prob_test.json)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node research/nfl_prob/test.mjs  # v13.43 -> app: Sports > NFL > "Model chances · this week" > The past test
       - name: Save results
         run: |
           git config user.name "edge-robot"
