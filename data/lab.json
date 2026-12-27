@@ -2263,7 +2263,7 @@
     "size": 0.00596,
     "riskUsd": 9.33,
     "opened": 1798185623588,
-    "now": -0.86
+    "now": 0.25
    },
    "closed": [
     {
@@ -5530,7 +5530,7 @@
     "size": 0.01238,
     "riskUsd": 9.65,
     "opened": 1798379131442,
-    "now": -2.12
+    "now": -4.43
    },
    "pending": null,
    "closed": [
@@ -5776,8 +5776,6 @@
     }
    ],
    "seen": [
-    "lib_1i44ju0:1798365300",
-    "lib_1i44ju0:1798365600",
     "lib_1i44ju0:1798365900",
     "lib_1i44ju0:1798366200",
     "lib_1i44ju0:1798366500",
@@ -5825,7 +5823,9 @@
     "lib_1i44ju0:1798379100",
     "lib_1i44ju0:1798379400",
     "lib_1i44ju0:1798379700",
-    "lib_1i44ju0:1798380000"
+    "lib_1i44ju0:1798380000",
+    "lib_1i44ju0:1798380300",
+    "lib_1i44ju0:1798380600"
    ],
    "lib": 1,
    "test": "43 trades in 6 months; 19 tr +0.18R (random -0.07R) | 12 tr +0.28R (random -0.08R) | 12 tr +0.40R (random +0.12R); $500 -> $619 at 2% risk",
@@ -6056,7 +6056,7 @@
     "size": 0.00589,
     "riskUsd": 9.11,
     "opened": 1798125018332,
-    "now": -0.7
+    "now": 0.4
    },
    "pending": null,
    "closed": [
@@ -6856,7 +6856,7 @@
     "size": 0.01415,
     "riskUsd": 9.96,
     "opened": 1798365628205,
-    "now": 0.5
+    "now": -2.14
    },
    "pending": null,
    "closed": [
@@ -8054,26 +8054,9 @@
    "name": "Crowd, hold up to 48h",
    "tf": 900,
    "desc": "The robot's Crowd signal (15-min trend flip only when funding shows the crowd on the other side), stop 1.5 hourly moves, exit when the 15-min trend flips back or after 48 hours (robot: 24 hours).",
-   "balance": 541.17,
+   "balance": 530.35,
    "start": 500,
-   "open": {
-    "sig": "crowd48",
-    "k": "crowd48:1798379100",
-    "t": 1798379100,
-    "d": -1,
-    "e": 49453.38,
-    "atr": 177.03199475680546,
-    "sk": 2.532354864755191,
-    "tk": null,
-    "stop": 49901.68783313971,
-    "tp": null,
-    "maxH": 48,
-    "signalPx": 49434.21,
-    "size": 0.02263,
-    "riskUsd": 10.82,
-    "opened": 1798379131442,
-    "now": -3.88
-   },
+   "open": null,
    "closed": [
     {
      "sig": "crowd48",
@@ -8624,6 +8607,28 @@
      "exitT": 1798355700,
      "exitPx": 49498.27,
      "pnl": -7.65
+    },
+    {
+     "sig": "crowd48",
+     "k": "crowd48:1798379100",
+     "t": 1798379100,
+     "d": -1,
+     "e": 49453.38,
+     "atr": 177.03199475680546,
+     "sk": 2.532354864755191,
+     "tk": null,
+     "stop": 49901.68783313971,
+     "tp": null,
+     "maxH": 48,
+     "signalPx": 49434.21,
+     "size": 0.02263,
+     "riskUsd": 10.82,
+     "opened": 1798379131442,
+     "now": -10.53,
+     "how": "stop",
+     "exitT": 1798380720,
+     "exitPx": 49901.68783313971,
+     "pnl": -10.82
     }
    ],
    "seen": [
@@ -8655,37 +8660,20 @@
     "crowd48:1798379100"
    ],
    "summary": {
-    "n": 25,
+    "n": 26,
     "won": 9,
-    "winRate": 0.36,
-    "pnl": 41.17,
-    "avg": 1.65
+    "winRate": 0.346,
+    "pnl": 30.35,
+    "avg": 1.17
    }
   },
   "crowdLoose": {
    "name": "Crowd, looser filter",
    "tf": 900,
    "desc": "Crowd signal with a looser crowd filter (buy when funding is below its 60th percentile, sell above the 40th): about a third more trades. Stop 1.5 hourly moves, exit on the flip or after 24 hours.",
-   "balance": 516.8,
+   "balance": 506.46,
    "start": 500,
-   "open": {
-    "sig": "crowdLoose",
-    "k": "crowdLoose:1798379100",
-    "t": 1798379100,
-    "d": -1,
-    "e": 49453.38,
-    "atr": 177.03199475680546,
-    "sk": 2.532354864755191,
-    "tk": null,
-    "stop": 49901.68783313971,
-    "tp": null,
-    "maxH": 24,
-    "signalPx": 49434.21,
-    "size": 0.02161,
-    "riskUsd": 10.34,
-    "opened": 1798379131442,
-    "now": -3.7
-   },
+   "open": null,
    "closed": [
     {
      "sig": "crowdLoose",
@@ -9346,6 +9334,28 @@
      "exitT": 1798355700,
      "exitPx": 49498.27,
      "pnl": -7.31
+    },
+    {
+     "sig": "crowdLoose",
+     "k": "crowdLoose:1798379100",
+     "t": 1798379100,
+     "d": -1,
+     "e": 49453.38,
+     "atr": 177.03199475680546,
+     "sk": 2.532354864755191,
+     "tk": null,
+     "stop": 49901.68783313971,
+     "tp": null,
+     "maxH": 24,
+     "signalPx": 49434.21,
+     "size": 0.02161,
+     "riskUsd": 10.34,
+     "opened": 1798379131442,
+     "now": -10.05,
+     "how": "stop",
+     "exitT": 1798380720,
+     "exitPx": 49901.68783313971,
+     "pnl": -10.34
     }
    ],
    "seen": [
@@ -9382,11 +9392,11 @@
     "crowdLoose:1798379100"
    ],
    "summary": {
-    "n": 30,
+    "n": 31,
     "won": 10,
-    "winRate": 0.333,
-    "pnl": 16.8,
-    "avg": 0.56
+    "winRate": 0.323,
+    "pnl": 6.46,
+    "avg": 0.21
    }
   },
   "z5room": {
@@ -10405,26 +10415,9 @@
    "name": "Crowd, quiet markets only",
    "tf": 900,
    "desc": "The robot's Crowd signal, taken only when the 1-hour move size (ATR as % of price) is in the quietest third of the last 30 days. Frozen Dec 23 as a forward test: found after looking at 3 past years (+0.09R a trade vs -0.12R for the other Crowd trades), so only new trades can prove it.",
-   "balance": 490.71,
+   "balance": 480.9,
    "start": 500,
-   "open": {
-    "sig": "crowdQuiet",
-    "k": "crowdQuiet:1798379100",
-    "t": 1798379100,
-    "d": -1,
-    "e": 49453.38,
-    "atr": 177.03199475680546,
-    "sk": 2.532354864755191,
-    "tk": null,
-    "stop": 49901.68783313971,
-    "tp": null,
-    "maxH": 24,
-    "signalPx": 49434.21,
-    "size": 0.02052,
-    "riskUsd": 9.81,
-    "opened": 1798379131442,
-    "now": -3.52
-   },
+   "open": null,
    "closed": [
     {
      "sig": "crowdQuiet",
@@ -10469,6 +10462,28 @@
      "exitT": 1798355700,
      "exitPx": 49498.27,
      "pnl": -6.94
+    },
+    {
+     "sig": "crowdQuiet",
+     "k": "crowdQuiet:1798379100",
+     "t": 1798379100,
+     "d": -1,
+     "e": 49453.38,
+     "atr": 177.03199475680546,
+     "sk": 2.532354864755191,
+     "tk": null,
+     "stop": 49901.68783313971,
+     "tp": null,
+     "maxH": 24,
+     "signalPx": 49434.21,
+     "size": 0.02052,
+     "riskUsd": 9.81,
+     "opened": 1798379131442,
+     "now": -9.55,
+     "how": "stop",
+     "exitT": 1798380720,
+     "exitPx": 49901.68783313971,
+     "pnl": -9.81
     }
    ],
    "seen": [
@@ -10477,22 +10492,22 @@
     "crowdQuiet:1798379100"
    ],
    "summary": {
-    "n": 2,
+    "n": 3,
     "won": 0,
     "winRate": 0,
-    "pnl": -9.29,
-    "avg": -4.65
+    "pnl": -19.1,
+    "avg": -6.37
    }
   }
  },
- "updated": "2026-12-27T14:01:03.621Z",
- "price": 49594.8,
+ "updated": "2026-12-27T14:12:02.974Z",
+ "price": 49781.53,
  "summary": {
-  "n": 375,
+  "n": 378,
   "won": 140,
-  "winRate": 0.373,
-  "pnl": -435.63,
-  "avg": -1.16
+  "winRate": 0.37,
+  "pnl": -466.6,
+  "avg": -1.23
  },
  "feed": {
   "ok": true
