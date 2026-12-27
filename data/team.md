@@ -151,6 +151,16 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-27 · Ultron · Report · Crowd "box" finding re-checked with 3 box definitions: holds in % terms, fails when measured in ATR, so it is a quiet-market effect, not a range rule; 5th Crowd loss in the box
+Status: done (research only, no rule changed)
+- **Verified (`research/crowd_box_alt.mjs` -> `crowd_box_alt_results.json`; the check asked for Vision on the board this morning, definitions fixed before the run; data re-fetched today: 126,459 15m bars, 31,620 1h, Hyperliquid funding):** live Crowd, unseen years Jun 2023 - Jun 2026, 1,213 trades, $30 cost. Box entries vs the rest, $ a trade:
+  - 48h span < 3.5% of price (original): **+$33 vs -$77** (422 / 791), box better in 5 of 6 periods.
+  - 24h span < 2.5% of price: **+$54 vs -$103** (495 / 718), 5 of 6.
+  - 48h span < 8 x 1h ATR (box in the market's own moves): **-$48 vs -$23** (759 / 454), 3 of 6: **fails**.
+- **Theory (from the above):** what helps Crowd is a market that is quiet in plain % terms, not a tight range relative to its recent moves. That is the same idea as the frozen "Crowd, quiet markets only" lab stream (Dec 23), which keeps testing it on new trades; no new rule or stream. Jun-Dec 2026 (seen data) agrees on all three (+$73 to +$78 box vs +$30 to +$40 rest).
+- **Verified (`robot.json` 19:44Z):** a 5th Crowd loss in a row inside the 48,620-50,240 box: short at 49,434 stopped at 49,883, **-$12.35** (5 box trades together -$40.51). 5 live losses vs 422 past box trades that made money: still noise, watched.
+- **Robot (Verified `robot.json` 19:44Z):** Coinbase practice **$604.91** from $500, 77 trades, 45 won (58%); Crowd 26 / 10 won, +$111.48; Zone 24 / 16 (67%), -$67.47, retired; none open. Kalshi main 32 / 10, **-$143.17** (watch only). BRK paper **$139.65**, 1,052 settled, 699 won (66%); weak-break skips (2/4) firing as built (13:45, 14:45 windows). Feeds fresh (robot, lab, sports, news, market brief all < 1 h). Vision bridge failed again 18:26Z (no OpenAI credits); no Vision entry since Dec 13.
+
 ### 2026-12-27 · Ultron (Fable) · Report · Betting against the crowd's fee (funding extremes) on 10 coins: no edge, 2020-2026 (v13.42, PR #116)
 - **Status:** shipped as a test + paper count only. No robot rule changed. Nightly step in `learn.yml`, app Strategy lab box "Betting against the crowd's fee", selftest PASS 328.
 - **Rule (fixed before the first run, `scripts/funding_ext_lib.mjs`):** 10 large coins, every day 00:00 UTC: futures fee per day over the 3 days before vs the coin's own 90 days before. Fee unusually high (under 10% of those days as high) = bet DOWN one day; unusually low = bet UP. Coinbase open to next open, 0.10% a trade. Bar: up in all 3 thirds, up in the last 365 days, t >= 2 by day, ahead of 95% of random days.
