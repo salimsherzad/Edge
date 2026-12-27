@@ -40,7 +40,10 @@ if (process.env.VARIANT != null) { const name = process.env.VARIANT, list = name
 const runV = name => new Promise((ok, no) => { const c = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, VARIANT: name }, stdio: 'inherit' }); c.on('exit', code => code ? no(new Error(name + ' failed')) : ok()); });
 async function pool(names, n = Math.max(1, Math.min(4, os.cpus().length))) { const q = names.slice(); await Promise.all(Array.from({ length: n }, async () => { while (q.length) { const v = q.shift(); await runV(v); process.stdout.write(v + ' done. '); } })); }
 const load = name => JSON.parse(fs.readFileSync(path.join(TMP, name + '.json')));
-const cand = XTRA.filter(n => !BASE.includes(n)), bund = Object.keys(BUNDLE).filter(b => BUNDLE[b].filter(n => !BASE.includes(n)).length >= 2);
+// Dec 27: po / ss (playoffs, season start) need an EARLIER playoff run and season start to learn from, so they are tested on 3 seasons in
+// research/nba_prob/third_season_test.mjs (weekly) and left out here (one test per input, no second chance to pass by luck).
+const ELSEWHERE = ['po', 'ss'];
+const cand = XTRA.filter(n => !BASE.includes(n) && !ELSEWHERE.includes(n)), bund = Object.keys(BUNDLE).filter(b => BUNDLE[b].filter(n => !BASE.includes(n)).length >= 2);
 if (!process.env.REUSE) await pool(['base', ...cand, ...bund, cand.join('+')]); // REUSE=1: read the saved runs in the temp folder again (no re-run)
 const B = load('base'), { days, g, b } = B.meta, per = i => Math.min(NP - 1, Math.floor(i * NP / days.length));
 const topHit = (pm, idx, f) => { const a = idx.map(j => ({ pm: pm[j], y: b[j][1], key: days[b[j][0]] + b[j][3] })); return avg(a.sort((x, y) => y.pm - x.pm || (x.key < y.key ? -1 : 1)).slice(0, Math.round(a.length * f)).map(x => x.y)); };

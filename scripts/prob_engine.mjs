@@ -11,7 +11,8 @@
 // Run: node scripts/prob_engine.mjs   Output: data/sports/prob.json + data/sports/prob_ledger.json. Free ESPN data, no key.
 import { readJSON, writeJSON } from './lib.mjs';
 import { movesOf } from './h2h_factors_lib.mjs';
-import { allRows, gameOdds } from './prob_rows.mjs';
+import { modelRows, gameOdds } from './prob_rows.mjs';
+import { thirdSummary } from './prob_third_lib.mjs';
 import { stageOf } from './prob_stage_lib.mjs';
 import { buildSamples, fit, predict, lineChance, recal, chance, kOf, KEYS, LINES, STAT, NAMES, OPT, XTRA, XNAME, xOn, xAll } from './prob_model.mjs';
 import { onList, summary as trialSummary } from './prob_trial_lib.mjs';
@@ -32,7 +33,9 @@ const r3 = x => +x.toFixed(3), r1 = x => +x.toFixed(1);
 // after. The engine uses an input only when its trial ended 'on' (data/sports/prob_trial.json).
 const INP = readJSON('data/sports/prob_inputs.json', null), TRIAL = readJSON('data/sports/prob_trial.json', null);
 for (const n of onList(TRIAL)) if (XTRA.includes(n)) OPT.x[n] = true;
-const rows = allRows();
+// Dec 27 (v13.38): a THIRD season (2024-25, data/sports/tracker/history_2024.json.gz) passed the past test (research/nba_prob/third_season_test.mjs:
+// more accurate in 6 of 6 periods). Like an input it is NOT used until its new-days trial ends 'on' (scripts/prob_third.mjs); modelRows() decides.
+const rows = modelRows(), THIRD = thirdSummary(readJSON('data/sports/prob_third_trial.json', null), readJSON('data/sports/prob_third.json', null));
 if (rows.length < 3000) { console.log('prob engine: not enough tracker games yet', rows.length); process.exit(0); }
 const { samples, state } = buildSamples(rows, gameOdds()); const M = fit(samples);
 // two-stat targets (v12.99): spread + correction of pts+reb / pts+ast / reb+ast, fitted on the same earlier games (scripts/prob_pairs_lib.mjs)
@@ -88,7 +91,7 @@ const H = readJSON('data/sports/h2h.json', null); const out = { updated: new Dat
   note: 'Model chance that each player reaches each line TONIGHT. Learned again every run from every finished game of this season and last season (ESPN box scores). In test (shadow): it grades itself every day; the board rules stay in charge until it beats them on fresh days.',
   model: { games: samples.length, through, spread: M.k },
   test: (t => t && t.part2 ? { from: t.part2.from, to: t.part2.to, playerGames: t.part2.playerGames, calibration: t.part2.calibration, board: t.part2.periods.find(b => b.period === 'all'), periods: t.part2.periods.length - 1, aheadEveryPeriod: t.part2.aheadEveryPeriod } : null)(readJSON('research/nba_prob/history_results.json', null)),
-  inputs: { on: xAll(), tested: INP ? { ran: INP.ran, days: INP.days, passed: !!INP.passed, rows: INP.rows || [] } : null, trials: TRIAL ? trialSummary(TRIAL) : [] }, back: backTab, record: rec, top: [], games: [] };
+  inputs: { on: xAll(), tested: INP ? { ran: INP.ran, days: INP.days, passed: !!INP.passed, rows: INP.rows || [] } : null, trials: TRIAL ? trialSummary(TRIAL) : [] }, third: THIRD, back: backTab, record: rec, top: [], games: [] };
 const plain = { 2: v => `opponent ${v > 0 ? 'gives up a lot' : 'is tough'} vs his position`, 3: v => v > 0 ? 'fast game' : 'slow game', 4: v => 'home', 5: v => 'back-to-back', 6: v => 'blowout risk', 7: v => v > 0 ? 'teammates out (more for him)' : 'teammates back (less for him)', 8: v => v > 0 ? 'out at his position' : 'back at his position', 9: v => v > 0 ? 'hot last 3' : 'cold last 3', 10: v => v > 0 ? 'minutes going up' : 'minutes going down', 11: v => 'starter role', 12: v => 'long rest', 13: v => v > 0 ? 'played well vs this team' : 'played badly vs this team' };
 xOn().forEach((n, i) => { plain[14 + i] = () => XNAME[n]; });
 // MEASURED REASONS for the Head-to-head box (target T0, Dec 18): only reasons the nightly test proved, with tonight's size per stat (display only)

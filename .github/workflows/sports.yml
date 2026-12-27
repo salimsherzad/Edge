@@ -48,6 +48,8 @@ jobs:
         continue-on-error: true
       - name: New-days trial for a model input (target T1, Dec 23 - an input that passed the nightly past test is graded on new days next to the live model before it may change any chance; shadow mode)
         run: timeout 180 node scripts/prob_trial.mjs || echo "input trial failed (live model unchanged)"
+      - name: Third season trial (target T1, Dec 27 - the 2024-25 games as extra learning material; passed the past test, graded on new days next to the live model before it may change any chance; shadow mode)
+        run: timeout 240 node scripts/prob_third.mjs || echo "third season trial failed (live model unchanged)"
       - name: Player pages (target T2, Dec 13 - history behind the tap-a-player page; hit rates, vs opponent, teammates out, defense vs position; display only)
         run: node scripts/player_pages.mjs
         continue-on-error: true

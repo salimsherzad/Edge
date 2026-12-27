@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 26",
+  "title": "Player model: a third season of games to learn from, now on trial (v13.38)",
+  "items": [
+   "New data: every game of the 2024-25 season (1,315 games, free box scores). Until now the model had 2 seasons.",
+   "Past test on 232 days it had not seen: with the older season the model was more accurate in 6 of 6 periods (error 0.1707 → 0.1703; its best 20% of board picks hit 83.1% vs 82.9%, the counting rule 73.9%). A small gain, not a new edge.",
+   "It is NOT in use yet. From the next game day the robot saves the model's numbers with 2 and with 3 seasons before the games and grades both after. The older season is switched on by itself only if it is also more accurate on new days (first check after 10 game days).",
+   "The model's weak spots are still there: in the playoffs, bench players' lines it called 80-90% hit 80%; in a team's first 10 games of a season 82%. Two fixes were tested: \"playoff game for a bench player\" helped a lot in the playoffs (80.5% → 86.1%) but was better in only 4 of 6 periods, so it is not kept; \"first games of a season\" did nothing.",
+   "Sports > NBA > model box > \"A third season of games to learn from\" shows all of this. Re-tested every week by itself."
+  ]
+ },
+ {
+  "date": "Dec 26",
   "title": "15-minute board: says when the whole market is running, and what the past says comes next (v13.37)",
   "items": [
    "Salim: the board called UP on 7 coins while every coin kept falling. Now, when 7 or more of the 9 coins went the same way 3 rounds in a row, a box in \"OUR CALL · EVERY COIN\" says THE WHOLE MARKET IS RUNNING ▼ DOWN (red) or ▲ UP (green).",
@@ -195,15 +206,6 @@
    "After the game it checks the box score by itself: did he play, and how much of his usual minutes and points + rebounds + assists did he make, next to the same teams' players who were not on the list.",
    "New box in Sports > NBA: \"Injury tags · what happened next\". It shows who is on the list for the next games (first: Dec 25, 5 games, 26 players) and, from Dec 26, the record per tag.",
    "Counting only: no pick, ticket or model number changed. A tag is tested as a model input after 30 game days and 100 cases (rule fixed today, before any data)."
-  ]
- },
- {
-  "date": "Dec 24",
-  "title": "Demo robot no longer sends a second order on the same market (v13.18)",
-  "items": [
-   "The demo check found 6 markets where Kalshi filled about twice the contracts our books had (10 vs 4, 14 vs 7, 38 vs 15): a run sent the order but its record was never saved, and the next run bet the same market again.",
-   "Before each demo order the robot now asks the demo account whether it already has an order on that market. If yes, it keeps that order in the books and sends none.",
-   "The record is saved right after an order goes out, so a later error in the same run can no longer lose it. Demo account only; no bet rule or size changed."
   ]
  }
 ]
