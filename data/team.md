@@ -151,6 +151,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-27 · Ultron (Fable) · Report · NFL player chances in test mode: past test passed, grades itself from tonight (v13.43, PR #117)
+Status: done (shadow mode: no pick, no bet, no price; no rule changed)
+- **Verified (`research/nfl_prob/test.mjs` -> `data/sports/nfl_prob_test.json`; rule fixed before the first run, first run):** a model for every quarterback / runner / catcher with a real job (yards, completions, carries, catches, touchdowns; inputs known before the game only). 1,661 ESPN games since 2021; tested on 245 game days from the 2023 season on, 6 blocks, learning only from earlier games, 107,560 chances. Error 0.1943 vs counting his last 10 games 0.2086 and last 16 0.2056 (lower in 6 of 6 blocks). Its best 20 chances a game day hit **82.8%** vs counting's **80.0%** (4,900 picks, better in 6 of 6 blocks). Percentages honest: every 10-point band within 3 points (said 75% -> 75%, said 93% -> 91%).
+- **Verified (`data/sports/nfl_prob.json`, run at 22:18Z):** 2 games waiting (JAX @ DAL, NYG @ DET), 26 players, 208 chances saved before kick-off in `nfl_prob_ledger.json`; the robot grades each game day from the box scores by itself. App: Sports > NFL > "Model chances · this week". Selftest PASS 338.
+- **Theory:** a hit-rate result only. Whether any of it beats a Kalshi or sportsbook price is NOT tested (the NBA model also beats counting and no price test has passed there). Bar for new days fixed now (10 game days, best picks +3 points over counting); about 10 NFL game days are left this season, so that verdict comes around the Super Bowl or next September.
+
 ### 2026-12-27 · Ultron · Report · Crowd "box" finding re-checked with 3 box definitions: holds in % terms, fails when measured in ATR, so it is a quiet-market effect, not a range rule; 5th Crowd loss in the box
 Status: done (research only, no rule changed)
 - **Verified (`research/crowd_box_alt.mjs` -> `crowd_box_alt_results.json`; the check asked for Vision on the board this morning, definitions fixed before the run; data re-fetched today: 126,459 15m bars, 31,620 1h, Hyperliquid funding):** live Crowd, unseen years Jun 2023 - Jun 2026, 1,213 trades, $30 cost. Box entries vs the rest, $ a trade:
