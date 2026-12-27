@@ -385,7 +385,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '13.41';
+const VERSION = '13.42';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2733,8 +2733,29 @@ function renderOpenScalps() { const el = $('openScalpCard'); if (!el) return; co
       <div class="note">Every night the robot re-tests ${T.data ? T.data.days + ' days' : '6 months'} of prices. Every 30 days it re-picks the best rule for each open using past trades only${(X.pick || {}).date ? ' (last pick ' + esc(X.pick.date) + ')' : ''}. A rule moves to the real robot only if it keeps winning on NEW trades here.</div></details>
     <div class="note" style="margin-top:6px">Updated ${X.updated ? tStr(Date.parse(X.updated)) : '—'}.</div></div>`;
 }
-async function loadLab() { loadOpenScalps(); try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } try { ZVJ = await getJSON('data/zone_variants.json?t=' + Date.now()); } catch (e) { } try { ZMJ = await getJSON('data/zone_maker.json?t=' + Date.now()); } catch (e) { } try { XSJ = await getJSON('data/xs_mom.json?t=' + Date.now()); } catch (e) { } renderLab(); }
+async function loadLab() { loadOpenScalps(); try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } try { ZVJ = await getJSON('data/zone_variants.json?t=' + Date.now()); } catch (e) { } try { ZMJ = await getJSON('data/zone_maker.json?t=' + Date.now()); } catch (e) { } try { XSJ = await getJSON('data/xs_mom.json?t=' + Date.now()); } catch (e) { } try { FXJ = await getJSON('data/funding_ext.json?t=' + Date.now()); } catch (e) { } renderLab(); }
 // v12.86 (Dec 21): would cheaper "resting" orders save the Zone trade? research/zone_coins/maker.mjs (nightly) -> data/zone_maker.json.
+let FXJ = null;
+// v13.42: crowd-fee (funding) extremes test (research/funding_ext/test.mjs -> data/funding_ext.json). Display only; no picks while the rule has not passed.
+function fxHTML() { const S = FXJ; if (!S || !Array.isArray(S.versions) || !S.versions.length) return '';
+  const G = '#1fd18b', Rd = '#ff4d5e', pc = v => v == null ? '—' : `<b style="color:${v > 0 ? G : Rd}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}%</b>`, V = S.versions.find(v => v.verdict) || S.versions[0], F = S.forward || {}, num = v => Number(v).toLocaleString('en-US');
+  const name = v => v.verdict ? 'The rule: top / bottom 10% fee, one day' : v.id === 'cut5' ? 'Only the most extreme 5%' : v.id === 'cut20' ? 'Wider: top / bottom 20%' : 'Held 3 days instead of 1';
+  const row = v => `<div style="margin:7px 0;padding-top:6px;border-top:1px solid var(--line,#2a3140)"><b>${name(v)}</b>${v.verdict ? ' <span class="pill">the rule</span>' : ''}
+      <div class="row sm" style="margin:2px 0"><span>${num(v.trades)} trades, costs in</span><span>${pc(v.all.total)} · won ${v.won}%</span></div>
+      <div class="row sm" style="margin:2px 0"><span>Early / middle / latest third</span><span>${v.thirds.map(t => pc(t.total)).join(' / ')}</span></div>
+      <div class="row sm" style="margin:2px 0"><span>Last year</span><span>${pc(v.last.total)}</span></div>
+      <div class="row sm" style="margin:2px 0"><span>Bets UP (crowd betting down) / bets DOWN (crowd betting up)</span><span>${pc(v.long.total)} / ${pc(v.short.total)}</span></div>
+      <div class="row sm" style="margin:2px 0"><span>Better than the same bets on random days</span><span><b style="color:${v.beatsRandom >= 95 ? G : Rd}">${Math.round(v.beatsRandom)} of 100</b> (needs 95)</span></div></div>`;
+  const yrs = (V.years || []).map(y => `${esc(y.y)} ${pc(y.total)}`).join(' · '), ext = (S.now || []).filter(x => x.side);
+  return `<details><summary class="sm" style="cursor:pointer;padding:4px 0">Betting against the crowd's fee (daily): <b style="color:${S.pass ? G : Rd}">${S.pass ? 'passed the past test' : 'no edge'}</b> ▸</summary><div class="note">
+    On futures, the crowded side pays a fee to the other side. The idea: when traders pay an unusually high fee to bet a coin UP, bet DOWN for a day, and the other way round. Tested on ${S.coins.length} large coins (${esc(S.coins.join(', '))}), ${esc(S.from)} to ${esc(S.to)}, with a 0.1% cost a trade. The rule and the bar were fixed before the first result. Percent = of the money in one trade, added up.
+    <div style="margin:6px 0;padding:6px 8px;border-radius:8px;border:1px solid ${S.pass ? G : Rd}"><b style="color:${S.pass ? G : Rd}">${esc(S.verdict)}</b></div>
+    ${S.versions.map(row).join('')}
+    <div class="sm" style="margin-top:6px">The rule, year by year: ${yrs}</div>
+    <div class="sm" style="margin-top:6px">The opposite bets (going WITH the crowd), same cost: ${pc(V.withCrowd)}. Seen after the test, so it is not a rule either.</div>
+    <div class="sm" style="margin-top:6px"><b>New days (paper, from ${esc(F.from || '')}):</b> ${F.trades ? `${F.trades} trade${F.trades > 1 ? 's' : ''}, ${pc(F.total)}` : 'none finished yet'}${F.open ? ` · ${F.open} open` : ''}. The robot writes down every new signal by itself each night and never rewrites it.${S.pass && ext.length ? ` Today on paper: ${ext.map(x => esc(x.coin) + ' ' + (x.side > 0 ? 'UP' : 'DOWN')).join(', ')}.` : ' No picks are shown while the rule has not passed.'}</div>
+    <div class="sm" style="margin-top:6px">Fee right now (per year): ${(S.now || []).map(x => `${esc(x.coin)} ${x.feeYear > 0 ? '+' : ''}${x.feeYear}%${x.side ? ' <b>(' + (x.side < 0 ? 'unusually high' : 'unusually low') + ')</b>' : ''}`).join(' · ')}</div>
+    <div class="sm" style="font-size:11px;opacity:.85;margin-top:6px">${esc(S.source || '')} ${esc(S.limits || '')} Updated ${esc(String(S.updated || '').slice(0, 10))}.</div></div></details>`; }
 let XSJ = null;
 // v13.33: weekly coin-strength test (research/xs_momentum/test.mjs -> data/xs_mom.json). Display only; picks are shown only if the rule passed.
 function xsHTML() { const S = XSJ; if (!S || !Array.isArray(S.versions) || !S.versions.length) return '';
@@ -2801,6 +2822,7 @@ function renderLab() {
     ${(() => { try { return zvHTML(); } catch (e) { return ''; } })()}
     ${(() => { try { return zmHTML(); } catch (e) { return ''; } })()}
     ${(() => { try { return xsHTML(); } catch (e) { return ''; } })()}
+    ${(() => { try { return fxHTML(); } catch (e) { return ''; } })()}
     ${rows.map(r).join('') || '<div class="sm">No strategies yet.</div>'}
     ${Ls ? `<details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">What we tested (books, ICT, ${C ? C.tested.toLocaleString('en-US') : ''} versions) ▸</summary>
       <div class="note">${Ls.library ? `${Ls.library.tested} book/ICT rules on 6 months of Bitcoin: ${Ls.library.passed} passed every period (random fake strategies pass ${Math.round(Ls.library.luck.fakePassRate * 1000) / 10}% of the time, so ~${Ls.library.luck.expectedLuckyPasses} passes are expected from luck alone).` : ''}

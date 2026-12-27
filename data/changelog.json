@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 27",
+  "title": "New test: betting against the crowd's fee on 10 coins. Result: no edge (v13.42)",
+  "items": [
+   "A new idea for a second trading signal, tested before anything is traded: on futures the crowded side pays a fee to the other side. When traders pay an unusually high fee to bet a coin UP, bet DOWN for one day; when the fee is unusually low, bet UP.",
+   "Tested on 10 large coins, March 2020 to now, 5,637 trades, costs in. The rule and the bar were fixed before the first result.",
+   "Result: NO EDGE. It lost in every third of the years and in the last year, and it did worse than the same bets on random days (ahead of only 8 of 100). Betting DOWN against a crowd that bets UP was the big loser: in strong markets the crowd was right.",
+   "The opposite (going with the crowd) is also below zero after costs, so it is not a signal either. The robot's rules are unchanged.",
+   "Where: Trade tab > Strategy lab > \"Betting against the crowd's fee\". It also shows each coin's fee right now, and the robot keeps a paper count on new days by itself every night."
+  ]
+ },
+ {
+  "date": "Dec 27",
   "title": "NHL: goalie saves chances for tonight (test mode) + a skipped morning robot run fixed (v13.41)",
   "items": [
    "New on Sports > NHL: \"Goalie saves · tonight\". For every goalie on tonight's cards: the chance he makes 20+, 23+, 25+, 27+ or 30+ saves IF he starts, and about how many saves to expect. The same chances are on each goalie's card.",
@@ -197,16 +208,6 @@
    "Paying 1c more and filling at once would have made +2.1c a contract, ahead in all 3 periods. So demo orders now pay shown price +1c and are dropped after 20 seconds if not filled. They no longer sit waiting.",
    "Honest note: the edge gets smaller period by period (+3.5c, +2.4c, +0.5c). The demo will now show whether it holds. Demo account only: no real money, no bet rule or size changed.",
    "New test script: research/kalshi_lab/brk_strict_fill.mjs."
-  ]
- },
- {
-  "date": "Dec 25",
-  "title": "Demo orders are now saved the second they go out, so a server restart can no longer forget one (v13.22)",
-  "items": [
-   "What went wrong: twice since yesterday (the 5:15 PM and 11:15 PM New York rounds) the robot sent a demo bet to Kalshi and the server restarted a few minutes later, before its next save. The restarted server did not know about the bet.",
-   "Nothing was lost: the bet-by-bet check with Kalshi found both bets after they were paid and took them into the books (+$0.42 and -$3.13). But for up to 15 minutes there was a bet nobody was watching.",
-   "Fix: the moment a demo order goes out, the server now saves it to GitHub right away, before doing anything else. A restart then starts with the bet already in its books.",
-   "Why the server restarts: every code update restarts it (that explains the first case); the second restart had no update behind it, cause not known yet. Safety fix only: no bet rule or size changed. This must stay clean for a few days before any real-money talk."
   ]
  }
 ]

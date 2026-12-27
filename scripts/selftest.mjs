@@ -1608,4 +1608,40 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (wf.indexOf('node scripts/prob_third.mjs') < wf.indexOf('node scripts/prob_trial.mjs') || !lw.includes('node research/nba_prob/third_season_test.mjs') || !it.includes("const ELSEWHERE = ['po', 'ss']")) throw new Error('not wired (sports step after the engine / weekly past test / po + ss tested in one place only)');
     if (!app.includes('function probThirdHTML(T)') || !app.includes('${probThirdHTML(J.third)}') || !app.includes('A small gain, not a new edge.')) throw new Error('app box missing');
     const F = JSON.parse(fs.readFileSync('data/sports/prob_third.json', 'utf8')); if (F.live !== false || typeof F.passedA !== 'boolean' || !F.A || F.A.of !== 6 || (F.passedA && F.A.betterPeriods !== 6) || !Array.isArray(F.inputs) || F.inputs.some(i => i.kept && i.betterPeriods !== 6)) throw new Error('prob_third.json: a pass needs 6 of 6 periods'); }); }
+{ const X = await import('./funding_ext_lib.mjs'), fs = await import('node:fs'); // crowd-fee extremes (v13.42): bet against a 90-day fee extreme for one day, fixed rule, honest verdict, paper only
+  t('crowd fee extremes: only fees before the moment, true extremes (ties are no signal), cost, fixed bar, ledger never rewritten, wired', () => {
+    const t0 = Date.UTC(2026, 0, 1) / 1000, Dd = X.DAY, pay = [], D = { A: [] };   // fake coin: 100 quiet days (fee 0.0001 x3 a day), then 3 days of a very high fee
+    for (let d = 0; d < 110; d++) for (let h = 0; h < 3; h++) pay.push([t0 + d * Dd + h * 8 * 3600, d >= 100 && d < 103 ? 0.001 : 0.0001]);
+    for (let d = 0; d < 110; d++) D.A.push({ t: t0 + d * Dd, o: d === 104 ? 90 : 100 });
+    const f0 = X.feeAt(pay, t0 + 50 * Dd); if (Math.abs(f0.f - 0.0003) > 1e-12) throw new Error('fee per day = sum of the 3 days before / 3');
+    if (X.feeAt(pay, t0 + 100 * Dd).f > 0.00031) throw new Error('a payment AT the moment (00:00) must not be used');
+    if (X.feeAt(pay, t0 + 1 * Dd).f !== null) throw new Error('fewer than 6 payments = no read');
+    const days = D.A.map(b => b.t), F = X.feeSeries(pay, days), quiet = X.read(F, t0 + 99 * Dd); if (!quiet || quiet.side !== 0 || quiet.hi !== 1) throw new Error('the usual fee (ties with the past) is no signal');
+    if (X.read(F, t0 + 60 * Dd) !== null) throw new Error('needs 80+ of the 90 days before');
+    const hot = X.read(F, t0 + 103 * Dd); if (!hot || hot.side !== -1 || hot.hi >= 0.1) throw new Error('fee at a 90-day high = bet DOWN');
+    const neg = new Map(F); neg.set(t0 + 103 * Dd, -0.001); if (X.read(neg, t0 + 103 * Dd).side !== 1) throw new Error('fee at a 90-day low = bet UP');
+    const T = X.trades(D, { A: pay }, X.VERSIONS[0], ['A']), tr = T.rows.find(r => r.t === t0 + 103 * Dd); if (!tr || tr.side !== -1 || Math.abs(tr.gross - 0.10) > 1e-9 || Math.abs(tr.net - (0.10 - X.COST)) > 1e-9) throw new Error('short from 100 to 90 = +10% minus cost');
+    if (T.rows.some(r => r.net == null) || !X.trades(D, { A: pay }, X.VERSIONS[0], ['A'], true).rows.length) throw new Error('trades without an exit price only when asked');
+    const mk = a => a.map((net, i) => ({ t: t0 + i * Dd, c: 'A', side: 1, net, gross: net }));
+    if (!X.judge(mk(Array.from({ length: 900 }, (_, i) => i % 3 ? 0.02 : -0.01)), 99).pass) throw new Error('steady profit + ahead of random passes');
+    if (X.judge(mk(Array.from({ length: 900 }, (_, i) => i < 500 ? 0.03 : -0.01)), 99).pass) throw new Error('a losing last year / latest third must fail');
+    if (X.judge(mk(Array.from({ length: 900 }, (_, i) => i % 3 ? 0.02 : -0.01)), 94).pass) throw new Error('under 95% of random must fail');
+    if (X.judge(mk(Array.from({ length: 900 }, (_, i) => i % 2 ? 0.201 : -0.2)), 99).pass) throw new Error('t under 2 must fail');
+    const two = X.byDay([{ t: 1, net: 0.01 }, { t: 1, net: 0.02 }, { t: 2, net: -0.01 }]); if (two.length !== 2 || Math.abs(two[0].v - 0.03) > 1e-12) throw new Error('trades of one day count as one day');
+    // ledger: a day is looked at once; later data cannot change what was written
+    const f1 = Date.parse(X.FORWARD_FROM) / 1000, p2 = [], D2 = { A: [] }; for (let d = -110; d < 3; d++) { for (let h = 0; h < 3; h++) p2.push([f1 + d * Dd + h * 8 * 3600, d >= -3 && d < 0 ? 0.001 : 0.0001]); if (d < 1) D2.A.push({ t: f1 + d * Dd, o: 100 }); }
+    let L = X.ledgerAdd(null, D2, { A: p2 }, ['A']); if (L.days.length !== 1 || L.days[0] !== X.FORWARD_FROM || L.trades.length !== 1 || L.trades[0].side !== -1 || L.trades[0].net !== null) throw new Error('first forward day written, open');
+    D2.A.push({ t: f1 + Dd, o: 95 }); const flat = p2.map(x => [x[0], 0.0001]); L = X.ledgerAdd(L, D2, { A: flat }, ['A']);
+    if (L.trades.length !== 1 || Math.abs(L.trades[0].net - (0.05 - X.COST)) > 1e-6 || L.days.length !== 2) throw new Error('graded next day; changed fee data must not rewrite the signal');
+    const fw = X.forward(L); if (fw.trades !== 1 || fw.total !== 4.9 || fw.from !== '2026-12-28') throw new Error('forward record');
+    if (X.ledgerAdd({ days: [], trades: [] }, { A: D2.A.slice(0, -2) }, { A: p2 }, ['A']).days.length) throw new Error('days before Dec 28 never enter the ledger');
+    if (X.CUT !== 0.10 || X.HOLD !== 1 || X.WIN_DAYS !== 3 || X.HIST_DAYS !== 90 || X.COST !== 0.001 || X.BAR.random !== 95 || X.BAR.t !== 2 || X.BAR.lastDays !== 365 || X.COINS.length !== 10 || X.FORWARD_FROM !== '2026-12-28' || !X.VERSIONS[0].verdict) throw new Error('the fixed rule or bar was changed');
+    const J = JSON.parse(fs.readFileSync('data/funding_ext.json', 'utf8')), V = J.versions.find(v => v.verdict);
+    if (J.mode !== 'paper' || J.versions.length !== 4 || !V || V.id !== 'rule' || !(J.trades > 3000) || V.trades !== J.trades || V.thirds.length !== 3 || !Array.isArray(J.now) || !J.ledger || !Array.isArray(J.ledger.days)) throw new Error('funding_ext.json shape');
+    const ok = V.thirds.every(x => x.total > 0) && V.last.total > 0 && V.all.t >= 2 && V.beatsRandom >= 95; if (J.pass !== ok || V.pass !== ok || /^NO EDGE/.test(J.verdict) === ok) throw new Error('verdict does not follow the fixed bar');
+    if (J.forward.from !== '2026-12-28' || J.ledger.days.some(d => d < '2026-12-28') || J.ledger.trades.some(x => x.d < '2026-12-28')) throw new Error('forward ledger holds an old day');
+    const wf = fs.readFileSync('.github/workflows/learn.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), fe = fs.readFileSync('research/funding_ext/fetch.mjs', 'utf8'), te = fs.readFileSync('research/funding_ext/test.mjs', 'utf8');
+    if (!wf.includes('node research/funding_ext/fetch.mjs; node research/funding_ext/test.mjs') || wf.indexOf('research/funding_ext/fetch.mjs') < wf.indexOf('research/xs_momentum/fetch.mjs') || !app.includes('function fxHTML()') || !app.includes("data/funding_ext.json?t=") || !app.includes('return fxHTML()')) throw new Error('fee extremes not wired (nightly step after the daily candles / app box)');
+    if (!/S\.pass && ext\.length/.test(app) || !fs.existsSync('data/funding_ext_cache.json.gz')) throw new Error('picks must stay hidden until the rule passes; cache file in data/');
+    if (/place_?order|api[_-]?key|secret|robot\.json/i.test(fe + te) || !te.includes('X.ledgerAdd(prev, D, PAY)')) throw new Error('fetch / test: read only, ledger carried over'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
