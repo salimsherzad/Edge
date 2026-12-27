@@ -6,11 +6,11 @@
 import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path';
 import { getJSON, sleep, ROOT } from './lib.mjs';
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
-const FILE = path.join(ROOT, 'data/sports/tracker/history_2025.json.gz');
+const FILE = path.join(ROOT, process.env.FILE || 'data/sports/tracker/history_2025.json.gz'); // Dec 27: FILE / FROM / TO / SEASON env = another season (2024-25 -> history_2024.json.gz)
 const FROM = process.env.FROM || '2025-10-21', TO = process.env.TO || '2026-06-25';
 const num = x => { const v = parseFloat(x); return isFinite(v) ? v : 0; };
 const ymd = d => d.toISOString().slice(0, 10);
-let db = { season: '2025-26', done: [], days: [], rows: [] };
+let db = { season: process.env.SEASON || '2025-26', done: [], days: [], rows: [] };
 try { db = JSON.parse(zlib.gunzipSync(fs.readFileSync(FILE)).toString()); } catch {}
 const done = new Set(db.done), days = new Set(db.days); let added = 0, fails = 0;
 // all-star weekend teams (a handful of games each) are not real teams: drop those games

@@ -5,13 +5,13 @@
 // to the candidate's. Nothing here changes a chance the app shows: the engine reads only trials that ended 'on'.
 // Run: node scripts/prob_trial.mjs   Output: data/sports/prob_trial.json   (about 10 s more per run while a trial is open)
 import { readJSON, writeJSON } from './lib.mjs';
-import { allRows, gameOdds } from './prob_rows.mjs';
+import { modelRows, gameOdds } from './prob_rows.mjs';
 import { buildSamples, fit, predict, KEYS, STAT, OPT, XTRA } from './prob_model.mjs';
 import { RULE, running, onList, startTrial, gradeDay, verdict, summary } from './prob_trial_lib.mjs';
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const r3 = x => +x.toFixed(3);
 const T = readJSON('data/sports/prob_trial.json', { trials: {}, open: {} }); T.trials = T.trials || {}; T.open = T.open || {};
-const rows = allRows(); if (rows.length < 3000) { console.log('prob trial: not enough tracker games yet'); process.exit(0); }
+const rows = modelRows(); if (rows.length < 3000) { console.log('prob trial: not enough tracker games yet'); process.exit(0); }
 const rowOf = new Map(); for (const r of rows) rowOf.set(r.d + '|' + r.p, r); const haveDay = new Set(rows.map(r => r.d));
 
 // 1. grade

@@ -55,6 +55,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 30
         run: node research/nba_prob/inputs_test.mjs
+      - name: Player model - third season + playoffs / season-start inputs (weekly - only when data/sports/prob_third.json is 6+ days old; fixed rule, past test only)
+        continue-on-error: true
+        timeout-minutes: 14
+        run: |
+          node -e "const fs=require('fs');let old=true;try{old=Date.now()-Date.parse(JSON.parse(fs.readFileSync('data/sports/prob_third.json')).updated)>6*864e5}catch{};process.exit(old?0:1)" && node research/nba_prob/third_season_test.mjs || echo "third season test: not due this week (or failed; last file kept)"
       - name: Head-to-head reasons test (which "what changed" reasons really move a player - every reason, every stat, 6 periods; data/sports/h2h_factors.json)
         continue-on-error: true
         timeout-minutes: 5

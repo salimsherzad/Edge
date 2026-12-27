@@ -458,3 +458,13 @@ Squeeze long = price up and OI down over the prior 3 h. Unseen: squeeze longs -$
 Run = 7+ of 9 coins went the same way 3 rounds in a row (296 of 4,774 rounds, Nov 6 - Dec 26). Bar fixed first: 500+ bets, +1.0c, all 3 thirds up, t >= 3 per round.
 Turn-back call after a big move: right 56.9% (540 bets), paid 52.8c, +2.0c per $1 pooled, thirds -4.7 / +9.7 / +2.8, per round -2.2c, t -0.6 -> FAILS.
 Betting WITH the run: right 44.2% (2,297), -5.9c, t -2.7. Grade A outside a run +0.4c. Live paper record at Kalshi's real ask: `board.nx.runRec` (scripts/next_all.mjs).
+
+## nba_prob/third_season_test.mjs — a third season + the model's weak spots (v13.38, Dec 27)
+`node research/nba_prob/third_season_test.mjs` (about 8 minutes, 5 variants side by side; weekly in learn.yml when data/sports/prob_third.json is 6+ days old).
+Data: `data/sports/tracker/history_2024.json.gz` = every 2024-25 game (`FILE=data/sports/tracker/history_2024.json.gz FROM=2024-10-22 TO=2025-06-23 SEASON=2024-25 node scripts/history_backfill.mjs`).
+Part A: live model (2 seasons) vs the same model that also learned from 2024-25, same days and lines, Dec 1 2025 -> now, refit every 7 days, 6 periods.
+Rule (fixed before the run): both errors lower in every period, best 20% of board legs not worse by more than 0.5 pt. Dec 27: PASSED 6 of 6
+(squared error 0.17070 -> 0.17034, best 20% 82.9% -> 83.1%, board rule 73.9%). A pass only starts a new-days trial (scripts/prob_third.mjs, same RULE as
+the input trials); the live model reads the older season only when that trial ends 'on' (prob_rows.mjs modelRows).
+Part B: inputs `po` (playoff game for a bench player) and `ss` (first games of a season) on 3 seasons, same rule. Dec 27: po 4 of 6 (playoff bench lines
+called 80-90% hit 80.5% -> 86.1%, but May 20 - Nov 14 got worse), ss 1 of 6, both 3 of 6: NOT KEPT. These two are tested here only (not in inputs_test.mjs).
