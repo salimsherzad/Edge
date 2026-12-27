@@ -11,7 +11,7 @@ const M = load('markets.json'), C = load('candles.json'), RB = rd(D + 'brk_repla
 if (!RB) { console.log('no replay bets file: run brk_replay.mjs first'); process.exit(0); }
 const robot = rd(ROOT + 'data/robot.json', {}), lab = robot.kalshi && robot.kalshi.lab ? [...(robot.kalshi.lab.closed || [])] : [];
 const LP = ROOT + 'data/brk_live_ledger.json', L0 = rd(LP, { rows: [] }), rows = mergeLedger(L0.rows, lab);
-fs.writeFileSync(LP, JSON.stringify({ note: 'Every live BRK paper bet: [ticker, side, price paid, time ms, grade, zone break 0/1, minute, result]. Kept by research/kalshi_lab/brk_live_check.mjs.', rows }));
+fs.writeFileSync(LP, JSON.stringify({ note: 'Every live BRK paper bet: [ticker, side, price paid, time ms, grade, zone break 0/1, minute, result, checks passed of 4 (from Dec 27; null on older rows)]. Kept by research/kalshi_lab/brk_live_check.mjs.', rows }));
 const live = rows.map(x => ({ tk: x[0], side: x[1], p: x[2], t: x[3], g: x[4], brk: x[5], min: x[6], res: x[7] }));
 const out = { updated: new Date().toISOString(), note: 'Live BRK paper bets checked against Kalshi\'s own price record and results, and against the past-price replay in the same windows. Counted like the replay: $10 a bet, fee included, cents per contract.', ...check(live, M, C, RB) };
 const B = robot.summary && robot.summary.kalshiBrk; if (B) out.paper = { balance: B.settled ?? B.bal, bets: B.settledBets ?? B.bets, notChecked: Math.max(0, (B.settledBets ?? 0) - (out.live.bets || 0)) };

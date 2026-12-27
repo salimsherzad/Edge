@@ -459,6 +459,13 @@ lately +16.9% / -16.5% minutes, cold scoring run -9.8% points: all 6 of 6. NOT F
 (+0.8% points, 4 of 6), hot scoring run (-0.1%, 3 of 6). An "absent" player is read from the box scores (no row), not the injury report.
 `noteOf()` gives scripts/h2h.mjs the ending of each note. Display only: no chance, pick or ticket reads it.
 
+## Crowd: box + wrong-side zone, and the Choppiness Index `crowd_box_test.mjs` (Dec 27, v13.40) — both rejected
+`node research/fetch_crowd_years.mjs && node research/crowd_box_test.mjs`. Rules fixed before the run (board, Dec 26). Unseen Jun 2023 - Jun 2026, live Crowd
+(1,213 trades, -$39 a trade), $30/BTC. BX = skip when the last 48 closed 1h bars span < 3.5% AND room < 0.5 x 1h ATR to the opposite zone: kept -$83 a trade,
+skipped +$61; 0 of 6 periods better; skips worse than random 2%. Box entries are Crowd's BEST group (+$33 a trade, 422) but uneven by period
+(-13 / +2 / +402 / -140 / +37 / +94): no rule. CHOP (1h Choppiness Index(14) > 61.8, Dreiss): kept -$26 vs skipped -$118, better 4 of 6, worst -$28
+(bar -$15), beats random 86% (bar 90%): fails narrowly; on every flip (no funding filter) 5 of 6, 93%, worst -$37: fails.
+
 ## Crowd: room to the next zone `crowd_room_test.mjs` (Dec 22, v12.97) — rejected
 `node research/fetch_crowd_years.mjs && node research/crowd_room_test.mjs`. Unseen Jun 2023 - Jun 2026, live Crowd, $30/BTC. 635 of 1,213 entries start inside
 an opposite zone. Skip room < 0.5 x 1h ATR: kept 144 trades -$70 a trade vs skipped -$35; 3 of 6 periods better; skips worse than random 36%. R10 kept -$134.

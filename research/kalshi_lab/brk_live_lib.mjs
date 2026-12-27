@@ -63,5 +63,5 @@ export function check(live, markets, candles, replay) {
 }
 // ledger merge: keep every live BRK bet ever seen (the robot's own list only keeps the newest 600 bets of all rules)
 export function mergeLedger(old, lab) { const have = new Map((old || []).map(x => [x[0], x]));
-  for (const b of lab) if (b.rule === 'BRK' && b.ticker && b.side && b.price > 0 && b.t) have.set(b.ticker, [b.ticker, b.side, b.price, b.t, b.grade || '', b.brk ? 1 : 0, b.minute ?? null, b.result || null]);
+  for (const b of lab) if (b.rule === 'BRK' && b.ticker && b.side && b.price > 0 && b.t) have.set(b.ticker, [b.ticker, b.side, b.price, b.t, b.grade || '', b.brk ? 1 : 0, b.minute ?? null, b.result || null, b.checks ? Object.values(b.checks).filter(Boolean).length : (have.get(b.ticker)?.[8] ?? null)]); // v13.40: [8] = checks passed (2-4 of 4)
   return [...have.values()].sort((a, b) => a[3] - b[3]); }

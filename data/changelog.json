@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 27",
+  "title": "Two Crowd filters tested and rejected; BRK record now keeps its check count (v13.40)",
+  "items": [
+   "Tested the idea from the Dec 26 market watch: skip a Crowd trade when Bitcoin is stuck in a tight box and the trade starts right on a zone on the wrong side. On 3 years the Crowd signal had never seen, it made things much worse (the trades it skips were Crowd's best). Not used.",
+   "Tested a well-known traders' tool, the Choppiness Index (stay out when the market is choppy). Close, but it failed the bar (one period much worse, not clearly better than skipping at random). Not used.",
+   "Every BRK paper bet in the record now also keeps how many of its 4 checks passed, so the 'grade B, 4 of 4' question can be answered on new days."
+  ]
+ },
+ {
+  "date": "Dec 27",
   "title": "NHL: a model now says each player's chance for tonight (test mode, v13.39)",
   "items": [
    "New on Sports > NHL: \"Model chances · tonight\". For every skater on the cards: the chance of 2+ / 3+ / 4+ shots on goal, a point, a goal, an assist. It learns from every finished NHL game on file (4,800) and reads his last 40 / 10 / 5 games, ice time and power-play time, the opponent, home / away, back-to-backs and the sportsbook line.",
@@ -196,16 +205,6 @@
    "The sharper version counts it. Past test on 6,421 Bitcoin rounds (Sep 28 - Dec 24, 6 periods): fewer misses with 5 and 2 minutes left in all 6 periods; with 10 minutes left a tie. With 2 minutes left it said 75% where 78% happened.",
    "Because of the tie at 10 minutes it did not pass the rule set before the test, so nothing changes on screen yet. Instead both versions now run on every live round and are checked against Kalshi's result. After 2,000 new rounds (about 2-3 days) the sharper one takes over by itself, only if it wins.",
    "The text under the board shows the count and which one is ahead. Honest note: Kalshi's own price was still more accurate than both, so the read stays a second look, not a tip. No bet or trade rule changed."
-  ]
- },
- {
-  "date": "Dec 24",
-  "title": "Demo books now take Kalshi's own numbers: real fill price, real fee, and the orders the robot had lost (v13.20)",
-  "items": [
-   "Until now the robot wrote every demo bet at the price it saw, with a fee worked out by formula. Kalshi often filled cheaper or charged no fee, so the demo result in the app was about $10 worse than the account really is.",
-   "Now, once Kalshi has paid a bet, the robot replaces its own number with Kalshi's record of that bet. This happens by itself every 15 minutes.",
-   "The 7 bets where an order was sent twice (before the fix of v13.18) and 1 bet that was missing from the books are taken in from Kalshi's record, so the demo balance the robot bets from is the real one.",
-   "The box 'Bet-by-bet check with Kalshi's own record' shows how many bets were corrected and by how much. Bookkeeping only: no bet rule or size rule changed. BRK on the demo is still losing; this only makes the number exact."
   ]
  }
 ]
