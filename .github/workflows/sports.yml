@@ -43,6 +43,8 @@ jobs:
         run: timeout 240 node scripts/nhl_h2h.mjs || echo "NHL head-to-head failed (kept the last file)"
       - name: NHL player chances (targets T0 + T1, Dec 27 - a model learns from every finished NHL game, says each skater's chance for shots / point / goal / assist tonight, grades itself next to the counting rule; shadow mode, no pick, no bet)
         run: timeout 180 node scripts/nhl_prob.mjs || echo "NHL chances failed (kept the last file)"
+      - name: NHL goalie saves (targets T0 + T1, Dec 27 - a model says each goalie's chance for 20+ / 23+ / 25+ / 27+ / 30+ saves tonight if he starts, grades itself next to the counting rule; shadow mode, no pick, no bet)
+        run: timeout 120 node scripts/nhl_goalie.mjs || echo "NHL goalie saves failed (kept the last file)"
       - name: College basketball head-to-head (target T0, Dec 23 - today's men's college games, each team's 7 main players vs this opponent, last 5, targets, what changed; fetches only the box scores it still misses; display only)
         run: timeout 240 node scripts/cbb_h2h.mjs || echo "College head-to-head failed (kept the last file)"
       - name: Player-probability engine (target T1, Dec 11 - learns from every game, chance of every line tonight, grades itself; shadow mode)
