@@ -2,6 +2,21 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## NHL player chances `nhl_prob/test.mjs` (Dec 27, v13.39) — passed the past test, runs in shadow, new-days record started
+`node research/nhl_prob/test.mjs` -> data/sports/nhl_prob_test.json + nhl_prob/results.json (6 s; nightly in learn.yml). Model: scripts/nhl_prob_lib.mjs
+(one Poisson model per stat: shots on goal, points, goals, assists; inputs known before the game: last 40 / 10 / 5 games, ice time and power-play
+trend, defenseman, opponent's shots / goals allowed so far, home, back-to-backs, money line, total, a 10+ day break; then a 2-number straightening per target).
+Walk-forward: 4,800 ESPN games Oct 2023 - Dec 26 2026; the 295 game days of 2025-26 and 2026-27 in 6 blocks, the model learns only from games before
+each block; every skater with 10+ earlier games; targets 2+ / 3+ / 4+ shots, 1+ point, 1+ goal, 1+ assist; 421,176 chances.
+Rule fixed before the first run: (1) error below the last-10 count AND the last-40 count in 6 of 6 blocks, (2) best 20 a day above the counting
+rule's best 20 in 5+ blocks and overall, (3) every 10-point band with 500+ legs within 3 points. Result (first run, nothing tuned after): PASSED.
+Error 0.15692 vs 0.16978 (last 10) / 0.15914 (last 40), 6 of 6. Best 20 a day 75.6% vs 69.8% (5,900 picks each; blocks 78.1 / 77.0 / 78.0 / 69.0 /
+73.2 / 78.6 vs 71.6 / 71.6 / 70.7 / 64.6 / 67.1 / 73.6; days better 194, worse 54). Said -> happened: 5 -> 6, 15 -> 15, 25 -> 25, 35 -> 34, 45 -> 45,
+55 -> 55, 65 -> 65, 74 -> 73, 84 -> 83 (2,117), 92 -> 88 (145 only). The best picks are 79% "2+ shots" and 17% "1+ point" legs.
+Limits: HIT RATE ONLY, no price (a 76% leg is worth nothing at a 80% price); only players who played are scored (a scratch voids a prop);
+line-mates and confirmed lines are not in the data; goalies not modeled. Live: scripts/nhl_prob.mjs (sports robot) saves the last look before each
+game and grades it next to the counting rule; bar for new days fixed Dec 27: 10 game days, 150 best picks, +3 points and lower error.
+
 ## Next-round model for the nine coins `next_model/fit.mjs` (Dec 26, Salim live: "find a way to predict") — no better than the rule on the board, not shipped
 `node research/next_model/fit.mjs` -> next_model/results.json. Logistic model, chance of UP for the next 15-minute round: own move, market move, Bitcoin move
 (normal-size units), RSI, rounds in a row, interactions. Coinbase 15-min candles, 9 coins, 62 days, 52,383 rounds; walk-forward in 6 blocks (weights from
