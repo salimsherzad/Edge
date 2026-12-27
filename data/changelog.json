@@ -1,6 +1,18 @@
 [
  {
   "date": "Dec 27",
+  "title": "NHL: goalie saves chances for tonight (test mode) + a skipped morning robot run fixed (v13.41)",
+  "items": [
+   "New on Sports > NHL: \"Goalie saves · tonight\". For every goalie on tonight's cards: the chance he makes 20+, 23+, 25+, 27+ or 30+ saves IF he starts, and about how many saves to expect. The same chances are on each goalie's card.",
+   "It learns from every finished NHL game on file (9,008 starts): shots the other team takes, shots his own team allows, his last starts and save rate, home or away, back-to-backs, the sportsbook line.",
+   "Past test on 295 game days it had not seen: its best 10 chances a day came in 79.3% of the time, plain counting of his last 10 starts 72.0%. Better in 6 of 6 parts of the calendar, and its percentages were honest (within 3 points).",
+   "Honest note: this is the second version. The first failed (every chance 4-5 points too high, because goalies make fewer saves each season). So it runs in test mode and grades itself every morning; the bar is 10 new game days, 3 points better than counting.",
+   "No pick, no bet, and no price has been checked: this is a hit-rate result only.",
+   "Fixed: this morning the Sports robot did not run between 1:39 AM and 9:17 AM New York, because an early run closed the 3:17 AM slot. The server now waits and starts the robot inside that slot."
+  ]
+ },
+ {
+  "date": "Dec 27",
   "title": "Two Crowd filters tested and rejected; BRK record now keeps its check count (v13.40)",
   "items": [
    "Tested the idea from the Dec 26 market watch: skip a Crowd trade when Bitcoin is stuck in a tight box and the trade starts right on a zone on the wrong side. On 3 years the Crowd signal had never seen, it made things much worse (the trades it skips were Crowd's best). Not used.",
@@ -195,16 +207,6 @@
    "Nothing was lost: the bet-by-bet check with Kalshi found both bets after they were paid and took them into the books (+$0.42 and -$3.13). But for up to 15 minutes there was a bet nobody was watching.",
    "Fix: the moment a demo order goes out, the server now saves it to GitHub right away, before doing anything else. A restart then starts with the bet already in its books.",
    "Why the server restarts: every code update restarts it (that explains the first case); the second restart had no update behind it, cause not known yet. Safety fix only: no bet rule or size changed. This must stay clean for a few days before any real-money talk."
-  ]
- },
- {
-  "date": "Dec 24",
-  "title": "15-minute board: a sharper version of our own read is now tested on every round and takes over by itself if it wins (v13.21)",
-  "items": [
-   "Kalshi pays a 15-minute market on the average price of its last minute, not on the last price. Our read did not count that, so late in a round it was too careful: with 2 minutes left it said 75% where 86% happened.",
-   "The sharper version counts it. Past test on 6,421 Bitcoin rounds (Sep 28 - Dec 24, 6 periods): fewer misses with 5 and 2 minutes left in all 6 periods; with 10 minutes left a tie. With 2 minutes left it said 75% where 78% happened.",
-   "Because of the tie at 10 minutes it did not pass the rule set before the test, so nothing changes on screen yet. Instead both versions now run on every live round and are checked against Kalshi's result. After 2,000 new rounds (about 2-3 days) the sharper one takes over by itself, only if it wins.",
-   "The text under the board shows the count and which one is ahead. Honest note: Kalshi's own price was still more accurate than both, so the read stays a second look, not a tip. No bet or trade rule changed."
   ]
  }
 ]

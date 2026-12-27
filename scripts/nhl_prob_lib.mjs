@@ -68,7 +68,7 @@ export const muOf = (w, x) => { let e = 0; for (let j = 0; j < x.length; j++) e 
 export function pAtLeast(mu, k) { let term = Math.exp(-mu), cdf = 0; for (let i = 0; i < k; i++) { cdf += term; term *= mu / (i + 1); } return Math.min(1 - 1e-6, Math.max(1e-6, 1 - cdf)); }
 const lgt = p => Math.log(p / (1 - p)), sig = z => 1 / (1 + Math.exp(-z));
 // straighten the Poisson chance for one target: chance = sig(a + b * logit(poisson chance)), 2 numbers
-function fitCal(ps, ys) { let a = 0, b = 1; for (let it = 0; it < 25; it++) { let g0 = 0, g1 = 0, h00 = 1e-9, h01 = 0, h11 = 1e-9; for (let i = 0; i < ps.length; i++) { const z = lgt(ps[i]), p = sig(a + b * z), d = ys[i] - p, v = p * (1 - p); g0 += d; g1 += d * z; h00 += v; h01 += v * z; h11 += v * z * z; }
+export function fitCal(ps, ys) { let a = 0, b = 1; for (let it = 0; it < 25; it++) { let g0 = 0, g1 = 0, h00 = 1e-9, h01 = 0, h11 = 1e-9; for (let i = 0; i < ps.length; i++) { const z = lgt(ps[i]), p = sig(a + b * z), d = ys[i] - p, v = p * (1 - p); g0 += d; g1 += d * z; h00 += v; h01 += v * z; h11 += v * z * z; }
     const det = h00 * h11 - h01 * h01; if (!(Math.abs(det) > 1e-12)) break; const da = (g0 * h11 - g1 * h01) / det, db = (g1 * h00 - g0 * h01) / det; a += da; b += db; if (Math.abs(da) + Math.abs(db) < 1e-8) break; }
   return [a, b]; }
 // Learn everything from rows (all of them EARLIER than whatever will be predicted).
