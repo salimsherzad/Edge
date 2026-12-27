@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-27 · Ultron (Fable) · Report · NHL: a model now says every skater's chance for tonight; passed the past test, runs in test mode (v13.39, PR #114)
+Status: done
+- **Verified** (research/nhl_prob/test.mjs, data/sports/nhl_prob_test.json; rule written before the first run, nothing tuned after): 4,800 NHL games, 295 game days in 6 blocks, the model learned only from games before each block, 421,176 chances. Its best 20 chances a day came in 75.6%; the best 20 by counting a player's last 10 games 69.8% (5,900 picks each, better in 6 of 6 blocks). Error 0.1569 vs 0.1698 (last 10) and 0.1591 (last 40), 6 of 6. Percentages honest: said 65% -> 65%, said 84% -> 83%.
+- **Verified**: it runs by itself in the sports robot (scripts/nhl_prob.mjs): saves its chances before each game starts, grades them next morning next to the counting rule, shows the record on Sports > NHL > "Model chances · tonight". First graded day: Dec 28. Bar for new days fixed today: 10 game days, +3 points over counting.
+- **Verified limit**: hit rate only. No sportsbook or Kalshi price was tested; even its best picks miss about 1 in 4. It makes no pick and no bet.
+- **Theory**: value only exists if these chances beat a price; the next step for that is a free source of NHL shot lines.
+
 ### 2026-12-27 · Ultron (Fable) · Report · Player model: a third season of games passed the past test, now on a new-days trial (v13.38)
 Status: done (shadow: no chance in the app changed)
 - **Verified (new data):** every 2024-25 NBA game, 1,315 games, free ESPN box scores (`data/sports/tracker/history_2024.json.gz`).
