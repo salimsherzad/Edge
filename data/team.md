@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-27 · Ultron (Fable) · Report · Betting against the crowd's fee (funding extremes) on 10 coins: no edge, 2020-2026 (v13.42, PR #116)
+- **Status:** shipped as a test + paper count only. No robot rule changed. Nightly step in `learn.yml`, app Strategy lab box "Betting against the crowd's fee", selftest PASS 328.
+- **Rule (fixed before the first run, `scripts/funding_ext_lib.mjs`):** 10 large coins, every day 00:00 UTC: futures fee per day over the 3 days before vs the coin's own 90 days before. Fee unusually high (under 10% of those days as high) = bet DOWN one day; unusually low = bet UP. Coinbase open to next open, 0.10% a trade. Bar: up in all 3 thirds, up in the last 365 days, t >= 2 by day, ahead of 95% of random days.
+- **Verified (`research/funding_ext/test.mjs`, Mar 29 2020 - Dec 26 2026, Binance public fee files + OKX for the newest weeks):** 5,637 trades, **-1052.4%** after cost (-488.7% before), t -1.51, thirds -182.1 / -677.7 / -192.5, last year -94.1%, ahead of 7.5 of 100 random runs. **Fails all four checks.** Bets UP +510.4% (2,856), bets DOWN -1562.7% (2,781). 5% cut -994.7%, 20% cut -1897.6%, 3-day hold -2522.2%.
+- **Verified:** the opposite bets (with the crowd), same cost: -75.0%. Seen after the fact, not a rule.
+- **Theory:** a high fee marks a strong market more than a crowded top, so fading it loses; the UP side's gain may be only the coins' general rise (not tested apart, and not to be tuned on this data).
+- **Next:** paper ledger on new days from Dec 28 (signals written once, never rewritten). Second-signal families left: Bitcoin vs stock-index futures at the US open (needs a free minute feed).
+
 ### 2026-12-27 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:29Z):** Coinbase practice **$617.26** from $500, 76 trades, 45 won (59%). Crowd 25 / 10, +$123.83: the box short at 49,182 flagged yesterday closed on a trend flip, -$8.72 (4th Crowd loss in a row inside the 48,620-50,240 box). Zone 24 / 16 (67%), -$67.47, retired. None open. Kalshi main 32 / 10, **-$143.17** (watch only). **BRK paper $171.69** (was $440.81 at 19:39Z Dec 26), 1,022 settled, 680 won (67%); since v13.32: 64 bets, 36 won, -$326. BRK demo stopped (demo cash $0.43).
 - **Shipped (v13.40):** every BRK paper bet in `brk_live_ledger.json` now keeps its check count (the gap queued Dec 26).
