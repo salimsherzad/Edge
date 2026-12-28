@@ -175,7 +175,8 @@ L.closed.sort((a, b) => (a.exitT || 0) - (b.exitT || 0)); L.closed = L.closed.sl
 // DEMO MIRROR (v10.6, Dec 4): when the Railway server has Salim's Kalshi DEMO keys, every practice bet is also placed as a
 // real order on the Kalshi DEMO account (fake money, demo-api.kalshi.co ONLY - this code can never reach the real exchange).
 // A limit buy at the practice price that rests until the market closes; Kalshi demo settles it, so the demo balance moves.
-const DEMO = 'https://external-api.demo.kalshi.co', DKEY = process.env.KALSHI_DEMO_KEY_ID, DPEM = process.env.KALSHI_DEMO_PRIVATE_KEY;
+const DEMO = 'https://demo-api.kalshi.co', DKEY = process.env.KALSHI_DEMO_KEY_ID, DPEM = process.env.KALSHI_DEMO_PRIVATE_KEY;
+// v13.48 (Dec 28): Kalshi retired the old demo address external-api.demo.kalshi.co (every call 410 Gone from ~14:12 UTC); same demo account at demo-api.kalshi.co (what the connection check already uses).
 const pemFix = s => { let t = String(s || '').replace(/\\n/g, '\n').trim();
   { const a = t.search(/[-\u2010-\u2015\u2212]*\s*BEGIN\s+[A-Z ]*?PRIVATE KEY/), e = t.match(/END\s+[A-Z ]*?PRIVATE KEY\s*[-\u2010-\u2015\u2212]*/); if (a > 0 || (e && e.index + e[0].length < t.length)) t = t.slice(Math.max(0, a), e ? e.index + e[0].length : undefined); } /* v13.06: only BEGIN..END (text pasted in front / behind made the key unreadable) */
   const lab = (t.match(/BEGIN\s+([A-Z ]*?PRIVATE KEY)/) || [])[1];

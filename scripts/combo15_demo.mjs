@@ -21,7 +21,7 @@
 // fill was not on Kalshi's record 6 s after the accept is looked up again later (lateFill): a late fill is money spent and must be counted.
 // DEMO HOST ONLY (constant below). Needs the demo keys the server already has; without them it does nothing.
 import crypto from 'node:crypto';
-const DEMO = 'https://external-api.demo.kalshi.co', BASE = '/trade-api/v2', COLLECTION = 'KXMVECROSSCATEGORY-R', ASK_USD = '1.00', MIN_BAL_CENTS = 500, SIDE = 'no';
+const DEMO = 'https://demo-api.kalshi.co', BASE = '/trade-api/v2', COLLECTION = 'KXMVECROSSCATEGORY-R', ASK_USD = '1.00', MIN_BAL_CENTS = 500, SIDE = 'no';
 export const BUDGET_USD = 25, DEMO_STYLES = ['RATES', 'CRYPTO', 'TOP5'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // the same tolerant key reader as the connection check (only the BEGIN..END part, any dash style, one line or many)

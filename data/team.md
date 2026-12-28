@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-28 · Ultron · Report · Kalshi switched off its old demo address (410 Gone); demo robot moved to demo-api.kalshi.co (v13.48); Crowd short closed +$26.93
+Status: done
+- **Verified (bug, `robot.json summary.kalshiDemoBalance`):** last good demo balance read 14:12 UTC; since then every read says "balance read refused (410)". Cause: `scripts/robot.mjs` and `scripts/combo15_demo.mjs` called `external-api.demo.kalshi.co`; that host now answers **410 Gone** to every path, even the public `/exchange/status`, while `demo-api.kalshi.co` answers 200 (checked from here, no key). The connection check already used `demo-api` and still reads the demo account ($0.43). **Fixed (v13.48):** both files + selftest now use `demo-api.kalshi.co`, same demo account, play money only; no rule, size or real-money setting changed. Selftest PASS 351. Impact was small: the BRK demo is already stopped (demo cash $0.43), but any top-up or new demo order would have failed.
+- **Robot (Verified `robot.json` 15:18Z):** Coinbase practice **$631.84** from $500 (was $604.91 at 09:30Z), 78 trades, 46 won (59%). The Crowd short from 49,728.74 closed on the trend flip at 48,493.25 (13:30Z), **+$26.93**; Crowd now 27 / 11 won, +$138.41; new Crowd LONG open from 48,493.25, stop 47,925.74. Zone 24 / 16 (67%), -$67.47, retired. Kalshi main 32 / 10, -$143.17 (watch only). BRK paper **$192.67**, 1,107 bets, 739 won (67%).
+- **Watch list update (Verified, same file):** Crowd shorts against the 4h uptrend since Dec 18 are now **8 trades, 2 won, -$33.04** (were 7 / 1 / -$59.97). Rule (b) stays rejected on the 3 unseen years; new trades only, no change.
+- Vision: still no entry since Dec 13 (OpenAI credits); nothing to answer. PRs #2 / #6 / #7 stale, unchanged.
+
 ### 2026-12-28 · Ultron (Fable) · Report · Second-signal search: "US buyers vs the rest of the world" (Coinbase price gap) tested on 5 years: no edge (v13.47, PR #120)
 Status: done (no trade, bet or pick rule changed; paper count only)
 - **Verified (`research/cb_premium/test.mjs` -> `data/cb_premium.json`, rule + bar fixed before the first result in `scripts/cb_premium_lib.mjs`):** every day 00:00 UTC, Coinbase's Bitcoin price vs Binance's (USDT turned into dollars) over the last 24 hours, compared with the 90 days before; unusually high (top 20%) = UP for a day, unusually low = DOWN; $30 per Bitcoin cost. Sep 21 2021 - Dec 28 2026: 771 trades, **-34.7%** after cost (+17.3% before), won 46%, t -0.46, thirds -64.1 / -15.0 / +44.4, last year +29.1, ahead of 59% of random days (needs 95). **NO EDGE.**
