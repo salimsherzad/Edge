@@ -124,6 +124,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: node research/funding_ext/fetch.mjs; node research/funding_ext/test.mjs  # v13.42 -> app: Strategy lab box "Betting against the crowd's fee"; cache data/funding_ext_cache.json.gz (a failed fetch keeps the saved payments, the test still runs)
+      - name: US buyers vs the rest of the world - daily Coinbase-premium test (Bitcoin on Coinbase vs Binance, hourly public candles; past test + paper count on new days; data/cb_premium.json)
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node research/cb_premium/fetch.mjs; node research/cb_premium/test.mjs  # v13.47 -> app: Strategy lab box "US buyers vs the rest of the world"; cache data/cb_premium_cache.json.gz (a failed fetch keeps the saved hours, the test still runs)
       - name: NHL player chances - walk-forward past test (every finished NHL game on file, 6 blocks, the model learns only from earlier games; rule fixed first; data/sports/nhl_prob_test.json)
         continue-on-error: true
         timeout-minutes: 4

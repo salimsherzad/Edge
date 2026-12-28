@@ -2,6 +2,21 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## US buyers vs the rest of the world (Coinbase premium) `cb_premium/test.mjs` (Dec 28, v13.47) — no edge, paper count on new days only
+`node research/cb_premium/fetch.mjs; node research/cb_premium/test.mjs` -> data/cb_premium.json (nightly in learn.yml; rules in scripts/cb_premium_lib.mjs).
+Search for a second trading signal, a family not tested before: WHO is buying, read from two spot prices (the "Coinbase premium" traders follow).
+Premium of an hour = Coinbase BTC-USD close / (Binance BTCUSDT close x Coinbase USDT-USD close) - 1. Free hourly candles from Jul 1 2021 (48,155 hours, 7-12 missing per source).
+Rules fixed before the first run: every day 00:00 UTC, average premium of the 24 hours before vs the same on the 90 days before; higher than on 80% of them = UP for
+one day, lower than on 80% = DOWN; entry / exit = Coinbase price at 00:00 UTC; cost $30 per Bitcoin; pass = profit in all 3 thirds + last 365 days + t >= 2 + ahead of
+95% of random days (same number of UP and DOWN bets). Sep 21 2021 - Dec 28 2026, percent of one trade's money added up, after cost:
+rule (verdict) 771 trades -34.7% (before cost +17.3%), won 46%, t -0.46, thirds -64.1 / -15.0 / +44.4, last year +29.1, random 59% -> FAIL (thirds, t, random).
+10% extremes: 408 trades -11.9% (t -0.21, random 62%). Sign only (UP when Coinbase is higher): 2,004 trades +50.7% (t 0.41, thirds -32.1 / +60.0 / +22.7, random 91%).
+Every 4 hours, held 4 hours: 4,863 trades -200.7% after cost, +129.5% before cost (about 0.03% a trade against a 0.06% cost), random 94.9%: the only version with
+something before cost, and far too small to pay for a trade. By year (rule): 2021 -27.6, 2022 -40.6, 2023 -5.9, 2024 +14.6, 2025 -5.7, 2026 +30.6.
+The opposite bets lose too (-69.4%): the gap says nothing either way at a one-day horizon. 2024 + 2026 up = seen after the fact, NOT a rule.
+The file keeps a forward count of the fixed rule on days from Dec 29 2026 (ledger: a day is looked at once, never rewritten) and shows the gap right now.
+Limits: one coin, hourly closes (a late print on one exchange looks like a gap), USDT turned into dollars with Coinbase's own USDT price.
+
 ## NHL player chances `nhl_prob/test.mjs` (Dec 27, v13.39) — passed the past test, runs in shadow, new-days record started
 `node research/nhl_prob/test.mjs` -> data/sports/nhl_prob_test.json + nhl_prob/results.json (6 s; nightly in learn.yml). Model: scripts/nhl_prob_lib.mjs
 (one Poisson model per stat: shots on goal, points, goals, assists; inputs known before the game: last 40 / 10 / 5 games, ice time and power-play
