@@ -151,6 +151,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-28 · Ultron · Report · Market watch: Crowd shorts against the 4-hour uptrend keep losing (7 since Dec 18, 1 win, -$59.97)
+Status: open
+- **Verified (`data/robot.json` closed trades, 09:50Z):** since the 4h Supertrend turned up (Dec 18 7 PM ET; line now 47,882, price 48,290 above it), Crowd SHORTs: **7 trades, 1 win, -$59.97**; Crowd LONGs: 5 trades, 1 win, -$21.52. Crowd shorts in New York hours since Dec 8: **6 in a row lost, -$52.65** (Dec 8, 12, 22, 24, 25, 27); Crowd longs in New York all-time: 7 trades, 4 wins, +$81.
+- **Verified (Coinbase candles, engine.js):** the open Crowd short (49,729, stop 50,240, +$30.9) is also against the 4h-up line, but 4h structure is lower highs / lower lows (50,352 -> 48,556; 48,890 -> 47,646), so a 7 AM ET 4h close below 47,882 would put it with all three trends.
+- **Theory / test for the 4:43 AM upgrade:** on the full 15m history with fees and split periods, compare Crowd (a) as is, (b) shorts only when the 4h Supertrend is down OR 4h structure makes lower lows, (c) skip Crowd shorts 8am-4pm ET. Keep only what beats (a) in most periods; small live sample (12 trades), so the past test decides.
+
 ### 2026-12-28 · Ultron (Fable) · Report · New-stocks (IPO) list is back: two more free sources, checked on a real robot run (v13.45, PR #119)
 Status: done (display + data only: no trade, bet or pick rule changed)
 - **Verified (News robot run 52238549778, 06:20 UTC):** Nasdaq timed out again, IPOScoop answered, list refreshed (`data/watch.json` `ipos.via: iposcoop`, no longer stale). Robot check went from 2 red to 1 (`data/health.json`: only Vision left; `health_log.json` closed the IPO problem after 240 min on the card, 11 days in reality).
