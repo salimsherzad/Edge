@@ -7,13 +7,16 @@
 // Facts and the risk only. It never says "buy". "Nothing good today" is a normal report. A section that cannot be fetched keeps its last
 // good rows and shows their age; nothing is ever made up.
 import { readJSON, writeJSON, sleep } from './lib.mjs';
-import { UNIVERSE, BIG_COINS, RULE, priceFacts, pickStocks, ipoRows, diffCoins, tokenNews, gradeLedger, addIdea, pct, isShell } from './watch_lib.mjs';
+import { UNIVERSE, BIG_COINS, RULE, priceFacts, pickStocks, ipoRows, diffCoins, tokenNews, gradeLedger, addIdea, pct, isShell, scoopRows, saRows, IPO_SOURCES } from './watch_lib.mjs';
 
 const FORCE = process.argv.includes('--force'), now = Date.now();
 const prev = readJSON('data/watch.json', null);
-if (!FORCE && prev && prev.updated && now - Date.parse(prev.updated) < 5 * 3600e3) { console.log('watch: fresh, nothing to do'); process.exit(0); }
+const FRESH = !FORCE && prev && prev.updated && now - Date.parse(prev.updated) < 5 * 3600e3;
+// v13.45: a fresh report with a stuck new-stocks list retries ONLY that list (a few seconds), so it heals on the next run, not hours later.
+const IPO_ONLY = FRESH && !!(prev.ipos && prev.ipos.stale) || process.argv.includes('--ipo-only');
+if (FRESH && !IPO_ONLY) { console.log('watch: fresh, nothing to do'); process.exit(0); }
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
-const get = async (url, as = 'json', tries = 2) => { let last; for (let i = 0; i < tries; i++) { try { const r = await fetch(url, { headers: { 'user-agent': UA, accept: as === 'json' ? 'application/json, text/plain, */*' : '*/*', 'accept-language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return as === 'json' ? await r.json() : await r.text(); } catch (e) { last = e; await sleep(700 * (i + 1)); } } throw last; };
+const get = async (url, as = 'json', tries = 2, ms = 15000) => { let last; for (let i = 0; i < tries; i++) { try { const r = await fetch(url, { headers: { 'user-agent': UA, accept: as === 'json' ? 'application/json, text/plain, */*' : '*/*', 'accept-language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error('HTTP ' + r.status); return as === 'json' ? await r.json() : await r.text(); } catch (e) { last = e; await sleep(700 * (i + 1)); } } throw last; };
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(now));
 const keep = k => (prev && prev[k]) ? { ...prev[k], stale: true } : { at: null, rows: [], stale: true };
 const dec = s => String(s || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#8217;|&#8216;|&#039;|&#39;|&apos;/g, "'").replace(/&#8220;|&#8221;|&quot;/g, '"').replace(/&lt;[\s\S]*?&gt;/g, '').replace(/&#\d+;|&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -25,6 +28,40 @@ const pxNow = {}; // id -> latest price, for the ledger
 // ---------- 1. Big profitable companies far below their high ----------
 const yChart = async sym => { const j = await get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=2y&interval=1d`); const r = j.chart.result[0], q = r.indicators.quote[0]; return { meta: r.meta, closes: q.close, highs: q.high }; };
 const yProfit = async sym => { const j = await get(`https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(sym)}?type=trailingNetIncome&period1=${Math.floor(now / 1000) - 800 * 86400}&period2=${Math.floor(now / 1000)}`); const a = ((j.timeseries.result || [])[0] || {}).trailingNetIncome || []; const x = a.filter(Boolean).at(-1); return x ? { profit: x.reportedValue.raw, at: x.asOfDate } : null; };
+// ---------- New stocks coming to the market (IPO calendar): defined here so the list-only retry can run before the slow parts ----------
+// v13.45: three free sources, tried in order; the first that answers is used and named on the card. Nasdaq has not answered GitHub's servers
+// since Dec 17, so IPOScoop and StockAnalysis (public pages) stand in. If none answers the last good list stays, marked with its age.
+const ipoSource = {
+  nasdaq: async () => {
+    const ym = d => d.toISOString().slice(0, 7), d0 = new Date(today + 'T12:00:00Z'), months = [...new Set([ym(new Date(d0 - RULE.ipoBack * 86400e3)), ym(d0), ym(new Date(+d0 + RULE.ipoAhead * 86400e3))])];
+    let up = [], pr = [], okm = 0;
+    for (const m of months) { try { const j = await get('https://api.nasdaq.com/api/ipo/calendar?date=' + m, 'json', 1, 8000); const d = j.data || {}; up = up.concat(((d.upcoming || {}).upcomingTable || {}).rows || (d.upcoming || {}).rows || []); pr = pr.concat((d.priced || {}).rows || []); okm++; } catch (e) { console.log('ipo nasdaq', m, 'failed', e.message); if (!okm) break; } }
+    if (!okm) throw new Error('calendar unreachable');
+    return { up, pr };
+  },
+  iposcoop: async () => scoopRows(await get('https://www.iposcoop.com/ipo-calendar/', 'text'), await get('https://www.iposcoop.com/last-100-ipos/', 'text')),
+  stockanalysis: async () => saRows(await get('https://stockanalysis.com/ipos/calendar/', 'text'), await get('https://stockanalysis.com/ipos/', 'text')),
+};
+const loadIpos = async () => {
+  const tried = [];
+  for (const s of IPO_SOURCES) {
+    try {
+      const { up, pr } = await ipoSource[s.id](), rows = ipoRows(up, pr, today);
+      for (const r of rows.filter(r => r.kind === 'listed' && r.sym)) { try { const c = await yChart(r.sym), cl = c.closes.filter(x => x > 0); if (cl.length) { r.px = cl.at(-1); r.chg = pct(r.px, +r.price); pxNow['ipo:' + r.sym] = r.px; } } catch (e) { } await sleep(150); }
+      tried.push(s.id + ' ok');
+      console.log(`ipos: ${rows.length} rows (${rows.filter(r => !r.shell).length} real companies) from ${s.id} [${tried.join(', ')}]`);
+      return { at: new Date(now).toISOString(), rows, real: rows.filter(r => !r.shell).length, src: s.name, via: s.id, tried };
+    } catch (e) { tried.push(s.id + ' failed: ' + String(e.message).slice(0, 80)); console.log('ipo source', s.id, 'failed:', e.message); }
+  }
+  console.log('ipos failed: no source answered');
+  return { ...keep('ipos'), tried };
+};
+if (IPO_ONLY) { // the rest of the report is fresh: swap in the new list only, leave the report's own time and the ideas record alone
+  const ip = await loadIpos();
+  if (ip.stale) { console.log('watch: new-stocks list still stuck, report kept'); process.exit(0); }
+  const w = { ...prev, ipos: ip }; w.quiet = !(w.stocks && w.stocks.rows.length) && !ip.rows.filter(r => !r.shell).length && !(w.coins && w.coins.rows.length) && !(w.tokens && w.tokens.rows.length);
+  writeJSON('data/watch.json', w); console.log(`watch: new-stocks list back (${ip.rows.length} rows, ${ip.via}); the rest of the report was fresh`); process.exit(0);
+}
 let spy = null;
 try {
   const rows = []; let failed = 0;
@@ -43,17 +80,8 @@ try {
   console.log(`stocks: ${rows.length} checked (${failed} failed), ${cand.length} down ${RULE.drop}%+, ${picks.length} shown`);
 } catch (e) { console.log('stocks failed:', e.message); out.stocks = keep('stocks'); }
 
-// ---------- 2. New stocks coming to the market (IPO calendar) ----------
-try {
-  const ym = d => d.toISOString().slice(0, 7), d0 = new Date(today + 'T12:00:00Z'), months = [...new Set([ym(new Date(d0 - RULE.ipoBack * 86400e3)), ym(d0), ym(new Date(+d0 + RULE.ipoAhead * 86400e3))])];
-  let up = [], pr = [], okm = 0;
-  for (const m of months) { try { const j = await get('https://api.nasdaq.com/api/ipo/calendar?date=' + m); const d = j.data || {}; up = up.concat(((d.upcoming || {}).upcomingTable || {}).rows || (d.upcoming || {}).rows || []); pr = pr.concat((d.priced || {}).rows || []); okm++; } catch (e) { console.log('ipo', m, 'failed', e.message); } }
-  if (!okm) throw new Error('calendar unreachable');
-  const rows = ipoRows(up, pr, today);
-  for (const r of rows.filter(r => r.kind === 'listed' && r.sym)) { try { const c = await yChart(r.sym), cl = c.closes.filter(x => x > 0); if (cl.length) { r.px = cl.at(-1); r.chg = pct(r.px, +r.price); pxNow['ipo:' + r.sym] = r.px; } } catch (e) { } await sleep(150); }
-  out.ipos = { at: out.updated, rows, real: rows.filter(r => !r.shell).length, src: 'Nasdaq IPO calendar' };
-  console.log(`ipos: ${rows.length} rows (${out.ipos.real} real companies)`);
-} catch (e) { console.log('ipos failed:', e.message); out.ipos = keep('ipos'); }
+// ---------- 2. New stocks coming to the market: loadIpos() above (three sources) ----------
+out.ipos = await loadIpos();
 
 // ---------- 3. Coins: new on Coinbase + the big ones vs their high ----------
 const state = readJSON('data/watch_state.json', { coins: [] });

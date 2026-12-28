@@ -463,6 +463,27 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (Z.settleOpen({ ...P, stop: 43000 }, undefined, c15, Tn, now, up).close) throw new Error('open crowd closed early');
     if (Z.crowdOwnExit(P, c15, Tn, [1]) !== null) throw new Error('bad trend data must not judge');
     const r = Z.settleOpen(P, { how: null }, c15, Tn, now, up); if (r.close) throw new Error('rebuild still decides while it lists the trade'); }); }
+// New-stocks list, second and third source (v13.45): same rows as Nasdaq's, shells marked, a broken page throws (stale beats wrong).
+{ const W = await import('./watch_lib.mjs'), fs = await import('node:fs');
+  t('watch: IPOScoop + StockAnalysis stand in for Nasdaq, list-only retry wired', () => {
+    const tb = (head, rows) => '<table><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => `<td class="x"><!--[--><a href="#">${c}</a></td>`).join('') + '</tr>').join('') + '</table>';
+    const fill = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+    const last = '<h1>Last 100 IPOs</h1>' + tb(['Company', 'Symbol', 'Industry', 'Offer Date', 'Shares (millions)', 'Offer Price', '1st Day Close', 'Current Price', 'Return', 'SCOOP Rating'],
+      [['Fair Bio Opportunities (Stock-Only SPAC)', 'FFM', 'Consumer Goods', '12/18/2026', '7.5', '$10.00', '$11.50', '$11.50', '15%', 'S/O'], ['LIS Technologies', 'LIS', 'Technology', '12/16/2026', '3.1', '$6.00', '$7.03', '$13.98', '133%', 'S/O'], ['Alliance Corp. V (Stock-Only)', 'RACV', 'Blank Check', '12/12/2026', '6.2', '$10.00', '', '', '', ''], ...fill(40, i => ['Old ' + i, 'O' + i, 'Tech', '6/1/2026', '5.0', '$12.00', '', '', '', ''])]);
+    const cal = '<h1>IPO Calendar</h1>' + tb(['Company', 'Symbol proposed', 'Lead Managers', 'Shares (Millions)', 'Price Low', 'Price High', 'Est. $ Volume', 'Expected to Trade', 'SCOOP Rating', 'Rating Change'],
+      [['Big Chip Co', 'CHIP', 'GS', '20.0', '18.00', '20.00', '$ 380.0 mil', '12/22/2026 Tuesday', '2', ''], ['Laris Acquisition Corp.', 'LARSU', 'BTIG', '15.0', '10.00', '10.00', '$ 150.0 mil', '12/18/2026 Priced', 'S/O', ''], ['No Date Co', 'ND', 'x', '1', '5.00', '6.00', '$ 5.0 mil', 'TBA', '', '']]);
+    const A = W.scoopRows(cal, last), I = W.ipoRows(A.up, A.pr, '2026-12-20');
+    if (A.up.length !== 1 || A.pr.length !== 44 || I.map(r => r.sym).join() !== 'CHIP,LIS,FFM,LARSU,RACV') throw new Error('iposcoop rows ' + JSON.stringify(I.map(r => r.sym)));
+    if (I[0].kind !== 'coming' || I[0].date !== '2026-12-22' || I[0].price !== '18.00-20.00' || I[0].raise !== 380e6 || I[0].shell) throw new Error('iposcoop coming ' + JSON.stringify(I[0]));
+    if (I[1].raise !== 18600000 || I[1].shell || !/very small/.test(I[1].risk) || I[1].name !== 'LIS Technologies' || !I[2].shell || I[2].name !== 'Fair Bio Opportunities' || !I[3].shell || !I[4].shell) throw new Error('iposcoop listed ' + JSON.stringify(I.slice(1)));
+    for (const bad of [() => W.scoopRows(cal, '<html>blocked</html>'), () => W.scoopRows(cal, tb(['Company', 'Symbol', 'Offer Date'], [['A', 'A', '12/1/2026']])), () => W.scoopRows('<html>captcha</html>', last), () => W.saRows('<html>Upcoming IPOs</html>', '<html>nope</html>')]) { let threw = false; try { bad(); } catch (e) { threw = true; } if (!threw) throw new Error('a broken page must throw, not give an empty list'); }
+    const rec = tb(['IPO Date', 'Symbol', 'Company Name', 'IPO Price', 'Current', 'Return'], [['Dec 18, 2026', 'FFM', 'Fair Bio Opportunities Corp', '$10.00', '$13.50', '35%'], ['Dec 16, 2026', 'LIS', 'LIS Technologies Inc.', '$6.00', '$9.83', '63%'], ...fill(40, i => ['Jun 1, 2026', 'O' + i, 'Old ' + i, '$12.00', '', ''])]);
+    const sc = '<title>IPO Calendar - Upcoming IPOs</title>' + tb(['IPO Date', 'Symbol', 'Company Name', 'Exchange', 'Price Range', 'Shares Offered', 'Deal Size', 'Market Cap', 'Revenue'], [['Dec 23, 2026', 'CHIP', 'Big Chip Co', 'NASDAQ', '$18.00 - $20.00', '20,000,000', '$380.00M', '2.1B', '500M'], ['Dec 23, 2026', 'ZZ', 'Zed Capital Corp', 'NYSE', '$10.00', '10,000,000', '$100.00M', '-', '-']]);
+    const B = W.saRows(sc, rec), J = W.ipoRows(B.up, B.pr, '2026-12-20'), empty = W.saRows('<title>IPO Calendar - Upcoming IPOs</title> There are no upcoming IPOs', rec);
+    if (J.map(r => r.sym).join() !== 'CHIP,LIS,ZZ,FFM' || J[0].exch !== 'NASDAQ' || J[0].price !== '18.00-20.00' || J[0].raise !== 380e6 || J[1].raise !== null || !J[2].shell || !/may have no business/.test(J[3].risk) || empty.up.length !== 0 || empty.pr.length !== 42) throw new Error('stockanalysis rows ' + JSON.stringify(J.map(r => [r.sym, r.shell, r.price, r.raise])));
+    if (W.anyDate('Week of TBA') !== null || W.anyDate('1/5/2027 Tuesday') !== '1/5/2027' || W.IPO_SOURCES.map(x => x.id).join() !== 'nasdaq,iposcoop,stockanalysis') throw new Error('dates / source order');
+    const src = fs.readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8');
+    if (!src.includes('for (const s of IPO_SOURCES)') || !src.includes('IPO_ONLY') || !src.includes("keep('ipos')") || src.indexOf('if (IPO_ONLY)') > src.indexOf('let spy = null;')) throw new Error('source chain / list-only retry not wired'); }); }
 // Stock + coin watch (v12.41): the rules on made-up numbers (drop + profit rule, shells, coin list diff, the record never re-prices an idea).
 { const W = await import('./watch_lib.mjs'), fs = await import('node:fs');
   t('watch: rules, shells, coin diff, honest record, wiring', () => {
