@@ -1140,6 +1140,18 @@
   is large, widen nothing, fix the timing); the box shows on a run. Then: when runRec has 500+ bets judge it with the same bar (add a 'by run size'
   split 7 / 8 / 9 to runRec if the 9-coin lead matters); do NOT re-run the past test to tune the rule.
 ## T4 Reliability
+- DONE Dec 28 (v13.45, PR #119): IPO LIST BACK. scripts/watch.mjs loadIpos(): IPO_SOURCES in order nasdaq -> iposcoop (ipo-calendar +
+  last-100-ipos pages) -> stockanalysis (/ipos/calendar/ + /ipos/), first that answers wins; watch.json ipos.src / via / tried. Parsers in
+  watch_lib.mjs (htmlTables, scoopRows, saRows, anyDate) give Nasdaq-shaped rows so ipoRows() and the rules are unchanged; a page that looks
+  wrong throws (under 30 listed rows / table missing) -> next source -> else keep('ipos') stale. IPO_ONLY: report fresh (< 5 h) but ipos stale
+  -> only the list is retried each run (2 s, runs before the slow parts; --ipo-only forces it). Nasdaq: 1 try, 8 s. StockAnalysis has no shell
+  label: $10.00 listing = maybeShell (kept out of the ideas record). Selftest 348.
+  VERIFIED on a real GitHub run (News robot 06:20 UTC, run 52238549778): nasdaq timeout -> iposcoop ok, 2 rows (FFM, LARSU, both shells), stale
+  gone; health.json 1 of 7 (only Vision), health_log closed watch:ipos after 240 min.
+  NEXT check: watch.json ipos.via (if 'stockanalysis' or stale: IPOScoop changed its page -> read ipos.tried); first REAL company after the
+  holidays shows under "New stocks coming" with date / price / raise (upcoming-row parsing was only tested on sample pages: IPOScoop's and
+  StockAnalysis's calendars were empty on Dec 28; compare the first real row with the page by hand). Open: no exchange name from IPOScoop;
+  IPO list still not read on the server (not needed while a source answers GitHub).
 - DONE Dec 27 (v13.44, PR #118): ROBOT CHECK. scripts/health.mjs + health_lib.mjs (PARTS = watched files + limits, judge, headline, logUpdate, replay)
   as the last step before the save in news.yml (about hourly) and sports.yml -> data/health.json (app) + data/health_log.json (problems with
   start / end, 80 kept). Reads 'updated' only: server files fresh from raw.githubusercontent (main: robot.json; live: kalshi_flow, lead_lab,

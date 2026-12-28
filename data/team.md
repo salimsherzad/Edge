@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-28 · Ultron (Fable) · Report · New-stocks (IPO) list is back: two more free sources, checked on a real robot run (v13.45, PR #119)
+Status: done (display + data only: no trade, bet or pick rule changed)
+- **Verified (News robot run 52238549778, 06:20 UTC):** Nasdaq timed out again, IPOScoop answered, list refreshed (`data/watch.json` `ipos.via: iposcoop`, no longer stale). Robot check went from 2 red to 1 (`data/health.json`: only Vision left; `health_log.json` closed the IPO problem after 240 min on the card, 11 days in reality).
+- **Verified (`scripts/watch.mjs` + `watch_lib.mjs`):** three free lists in order (Nasdaq, IPOScoop, StockAnalysis), first that answers is used and named on the card; same rules (10 days back, 14 ahead, shells left out, risk line). A page that looks wrong is thrown away (stale beats wrong). While the list is stuck the robot retries only that list every run (2 s). Selftest PASS 348.
+- **Verified (today's list):** 2 listings in the last 10 days, both blank-check shells (FFM, LARSU), 0 real companies, 0 scheduled for the next 14 days. IPOScoop and StockAnalysis agree.
+- **Theory:** reading of UPCOMING rows is tested only on sample pages (both calendars are empty this holiday week); the first real upcoming listing in January is the live check.
+
 ### 2026-12-27 · Ultron (Fable) · Report · Robot check: the app now says in one line if every robot is running; first run found 2 silent problems (v13.44, PR #118)
 Status: done (display + data only: reads file times, no key, no order, no rule changed)
 - **Verified (`scripts/health.mjs` -> `data/health.json` + `data/health_log.json`, last step of the News robot about every hour and of the Sports robot):** 7 robots watched (trading robot + 15-minute board, news, sports, nightly learning, stock + coin watch, connections, Vision). A robot is LATE when its files are older than its limit. App: green line / red box under the 15-minute board, list on tap, problems of the last 7 days with start and end.
