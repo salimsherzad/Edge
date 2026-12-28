@@ -1,5 +1,15 @@
 [
  {
+  "date": "Dec 28",
+  "title": "New-stocks list fixed: two more free sources, so it can't go silent again (v13.45)",
+  "items": [
+   "\"Worth a look\" > \"New stocks coming to the market\" had not refreshed since Dec 17: Nasdaq's list does not answer the robot's servers. The robot now tries three free lists in order (Nasdaq, IPOScoop, StockAnalysis) and uses the first that answers. The card names the source it used.",
+   "If the list gets stuck again, the robot retries just that list on every run (about hourly, 2 seconds) instead of waiting 5 hours for the next full report.",
+   "Same rules as before: blank-check shells (SPACs) are left out and named; every new stock shows its risk. A page that looks wrong is thrown away and the last good list stays, marked with its age. Nothing is filled in.",
+   "Right now: no real company listed in the last 10 days and none is scheduled for the next 2 weeks (holiday weeks); 2 shells left out. Display + data only: nothing trades or bets."
+  ]
+ },
+ {
   "date": "Dec 27",
   "title": "Robot check: one line that says if every robot is running (v13.44)",
   "items": [
@@ -199,17 +209,6 @@
    "Honest record under it: right 623 of 921 calls (68 of 100). But Kalshi charges about 64¢ for our side, so the last 226 calls are about break-even on paper (-0.1¢ per $1 contract). Real orders on the demo account are not ahead yet.",
    "Also tested today: a new prediction from candles only (momentum of the last 1 to 15 minutes, hour and 4-hour trend, the last two rounds, volume burst, place in the hour's range) on 6,421 Bitcoin rounds it never saw. It added nothing: where it disagreed with Kalshi's price it was right only 40 to 50 of 100, and paper bets lost. It is NOT on the board.",
    "The page is 1 to 2 minutes behind the robot. No bet, size or signal rule changed."
-  ]
- },
- {
-  "date": "Dec 25",
-  "title": "Kalshi player lines: does WAITING for a better price beat paying the ask? Tested on 71,343 lines: it loses less, but still no profit (v13.25)",
-  "items": [
-   "New past test on Kalshi's own hourly prices: 50 game days (Nov 1 - Dec 23), every NBA player line. A paper order waits at the bid 6 hours before the game, pays no fee, and is cancelled at tip-off.",
-   "Result: a filled waiting order made -1.5¢ per $1 contract on NO and -0.3¢ on YES. Paying the ask on the same lines made -2.7¢ and -2.6¢. So waiting is cheaper, but not a profit.",
-   "Why: the orders nobody filled would have made +3.5¢ / +3.0¢. The market mostly sells you a leg when the news has turned against it.",
-   "None of the 12 price groups passed the bar that was fixed before the run. Closest: YES at 90-99¢, +1.2¢, which is not past the luck check.",
-   "Where: Sports > NBA > Kalshi safest combos > \"Wait for a better price?\". It updates by itself every night. No pick, ticket or bet changed."
   ]
  }
 ]

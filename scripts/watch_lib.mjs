@@ -41,14 +41,14 @@ export function pickStocks(rows, rule = RULE) {
 // Nasdaq IPO calendar rows -> coming up (next 14 days) and just listed (last 10 days). today = 'YYYY-MM-DD'.
 const usDate = s => { const m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : null; };
 const dayDiff = (a, b) => Math.round((Date.parse(a + 'T12:00:00Z') - Date.parse(b + 'T12:00:00Z')) / 86400e3);
-export const isShell = r => /acquisition|\bspac\b|blank.?check/i.test(r.companyName || '') || (/U$/.test(r.proposedTickerSymbol || '') && +r.proposedSharePrice === 10);
+export const isShell = r => r.shell === true || r.maybeShell === true || /acquisition|\bspac\b|blank.?check/i.test(r.companyName || '') || (/U$/.test(r.proposedTickerSymbol || '') && +r.proposedSharePrice === 10);
 export function ipoRows(upcoming, priced, today, rule = RULE) {
   const seen = new Set(), mk = (r, date, kind) => {
     const shell = isShell(r), raise = +String(r.dollarValueOfSharesOffered || '').replace(/[^0-9.]/g, '') || null, price = String(r.proposedSharePrice || '').trim() || null;
     return { kind, sym: r.proposedTickerSymbol || null, name: r.companyName || '?', date, exch: r.proposedExchange || null, price, raise, shell,
       fact: kind === 'coming' ? `${r.companyName} (${r.proposedTickerSymbol || 'no ticker yet'}) is due to start trading around ${date}${r.proposedExchange ? ' on ' + r.proposedExchange : ''}${price ? ', planned price $' + price : ''}${raise ? ', raising ' + money(raise) : ''}.`
         : `${r.companyName} (${r.proposedTickerSymbol || '?'}) started trading on ${date}${price ? ' at $' + price : ''}${raise ? ', raised ' + money(raise) : ''}.`,
-      risk: shell ? 'Risk: this is a blank-check shell (SPAC). It has no business yet, only cash looking for a company to buy. Most of these go nowhere.'
+      risk: r.maybeShell && !/acquisition|\bspac\b|blank.?check/i.test(r.companyName || '') ? 'Risk: priced at exactly $10.00, the price blank-check shells (SPACs) use. It may have no business yet, only cash looking for a company to buy.' : shell ? 'Risk: this is a blank-check shell (SPAC). It has no business yet, only cash looking for a company to buy. Most of these go nowhere.'
         : raise && raise < 25e6 ? 'Risk: a very small listing. Tiny new stocks jump and crash easily and are hard to sell.' : 'Risk: a new stock has no price history, and many fall below their first price in the first months.' };
   };
   const out = [];
@@ -94,3 +94,56 @@ export function gradeLedger(ledger, price, today) {
 export function addIdea(ledger, idea) { // one row per idea, first showing wins (the price is never re-set to a better one)
   if (!idea || !(idea.px0 > 0) || ledger.some(x => x.id === idea.id)) return false; ledger.push(idea); return true;
 }
+
+// ---------- Second and third free sources for the new-stocks list (v13.45) ----------
+// Nasdaq's calendar does not answer GitHub's servers (stale since Dec 17). These read two public pages and hand back rows in the SAME shape
+// as Nasdaq's, so ipoRows() and every rule stay the same. Only what the page says is used: a missing field stays empty, nothing is filled in.
+const cellText = s => String(s || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#0?39;|&#8217;|&apos;/g, "'").replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').trim();
+export function htmlTables(html) {
+  const out = [];
+  for (const m of String(html || '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, '').matchAll(/<table[\s\S]*?<\/table>/gi)) {
+    const trs = [...m[0].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map(r => [...r[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(c => cellText(c[1]))).filter(r => r.length);
+    if (trs.length) out.push({ head: trs[0], rows: trs.slice(1) });
+  }
+  return out;
+}
+const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+// 'Dec 18, 2026' or '12/18/2026 Priced' -> '12/18/2026' (the form Nasdaq uses); anything without a full date -> null
+export const anyDate = s => { s = String(s || ''); let m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return `${+m[1]}/${+m[2]}/${m[3]}`; m = s.match(/([A-Za-z]{3})[a-z]*\.? (\d{1,2}), (\d{4})/); return m && MON[m[1].toLowerCase()] ? `${MON[m[1].toLowerCase()]}/${+m[2]}/${m[3]}` : null; };
+const col = (head, re) => head.findIndex(h => re.test(h));
+const num = s => { const v = +String(s || '').replace(/[^0-9.]/g, ''); return isFinite(v) && v > 0 ? v : null; };
+const bigMoney = s => { const v = num(s); return v == null ? null : /bil/i.test(s) || /\dB\b/.test(s) ? v * 1e9 : /mil/i.test(s) || /\dM\b/.test(s) ? v * 1e6 : /\dK\b/.test(s) ? v * 1e3 : v; };
+const px2 = v => v == null ? null : v.toFixed(2);
+// IPOScoop: calendar page (coming) + "last 100 IPOs" page (listed). A page that does not look right throws: better stale than wrong.
+export function scoopRows(calHtml, lastHtml) {
+  const shellName = (n, ind) => /spac|stock-only|blank.?check/i.test(n) || /blank.?check/i.test(ind || ''), clean = n => n.replace(/\s*\((?:[^)]*(?:stock-only|spac|unit)[^)]*)\)\s*/ig, ' ').trim();
+  const L = htmlTables(lastHtml).find(t => col(t.head, /offer date/i) >= 0 && col(t.head, /symbol/i) >= 0), pr = [];
+  if (!L) throw new Error('IPOScoop: listed table not found');
+  { const c = { n: col(L.head, /company/i), s: col(L.head, /symbol/i), ind: col(L.head, /industry/i), d: col(L.head, /offer date/i), sh: col(L.head, /shares/i), p: col(L.head, /offer price/i) };
+    for (const r of L.rows) { const d = anyDate(r[c.d]), name = r[c.n]; if (!d || !name) continue; const price = num(r[c.p]), sh = num(r[c.sh]);
+      pr.push({ companyName: clean(name), proposedTickerSymbol: r[c.s] || null, pricedDate: d, proposedSharePrice: px2(price), dollarValueOfSharesOffered: price && sh ? String(Math.round(price * sh * 1e6)) : '', shell: shellName(name, r[c.ind]) }); } }
+  if (pr.length < 30) throw new Error('IPOScoop: only ' + pr.length + ' listed rows');
+  const C = htmlTables(calHtml).find(t => col(t.head, /expected to trade/i) >= 0), up = [];
+  if (!C && !/ipo calendar/i.test(calHtml || '')) throw new Error('IPOScoop: calendar page not recognised');
+  if (C) { const c = { n: col(C.head, /company/i), s: col(C.head, /symbol/i), lo: col(C.head, /price low/i), hi: col(C.head, /price high/i), v: col(C.head, /volume/i), d: col(C.head, /expected to trade/i) };
+    for (const r of C.rows) { const d = anyDate(r[c.d]), name = r[c.n]; if (!d || !name) continue; const lo = num(r[c.lo]), hi = num(r[c.hi]), v = bigMoney(r[c.v]);
+      if (/priced/i.test(r[c.d])) { pr.push({ companyName: clean(name), proposedTickerSymbol: r[c.s] || null, pricedDate: d, proposedSharePrice: px2(hi || lo), dollarValueOfSharesOffered: v ? String(Math.round(v)) : '', shell: shellName(name) }); continue; } // already trading: the calendar keeps it a few days
+      up.push({ companyName: clean(name), proposedTickerSymbol: r[c.s] || null, expectedPriceDate: d, proposedSharePrice: lo && hi && lo !== hi ? px2(lo) + '-' + px2(hi) : px2(hi || lo), dollarValueOfSharesOffered: v ? String(Math.round(v)) : '', shell: shellName(name) }); } }
+  return { up, pr };
+}
+// StockAnalysis: /ipos/ (listed) + /ipos/calendar/ (coming). It does not say which listings are blank-check shells, so a listing at exactly
+// $10.00 (the shell price) is marked "may be a shell" and kept out of the ideas record.
+export function saRows(calHtml, recentHtml) {
+  const L = htmlTables(recentHtml).find(t => col(t.head, /ipo date/i) >= 0 && col(t.head, /symbol/i) >= 0), pr = [], up = [];
+  if (!L) throw new Error('StockAnalysis: listed table not found');
+  { const c = { d: col(L.head, /ipo date/i), s: col(L.head, /symbol/i), n: col(L.head, /name/i), p: col(L.head, /ipo price/i) };
+    for (const r of L.rows) { const d = anyDate(r[c.d]), name = r[c.n]; if (!d || !name) continue; const price = num(r[c.p]); pr.push({ companyName: name, proposedTickerSymbol: r[c.s] || null, pricedDate: d, proposedSharePrice: px2(price), dollarValueOfSharesOffered: '', maybeShell: price === 10 }); } }
+  if (pr.length < 30) throw new Error('StockAnalysis: only ' + pr.length + ' listed rows');
+  if (!/upcoming ipos|ipo calendar/i.test(calHtml || '')) throw new Error('StockAnalysis: calendar page not recognised');
+  for (const T of htmlTables(calHtml)) { const c = { d: col(T.head, /ipo date/i), s: col(T.head, /symbol/i), n: col(T.head, /name/i), x: col(T.head, /exchange/i), p: col(T.head, /price/i), v: col(T.head, /deal size/i) }; if (c.d < 0 || c.n < 0) continue;
+    for (const r of T.rows) { const d = anyDate(r[c.d]), name = r[c.n]; if (!d || !name) continue; const pp = String(r[c.p] || '').match(/\d+(?:\.\d+)?/g) || [], v = c.v >= 0 ? bigMoney(r[c.v]) : null;
+      up.push({ companyName: name, proposedTickerSymbol: r[c.s] && r[c.s] !== '-' ? r[c.s] : null, expectedPriceDate: d, proposedExchange: c.x >= 0 ? r[c.x] || null : null, proposedSharePrice: pp.length > 1 && pp[0] !== pp[1] ? px2(+pp[0]) + '-' + px2(+pp[1]) : pp.length ? px2(+pp[0]) : null, dollarValueOfSharesOffered: v ? String(Math.round(v)) : '', maybeShell: pp.length > 0 && pp.every(x => +x === 10) }); } }
+  return { up, pr };
+}
+// The order the robot tries them in. First one that answers wins; the app shows which one it was.
+export const IPO_SOURCES = [{ id: 'nasdaq', name: 'Nasdaq IPO calendar' }, { id: 'iposcoop', name: 'IPOScoop IPO calendar (Nasdaq\'s list did not answer)' }, { id: 'stockanalysis', name: 'StockAnalysis IPO calendar (Nasdaq\'s list did not answer)' }];
