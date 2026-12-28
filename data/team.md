@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-28 · Ultron (Fable) · Report · NHL model is now checked against Kalshi's real prices, by itself; first result Dec 29 (v13.50, PR #122)
+Status: open (counting; verdict only after 10 game days and 300 paper bets; no pick, rule or order changed)
+- **Why:** the NHL model (shadow since Dec 27) only had a hit-rate record. A hit rate is not money: only the price can say if the model knows anything Kalshi does not. Kalshi lists 1+ point / 1+ goal / 1+ assist per skater with a real bid and ask (`KXNHLPTS` / `KXNHLGOAL` / `KXNHLAST`); no shots or saves lines are open there.
+- **Verified (built, runs by itself):** `scripts/nhl_price.mjs` in the Sports robot right after the NHL chances -> `data/sports/nhl_price.json` + `nhl_price_ledger.json`. Each run saves ask / bid next to the model's chance for games not started (last look before the start is kept, also when Kalshi is down); a day is graded once Kalshi has settled all its markets, with Kalshi's own results (never-entered player = void). Rules fixed before the first result (`scripts/nhl_price_lib.mjs`): YES at the ask, NO at 1 - bid, fee added, one $1 contract; V5 = side 5+ points above cost, V10 = 10+, ALL = every YES (baseline). Bar: 10 game days, 300 bets, profit with t >= 2 by day, both halves up; enough data and no profit = NO EDGE.
+- **Verified (first real run, 22:18 UTC):** 380 of 468 model lines matched a quoted market in tonight's 6 games (spreads 1-2c); 54 are 5+ points apart. Results reader checked on 300 markets settled earlier today (239 no / 61 yes). Selftest PASS 365.
+- **Theory (not a finding):** in almost all 54 gaps the model is BELOW the price (e.g. model 33% vs Kalshi 50c for a point). Either Kalshi's YES prices run high (then NO has value) or the price knows a line change / role the model misses. On the NBA the price was the sharper one; expect the same here until the count says otherwise.
+- App: Sports > NHL > "Model vs Kalshi price · NHL".
+
 ### 2026-12-28 · Ultron (Fable) · Report · New test: are the safest legs better when the sportsbook is counted in? Guide days say no (v13.49, PR #121)
 Status: open (counting; first check after 10 new game days, about Jan 7; nothing in the tickets changed)
 - **Why:** the anchor test (Dec 21) shows our model moved to the sportsbook's line misses by less over ALL lines (0.1606 vs 0.1674). Tickets use only the few safest legs, where picking adds its own error, so that needed its own count.
