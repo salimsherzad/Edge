@@ -1073,6 +1073,33 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (j.slide.status === 'proven' && !(j.slide.days >= 10 && j.fresh.book < j.fresh.own)) throw new Error('slide proven too early');
     for (const x of j.tests) if (x.status === 'proven' && !(x.fresh.n >= 300 && x.fresh.days >= 10 && x.fresh.roi > 0 && x.fresh.t >= 2)) throw new Error('proven too early: ' + x.id);
     const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function bookAnchorHTML(P)') || !app.includes("try { return bookAnchorHTML(BAN); } catch (e) { return ''; }") || !app.includes("BAN = await getJSON('data/sports/book_anchor.json")) throw new Error('app box missing'); }); }
+{ const Bp = await import('./book_pick_lib.mjs');
+  t('book picks: same rows two ways, one leg per player, voids are no bet, guide days never decide, fixed rule, wired', () => {
+    // row: [game, player, stat, line, model, ask, bid, book line, book over, model at book, got]
+    const row = (p, k, L, m, bo, mb, got) => ['g1', p, k, L, m, 0.9, 0.88, 9.5, bo, mb, got];
+    const rows = [row('A One', 'pts', 5, 0.97, 0.5, 0.5, 12), row('A One', 'pts', 10, 0.92, 0.5, 0.5, 12), row('A One', 'pts', 15, 0.6, 0.5, 0.5, 12), row('A One', 'reb', 2, 0.95, 0.5, 0.5, 1),
+      row('B Two', 'pts', 5, 0.93, 0.2, 0.5, 3), row('C Three', 'pts', 5, 0.85, 0.8, 0.5, null), ['g1', 'D Four', 'pts', 5, 0.99, 0.9, 0.88, 9.5, 0.5, null, 9]];
+    const pm = Bp.picks(rows, 'm'), pb = Bp.picks(rows, 'b');
+    if (pm.safest.length !== 2 || pm.safest[0].p !== 'A One' || pm.safest[0].k !== 'reb' || pm.safest[1].p !== 'B Two') throw new Error('model picks: best chance first, one leg per player, unrated rows left out');
+    if (pm.safe.length !== 1 || pm.safe[0].p !== 'C Three' || pm.strong.length) throw new Error('bands');
+    if (Bp.picks([row('A One', 'pts', 5, 0.97, 0.5, 0.5, 12), row('A One', 'pts', 10, 0.92, 0.5, 0.5, 12)], 'm').safest[0].line !== 10) throw new Error('a leg = the highest line still inside the band');
+    if (pb.safest.some(l => l.p === 'B Two') || !pb.safest.some(l => l.p === 'C Three')) throw new Error('sportsbook way: the slid chance decides the band');
+    const g = Bp.gradeDay(rows); if (g.m.all.n !== 2 || g.m.all.hit !== 0 || g.b.safest.n !== 1) throw new Error('grading: a player who did not play is no bet');
+    const day = (date, mh, bh) => ({ date, g: { m: { all: { n: 30, hit: mh, said: 27, back: 0, priced: 0 }, safest: { n: 30, hit: mh, said: 27, back: 0, priced: 0 }, safe: { n: 0, hit: 0, said: 0, back: 0, priced: 0 }, strong: { n: 0, hit: 0, said: 0, back: 0, priced: 0 } }, b: { all: { n: 30, hit: bh, said: 27, back: 0, priced: 0 }, safest: { n: 30, hit: bh, said: 27, back: 0, priced: 0 }, safe: { n: 0, hit: 0, said: 0, back: 0, priced: 0 }, strong: { n: 0, hit: 0, said: 0, back: 0, priced: 0 } }, only: { m: { n: 0, hit: 0, said: 0, back: 0, priced: 0 }, b: { n: 0, hit: 0, said: 0, back: 0, priced: 0 } }, same: 0 } });
+    const good = [...Array(10)].map((_, i) => day('2026-12-' + (28 + i), 25, 27 + (i % 2)));
+    if (Bp.verdict(good.slice(0, 9), 'proven').status !== 'testing' || Bp.verdict(good, 'proven').status !== 'on' || Bp.verdict(good, 'testing').status !== 'testing') throw new Error('ON needs 10 new days, every check and a proven anchor');
+    const bad = [...Array(30)].map((_, i) => day('d' + String(i).padStart(2, '0'), 27, 26)); if (Bp.verdict(bad, 'proven').status !== 'dropped' || Bp.verdict(bad.slice(0, 29), 'proven').status !== 'testing') throw new Error('DROPPED only at the last check');
+    if (Bp.verdict(bad, 'proven', { status: 'on', at: 10 }).status !== 'on') throw new Error('a final verdict stays');
+    if (Bp.ID !== 'BP1' || Bp.FRESH_FROM !== '2026-12-28' || Bp.TOP !== 10 || JSON.stringify(Bp.RULE) !== '{"checkAt":[10,20,30],"minPicks":300,"dayShare":0.6,"t":2}' || JSON.stringify(Bp.BANDS) !== '{"safest":[0.9,1.01],"safe":[0.8,0.9],"strong":[0.7,0.8]}') throw new Error('the fixed rule must not move (a new rule = a new id)');
+    const S = Bp.buildPick([{ date: '2026-12-27', rows }, { date: '2026-12-28', rows }], 'testing', null); if (S.guide.days !== 1 || S.fresh.days !== 1 || S.status !== 'testing') throw new Error('guide days and new days are kept apart');
+    const yml = fs.readFileSync('.github/workflows/sports.yml', 'utf8'); if (!(yml.indexOf('scripts/book_pick.mjs') > yml.indexOf('scripts/book_anchor.mjs'))) throw new Error('must run in the sports robot after the anchor');
+    const j = JSON.parse(fs.readFileSync('data/sports/book_pick.json', 'utf8')); if (j.id !== 'BP1' || !j.fresh || !j.guide) throw new Error('output file');
+    if (j.status === 'on' && !(j.fresh.days >= 10 && j.fresh.b.all.n >= 300 && j.fresh.b.all.hit > j.fresh.m.all.hit && j.anchor === 'proven')) throw new Error('switched on too early');
+    // the day it switches on, the model tickets must really use it (build the hook in scripts/prob_tickets.mjs then; until then nothing reads the flag)
+    if (j.status === 'on' && !fs.readFileSync('scripts/prob_tickets.mjs', 'utf8').includes('book_pick.json')) throw new Error('book picks are ON but the model tickets do not read them yet: build the hook');
+    const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function bookPickHTML(P)') || !app.includes("try { return bookPickHTML(BPK); } catch (e) { return ''; }") || !app.includes("BPK = await getJSON('data/sports/book_pick.json")) throw new Error('app box missing');
+    const view = new Function('esc', app.slice(app.indexOf('function bookPickHTML(P)'), app.indexOf('// v12.95 SAME TARGET, TWO PRICES')) + '; return bookPickHTML;')(x => String(x));
+    const h = view(j); if (!h.includes('model alone or with the sportsbook') || /undefined|NaN/.test(h) || view(null) !== '') throw new Error('app box does not draw from the real file'); }); }
 { const Bv = await import('./book_value_lib.mjs');
   t('book value: same-run shared targets, bet side + price, guide days never prove, frozen tests, wired', () => {
     const T0 = Date.parse('2026-12-22T20:00Z'), iso = ms => new Date(ms).toISOString();
