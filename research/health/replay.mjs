@@ -1,0 +1,5 @@
+// Replays the robot check's limits on the real run history (research/health/runs.json): when would it have rung?  node research/health/replay.mjs
+import fs from 'node:fs'; import { replay, sportsLimit } from '../../scripts/health_lib.mjs';
+const R = JSON.parse(fs.readFileSync(new URL('./runs.json', import.meta.url), 'utf8')), ms = a => a.map(x => Date.parse(x)), show = (name, a, lim) => { const r = replay(ms(a), lim); console.log(`${name}: ${a.length} good runs ${a[0].slice(0, 10)} -> ${a.at(-1).slice(0, 10)}, would have rung ${r.length} time(s)`); for (const x of r) console.log('   ', new Date(x.from).toISOString().slice(0, 16) + 'Z', 'until', new Date(x.to).toISOString().slice(11, 16) + 'Z', `(${x.min} min of warning before the next good run)`); };
+show('Sports robot (3.5 h evening / 6 h night)', R.sports, sportsLimit); show('News robot (3 h)', R.news, () => 180); show('Nightly learning (34 h)', R.learn, () => 34 * 60);
+for (const [a, b] of [[150, 300], [180, 330], [240, 400]]) console.log(`other sports limits ${a} / ${b} min:`, replay(ms(R.sports), t => { const h = new Date(t).getUTCHours(); return (h >= 17 || h < 4) ? a : b; }).length, 'rings');

@@ -182,6 +182,7 @@ nav button.on[data-v=team]{color:#ff6fae;box-shadow:inset 0 3px 0 #ff6fae}
 <!-- ============ CHART ============ -->
 <section class="view on" id="v-chart">
 <div data-k15-board id="k15Top"></div>
+  <div id="healthCard"></div>
   <div id="replayBox"></div>
   <div id="rulesCard"></div>
   <div id="crowdCard"></div>
@@ -385,7 +386,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '13.43';
+const VERSION = '13.44';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -709,6 +710,23 @@ document.addEventListener('click', e => { const n = e.target && e.target.dataset
   const txt = `Edge ${n}-leg ticket (break-even ${amerOdds(1 / t.chance)}, paper only)\n` + t.legs.map((l, i) => `${i + 1}. ${l.player} - ${l.target} (${l.game})`).join('\n');
   try { navigator.clipboard.writeText(txt).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; }); } catch (err) { e.target.textContent = 'Copy failed'; } });
 // WORTH A LOOK (v12.41, Salim Dec 14): daily buy-and-hold watch (scripts/watch.mjs in the News robot -> data/watch.json). Facts + the risk, never a tip.
+// ROBOT CHECK (v13.44, target T4): data/health.json is made by scripts/health.mjs at the end of the News and Sports robots. One line: green = every
+// robot's files are fresh, red = what is late in plain words. The app adds two live checks of its own: the report itself too old, the server silent.
+let HEALTH = null, HEALTH_OPEN = false; async function loadHealth() { try { HEALTH = await getJSON('data/health.json?t=' + Date.now()); } catch (e) { } renderHealth(); }
+function healthView(H, now, robotAt) { if (!H || !H.updated || !Array.isArray(H.rows)) return null; const age = Math.round((now - Date.parse(H.updated)) / 60000), sp = m => m < 90 ? m + ' min' : m < 2880 ? (Math.round(m / 6) / 10) + ' h' : Math.round(m / 1440) + ' days';
+  const rows = H.rows.map(r => ({ name: r.name, what: r.what, state: r.state, age: r.ageMin, late: (r.late || []).slice(), fix: r.fix })), extra = [];
+  if (robotAt && now - robotAt > 25 * 60000) { const s = rows.find(r => r.name.indexOf('Trading robot') === 0), w = 'The server has been silent for ' + sp(Math.round((now - robotAt) / 60000)) + ' (seen by your phone just now)'; if (s) { if (!s.late.length) s.late.push(w); s.state = 'late'; s.fix = s.fix || 'The server may be down or restarting.'; } }
+  if (age > (H.oldAfterMin || 180)) extra.push('This check itself last ran ' + sp(age) + ' ago, so the list below may be out of date (GitHub may be slow, or the News robot is stuck).');
+  const late = rows.filter(r => r.state === 'late'), ok = !late.length && !extra.length;
+  return { ok, age, ageWords: sp(age), rows, extra, late, words: ok ? 'All ' + rows.length + ' robots are running' : late.length ? late.length + ' of ' + rows.length + ' need a look: ' + late.map(r => r.name).join(', ') : 'Robot check is out of date' }; }
+function renderHealth() { const el = $('healthCard'); if (!el) return; let rAt = 0; try { rAt = ROBOT && ROBOT.updated ? Date.parse(ROBOT.updated) : 0; } catch (e) { } const V = healthView(HEALTH, Date.now(), rAt); if (!V) { el.innerHTML = ''; return; }
+  const H = HEALTH, col = V.ok ? 'var(--up,#2ecc71)' : '#ff4d5e', tm = s => { const d = new Date(s); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }, sp = m => m < 90 ? m + ' min' : m < 2880 ? (Math.round(m / 6) / 10) + ' h' : Math.round(m / 1440) + ' days';
+  const row = r => `<div style="padding:7px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b><span style="color:${r.state === 'late' ? '#ff4d5e' : r.state === 'unknown' ? 'var(--mut,#8a99ab)' : 'var(--up,#2ecc71)'}">●</span> ${esc(r.name)}</b><span class="sm ${r.state === 'late' ? 'down' : r.state === 'unknown' ? '' : 'up'}" style="white-space:nowrap">${r.state === 'late' ? 'LATE' : r.state === 'unknown' ? 'not read' : 'running'}</span></div><div class="sm">${esc(r.what)}</div>${r.late.map(w => `<div class="sm down" style="margin-top:3px"><b>${esc(w)}</b></div>`).join('')}${r.state === 'late' && r.fix ? `<div class="sm" style="margin-top:2px">${esc(r.fix)}</div>` : ''}</div>`;
+  const last = (H.last || []).slice(0, 5).map(c => `<div class="sm" style="margin-top:3px">${esc(c.name)}: ${esc(c.words)} · ${tm(c.from)} until ${tm(c.to)} (${sp(c.min)}) · <span class="up">fixed</span></div>`).join('');
+  el.innerHTML = `<details class="card fold" style="padding:8px 12px;border:${V.ok ? '1px solid var(--line)' : '2px solid #ff4d5e'}"${HEALTH_OPEN ? ' open' : ''} ontoggle="HEALTH_OPEN=this.open"><summary style="cursor:pointer;font-weight:700;font-size:13px;line-height:1.35"><span style="color:${col}">●</span> <span style="color:${col}">${esc(V.words)}</span> <span class="sm" style="font-weight:400">· checked ${V.ageWords} ago</span></summary>
+    ${V.extra.map(w => `<div class="sm warnc" style="margin-top:6px">${esc(w)}</div>`).join('')}<div class="sm" style="margin:6px 0 2px">The robots check each other about every hour: a robot is LATE when its files are older than they ever get on a good day. Nothing here trades or bets.</div>
+    ${V.rows.map(row).join('')}
+    <div style="padding-top:7px;border-top:1px solid var(--line)" class="sm"><b>Problems in the last 7 days: ${H.week || 0}</b>${(H.open || []).length ? ` (${H.open.length} still open)` : ''}${last || ''}</div></details>`; }
 let WATCH = null; async function loadWatch() { try { WATCH = await getJSON('data/watch.json?t=' + Date.now()); } catch (e) { } renderWatch(); }
 function renderWatch() { const el = $('watchCard'); if (!el) return; const W = WATCH; if (!W || !W.updated) { el.innerHTML = ''; return; }
   const ageH = Math.round((Date.now() - Date.parse(W.updated)) / 3600e3), sg = v => v == null ? '' : `<b class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '+' : ''}${v}%</b>`, dS = d => { const t = Date.parse(d + 'T12:00:00Z'); return isFinite(t) ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : esc(d); };
@@ -3825,7 +3843,7 @@ async function checkUpdate() { try { const t = await (await fetch('index.html?u=
 setInterval(checkUpdate, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); }); setTimeout(checkUpdate, 5000);
   await loadRobot(); await loadAll(true); seedC10(); connectWS(); tick(); runReplay(); kalshi();
   setInterval(loadRobot, 30 * 60000); setInterval(async () => { try { NEWS = await getJSON('data/news.json?t=' + Date.now()); } catch (e) { } }, 10 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadAllBoards(); }, 10 * 60000);
-  loadBrief(); setInterval(loadBrief, 5 * 60000); loadWatch(); setInterval(loadWatch, 30 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadMyTickets(); }, 10 * 60000); loadCrowd(); setInterval(loadCrowd, 60000); loadRobotLog(); setInterval(loadRobotLog, 3 * 60000); loadLab(); setInterval(loadLab, 3 * 60000);
+  loadBrief(); setInterval(loadBrief, 5 * 60000); loadWatch(); setInterval(loadWatch, 30 * 60000); loadHealth(); setInterval(loadHealth, 10 * 60000); setInterval(() => { if ($('v-sports').classList.contains('on')) loadMyTickets(); }, 10 * 60000); loadCrowd(); setInterval(loadCrowd, 60000); loadRobotLog(); setInterval(loadRobotLog, 3 * 60000); loadLab(); setInterval(loadLab, 3 * 60000);
   setInterval(tick, 2000);
   setInterval(() => loadAll(false), 60000);
   setInterval(() => KBLOCK ? kalshiServer('blocked') : kalshi(), 15000); // v11.44: once Kalshi has refused this page, only read the server copy
