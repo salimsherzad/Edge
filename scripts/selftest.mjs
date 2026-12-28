@@ -1709,6 +1709,47 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!wf.includes('node research/funding_ext/fetch.mjs; node research/funding_ext/test.mjs') || wf.indexOf('research/funding_ext/fetch.mjs') < wf.indexOf('research/xs_momentum/fetch.mjs') || !app.includes('function fxHTML()') || !app.includes("data/funding_ext.json?t=") || !app.includes('return fxHTML()')) throw new Error('fee extremes not wired (nightly step after the daily candles / app box)');
     if (!/S\.pass && ext\.length/.test(app) || !fs.existsSync('data/funding_ext_cache.json.gz')) throw new Error('picks must stay hidden until the rule passes; cache file in data/');
     if (/place_?order|api[_-]?key|secret|robot\.json/i.test(fe + te) || !te.includes('X.ledgerAdd(prev, D, PAY)')) throw new Error('fetch / test: read only, ledger carried over'); }); }
+{ const X = await import('./cb_premium_lib.mjs'), fs = await import('node:fs'); // Coinbase premium (v13.47): follow the US buyers on an unusual day, fixed rule, honest verdict, paper only
+  t('US buyers gap: only hours before the moment, USDT turned into dollars, true extremes (ties are no signal), cost, fixed bar, ledger never rewritten, wired', () => {
+    const v = X.VERSIONS[0], H = X.HOUR, Dd = X.DAY, mk = (days, gapDay, gap = 0.001, exit = 105) => { const n = days * 24 + 1, S = { t0: X.T0, cb: [], cbo: [], bn: [], ut: [] };   // flat market at 100; one day with Coinbase 0.1% higher
+      for (let i = 0; i < n; i++) { const d = Math.floor(i / 24); S.bn.push(100); S.ut.push(1); S.cb.push(d === gapDay ? 100 * (1 + gap) : 100); S.cbo.push(i >= (gapDay + 2) * 24 ? exit : 100); } return S; };
+    const S = mk(110, 100);
+    if (Math.abs(X.premAt(S, 100 * 24) - 0.001) > 1e-12 || X.premAt(S, 5) !== 0) throw new Error('premium = Coinbase / (Binance x USDT) - 1');
+    const U = mk(5, 9); U.ut[3] = 1.01; if (Math.abs(X.premAt(U, 3) - (1 / 1.01 - 1)) > 1e-12) throw new Error('USDT must be turned into dollars'); U.ut[4] = 0.5; U.bn[6] = null; if (X.premAt(U, 4) !== null || X.premAt(U, 6) !== null) throw new Error('a broken or missing price = no premium');
+    if (Math.abs(X.avgBefore(S, X.T0 + 101 * Dd, v) - 0.001) > 1e-12) throw new Error('average of the 24 hours before');
+    if (X.avgBefore(S, X.T0 + 100 * Dd, v) !== 0) throw new Error('the hour that starts AT the moment must not be used');
+    const G = mk(5, 9); for (let i = 24; i < 30; i++) G.cb[i] = null; if (X.avgBefore(G, X.T0 + 2 * Dd, v) !== null) throw new Error('fewer than 20 of the 24 hours = no read');
+    const A = X.series(S, v), quiet = X.read(A, X.T0 + 99 * Dd, v); if (!quiet || quiet.side !== 0 || quiet.hi !== 1) throw new Error('the usual gap (ties with the past) is no signal');
+    if (X.read(A, X.T0 + 60 * Dd, v) !== null) throw new Error('needs 80+ of the 90 days before');
+    const hot = X.read(A, X.T0 + 101 * Dd, v); if (!hot || hot.side !== 1 || hot.hi >= 0.2) throw new Error('gap at a 90-day high = bet UP (with the US buyers)');
+    const cold = X.read(X.series(mk(110, 100, -0.001), v), X.T0 + 101 * Dd, v); if (!cold || cold.side !== -1) throw new Error('gap at a 90-day low = bet DOWN');
+    const sg = X.VERSIONS.find(x => x.id === 'sign'); if (X.read(new Map([[5, 0.0001]]), 5, sg).side !== 1 || X.read(new Map([[5, -0.0001]]), 5, sg).side !== -1 || X.read(new Map([[5, 0]]), 5, sg).side !== 0) throw new Error('sign version');
+    const T = X.trades(S, v), tr = T.rows.find(r => r.t === X.T0 + 101 * Dd); if (!tr || tr.side !== 1 || Math.abs(tr.gross - 0.05) > 1e-9 || Math.abs(tr.net - (0.05 - 30 / 100)) > 1e-9) throw new Error('up from 100 to 105 = +5% minus $30 per coin');
+    if (T.rows.some(r => r.net == null) || T.elig.length < 15) throw new Error('trades without an exit price only when asked');
+    const day = a => a.map((net, i) => ({ t: X.T0 + i * Dd, side: 1, net, gross: net }));
+    if (!X.judge(day(Array.from({ length: 900 }, (_, i) => i % 3 ? 0.02 : -0.01)), 99).pass) throw new Error('steady profit + ahead of random passes');
+    if (X.judge(day(Array.from({ length: 900 }, (_, i) => i < 500 ? 0.03 : -0.01)), 99).pass) throw new Error('a losing last year / latest third must fail');
+    if (X.judge(day(Array.from({ length: 900 }, (_, i) => i % 3 ? 0.02 : -0.01)), 94).pass) throw new Error('under 95% of random must fail');
+    if (X.judge(day(Array.from({ length: 900 }, (_, i) => i % 2 ? 0.201 : -0.2)), 99).pass) throw new Error('t under 2 must fail');
+    const two = X.byDay([{ t: 4 * H, net: 0.01 }, { t: 8 * H, net: 0.02 }, { t: Dd + H, net: -0.01 }]); if (two.length !== 2 || Math.abs(two[0].v - 0.03) > 1e-12) throw new Error('trades of one UTC day count as one day');
+    const lk = X.luck([{ side: 1, gross: 0.05 }, { side: -1, gross: 0.05 }], [0.05, -0.05, 0.001, -0.001, 0.002, 0]); if (!(lk > 50 && lk <= 100)) throw new Error('luck check');
+    // ledger: a day is looked at once; later data cannot change what was written
+    const f1 = Date.parse(X.FORWARD_FROM) / 1000, d1 = (f1 - X.T0) / Dd, cut = (S0, hours) => ({ t0: S0.t0, cb: S0.cb.slice(0, hours), cbo: S0.cbo.slice(0, hours), bn: S0.bn.slice(0, hours), ut: S0.ut.slice(0, hours) });
+    const Fu = mk(d1 + 3, d1 - 1, 0.001, 95); for (let i = (d1 + 1) * 24; i < Fu.cbo.length; i++) Fu.cbo[i] = 105;
+    let L = X.ledgerAdd(null, cut(Fu, d1 * 24 + 1)); if (L.days.length !== 1 || L.days[0] !== X.FORWARD_FROM || L.trades.length !== 1 || L.trades[0].side !== 1 || L.trades[0].net !== null) throw new Error('first forward day written, open');
+    const flat = cut(Fu, (d1 + 1) * 24 + 1); for (let i = 0; i < flat.cb.length; i++) flat.cb[i] = 100; L = X.ledgerAdd(L, flat);
+    if (L.trades.length !== 1 || Math.abs(L.trades[0].net - (0.05 - 0.3)) > 1e-6 || L.days.length !== 2) throw new Error('graded a day later; changed price data must not rewrite the signal');
+    const fw = X.forward(L); if (fw.trades !== 1 || fw.total !== -25 || fw.from !== '2026-12-29') throw new Error('forward record');
+    if (X.ledgerAdd({ days: [], trades: [] }, cut(Fu, (d1 - 1) * 24 + 1)).days.length) throw new Error('days before Dec 29 never enter the ledger');
+    if (v.cut !== 0.20 || v.hold !== Dd || v.win !== 24 || v.hist !== 90 || v.minHist !== 80 || X.COST_USD !== 30 || X.BAR.random !== 95 || X.BAR.t !== 2 || X.BAR.lastDays !== 365 || X.FORWARD_FROM !== '2026-12-29' || !v.verdict || X.VERSIONS.length !== 4) throw new Error('the fixed rule or bar was changed');
+    const J = JSON.parse(fs.readFileSync('data/cb_premium.json', 'utf8')), V = J.versions.find(x => x.verdict);
+    if (J.mode !== 'paper' || J.versions.length !== 4 || !V || V.id !== 'rule' || !(J.trades > 300) || V.trades !== J.trades || V.thirds.length !== 3 || !J.now || !J.ledger || !Array.isArray(J.ledger.days) || !Array.isArray(J.hist)) throw new Error('cb_premium.json shape');
+    const ok = V.thirds.every(x => x.total > 0) && V.last.total > 0 && V.all.t >= 2 && V.beatsRandom >= 95; if (J.pass !== ok || V.pass !== ok || /^NO EDGE/.test(J.verdict) === ok) throw new Error('verdict does not follow the fixed bar');
+    if (J.forward.from !== '2026-12-29' || J.ledger.days.some(d => d < '2026-12-29') || J.ledger.trades.some(x => x.d < '2026-12-29')) throw new Error('forward ledger holds an old day');
+    const wf = fs.readFileSync('.github/workflows/learn.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), fe = fs.readFileSync('research/cb_premium/fetch.mjs', 'utf8'), te = fs.readFileSync('research/cb_premium/test.mjs', 'utf8');
+    if (!wf.includes('node research/cb_premium/fetch.mjs; node research/cb_premium/test.mjs') || !app.includes('function cbpHTML()') || !app.includes("data/cb_premium.json?t=") || !app.includes('return cbpHTML()')) throw new Error('US buyers gap not wired (nightly step / app box)');
+    if (!/S\.pass && N\.side/.test(app) || !fs.existsSync('data/cb_premium_cache.json.gz')) throw new Error('the bet must stay hidden until the rule passes; cache file in data/');
+    if (/place_?order|api[_-]?key|secret|robot\.json/i.test(fe + te) || !te.includes('X.ledgerAdd(prev, S)')) throw new Error('fetch / test: read only, ledger carried over'); }); }
 { const H = await import('./health_lib.mjs'); // ROBOT CHECK (v13.44): limits, plain words, the two real stuck days, the problem log, wiring
   const now = Date.parse('2026-12-27T20:00:00Z'), fresh = () => { const f = { now, t: {}, miss: {}, sports: { h2hDate: '2026-12-27', probDate: '2026-12-27', openDays: ['2026-12-27'] }, watch: { stocks: { stale: false, at: '2026-12-27T19:00:00Z' }, ipos: { stale: false, at: '2026-12-27T19:00:00Z' } }, connect: { kalshi: 'connected', kalshiDemo: 'connected', coinbase: 'connected' }, visionLast: '2026-12-27' }; for (const p of H.PARTS) f.t[p.id] = now - 5 * 60000; return f; };
   const st = rows => Object.fromEntries(rows.map(r => [r.id, r.state]));
