@@ -490,3 +490,15 @@ Rule (fixed before the run): both errors lower in every period, best 20% of boar
 the input trials); the live model reads the older season only when that trial ends 'on' (prob_rows.mjs modelRows).
 Part B: inputs `po` (playoff game for a bench player) and `ss` (first games of a season) on 3 seasons, same rule. Dec 27: po 4 of 6 (playoff bench lines
 called 80-90% hit 80.5% -> 86.1%, but May 20 - Nov 14 got worse), ss 1 of 6, both 3 of 6: NOT KEPT. These two are tested here only (not in inputs_test.mjs).
+
+## Crowd: only flips on an above-normal-volume bar `crowd_volume_test.mjs` (Dec 28, v13.46) — rejected
+`node research/fetch_crowd_years.mjs && node research/crowd_volume_test.mjs` -> crowd_volume_results.json. World idea (breakout volume confirmation),
+rule fixed before the run: skip a Crowd entry when the flip bar's 15m volume is under the average of the 20 bars before. Unseen Jun 2023 - Jun 2026,
+live Crowd 1,213 trades -$39 a trade, $30/BTC. VOL: kept 888 at -$29, skipped 325 at -$66; periods -18 / -19 / +60 / -48 / -81 / -60 (better 4 of 6),
+worst period -$55 vs live (bar -$15), skips worse than random 71% (bar 90%): fails. x1.5 version (shown only) 3 of 6, worst -$163. Buckets by volume
+show no steady order (1-1.5x is the only plus bucket, +$26). Jun-Dec 2026 (seen): kept +$60 vs skipped +$41.
+
+## Crowd shorts vs the 4h trend / NY hours `crowd_short_trend_test.mjs` (Dec 28) — both rejected
+Asked by the 4:52 AM market watch (live: 7 shorts against the 4h uptrend since Dec 18, 1 won). Unseen Jun 2023 - Jun 2026, live Crowd, $30/BTC.
+S4 (skip shorts unless 4h Supertrend down or 4h lower lows): kept -$23 vs -$39, skipped 218 at -$110, but 3 of 6 periods, worst -$33, 88% vs random: fails.
+NY (skip shorts 8am-4pm ET): kept -$30, 4 of 6, worst -$28, 74%: fails. Jun-Dec 2026 (seen): the skipped shorts made +$92 / +$212 a trade.
