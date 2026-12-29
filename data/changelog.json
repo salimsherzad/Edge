@@ -1,6 +1,18 @@
 [
  {
   "date": "Dec 29",
+  "title": "Player model: a new input passed the past test for the first time: his own games with / without the teammates who are out (v13.54)",
+  "items": [
+   "Until now the model only knew HOW MANY minutes are missing on a team tonight, the same for every player. The new input reads each player’s OWN games: what he did when the teammates who are out tonight were out before, and the other way when a teammate is back tonight.",
+   "Past test, rule fixed before the first run: 235 game days (Dec 2025 to Dec 28), 596,941 lines, 6 periods, each prediction made only from earlier games. More accurate in all 6 periods (error 0.1702 → 0.1696, about 4 times the gain of the best input before it). The model’s best picks hit 83.2% instead of 82.9%; the old counting rule 74.0%. A small, real step, not a new edge and not a price test.",
+   "Nothing changes on your screen yet. A past-test pass only starts a trial: from Dec 30 the robot saves the model with it and without it before every game day, grades both after, and switches it on by itself only if it is also more accurate on new days (first check after 10 game days).",
+   "Trials now run side by side (up to 3). Before, this input would have waited behind the “last game” input, which is on day 5 of up to 60 and behind so far. The pass bar is unchanged.",
+   "Also reported: the 1-hour Bitcoin “leader gap” paper test reached 150 hours. Paying the ask lost 3.0¢ per $1 (dropped by itself); resting orders -1.7¢. No edge there.",
+   "Where: Sports > NBA > Model chances > “New inputs being tested”."
+  ]
+ },
+ {
+  "date": "Dec 29",
   "title": "Robot check: no more false alarms from the 1-hour lab; Crowd \"wait one bar\" tested and rejected (v13.53)",
   "items": [
    "The robot check called the Kalshi 1-hour lab late 44 times in 4 days, but it was never broken: it only saves after a new paper bet, and quiet evenings go up to 89 minutes while the server keeps running. Its limit is now 95 minutes; a real server stop is still caught in 20 minutes by the other server files.",
@@ -189,15 +201,6 @@
    "If most of his lines rose or fell together, it says so in green or red: that usually means lineup or injury news about him (today: Alex Sarr's lines rose about 13¢ on average).",
    "Honest line under it: in our paper count (12 days) following a move has NOT paid: buying YES after a rise made -2% a bet (1,453 bets), buying NO after a fall -3% (1,224 bets). The move is a warning to check the news, not a tip.",
    "The robot refreshes it by itself on every sports run. Display only: no pick or ticket changes."
-  ]
- },
- {
-  "date": "Dec 26",
-  "title": "Fixed: college basketball head-to-head was empty for tomorrow's games (v13.34)",
-  "items": [
-   "Sports > NCAAB > \"Head-to-head\" said \"no college game is waiting\" all day, while 4 games for Dec 27 were waiting.",
-   "Cause: on a day with no college games at all (Dec 24-26) the robot could not tell which season it is, so it skipped every game. It now reads the season from the games themselves.",
-   "Fixed and checked: the 4 games of Dec 27 have their cards (56 players). If games ever wait without cards again, the box now says so instead of \"no game\"."
   ]
  }
 ]

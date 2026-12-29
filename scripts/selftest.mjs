@@ -1197,7 +1197,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const INP = { passed: true, switchOn: ['last1'], ran: '2026-12-22', days: 229, rows: [{ name: 'last1', label: 'last game vs his level', betterPeriods: 6, of: 6 }] }, known = ['layoff', 'last1', 'run2'], T = { trials: {} };
     if (TR.startTrial({ trials: {} }, { ...INP, passed: false }, '2026-12-23', known) || TR.startTrial({ trials: {} }, { ...INP, switchOn: ['nope'] }, '2026-12-23', known)) throw new Error('started without a past-test pass / for an unknown input');
     const a = TR.startTrial(T, INP, '2026-12-23', known); if (!a || a.id !== 'last1' || a.status !== 'trial' || a.since !== '2026-12-23' || TR.onList(T).length) throw new Error('start ' + JSON.stringify(a));
-    if (TR.startTrial(T, { ...INP, switchOn: ['layoff'] }, '2026-12-24', known)) throw new Error('second trial started while one runs');
+    if (TR.startTrial(T, INP, '2026-12-24', known)) throw new Error('the same input must never be tried twice');
     // days: [n, live squared, candidate squared]; log errors move the same way
     const mk = rows => Object.fromEntries(rows.map(([n, b, c], i) => [String(1000 + i), { n, sqB: b * n, sqC: c * n, lgB: 3 * b * n, lgC: 3 * c * n }]));
     const good = Array.from({ length: 10 }, (_, i) => [3000, 0.17, 0.17 - 0.001 - 0.0001 * (i % 3)]), same = Array.from({ length: 60 }, () => [3000, 0.17, 0.17]), noisy = Array.from({ length: 60 }, (_, i) => [3000, 0.17, 0.17 + (i % 2 ? 0.002 : -0.0021)]);
@@ -1693,7 +1693,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const base = mk((i, y) => y ? 0.7 : 0.3), good = mk((i, y) => y ? 0.75 : 0.25), mixed = mk((i, y) => i < 2 ? (y ? 0.6 : 0.4) : (y ? 0.8 : 0.2));
     const c1 = TT.compare(base, good, days), c2 = TT.compare(base, mixed, days); if (!c1.kept || c1.pass.errLower !== 6 || c2.kept || c2.pass.errLower !== 5 || !(c2.periods[6].err < c2.periods[6].errBase)) throw new Error('compare ' + JSON.stringify([c1.pass, c2.pass]));
     // the two inputs: one column each, zero outside their spot
-    if (P.XTRA.slice(16).join() !== 'po,ss' || !P.XNAME.po || !P.XNAME.ss) throw new Error('po / ss must be appended last');
+    if (P.XTRA.slice(16, 18).join() !== 'po,ss' || !P.XNAME.po || !P.XNAME.ss) throw new Error('po / ss must be appended last');
     const rows = fs.readFileSync('scripts/prob_rows.mjs', 'utf8'), eng = fs.readFileSync('scripts/prob_engine.mjs', 'utf8'), run = fs.readFileSync('scripts/prob_third.mjs', 'utf8'), tr = fs.readFileSync('scripts/prob_trial.mjs', 'utf8'), wf = fs.readFileSync('.github/workflows/sports.yml', 'utf8'), lw = fs.readFileSync('.github/workflows/learn.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), it = fs.readFileSync('research/nba_prob/inputs_test.mjs', 'utf8');
     if (!rows.includes("t.trial.status === 'on' ? allRows3() : allRows()") || !eng.includes('const rows = modelRows()') || /allRows3/.test(eng) || !tr.includes('const rows = modelRows()')) throw new Error('the live model may read the older season only through modelRows (trial ended on)');
     if (!run.includes('early &&') || !run.includes('rows.filter(r => r.d < today)') || !run.includes("writeJSON('data/sports/prob_third_trial.json', T)") || /robot\.json|connect/.test(run)) throw new Error('trial runner: before the first game only, earlier games only');
@@ -1896,4 +1896,33 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!J.pass.length && /calls15_test|priceLine/.test(fs.readFileSync('scripts/robot.mjs', 'utf8'))) throw new Error('calls that did not pass must not reach the robot\'s bets');
     const h = L15.priceLine(J); if (!h.includes(J.pass.length ? 'PRICE TEST PASSED' : 'NO EDGE AS A BET') || !h.includes('minutes late') || L15.priceLine(null) !== '' || L15.priceLine({ groups: {} }) !== '') throw new Error('app line');
     const wf = fs.readFileSync('.github/workflows/learn.yml', 'utf8'); if (!wf.includes('node research/calls15/test.mjs') || !fs.readFileSync('live15.js', 'utf8').includes('data/calls15_test.json')) throw new Error('not wired'); }); }
+{ const P = await import('./prob_model.mjs'), TR = await import('./prob_trial_lib.mjs'), fs = await import('node:fs'); // v13.54 (Dec 29): his own record with / without the teammates who are out (input 'wo') + input trials side by side
+  t('player model: with / without teammates input (wo): only earlier games, a teammate out all week adds nothing, a teammate back counts the other way', () => {
+    if (P.XTRA[18] !== 'wo' || !P.XNAME.wo || P.xOn().length) throw new Error('wo must be appended last and off in the code');
+    const day = i => new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10), mk = (i, p, min, pts) => ({ d: day(i), g: 'g' + i, p, tm: 'A', opp: 'B', ha: 'H', pos: 'G', st: 1, min, pts, reb: 4, ast: 3, tpm: 1, mg: 2, dnp: !min });
+    // 14 games: the star Q misses the games in 'off'; P scores 20 without him, 10 with him
+    const build = off => { const S = new P.State(); for (let i = 0; i < 14; i++) { const qIn = !off.includes(i); S.ingest([mk(i, 'P', 30, qIn ? 10 : 20), mk(i, 'Q', qIn ? 34 : 0, 25), mk(i, 'R', 28, 12)]); } return S; };
+    const f = (S, out) => S.features('P', 'A', 'B', true, day(14), S.missing('A', n => out.includes(n)), 'G', null, null).X.pts, near = (a, b) => Math.abs(a - b) < 1e-9, v = 2 / 7 * Math.log(21 / 11);
+    try { const S1 = build([4, 5]); P.OPT.x = {}; if (f(S1, ['Q']).length !== 14) throw new Error('off = no column');
+      P.OPT.x = { wo: true }; const a = f(S1, ['Q']), b = f(S1, []); if (a.length !== 15 || !near(a[14], v) || b[14] !== 0) throw new Error('Q out tonight after a healthy week = his full without-Q read; Q in = 0: ' + [a[14], v, b[14]]);
+      const S2 = build([12, 13]), c = f(S2, ['Q']), d = f(S2, []); if (!near(c[14], 0.6 * v) || !near(d[14], -0.4 * v)) throw new Error('Q missed 2 of his last 5: out again = 0.6 x, back tonight = -0.4 x: ' + [c[14], d[14], v]);
+      const S3 = build([13]); if (f(S3, ['Q'])[14] !== 0) throw new Error('one game without Q is not a record (2+ needed)');
+      // the game being predicted is never in the read: who played is saved only when the day is ingested
+      const S4 = build([4, 5]), before = f(S4, ['Q'])[14]; S4.ingest([mk(14, 'P', 30, 60), mk(14, 'R', 28, 12)]); const after = S4.features('P', 'A', 'B', true, day(15), S4.missing('A', n => n === 'Q'), 'G', null, null).X.pts[14];
+      if (!near(before, v) || !(after > before)) throw new Error('look-ahead check ' + [before, after]);
+    } finally { P.OPT.x = {}; } });
+  t('input trials: side by side (at most 3), one per input that passed alone, never twice, a day holds one entry per trial, wired', () => {
+    if (TR.MAXRUN !== 3 || JSON.stringify(TR.RULE) !== '{"checkAt":[10,20,30,45,60],"minLines":20000,"dayShare":0.6,"t":2}') throw new Error('queue size / the bar must not move');
+    const known = ['last1', 'wo', 'run2', 'layoff', 'boom'], row = (name, kept, ahead, inputs) => ({ name, label: name, betterPeriods: kept ? 6 : 5, of: 6, kept, ...(ahead == null ? {} : { ahead }), ...(inputs ? { inputs } : {}) });
+    const T = { trials: { last1: { id: 'last1', inputs: ['last1'], status: 'trial', since: '2026-12-23', days: {} } } }, INP = { passed: true, switchOn: ['last1', 'wo'], rows: [row('last1', true, true), row('wo', true, true, ['wo']), row('run2', false, true), row('boom', true, false), row('form3', true, true, ['layoff', 'last1', 'run2']), row('all', true, true)] };
+    const a = TR.startTrial(T, INP, '2026-12-29', known), b = TR.startTrial(T, INP, '2026-12-29', known), c = TR.startTrial(T, INP, '2026-12-29', known);
+    if (!a || a.id !== 'wo' || a.inputs.join() !== 'wo' || !b || b.id !== 'last1+layoff+run2' || c || TR.runningAll(T).length !== 3 || T.trials['last1+wo'] || T.trials.boom || T.trials.run2) throw new Error('starts ' + JSON.stringify([a && a.id, b && b.id, c && c.id]));
+    if (TR.startTrial({ trials: {} }, { passed: false, switchOn: [], rows: [row('wo', true, false, ['wo'])] }, '2026-12-29', known)) throw new Error('not ahead of the board rule in every period = no trial');
+    if (TR.startTrial({ trials: {} }, { passed: true, rows: [row('zz', true, true, ['zz'])] }, '2026-12-29', known)) throw new Error('unknown input');
+    if (TR.dayList(null).length || TR.dayList({ id: 'x' }).length !== 1 || TR.dayList([{ id: 'x' }, { id: 'y' }]).length !== 2) throw new Error('old one-entry days and new lists both read');
+    const run = fs.readFileSync('scripts/prob_trial.mjs', 'utf8'), it = fs.readFileSync('research/nba_prob/inputs_test.mjs', 'utf8'), wf = fs.readFileSync('.github/workflows/sports.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
+    if (!run.includes('tr.since >= today') || !run.includes('if (!sameRun) continue;') || !run.includes('for (const D of dayList(X))')) throw new Error('runner: first day = the day after the start; same look as the live model only');
+    if (!it.includes('ahead: c.pass.aheadOfBoardRule === NP, inputs:') || !it.includes("if (ONLY.length) process.env.NOSAVE = '1'")) throw new Error('past test must say which rows may go on trial; a partial run never saves');
+    if (!wf.includes('timeout 300 node scripts/prob_trial.mjs') || !app.includes("' on trial'") || !app.includes('teammates who are out tonight')) throw new Error('not wired');
+    const F = JSON.parse(fs.readFileSync('data/sports/prob_inputs.json', 'utf8')), w = (F.rows || []).find(r => r.name === 'wo'); if (!w || (w.kept && w.betterPeriods !== 6) || !Array.isArray(w.inputs)) throw new Error('prob_inputs.json has no honest wo row'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }

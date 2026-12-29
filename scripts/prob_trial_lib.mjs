@@ -16,17 +16,27 @@ import { recal, chance, kOf, KEYS, LINES } from './prob_model.mjs';
 // squared error lower on 60%+ of the days; and the day-by-day gain is 2+ luck units above zero (one day = one unit: lines of one night move together).
 export const RULE = { checkAt: [10, 20, 30, 45, 60], minLines: 20000, dayShare: 0.6, t: 2 };
 export const idOf = names => [...new Set(names)].sort().join('+');
-export const running = T => Object.values(T.trials || {}).find(x => x.status === 'trial') || null;
+// Dec 29 (v13.54): up to MAXRUN trials run SIDE BY SIDE, each one = the live model + that one candidate, graded on the same lines as the live
+// model. Before, a second input had to wait until the first trial ended (up to 60 game days: 'last1' is on day 5 and behind, so the next
+// input that passed would have waited until March). The bar (RULE) is the same for every trial and did not change; only the queue did.
+export const MAXRUN = 3;
+export const runningAll = T => Object.values((T && T.trials) || {}).filter(x => x.status === 'trial');
+export const running = T => runningAll(T)[0] || null;
+// the saved numbers of one day: a list, one entry per trial (files written before Dec 29 hold one entry, not a list)
+export const dayList = X => !X ? [] : Array.isArray(X) ? X : [X];
 // inputs the live engine uses: only the ones whose trial ended 'on'
 export const onList = T => [...new Set(Object.values((T && T.trials) || {}).filter(x => x.status === 'on').flatMap(x => x.inputs))];
 
-// Start a trial when the past test says passed, nothing else is on trial, and this exact set was never tried before.
+// Start ONE trial (call again for the next): for a candidate that passed the past test ALONE (row.kept, and ahead of the board rule in every
+// period when the file says so: row.ahead), that was never tried before (same id = never again), while fewer than MAXRUN are running.
+// Files without row.kept (before Dec 23) fall back to the old combined list (INP.switchOn when INP.passed).
 // INP = data/sports/prob_inputs.json. known = the model's input names. Returns the new trial or null.
-export function startTrial(T, INP, today, known) { T.trials = T.trials || {}; if (running(T) || !INP || !INP.passed || !Array.isArray(INP.switchOn)) return null;
-  const on = onList(T), inputs = [...new Set(INP.switchOn)].filter(n => known.includes(n) && !on.includes(n)).sort(); if (!inputs.length) return null;
-  const id = idOf(inputs); if (T.trials[id]) return null;
-  const rows = (INP.rows || []).filter(r => inputs.includes(r.name));
-  return T.trials[id] = { id, inputs, status: 'trial', since: today, pastTest: { ran: INP.ran || null, days: INP.days || null, rows: rows.map(r => ({ name: r.name, label: r.label, betterPeriods: r.betterPeriods, of: r.of, errBase: r.errBase, err: r.err })) }, days: {} }; }
+export function startTrial(T, INP, today, known) { T.trials = T.trials || {}; if (runningAll(T).length >= MAXRUN || !INP) return null; const on = onList(T), rows = (INP.rows || []).filter(r => r.name !== 'all');
+  const sets = rows.some(r => 'kept' in r) ? rows.filter(r => r.kept && (r.ahead === true || (r.ahead == null && INP.passed))).map(r => ({ inputs: Array.isArray(r.inputs) ? r.inputs : [r.name], rows: [r] }))
+    : INP.passed && Array.isArray(INP.switchOn) ? [{ inputs: INP.switchOn, rows: rows.filter(r => INP.switchOn.includes(r.name)) }] : [];
+  for (const c of sets) { if (c.inputs.some(n => !known.includes(n))) continue; const inputs = [...new Set(c.inputs)].filter(n => !on.includes(n)).sort(); if (!inputs.length) continue; const id = idOf(inputs); if (T.trials[id]) continue;
+    return T.trials[id] = { id, inputs, status: 'trial', since: today, pastTest: { ran: INP.ran || null, days: INP.days || null, rows: c.rows.map(r => ({ name: r.name, label: r.label, betterPeriods: r.betterPeriods, of: r.of, errBase: r.errBase, err: r.err })) }, days: {} }; }
+  return null; }
 
 // Grade one saved day. day = { base: { k, cal }, cand: { k, cal }, players: [{ p, b: {stat: mu}, c: {stat: mu}, dvB?, dvC? }] }.
 // valOf(player, stat) = what he really did (null = did not play). The same lines for both: the ones near the LIVE model's number.
