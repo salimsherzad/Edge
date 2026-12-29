@@ -517,3 +517,11 @@ show no steady order (1-1.5x is the only plus bucket, +$26). Jun-Dec 2026 (seen)
 Asked by the 4:52 AM market watch (live: 7 shorts against the 4h uptrend since Dec 18, 1 won). Unseen Jun 2023 - Jun 2026, live Crowd, $30/BTC.
 S4 (skip shorts unless 4h Supertrend down or 4h lower lows): kept -$23 vs -$39, skipped 218 at -$110, but 3 of 6 periods, worst -$33, 88% vs random: fails.
 NY (skip shorts 8am-4pm ET): kept -$30, 4 of 6, worst -$28, 74%: fails. Jun-Dec 2026 (seen): the skipped shorts made +$92 / +$212 a trade.
+
+## calls15/ (Dec 28, v13.51): the commodity / currency / rate calls at Kalshi's real price
+`node research/calls15/test.mjs` (nightly in learn.yml) -> `data/calls15_test.json` + cache `data/calls15_cache.json.gz`. Replays the server's own
+call (scripts/calls15.mjs ownRead + follow rule, frozen 1:15 before the round) on Yahoo 1-minute candles, buys the called side at Kalshi's price
+after the round's first minute + fee, grades on Kalshi's result. Two feeds: 'live' (futures 10 minutes late, what the server has) and 'fast'
+(to the minute). Bar fixed first: 500+ bets, +1.0c, 3 thirds up, t >= 3 per round. First run (Dec 6 - Dec 29, 1,405 rounds, 18,856 bets):
+every call -2.8c (right 51 of 100, needed 54, t -5.4); commodities -3.2c, currencies -2.3c, grade A -1.0c; other side -4.5c; fast feed
+commodities -2.9c. NO EDGE; a faster feed would not fix it. Not judged, shown only: currencies after a big move +1.9c (904 bets, t 0.5, middle third -3.6c).

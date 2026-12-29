@@ -128,6 +128,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: node research/cb_premium/fetch.mjs; node research/cb_premium/test.mjs  # v13.47 -> app: Strategy lab box "US buyers vs the rest of the world"; cache data/cb_premium_cache.json.gz (a failed fetch keeps the saved hours, the test still runs)
+      - name: Commodity / currency / rate calls at Kalshi's real price - past test that grows by a day every night (Yahoo 1-minute candles + Kalshi results and prices, public; data/calls15_test.json)
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node research/calls15/test.mjs  # v13.51 -> app: 15-minute board, box "OUR CALL · COMMODITIES, FX, RATES" (price test line); cache data/calls15_cache.json.gz (calls + prices per round; a failed fetch keeps the saved rounds, the count still runs)
       - name: NHL player chances - walk-forward past test (every finished NHL game on file, 6 blocks, the model learns only from earlier games; rule fixed first; data/sports/nhl_prob_test.json)
         continue-on-error: true
         timeout-minutes: 4
