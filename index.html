@@ -386,7 +386,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '13.54';
+const VERSION = '13.55';
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices
 // (Bürgi, Deng & Whelan 2025) found contracts at 10¢ and under lost over 60% on average, takers lost far more than makers
 // (limit orders), and contracts over 50¢ did slightly better. So: count the fee, prefer limit orders, warn on cheap longshots.
@@ -2817,7 +2817,7 @@ function renderOpenScalps() { const el = $('openScalpCard'); if (!el) return; co
       <div class="note">Every night the robot re-tests ${T.data ? T.data.days + ' days' : '6 months'} of prices. Every 30 days it re-picks the best rule for each open using past trades only${(X.pick || {}).date ? ' (last pick ' + esc(X.pick.date) + ')' : ''}. A rule moves to the real robot only if it keeps winning on NEW trades here.</div></details>
     <div class="note" style="margin-top:6px">Updated ${X.updated ? tStr(Date.parse(X.updated)) : '—'}.</div></div>`;
 }
-async function loadLab() { loadOpenScalps(); try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } try { ZVJ = await getJSON('data/zone_variants.json?t=' + Date.now()); } catch (e) { } try { ZMJ = await getJSON('data/zone_maker.json?t=' + Date.now()); } catch (e) { } try { XSJ = await getJSON('data/xs_mom.json?t=' + Date.now()); } catch (e) { } try { FXJ = await getJSON('data/funding_ext.json?t=' + Date.now()); } catch (e) { } try { CBPJ = await getJSON('data/cb_premium.json?t=' + Date.now()); } catch (e) { } renderLab(); }
+async function loadLab() { loadOpenScalps(); try { LABJ = await getJSON('data/lab.json?t=' + Date.now()); } catch (e) { } try { LIBJ = await getJSON('data/strategy_library.json?t=' + Date.now()); } catch (e) { } try { ZVJ = await getJSON('data/zone_variants.json?t=' + Date.now()); } catch (e) { } try { ZMJ = await getJSON('data/zone_maker.json?t=' + Date.now()); } catch (e) { } try { XSJ = await getJSON('data/xs_mom.json?t=' + Date.now()); } catch (e) { } try { FXJ = await getJSON('data/funding_ext.json?t=' + Date.now()); } catch (e) { } try { CBPJ = await getJSON('data/cb_premium.json?t=' + Date.now()); } catch (e) { } try { CCJ = await getJSON('data/crowd_conf.json?t=' + Date.now()); } catch (e) { } renderLab(); }
 // v12.86 (Dec 21): would cheaper "resting" orders save the Zone trade? research/zone_coins/maker.mjs (nightly) -> data/zone_maker.json.
 let FXJ = null;
 // v13.42: crowd-fee (funding) extremes test (research/funding_ext/test.mjs -> data/funding_ext.json). Display only; no picks while the rule has not passed.
@@ -2866,6 +2866,26 @@ function cbpHTML() { const S = CBPJ; if (!S || !Array.isArray(S.versions) || !S.
     <div class="sm" style="margin-top:6px">The rule, year by year: ${yrs}</div>
     <div class="sm" style="margin-top:6px">The opposite bets (against the US buyers), same cost: ${pc(V.against)}. Seen after the test, so it is not a rule either.</div>
     <div class="sm" style="margin-top:6px"><b>New days (paper, from ${esc(F.from || '')}):</b> ${F.trades ? `${F.trades} trade${F.trades > 1 ? 's' : ''}, ${pc(F.total)}` : 'none finished yet'}${F.open ? ` · ${F.open} open` : ''}. The robot writes down every new signal by itself each night and never rewrites it.${S.pass && N.side ? ` Today on paper: Bitcoin ${N.side > 0 ? 'UP' : 'DOWN'}.` : ' No bet is shown while the rule has not passed.'}</div>
+    <div class="sm" style="font-size:11px;opacity:.85;margin-top:6px">${esc(S.source || '')} ${esc(S.limits || '')} Updated ${esc(String(S.updated || '').slice(0, 10))}.</div></div></details>`; }
+let CCJ = null;
+// v13.55: Crowd conditions scoreboard (research/crowd_conf/test.mjs -> data/crowd_conf.json, nightly). Display only; the robot's rule is unchanged.
+function ccHTML() { const S = CCJ; if (!S || !Array.isArray(S.rows) || !S.rows.length || !S.past) return '';
+  const G = '#1fd18b', Rd = '#ff4d5e', Y = '#ffd23f', usd = v => v == null ? '—' : `<b style="color:${v > 0 ? G : v < 0 ? Rd : 'inherit'}">${v > 0 ? '+' : v < 0 ? '−' : ''}$${Math.abs(v)}</b>`, num = v => Number(v).toLocaleString('en-US');
+  const good = (S.passedPast || []).length > 0, conf = (S.confirmed || []).length > 0, col = conf ? G : good ? Y : Rd, head = conf ? 'confirmed on new trades' : good ? 'being counted on new trades' : 'no edge';
+  const stTxt = { dropped: ['failed the past test', Rd], testing: ['passed the past test · counting new trades', Y], confirmed: ['confirmed on new trades', G], failed: ['passed the past test, lost on new trades', Rd] };
+  const rows = S.rows.slice().sort((a, b) => (b.past.pass - a.past.pass) || (b.past.per - a.past.per));
+  const row = r => { const st = stTxt[r.status] || stTxt.dropped, f = r.fresh || {}; return `<div style="margin:7px 0;padding-top:6px;border-top:1px solid var(--line,#2a3140)"><b>${esc(r.label)}</b>
+      <div class="row sm" style="margin:2px 0"><span>Older years: ${num(r.past.n)} trades</span><span>${usd(r.past.per)} a trade · the rest ${usd(r.past.otherPer)}</span></div>
+      <div class="row sm" style="margin:2px 0"><span>Half-years in profit / better than the rest</span><span>${r.past.posPeriods} of 6 / ${r.past.betterPeriods} of 6</span></div>
+      <div class="row sm" style="margin:2px 0"><span>Better than random picks</span><span><b style="color:${r.past.beatsRandom >= S.bar.random ? G : Rd}">${Math.floor(r.past.beatsRandom)} of 100</b> (needs ${S.bar.random})</span></div>
+      <div class="row sm" style="margin:2px 0"><span>New trades since ${esc(S.freshFrom)}</span><span>${f.n ? `${f.n} · ${usd(f.per)} a trade` : 'none yet'}</span></div>
+      <div class="sm" style="color:${st[1]}">${st[0]}</div></div>`; };
+  const F = S.fresh || {}, fa = F.all || {};
+  return `<details><summary class="sm" style="cursor:pointer;padding:4px 0">Crowd signal: when does it win? (${S.rows.length / 2} conditions, graded by itself): <b style="color:${col}">${head}</b> ▸</summary><div class="note">
+    The robot's Crowd trades were replayed on ${esc(S.past.from)} to ${esc(S.past.to)} (${num(S.past.all.n)} trades, ${usd(S.past.all.per)} a trade after the $${S.cost} cost: the signal alone lost in those years). Each trade was marked with 12 things known at the moment of entry (trend on bigger charts, volume, time of day, weekend, the crowd's fee, and so on) to see if trading ONLY in one of those conditions wins. The pass bar was fixed before the first result: profit a trade, profit in 4 of 6 half-years, better than the other trades in 4 of 6, and better than 95 of 100 random picks.
+    <div style="margin:6px 0;padding:6px 8px;border-radius:8px;border:1px solid ${col}"><b style="color:${col}">${esc(S.verdict)}</b></div>
+    <div class="sm" style="margin-top:6px"><b>New trades (from ${esc(S.freshFrom)}):</b> ${fa.n ? `${fa.n} trades, ${usd(fa.per)} a trade` : 'none finished yet'}. Every night the robot adds the new Crowd trades to every row by itself. A condition that passed the past test needs ${S.bar.freshN} new trades in profit and ahead of the rest before it counts as confirmed. Nothing here changes the robot's trades.</div>
+    ${rows.map(row).join('')}
     <div class="sm" style="font-size:11px;opacity:.85;margin-top:6px">${esc(S.source || '')} ${esc(S.limits || '')} Updated ${esc(String(S.updated || '').slice(0, 10))}.</div></div></details>`; }
 let XSJ = null;
 // v13.33: weekly coin-strength test (research/xs_momentum/test.mjs -> data/xs_mom.json). Display only; picks are shown only if the rule passed.
@@ -2935,6 +2955,7 @@ function renderLab() {
     ${(() => { try { return xsHTML(); } catch (e) { return ''; } })()}
     ${(() => { try { return fxHTML(); } catch (e) { return ''; } })()}
     ${(() => { try { return cbpHTML(); } catch (e) { return ''; } })()}
+    ${(() => { try { return ccHTML(); } catch (e) { return ''; } })()}
     ${rows.map(r).join('') || '<div class="sm">No strategies yet.</div>'}
     ${Ls ? `<details style="margin-top:6px"><summary class="sm" style="cursor:pointer;padding:6px 0">What we tested (books, ICT, ${C ? C.tested.toLocaleString('en-US') : ''} versions) ▸</summary>
       <div class="note">${Ls.library ? `${Ls.library.tested} book/ICT rules on 6 months of Bitcoin: ${Ls.library.passed} passed every period (random fake strategies pass ${Math.round(Ls.library.luck.fakePassRate * 1000) / 10}% of the time, so ~${Ls.library.luck.expectedLuckyPasses} passes are expected from luck alone).` : ''}

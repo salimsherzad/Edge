@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 29",
+  "title": "Crowd signal: 12 conditions tested to see when it wins. None does on the older years; every new trade is now counted per condition by itself (v13.55)",
+  "items": [
+   "Question: the Crowd trades lost on the 3 older years. Is there a condition (with the 4-hour trend, heavy volume, New York hours, weekend, quiet market, crowd fee very one-sided, and 6 more) where trading ONLY then wins?",
+   "Past test, bar fixed before the first run: 1,213 replayed trades, Jun 2023 to Jun 2026, 6 half-years, $30 cost. All trades: −$39 a trade. None of the 24 filters (each condition, true or not) passed. Closest: weekends +$21 a trade (profit in 4 of 6 half-years, but ahead of only 90 of 100 random picks; 95 needed) and quiet markets −$2 a trade (better than busy markets in 6 of 6, still not a profit).",
+   "With the 4-hour trend, which sounds safest, was among the worst: −$70 a trade. New York hours −$74.",
+   "From Dec 30 the robot adds every new Crowd trade to all 24 rows each night. A condition counts only if it passed the past test and then also wins on 30 new trades. Nothing changes in the robot’s trades.",
+   "Where: Strategy lab > “Crowd signal: when does it win?”."
+  ]
+ },
+ {
+  "date": "Dec 29",
   "title": "Player model: a new input passed the past test for the first time: his own games with / without the teammates who are out (v13.54)",
   "items": [
    "Until now the model only knew HOW MANY minutes are missing on a team tonight, the same for every player. The new input reads each player’s OWN games: what he did when the teammates who are out tonight were out before, and the other way when a teammate is back tonight.",
@@ -191,16 +202,6 @@
    "Now each \"This round\" call shows AHEAD now (green) or LOSING now (red) with how far the price is from the target, and a red line on top when the market is going against most of them.",
    "Every call also shows how often calls of its grade have been right (for example \"right 61 of 100\").",
    "Checked on a month of rounds (about 9,800 calls): during a run of 3+ rounds the same way on most coins, the bounce call was right 58 of 100 after a big move, so the rule itself was not turned around. It still loses 42 of 100, and today's slide was one of those."
-  ]
- },
- {
-  "date": "Dec 26",
-  "title": "Player page: how Kalshi's price for a line moved today (v13.35)",
-  "items": [
-   "Tap a player's name > under \"Kalshi's real price\" a new box shows the price at the robot's first look today and at its last look before his game, with ▲ up or ▼ down in cents.",
-   "If most of his lines rose or fell together, it says so in green or red: that usually means lineup or injury news about him (today: Alex Sarr's lines rose about 13¢ on average).",
-   "Honest line under it: in our paper count (12 days) following a move has NOT paid: buying YES after a rise made -2% a bet (1,453 bets), buying NO after a fall -3% (1,224 bets). The move is a warning to check the news, not a tip.",
-   "The robot refreshes it by itself on every sports run. Display only: no pick or ticket changes."
   ]
  }
 ]
