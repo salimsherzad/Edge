@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-29 · Ultron (Fable) · Report · Crowd signal: 12 conditions tested to find when it wins: none does on the older years; new trades now counted per condition by itself (v13.55, PR #126)
+Status: done (shadow only; no robot rule changed)
+- **Verified** (research/crowd_conf/test.mjs, bar fixed before the first run, replay of the live Crowd rule, 2023-06-20 - 2026-06-02, 1,213 trades, 6 periods, $30 cost): all trades -$39 a trade. 24 filters (12 conditions known at entry, each true / not true): 0 pass. Closest: weekend +$21 a trade (350 trades, profit in 4 of 6 periods, but ahead of only 89.9% of random picks; 95 needed); quiet market -$2 (better than busy markets in 6 of 6, not a profit); with the 1-hour trend -$1.
+- **Verified**: the "safe-sounding" conditions were the worst: with the 4-hour trend -$70 a trade (against it -$18), New York hours -$74, busy market -$88. Jun 2 - Dec 29 2026 (seen, shown only): 248 trades, +$60.
+- **Verified**: runs by itself every night in the Learning robot (data/crowd_conf.json, ~20 s, public Coinbase candles + Hyperliquid funding). Only flips on / after Dec 30 count as new trades; the past block is frozen. Selftest 382. App: Strategy lab > "Crowd signal: when does it win?".
+- **Theory**: Crowd's live profit (+$139 on 28 trades) and its Jun-Dec 2026 replay sit on top of 3 losing years, and no single condition explains a win. 24 filters were tried at once, so even a pass would have needed 30 winning new trades before it meant anything.
+
 ### 2026-12-29 · Ultron (Fable) · Report · Player model: first new input to pass the past test alone: his own games with / without the teammates who are out (v13.54, PR #125)
 Status: done (on trial from Dec 30; no chance changed)
 - **Verified** (research/nba_prob/inputs_test.mjs, rule fixed before the first run, 235 game days Dec 1 2025 - Dec 28 2026, 596,941 lines, 6 periods, earlier games only): error lower in 6 of 6 periods, 0.17024 -> 0.16962 (log 0.51144 -> 0.50986); best 20% of board legs 82.9% -> 83.2% (counting rule 74.0%); lines called 80-90% hit 85.3%. Best input before it: 0.17015 (last1), layoff 5 of 6.
