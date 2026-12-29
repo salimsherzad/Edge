@@ -128,6 +128,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: node research/cb_premium/fetch.mjs; node research/cb_premium/test.mjs  # v13.47 -> app: Strategy lab box "US buyers vs the rest of the world"; cache data/cb_premium_cache.json.gz (a failed fetch keeps the saved hours, the test still runs)
+      - name: Crowd signal - when does it win? (12 conditions known at entry, frozen past test + every new Crowd trade counted per condition; data/crowd_conf.json)
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node research/crowd_conf/fetch.mjs && node research/crowd_conf/test.mjs  # v13.55 -> app: Strategy lab box "Crowd signal: when does it win?"; a failed fetch keeps yesterday's file
       - name: Commodity / currency / rate calls at Kalshi's real price - past test that grows by a day every night (Yahoo 1-minute candles + Kalshi results and prices, public; data/calls15_test.json)
         continue-on-error: true
         timeout-minutes: 12
