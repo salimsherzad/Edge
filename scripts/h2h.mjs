@@ -15,6 +15,8 @@ import { readJSON, writeJSON, getJSON, sleep } from './lib.mjs';
 import { unproven } from './h2h_factors_lib.mjs';
 import { restNote } from '../research/nba_h2h/rest_test.mjs';
 import { noteOf, sgn } from '../research/nba_h2h/notes_test.mjs';
+import { woIndex, woSplit, woNote } from './h2h_wo_lib.mjs';
+const WJ = readJSON('data/sports/h2h_wo.json', null); // nightly with / without test: may a player's own gap without a teammate be colored green
 const RJ = readJSON('data/sports/h2h_rest.json', null); // nightly rest test: how often regulars sit the second night of a back-to-back, each player's own record
 const NJ = readJSON('data/sports/h2h_notes.json', null); // nightly notes test: what really happened in past games when a note like "X out -> more shots" fired
 const FX = readJSON('data/sports/h2h_factors.json', null); // nightly reasons test: which 'what changed' reasons really move a player
@@ -51,6 +53,7 @@ const pg = p => /C/.test(p) ? 'C' : /F/.test(p) ? 'F' : 'G';
 
 const track = readJSON('data/sports/tracker/games.json', { rows: [] }).rows.filter(r => !r.dnp && r.min);
 const recentOf = name => track.filter(r => r.p === name).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 10).map(r => ({ d: r.d, tm: r.tm, opp: r.opp, ha: r.ha, st: r.st, pos: r.pos, min: r.min, pts: r.pts, reb: r.reb, ast: r.ast, tpm: r.tpm, role: role(r.pts, r.reb, r.ast) }));
+const WIX = woIndex(track); // who played each team game: a player's own games with / without a teammate
 const teamDates = new Map(); for (const r of track) { if (!teamDates.has(r.tm)) teamDates.set(r.tm, new Set()); teamDates.get(r.tm).add(r.d); }
 // OPPONENT DEFENSE VS POSITION (season so far, from the tracker box scores): points / rebounds / assists per 36 minutes each team allows
 // to guards, forwards and centers; rank 1 = allows the most. Used for "opponent gives up a lot / little to his position".
@@ -146,6 +149,10 @@ for (const ev of (sb && sb.events) || []) {
       if (r.length && dates.length >= 3 && r[0].d < dates[2] && playing) { const missed = dates.filter(d => d > r[0].d).length; const bm = noteOf(NJ, 'back'), bp = noteOf(NJ, 'backPts'), real = x => x && (x.v === 'real' || x.v === 'leans');
         if (real(bm)) dn(`Missed the team's last ${missed} games → if he plays: ${sgn(bm.pct)} minutes${real(bp) ? `, ${sgn(bp.pct)} points` : ''} vs his usual in the first game back (past games, tested)`);
         else nt(`Missed the team's last ${missed} games; if he plays, minutes may be limited and teammates may get fewer shots`); }
+      // Dec 29 (scripts/h2h_wo_lib.mjs + research/nba_h2h/wo_note_test.mjs, nightly): his OWN games this season without / with each regular
+      // teammate who is out tonight (5+ with, 3+ without), biggest-minutes absences first, up to 2. Facts; green only when the test allows it.
+      if (playing && mins >= 12) { const W = []; for (const o of mineOut.slice().sort((x, y) => y.min - x.min)) { if (o.name === p.name || W.length >= 2) continue; const sp = woSplit(WIX, p.name, S.abbr, o.name, today); if (!sp) continue;
+        ch.push(woNote(WJ, o.name, sp, o.missed)); W.push({ name: o.name, missed: o.missed, ...sp }); } if (W.length) p.wo = W; }
       if (playing && mins >= 18) {
         for (const o of mineOut) { if (o.name === p.name) continue;
           if (o.role === 'assists' && myPg === 'G') { meas('passOut', `${o.name} out (main passer, ${o.ast} ast)`, 'more ball in his hands', up, o.missed); if (exp !== 'assists' && avg(r, 'ast') >= 4) { exp = 'assists'; why.push(`${o.name} out`); } }
