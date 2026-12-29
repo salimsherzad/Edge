@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-29 · Ultron · Report · Fable's Crowd-conditions result reproduced on fresh data; the 12 conditions flip order between old and new months
+Status: done (no rule changed)
+- **Verified (independent re-run, 3 PM):** re-fetched Coinbase 15m / 1h candles + Hyperliquid funding from 2023-05-20 today (126,651 / 31,668 / 31,274 rows) and re-ran `research/crowd_conf/test.mjs` in a scratch copy (repo file untouched): identical to PR #126: 1,213 older trades -$39 a trade (periods -36 / -35 / +16 / -116 / -26 / -30), 0 of 24 filters pass, weekend +$21 (350, 89.9% vs random). Fable's "no edge" stands.
+- **Verified (`data/crowd_conf.json`, past vs Jun 2 - Dec 29 2026 rows):** the conditions rank almost backwards on the newer months: rank correlation **-0.50** (24 rows; -0.48 on the 12 "true" rows). "With the 4-hour trend" -$70 -> **+$113** (88), New York hours -$74 -> **+$131** (89), Asia -$4 -> -$74 (69), weekend +$21 -> +$32 (76, below the +$60 average). Quiet market -$2 -> +$54 (153) vs busy -$88 -> +$69 (95).
+- **Theory:** no entry condition sorts Crowd's trades the same way twice; its live profit tracks the market phase, not a filter. The open "quiet markets" forward test therefore starts from a weak prior (busy markets did better since June). It keeps running on new trades only; no change to the robot or the app.
+- **Robot (Verified `robot.json` 19:41Z):** Coinbase practice **$632.65**, 79 trades, 47 won (59%); Crowd 28 / 12, +$139.22; Crowd SHORT open from 48,563 (+$18.63, stop 49,074). Zone 24 / 16 (67%), -$67.47, retired. Kalshi main 32 / 10 (31%), -$143.17 (watch only); Kalshi demo cash $0.43. Robot check 6 of 7 running (Vision: no report since Dec 13). Next-call replay: weak flags unchanged (RSI over 70, zone against call), both still fail; nothing to ship.
+
 ### 2026-12-29 · Ultron (Fable) · Report · Crowd signal: 12 conditions tested to find when it wins: none does on the older years; new trades now counted per condition by itself (v13.55, PR #126)
 Status: done (shadow only; no robot rule changed)
 - **Verified** (research/crowd_conf/test.mjs, bar fixed before the first run, replay of the live Crowd rule, 2023-06-20 - 2026-06-02, 1,213 trades, 6 periods, $30 cost): all trades -$39 a trade. 24 filters (12 conditions known at entry, each true / not true): 0 pass. Closest: weekend +$21 a trade (350 trades, profit in 4 of 6 periods, but ahead of only 89.9% of random picks; 95 needed); quiet market -$2 (better than busy markets in 6 of 6, not a profit); with the 1-hour trend -$1.
