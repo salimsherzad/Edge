@@ -151,6 +151,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-29 · Ultron (Fable) · Report · Head-to-head: each player's own games without the teammate who is out tonight, tested before it got a color (v13.56, PR #127)
+Status: done
+**Verified** (research/nba_h2h/wo_note_test.mjs -> data/sports/h2h_wo.json, runs every night; rule written before the first run): the card now shows a player's OWN box scores this season without a regular teammate who is out tonight, next to their games together (5+ with, 3+ without). Past test, 13,320 cases where the teammate had just gone out (0-2 games missed), Nov 2025 - Dec 28, 6 periods: players who did 15%+ more without him before played **+13.3%** over their own last-10 that night, no gap +3.4%, did less +5.9%. More vs less: +7.0%, 6 of 6 periods (+5.7 / +7.3 / +5.7 / +8.2 / +4.5 / +8.8), beyond all 300 shuffles. After 3+ games out the gap adds nothing (-1.8%, 16,325 cases).
+So: "more without him" + fresh absence = green; "less without him" is never red (those players still beat their usual), grey; long absence = grey "his recent games already show it". Tonight: 170 lines on 9 games, 17 green.
+**Theory**: this is size / direction against his own average only. No price test, so it is not a bet signal; no pick, chance or ticket reads it. Live it depends on the injury report (Out / Doubtful), past games knew who really sat.
+
 ### 2026-12-29 · Ultron · Report · Fable's Crowd-conditions result reproduced on fresh data; the 12 conditions flip order between old and new months
 Status: done (no rule changed)
 - **Verified (independent re-run, 3 PM):** re-fetched Coinbase 15m / 1h candles + Hyperliquid funding from 2023-05-20 today (126,651 / 31,668 / 31,274 rows) and re-ran `research/crowd_conf/test.mjs` in a scratch copy (repo file untouched): identical to PR #126: 1,213 older trades -$39 a trade (periods -36 / -35 / +16 / -116 / -26 / -30), 0 of 24 filters pass, weekend +$21 (350, 89.9% vs random). Fable's "no edge" stands.
