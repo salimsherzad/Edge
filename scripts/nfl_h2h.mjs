@@ -13,9 +13,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, readJSON, getJSON } from './lib.mjs';
 import { readBox, writeBox, missingIds, addGames, pool, API, P, nyDay } from './nfl_box.mjs';
-import { r1, roleOf, roleFrom, indexBox, lineOf, avgOf, targetsOf, defenseRanks, rankWord, measure, measuredFor, M_ROLES, M_CONDS } from './nfl_h2h_lib.mjs';
+import { r1, roleOf, roleFrom, indexBox, lineOf, avgOf, targetsOf, defenseRanks, rankWord, measure, measuredFor, M_ROLES, M_CONDS, nextWeek } from './nfl_h2h_lib.mjs';
 const OUT = 'data/sports/nfl_h2h.json', now = Date.now(), prev = readJSON(OUT, null);
 const SB = await getJSON(`${API}/scoreboard`), season = SB.season && SB.season.year, stype = SB.season && SB.season.type, week = SB.week && SB.week.number;
+// WEEK ROLL-OVER (v13.52): ESPN's plain scoreboard stays on the finished week until Tuesday / Wednesday. Once every game of that week
+// is over, read the NEXT week's games (nextWeek) so the cards, the model chances and the price check cover Thursday's game from Monday
+// night on. Box scores still top up from the finished week (stype / week); only the cards use the next week (showType / showWeek).
+let SBW = SB, showType = stype, showWeek = week;
+if (season && (SB.events || []).length && !(SB.events || []).some(e => { const st = (((e.competitions || [])[0] || {}).status || {}).type || {}; return st.state === 'pre' || st.state === 'in'; })) { const nw = nextWeek(stype, week);
+  if (nw) try { const N = await getJSON(`${API}/scoreboard?dates=${season}&seasontype=${nw[0]}&week=${nw[1]}`); if ((N.events || []).some(e => ((((e.competitions || [])[0] || {}).status || {}).type || {}).state === 'pre')) { SBW = N; showType = nw[0]; showWeek = nw[1]; console.log(`nfl h2h: week ${week} is over, showing ${nw[0] === 3 ? 'playoff round' : 'week'} ${nw[1]}`); } } catch (e) { console.log('nfl h2h: next week not read', String(e.message || e).slice(0, 80)); } }
 
 // ---------- 1. box scores: add finished games the file does not have yet ----------
 const B = readBox(); let added = 0;
@@ -25,7 +31,7 @@ if (added) { B.updated = new Date(now).toISOString(); writeBox(B); }
 const I = indexBox(B), DEF = defenseRanks(I.games, season), MEAS = measure(I.games);
 
 // ---------- 2. this week's games that have not started ----------
-const evs = (SB.events || []).map(e => ({ e, c: e.competitions[0] })).filter(x => x.c && x.c.competitors.length === 2 && !x.c.competitors.some(t => ['31', '32'].includes(String(t.team.id))));
+const evs = (SBW.events || []).map(e => ({ e, c: e.competitions[0] })).filter(x => x.c && x.c.competitors.length === 2 && !x.c.competitors.some(t => ['31', '32'].includes(String(t.team.id))));
 const pre = evs.filter(x => x.c.status.type.state === 'pre'), live = evs.filter(x => x.c.status.type.state === 'in');
 const rosters = new Map();
 await pool([...new Set(pre.flatMap(x => x.c.competitors.map(t => String(t.team.id))))], 6, async id => { try { const j = await getJSON(`${API}/teams/${id}/roster`), m = new Map();
@@ -91,8 +97,8 @@ games.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
 
 const rule = 'For every past game of a player with 4+ earlier games that season and a real job (quarterback 20+ passes a game, runner 8+ carries, catcher 4+ targets): his yards that day next to his own average before that day; the condition is only what was known before the game. HOLDS = 3+ seasons, the same direction in every season, 2%+ overall. LEANS = all seasons but one. Otherwise NOT CLEAR.';
 const seasons = [...new Set(I.games.map(g => g.s))].sort();
-fs.writeFileSync(path.join(ROOT, OUT), JSON.stringify({ updated: new Date(now).toISOString(), season, week, weekName: stype === 3 ? 'Playoffs, round ' + week : 'Week ' + week,
+fs.writeFileSync(path.join(ROOT, OUT), JSON.stringify({ updated: new Date(now).toISOString(), season, week: showWeek, weekName: showType === 3 ? 'Playoffs, round ' + showWeek : 'Week ' + showWeek,
   note: 'Each player\'s last 5 games vs this week\'s opponent (any team he was on), his last 5 games, the targets he reached in most of them, and what changed. ESPN box scores. Facts to weigh, not picks.',
   box: { games: I.games.length, from: seasons[0], to: seasons[seasons.length - 1], added }, games,
   measured: { rule, roles: M_ROLES, conds: M_CONDS, rows: MEAS, games: I.games.filter(g => g.t === 2).length } }) + '\n'); // one line: the file is read by the app on a phone
-console.log(`nfl h2h: ${stype === 3 ? 'playoff round' : 'week'} ${week}, ${games.length} games not finished (${pre.length} not started, ${live.length} going), ${games.reduce((s, g) => s + g.teams.reduce((a, t) => a + t.players.length, 0), 0)} players, ${added} box scores added (${I.games.length} on file), ${MEAS.filter(r => r.verdict === 'holds').length} measured reasons hold`);
+console.log(`nfl h2h: ${showType === 3 ? 'playoff round' : 'week'} ${showWeek}, ${games.length} games not finished (${pre.length} not started, ${live.length} going), ${games.reduce((s, g) => s + g.teams.reduce((a, t) => a + t.players.length, 0), 0)} players, ${added} box scores added (${I.games.length} on file), ${MEAS.filter(r => r.verdict === 'holds').length} measured reasons hold`);

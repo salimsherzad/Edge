@@ -33,7 +33,7 @@ export const PARTS = [
   { id: 'news', group: 'news', name: 'Headlines', src: 'disk', path: 'data/news.json', limit: () => 180 },
   S('data/sports/h2h.json', 'NBA head-to-head'), S('data/sports/prob.json', 'NBA model chances'), S('data/sports/prob_tickets.json', 'Model tickets'),
   S('data/sports/player_pages.json', 'Player pages'), S('data/sports/price_today.json', 'Kalshi prices today'), S('data/sports/value.json', 'Value tickets'),
-  S('data/sports/nhl_prob.json', 'NHL model chances'), S('data/sports/nhl_goalie.json', 'NHL goalie chances'), S('data/sports/nhl_price.json', 'NHL price check'), S('data/sports/nfl_prob.json', 'NFL model chances'),
+  S('data/sports/nhl_prob.json', 'NHL model chances'), S('data/sports/nhl_goalie.json', 'NHL goalie chances'), S('data/sports/nhl_price.json', 'NHL price check'), S('data/sports/nfl_prob.json', 'NFL model chances'), S('data/sports/nfl_price.json', 'NFL price check'),
   S('data/sports/cbb_h2h.json', 'College head-to-head'), S('data/sports/winners.json', 'Who wins today'),
   L('data/learning.json', 'Robot lessons'), L('data/zone_maker.json', 'Zone tests'), L('data/perp_test.json', 'Futures signals test'), L('data/news_test.json', 'News minutes test'),
   L('data/sports/prob_tickets_test.json', 'Ticket past test'), L('data/sports/prob_inputs.json', 'Model input test'), L('data/sports/nhl_prob_test.json', 'NHL past test'), L('data/xs_mom.json', 'Coin strength test'),
