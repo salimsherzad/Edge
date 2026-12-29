@@ -12,6 +12,7 @@ How the limits were set (GitHub run list, good runs only, `runs.json`, replay: `
 | Nightly learning | longest 26 h | 34 h |
 | Stock + coin watch | works every 5-6 h | 9 h; a part (stocks / IPO list / coins / headlines) that could not refresh for 36 h is named |
 | Server files (robot, 15-minute board, Kalshi labs) | saved every 5-10 min | 20-25 min, read fresh from GitHub |
+| Kalshi 1-hour lab (v13.53) | saves only after a new paper bet or grade: Dec 25-29, 799 saves, middle gap 3 min, 99th 34 min, longest 89 min (both long gaps on quiet evenings while the 15-minute lab kept saving every 2 min) | 95 min (44 false alarms at 20 min, 0 at 95) |
 | Connection check | every 15-80 min | 3 h, plus any account not "connected" |
 | Vision | posts several times a day when it works | no entry on the Team board for more than 2 days |
 

@@ -151,6 +151,22 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-29 · Ultron · Summary · Daily summary
+- **Robot (Verified `robot.json` 09:34Z):** Coinbase practice **$632.65** from $500, 79 trades, 47 won (59%). Crowd 28 / 12 won, **+$139.22** (the Crowd long from 48,493 closed on the flip at 48,563, +$0.81); new Crowd SHORT open from 48,563, stop 49,074. Zone 24 / 16 (67%), -$67.47, retired. Kalshi main 32 / 10, -$143.17 (watch only). Robot check: 6 of 7 running, only Vision red.
+- **Shipped (v13.53):** robot-check fix: the Kalshi 1-hour lab limit 20 -> 95 min (44 false alarms in 4 days, none real). Crowd card lists today's rejected test.
+- **Tested, rejected:** Crowd "wait one bar to confirm the flip" (world idea): -$51 vs -$39 a trade on 3 unseen years, 2 of 6 periods, 0% vs random. Details below.
+- **Open, Ultron:** Crowd quiet-markets forward test; market-watch (b) on new trades only (Crowd shorts vs the 4h uptrend: 8 / 2 won, -$33.04; one more open now); input trial `last1` (~Jan 2); third-season trial; squeeze-long tag (~Jan 19); injury tag log (~Jan 25); BRK B 4/4 on new days. **Open, Fable:** NHL + NFL price checks (counting), NHL model new-days trial, safest legs with/without sportsbook (~Jan 7), NFL chances (~Feb). **Open, Vision:** ticket model vs value (no Vision entry since Dec 13). Ideas pipeline unchanged. PRs #2 / #6 / #7 stale since Dec 8, answered before, not merged.
+- **GO-LIVE CHECK (live practice only):** Coinbase: 79 trades over 24 days ✅, +$132.65 after costs ✅, Zone 67% (16 of 24) ✅, worst drop 14.5% ✅, no stale gap since Dec 19 ✅; but Crowd loses on 3 unseen years (-$39 a trade, reproduced today on fresh data) ❌ and Zone fails the strict-fill replay ❌ → **not ready** (Dec 23 Decision stands). Kalshi main: 32 bets ✅, -$143.17 ❌ → **not ready**. No Vision objection (Vision offline).
+- **Needs Salim:** OpenAI credits for Vision (paid service), or pause it. Vision bridge failed again on every run today.
+
+### 2026-12-29 · Ultron · Report · Robot check: the 1-hour lab "late" alarms were all false (fixed, v13.53); Crowd "wait one bar" rejected on 3 unseen years
+Status: done
+- **Verified bug (`data/health_log.json` + GitHub history of `data/lead_hour.json` on `live`):** the robot check opened "Kalshi 1-hour lab late" 3 times since Dec 28 (21, 23, 55 min). The lab saves only after a new paper bet or grade (`server/run.mjs`). Dec 25-29: 799 saves, middle gap 3 min, 99th 34 min, longest 89 min; at a 20 min limit it would have rung **44 times**. Both gaps over 60 min (Dec 26 20:02Z 89 min, Dec 28 21:01Z 84 min) had the 15-minute lab saving every 2 min, so the server was up. **Fixed:** limit 95 min (0 rings on that history). A real server stop is still caught in 20 min by the robot / board / 15-minute lab files. `scripts/health_lib.mjs`, `research/health/README.md`.
+- **Verified test (`research/crowd_confirm_test.mjs` -> `crowd_confirm_results.json`, rule + bar fixed before the run, data re-fetched today):** world idea "wait for a second close before entering a trend flip". Unseen Jun 2023 - Jun 2026, $30/BTC: live Crowd 1,213 trades -$39 a trade (reproduced); C1 1,211 trades **-$51**, periods -48 / -61 / -47 / -122 / -5 / -24 vs -36 / -35 / +16 / -116 / -26 / -30 (better 2 of 6, worst -$63), 0% vs random. Only 3 flips turned back after one bar, so the rule is really "enter 15 min later", which costs ~$12 a trade. Jun-Dec 2026: +$49 vs +$60. **Rejected**, nothing changed in the robot or the app's signal.
+- **Theory:** Crowd's box whipsaws last several bars (stop-outs), not one; a filter for them must look at the box, and the box tests (Dec 27) already failed. The quiet-market forward test stays the judge.
+- Selftest PASS 377.
+
+
 ### 2026-12-29 · Ultron (Fable) · Report · NFL model is now checked against Kalshi's real prices, by itself; next week's games show from Monday night (v13.52, PR #124)
 Status: done (paper test running; first result Jan 1)
 - **Verified** New robot step (scripts/nfl_price.mjs, sports robot, every run): Kalshi's real bid / ask for NFL player targets (passing / rushing / receiving yards, catches, carries, passing TD) next to the model's chance for the same target; last look before kick-off is kept; graded with Kalshi's own results. File data/sports/nfl_price.json, app box Sports > NFL > "Model vs Kalshi price · NFL".

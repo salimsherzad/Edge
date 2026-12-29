@@ -513,6 +513,14 @@ live Crowd 1,213 trades -$39 a trade, $30/BTC. VOL: kept 888 at -$29, skipped 32
 worst period -$55 vs live (bar -$15), skips worse than random 71% (bar 90%): fails. x1.5 version (shown only) 3 of 6, worst -$163. Buckets by volume
 show no steady order (1-1.5x is the only plus bucket, +$26). Jun-Dec 2026 (seen): kept +$60 vs skipped +$41.
 
+## Crowd: wait one bar to confirm the flip `crowd_confirm_test.mjs` (Dec 29, v13.53) — rejected
+`node research/fetch_crowd_years.mjs && node research/crowd_confirm_test.mjs` -> crowd_confirm_results.json. World idea (the "second close" whipsaw filter).
+Rule fixed before the run: enter only if the next 15m bar keeps the Supertrend on the new side, at that bar's close. Unseen Jun 2023 - Jun 2026
+(data re-fetched Dec 29): live 1,213 trades -$39 a trade (reproduced); C1 1,211 trades **-$51** a trade, periods -48 / -61 / -47 / -122 / -5 / -24
+vs -36 / -35 / +16 / -116 / -26 / -30 (better 2 of 6, worst -$63), 0% vs random drops. Only 3 flips turned back after one bar, so it is
+really "enter 15 min later", and that costs about $12 a trade. Jun-Dec 2026 (seen): +$49 vs +$60. **Fails.** Lesson: Crowd's whipsaws last
+several bars, not one; the first bar of the move is part of the edge it has.
+
 ## Crowd shorts vs the 4h trend / NY hours `crowd_short_trend_test.mjs` (Dec 28) — both rejected
 Asked by the 4:52 AM market watch (live: 7 shorts against the 4h uptrend since Dec 18, 1 won). Unseen Jun 2023 - Jun 2026, live Crowd, $30/BTC.
 S4 (skip shorts unless 4h Supertrend down or 4h lower lows): kept -$23 vs -$39, skipped 218 at -$110, but 3 of 6 periods, worst -$33, 88% vs random: fails.

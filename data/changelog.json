@@ -1,6 +1,14 @@
 [
  {
   "date": "Dec 29",
+  "title": "Robot check: no more false alarms from the 1-hour lab; Crowd \"wait one bar\" tested and rejected (v13.53)",
+  "items": [
+   "The robot check called the Kalshi 1-hour lab late 44 times in 4 days, but it was never broken: it only saves after a new paper bet, and quiet evenings go up to 89 minutes while the server keeps running. Its limit is now 95 minutes; a real server stop is still caught in 20 minutes by the other server files.",
+   "Tested a common trader rule on the Crowd signal: wait for one more 15-minute bar before entering. On the 3 earlier years it loses more (-$51 vs -$39 a trade, better in only 2 of 6 half-years), so it was not added. The Crowd card lists it with the other tested filters."
+  ]
+ },
+ {
+  "date": "Dec 29",
   "title": "NFL: the model is now checked against Kalshi's real prices, and next week's games show from Monday night (v13.52)",
   "items": [
    "New box in Sports > NFL: \"Model vs Kalshi price · NFL\". Kalshi sells targets like 200+ passing yards, 50+ rushing yards or 4+ catches at a real price. Before every game the robot puts the model's chance next to that price, keeps the last look before kick-off, and after the game checks with Kalshi's own result: who was closer, and would buying the gaps have made money after the fee?",
@@ -190,16 +198,6 @@
    "Sports > NCAAB > \"Head-to-head\" said \"no college game is waiting\" all day, while 4 games for Dec 27 were waiting.",
    "Cause: on a day with no college games at all (Dec 24-26) the robot could not tell which season it is, so it skipped every game. It now reads the season from the games themselves.",
    "Fixed and checked: the 4 games of Dec 27 have their cards (56 players). If games ever wait without cards again, the box now says so instead of \"no game\"."
-  ]
- },
- {
-  "date": "Dec 26",
-  "title": "New test: buy the strong coins, bet against the weak ones each week - no edge (v13.33)",
-  "items": [
-   "A search for a second trading signal: every Monday hold the 2 large coins that rose most in the last 3 weeks and bet against the 2 that rose least (a rule from a well-known study).",
-   "7 years, 10 Coinbase coins, 386 weeks, costs in: it made money in 2019-2023, then stopped. Last 2 years -32%, 2026 alone -41%. Fails the bar that was fixed before the test, so nothing is traded.",
-   "Trade tab > Strategy lab > \"Strong coins vs weak coins (weekly)\" shows the numbers. The robot re-runs it every night and keeps a paper count on new weeks from Dec 28.",
-   "Also fixed: the daily price download skipped one day in every 300; the new one has no holes."
   ]
  }
 ]

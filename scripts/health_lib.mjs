@@ -29,7 +29,9 @@ export const PARTS = [
   { id: 'robot', group: 'server', name: 'Practice robot', src: 'main', path: 'data/robot.json', limit: () => 25 },
   { id: 'board', group: 'server', name: '15-minute board', src: 'live', path: 'data/kalshi_flow.json', limit: () => 20 },
   { id: 'lead', group: 'server', name: 'Kalshi 15-minute lab', src: 'live', path: 'data/lead_lab.json', limit: () => 20 },
-  { id: 'hour', group: 'server', name: 'Kalshi 1-hour lab', src: 'live', path: 'data/lead_hour.json', limit: () => 20 },
+  // v13.53: the 1-hour lab saves only after a new paper bet or grade, so quiet evenings go up to 89 min with the server alive
+  // (Dec 25-29, 799 saves: 44 false alarms at 20 min, 0 at 95). A server stop is still caught in 20 min by the robot / board / 15-minute lab.
+  { id: 'hour', group: 'server', name: 'Kalshi 1-hour lab', src: 'live', path: 'data/lead_hour.json', limit: () => 95 },
   { id: 'news', group: 'news', name: 'Headlines', src: 'disk', path: 'data/news.json', limit: () => 180 },
   S('data/sports/h2h.json', 'NBA head-to-head'), S('data/sports/prob.json', 'NBA model chances'), S('data/sports/prob_tickets.json', 'Model tickets'),
   S('data/sports/player_pages.json', 'Player pages'), S('data/sports/price_today.json', 'Kalshi prices today'), S('data/sports/value.json', 'Value tickets'),
