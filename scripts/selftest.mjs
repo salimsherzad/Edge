@@ -1490,7 +1490,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!js.includes('This part is NOT a prediction')) throw new Error('the position part must say it is not the prediction');
     const srv = fs.readFileSync('server/run.mjs', 'utf8'), rb = fs.readFileSync('scripts/robot.mjs', 'utf8'), lib = fs.readFileSync('scripts/brk_call.mjs', 'utf8');
     if (!srv.includes("import('../scripts/brk_call.mjs')") || !srv.includes('brk: brkBoard()') || !rb.includes('ask, why, t: now }') || /fetch\(|writeFile|demoOrder/.test(lib)) throw new Error('server board carries the call; the reader only reads');
-    if (!fs.readFileSync('index.html', 'utf8').includes('live15.js?v=1337') || !fs.readFileSync('live15.html', 'utf8').includes('live15.js?v=1337')) throw new Error('pages must load the new board script'); });
+    if (!fs.readFileSync('index.html', 'utf8').includes('live15.js?v=1351') || !fs.readFileSync('live15.html', 'utf8').includes('live15.js?v=1351')) throw new Error('pages must load the new board script'); });
   t('next-round call on the board: early look all round, frozen call, pre-open call for the open round, news line, record', () => {
     const R0 = 1798233300000, w = R0 / 1000, nxe = (W, d, g, r) => ({ w: W, d, g, mv: 0.6, rsi: 44, st15: -1, st60: 1, str: 0, vp: -0.3, zone: 1, why: 'medium move', r });
     const L = { kalshi: { lab: { open: [], closed: [] } }, nxLog: [nxe(w, -1, 'A', null)], nxNow: { ...nxe(w + 900, 1, 'B', null), t: R0 + 200e3, final: 0 }, nextCallSum: { n: 1148, rate: 0.51, last50: 0.56, A: { n: 121, won: 58 }, B: { n: 723, won: 367 }, C: { n: 304, won: 160 } } };
@@ -1580,7 +1580,7 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!h.includes('THE WHOLE MARKET IS RUNNING ▼ DOWN: 8 of 9 coins fell 3 rounds in a row') || !h.includes('do not chase the run') || !h.includes('right 3 of 5') || !h.includes('+3.1¢') || !h.includes(T.marketRunRounds + ' rounds like this')) throw new Error('run line on the board');
     Nx.COINS.forEach((x, i) => { cs[x.k].next.rd = i < 6 ? -1 : 0; }); if (mod.exports.allBox().includes('THE WHOLE MARKET')) throw new Error('6 coins is not a market run');
     nx.run = { w: end - 900, d: 1, n: 7 }; if (!mod.exports.allBox().includes('RUNNING ▲ UP: 7 of 9 coins rose 3 rounds in a row before this round')) throw new Error('run state of the running round');
-    if (!js.includes('data/next_run_test.json') || !fs.readFileSync('index.html', 'utf8').includes('live15.js?v=1337')) throw new Error('board loads the test file; cache tag bumped'); }); }
+    if (!js.includes('data/next_run_test.json') || !fs.readFileSync('index.html', 'utf8').includes('live15.js?v=1351')) throw new Error('board loads the test file; cache tag bumped'); }); }
 // v13.29 OUR CALL FOR COMMODITIES, FX AND RATES + the follow / split rule (scripts/calls15.mjs -> board.calls -> live15.js otherBox, splitLine).
 { const Cl = await import('./calls15.mjs');
   t('every-market calls: follow rule, split only with a real reason, no price = no call, frozen call graded, wired', () => {
@@ -1843,4 +1843,26 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const src = fs.readFileSync('scripts/nhl_price.mjs', 'utf8') + fs.readFileSync('scripts/nhl_price_lib.mjs', 'utf8'); if (/robot\.json|connect|process\.env|authorization|method:\s*'(POST|PUT|DELETE)'|portfolio|orders/i.test(src)) throw new Error('the price check must only read public prices');
     if (!fs.readFileSync('scripts/health_lib.mjs', 'utf8').includes("S('data/sports/nhl_price.json', 'NHL price check')")) throw new Error('not in the robot check');
     const app = fs.readFileSync('index.html', 'utf8'); if (!app.includes('function nhlPriceHTML()') || !app.includes("data/sports/nhl_price.json?t=") || !app.includes('Paper only: no order is sent. Not a tip.') || !app.includes('return nhlPriceHTML()')) throw new Error('app box missing'); }); }
+// v13.51 PRICE TEST OF THE COMMODITY / CURRENCY / RATE CALLS (research/calls15/test.mjs -> data/calls15_test.json -> live15.js priceLine).
+{ const CT = await import('../research/calls15/test.mjs'), L15 = require('../live15.js');
+  t('other-market calls price test: bar fixed, only seen candles, fee, wired, shown honestly', () => {
+    if (JSON.stringify(CT.BAR) !== JSON.stringify({ bets: 500, per: 0.01, thirds: 3, t: 3 }) || CT.DELAY !== 600 || CT.JUDGED.length !== 4) throw new Error('the bar / the 10-minute delay / the judged groups were fixed before the first result');
+    const c1 = []; for (let i = 0; i < 9000; i++) c1.push({ t: 1800000000 + i * 60, o: 100 + i, h: 101 + i, l: 99 + i, c: 100.5 + i, v: 1 });
+    const ag = (m, g) => { const o = new Map(); for (const b of m) { const k = Math.floor(b.t / g) * g, x = o.get(k); if (!x) o.set(k, { t: k, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v }); else { x.h = Math.max(x.h, b.h); x.l = Math.min(x.l, b.l); x.c = b.c; x.v += b.v; } } return [...o.values()]; };
+    const M = { c1, f15: ag(c1, 900), f60: ag(c1, 3600) }, seen = 1800000000 + 8000 * 60 + 400, V = CT.visible(M, seen), last = V.c1.at(-1);
+    if (last.t + 60 > seen || last.t + 120 <= seen) throw new Error('only candles closed by the reading time');
+    if (JSON.stringify(V.c15) !== JSON.stringify(ag(V.c1, 900)) || JSON.stringify(V.c60) !== JSON.stringify(ag(V.c1, 3600))) throw new Error('15-minute / hourly candles must equal the server\'s own build from the visible minutes');
+    if (CT.pack({ s: 'u', g: 'A' }) !== 'uA' || CT.pack({ s: 'd', g: 'B', sp: 1 }) !== 'dBs' || CT.pack({ s: 'u', g: 'F', f: 1 }) !== 'uFf' || CT.pack({ x: 'market shut' }) !== null) throw new Error('pack');
+    const B = []; for (let i = 0; i < 600; i++) B.push({ s: 1800000000 + i * 900, k: 'GOLD', cat: 'commodities', call: 'uA', up: i % 5 < 3 ? 1 : 0, ask: 0.5, bid: 0.48 });
+    const S = CT.stat(B, [20834, 20836]); if (S.bets !== 600 || S.hit !== 0.6 || Math.abs(S.per - (0.6 - 0.5 - 0.02)) > 1e-9 || !S.pass) throw new Error('stat: 60% at 50c with a 2c fee = +8c and passes');
+    const S2 = CT.stat(B, [20834, 20836], 1); if (S2.hit !== 0.4 || Math.abs(S2.price - 0.52) > 1e-9 || S2.pass) throw new Error('other side pays 1 - bid');
+    if (CT.stat(B.map(b => ({ ...b, ask: null })), [20834, 20836]).bets !== 0) throw new Error('no price = no bet counted');
+    const J = JSON.parse(fs.readFileSync('data/calls15_test.json', 'utf8')), A = J.groups['live · every call']; if (!A || !(A.bets > 5000) || !J.groups['fast · commodities'] || !Array.isArray(J.pass) || !J.words) throw new Error('result file incomplete');
+    for (const k of J.judged) if (J.groups[k].pass !== J.pass.includes(k)) throw new Error('pass list does not match the groups');
+    const V2 = CT.verdictOf(J); if (V2.words !== J.words) throw new Error('verdict words stale');
+    if (!J.pass.length && !/NOT PROVEN/.test(J.words)) throw new Error('a test that did not pass must say so');
+    const src = fs.readFileSync('research/calls15/test.mjs', 'utf8'); if (/robot\.json|connect|authorization|method:\s*'(POST|PUT|DELETE)'|portfolio|orders/i.test(src)) throw new Error('public reads only');
+    if (!J.pass.length && /calls15_test|priceLine/.test(fs.readFileSync('scripts/robot.mjs', 'utf8'))) throw new Error('calls that did not pass must not reach the robot\'s bets');
+    const h = L15.priceLine(J); if (!h.includes(J.pass.length ? 'PRICE TEST PASSED' : 'NO EDGE AS A BET') || !h.includes('minutes late') || L15.priceLine(null) !== '' || L15.priceLine({ groups: {} }) !== '') throw new Error('app line');
+    const wf = fs.readFileSync('.github/workflows/learn.yml', 'utf8'); if (!wf.includes('node research/calls15/test.mjs') || !fs.readFileSync('live15.js', 'utf8').includes('data/calls15_test.json')) throw new Error('not wired'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
