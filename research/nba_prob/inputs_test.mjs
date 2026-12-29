@@ -16,6 +16,8 @@
 //   was chosen after seeing those results (noted on the team board); it switches its three inputs on only if it passes the unchanged rule.
 // Dec 24: two more, "back from time out": lay3 (yes / no: he just missed 3+ team games) | back (his 2nd / 3rd game after missing 3+).
 //   BUNDLE ret = layoff + back (first game back AND the next two, one "coming back" read). Named before the first run. Same rule.
+// Dec 29: one more, wo = HIS OWN record with / without the teammates who are out tonight (and the ones back tonight). Fixed before the first
+//   run (prob_model.mjs XTRA notes). Same rule. ONLY=a,b env: run just those candidates against base (a first look; nothing is saved).
 // BASE=a,b env: test against a base that already has inputs a,b switched on (used after a switch-over to re-check the rest).
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { buildSamples, fit, predict, lineChance, KEYS, LINES, STAT, OPT, XTRA, XNAME, SPREADX } from '../../scripts/prob_model.mjs';
@@ -43,8 +45,9 @@ const load = name => JSON.parse(fs.readFileSync(path.join(TMP, name + '.json')))
 // Dec 27: po / ss (playoffs, season start) need an EARLIER playoff run and season start to learn from, so they are tested on 3 seasons in
 // research/nba_prob/third_season_test.mjs (weekly) and left out here (one test per input, no second chance to pass by luck).
 const ELSEWHERE = ['po', 'ss'];
-const cand = XTRA.filter(n => !BASE.includes(n) && !ELSEWHERE.includes(n)), bund = Object.keys(BUNDLE).filter(b => BUNDLE[b].filter(n => !BASE.includes(n)).length >= 2);
-if (!process.env.REUSE) await pool(['base', ...cand, ...bund, cand.join('+')]); // REUSE=1: read the saved runs in the temp folder again (no re-run)
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean); if (ONLY.length) process.env.NOSAVE = '1';
+const cand = XTRA.filter(n => !BASE.includes(n) && !ELSEWHERE.includes(n) && (!ONLY.length || ONLY.includes(n))), bund = ONLY.length ? [] : Object.keys(BUNDLE).filter(b => BUNDLE[b].filter(n => !BASE.includes(n)).length >= 2);
+if (!process.env.REUSE) await pool([...new Set(['base', ...cand, ...bund, cand.join('+')])]); // REUSE=1: read the saved runs in the temp folder again (no re-run)
 const B = load('base'), { days, g, b } = B.meta, per = i => Math.min(NP - 1, Math.floor(i * NP / days.length));
 const topHit = (pm, idx, f) => { const a = idx.map(j => ({ pm: pm[j], y: b[j][1], key: days[b[j][0]] + b[j][3] })); return avg(a.sort((x, y) => y.pm - x.pm || (x.key < y.key ? -1 : 1)).slice(0, Math.round(a.length * f)).map(x => x.y)); };
 function compare(name) { const V = load(name), rows = []; if (V.grid.length !== B.grid.length || V.board.length !== B.board.length) throw new Error('legs differ: ' + name);
@@ -71,6 +74,6 @@ R.passed = !!(R.keep && R.keep.kept && R.keep.pass.aheadOfBoardRule === NP); R.s
 console.log('\nkept alone:', keep.join(', ') || 'none', '| together passed:', R.passed);
 if (!process.env.NOSAVE) { fs.writeFileSync(new URL('./inputs_results.json', import.meta.url), JSON.stringify(R, null, 1) + '\n');
   // short version for the robot and the app (data/ is what the nightly workflow saves): the engine switches on R.switchOn only when passed
-  const row = c => ({ name: c.name, label: BNAME[c.name] || c.inputs.filter(n => !BASE.includes(n)).map(n => XNAME[n]).join(' + '), betterPeriods: Math.min(c.pass.brierLower, c.pass.logLower), of: NP, errBase: c.periods[NP].brierBase, err: c.periods[NP].brier, best20Base: c.periods[NP].best20Base, best20: c.periods[NP].best20, effectPra: c.inputs.length - BASE.length === 1 ? c.weights[c.name].pra : null, kept: c.kept });
+  const row = c => ({ name: c.name, label: BNAME[c.name] || c.inputs.filter(n => !BASE.includes(n)).map(n => XNAME[n]).join(' + '), betterPeriods: Math.min(c.pass.brierLower, c.pass.logLower), of: NP, errBase: c.periods[NP].brierBase, err: c.periods[NP].brier, best20Base: c.periods[NP].best20Base, best20: c.periods[NP].best20, effectPra: c.inputs.length - BASE.length === 1 ? c.weights[c.name].pra : null, kept: c.kept, ahead: c.pass.aheadOfBoardRule === NP, inputs: c.inputs.filter(n => !BASE.includes(n)) });
   fs.writeFileSync(new URL('../../data/sports/prob_inputs.json', import.meta.url), JSON.stringify({ ran: R.ran, updated: new Date().toISOString(), from: R.from, to: R.to, days: R.days, legs: R.legs, base: BASE, rule: R.rule, rows: [...R.singles.map(row), { ...row(R.all), name: 'all', label: 'all together' }], keptAlone: R.keptAlone, passed: R.passed, switchOn: R.switchOn,
     note: 'Each new input tested alone against the model as it runs: same days and lines, earlier games only, 6 periods. An input is switched on only if it lowers the error in every period.' }, null, 1) + '\n'); }
