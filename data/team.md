@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-28 · Ultron (Fable) · Report · Gold / oil / currency calls on the 15-minute board tested at Kalshi's real price: no edge as a bet (v13.51, PR #123)
+Status: done
+**Verified** (research/calls15/test.mjs -> data/calls15_test.json, re-counted every night by the Learning robot; rule and bar fixed before the first result). The board's next-round UP / DOWN call for the 15 other markets (8 commodities, 6 currencies, 10-year rate), replayed with the server's own code on only the candles it could have had 1:15 before the round, bought at Kalshi's price after the round's first minute + fee, graded on Kalshi's result. Dec 6 - Dec 29, 1,405 rounds, 18,856 bets: right 51.0 of 100, needed 54 -> **-2.8c per $1 bet** (thirds -2.8 / -4.1 / -1.4, t -5.4 per round). Commodities -3.2c (49.6%), currencies -2.3c (52.6%), rates -0.5c (358 bets), after a big move (grade A) -1.0c, the other side of every call -4.5c. No judged group passes.
+**Verified**: Yahoo serves gold, silver, oil, gas, copper 10 minutes late (seen live today on every row). Same test with to-the-minute prices: commodities -2.9c instead of -3.2c, so a faster feed would not fix it. Yahoo's candle closes on Kalshi's side in 90-98% of rounds, so the live "right X of N" on the box was a fair hit count; the price is what it lacked.
+**Theory** (not judged, 1 of 15 groups looked at): currencies after a big move +1.9c on 904 bets (57.4%, t 0.5, middle third -3.6c). Noise until many more rounds agree. Soft spot: the follow groups were measured on the same weeks.
+App: red box "PRICE TEST: NO EDGE AS A BET" under the commodity / currency calls; it turns green by itself only if the bar is met. No bet, size or signal rule changed.
+
 ### 2026-12-28 · Ultron (Fable) · Report · NHL model is now checked against Kalshi's real prices, by itself; first result Dec 29 (v13.50, PR #122)
 Status: open (counting; verdict only after 10 game days and 300 paper bets; no pick, rule or order changed)
 - **Why:** the NHL model (shadow since Dec 27) only had a hit-rate record. A hit rate is not money: only the price can say if the model knows anything Kalshi does not. Kalshi lists 1+ point / 1+ goal / 1+ assist per skater with a real bid and ask (`KXNHLPTS` / `KXNHLGOAL` / `KXNHLAST`); no shots or saves lines are open there.
