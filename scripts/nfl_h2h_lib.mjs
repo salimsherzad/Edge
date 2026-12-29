@@ -62,3 +62,6 @@ export function measure(games, minN = 40) { const acc = {}, add = (role, cond, s
   return rows; }
 export const verdictOf = (seasons, same, pct) => (seasons >= 3 && Math.abs(pct) >= 2 && same === seasons ? 'holds' : seasons >= 3 && Math.abs(pct) >= 2 && same === seasons - 1 ? 'leans' : 'no');
 export const measuredFor = (rows, role, cond) => (rows || []).find(x => x.role === (role === 'QB' ? 'QB' : role === 'RB' ? 'RB' : 'REC') && x.cond === cond) || null;
+// The week after (season type, week): regular season 1-18 (type 2), then the playoffs (type 3: rounds 1, 2, 3, then 5 = Super Bowl;
+// 4 is the Pro Bowl). null = nothing to roll to (pre-season, off-season, after the Super Bowl): ESPN's own scoreboard decides then.
+export const nextWeek = (stype, week) => (stype === 2 ? (week >= 1 && week < 18 ? [2, week + 1] : week === 18 ? [3, 1] : null) : stype === 3 ? (week >= 1 && week < 3 ? [3, week + 1] : week === 3 ? [3, 5] : null) : null);
