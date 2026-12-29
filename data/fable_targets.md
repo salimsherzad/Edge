@@ -746,7 +746,7 @@
      PRA 83-92% of expected in the weak spots, 100% in 2025-26 regular season, 92% this season).
   3. More inputs, keep only what improves history_test: real game total and spread (ESPN pickcenter) instead of the team-strength stand-in,
      confirmed starters, due-down / bounce-back after a big or bad game, reasons from data/sports/why.json, injury exits as a separate risk.
-  4. Re-run the ticket test (research/nba_prob/tickets_test.mjs) over the full season with allRows (it still uses this season only).
+  4. DONE (seen Dec 29): the ticket test has run on the full season with allRows since v12.73 (Dec 19); this line was stale.
   5. Keep checking prob_ledger.json fresh days (needs 10 days, both halves, before any switch-over).
 
 ## T2 Automatic best tickets from the engine
@@ -894,6 +894,25 @@
   book_anchor_lib; keep the 'priced' archive on the raw model chance so price_study / price_blend stay comparable). If the day-10 check
   shows it clearly behind, do nothing: it drops itself at day 30. Do NOT change TOP / BANDS / RULE / FRESH_FROM (a new number = a new id).
   Add L('data/sports/book_pick.json') to the robot check (health_lib PARTS) once it has run a week.
+- DONE Dec 29 (v13.52, PR #124): NFL PRICE CHECK (was the NHL price check's idea "the same check for the NFL") + NFL WEEK ROLL-OVER (T4). PAPER / SHADOW.
+  scripts/nfl_price_lib.mjs + nfl_price.mjs (sports.yml right after nfl_prob, timeout 150, ~3 s; reads data/sports/nfl_prob_ledger.json open = the
+  model's last look) -> data/sports/nfl_price.json (week{games, markets, byStat, value, list}, record, last) + nfl_price_ledger.json (open{game}: rows
+  [id, name, team, stat, model chance, ask, bid, ticker, target]; days). Kalshi series: KXNFLPASSYDS / PASSTDS / PASSCOMP / RSHYDS / RSHATT / REC /
+  RECYDS ("N+" = floor_strike N - 0.5, strike_type greater, title must say the same N). Only targets the model scores (nfl_prob_lib LINES) are paired.
+  RULES = the NHL check's, IMPORTED from nhl_price_lib (V5 / V10 / ALL, bar 10 game days + 300 V5 bets, per-bet > 0, t >= 2 by day, both halves),
+  fixed Dec 29 before the first graded day; graded by Kalshi's own result, void = fair-price settlement. resultsFor is imported from nhl_price.mjs.
+  First run: 3 of 16 games listed on Kalshi (Thursday + Saturday), 136 markets (cyd 64, ryd 26, pyd 18, rec 14, ptd 12, car 2), model minus
+  mid -1.1 points on average, 15 gaps of 5+ (runners YES, Daniels / Burrow / McConkey NO). NOT paired: touchdown (KXNFLANYTD had no open market on
+  Dec 29: format unverified, do not guess it), completions mostly (Kalshi lists 16 / 21 / 26 / 31, the model 18 / 20 / 22), carries partly.
+  WEEK ROLL-OVER: nfl_h2h.mjs read ESPN's plain scoreboard, which stays on the finished week until Tue / Wed (NFL tab + model empty after Monday
+  night). Now: no game pre / in -> reads nfl_h2h_lib nextWeek(stype, week) (2:1-17 -> +1, 2:18 -> 3:1, 3:1-2 -> +1, 3:3 -> 3:5); cards use
+  showType / showWeek, box top-up keeps the finished week. Seen: week 17, 16 games, 208 players with chances.
+  App: Sports > NFL > "Model vs Kalshi price · NFL" (nflPriceHTML, NFLK). Robot check watches nfl_price.json. Selftest 377.
+  NEXT check: nfl_price.json 'updated' moves with every sports run; week.games grows to ~16 as Kalshi lists Sunday's games (week.modelGames = 16);
+  first graded day = Dec 31 (BAL @ CIN), on Jan 1 morning: record.days = 1, ~50 markets; if days stay 0 look at waitingForResults. A Sunday is ONE
+  day with ~13 games. About 9 game days are left this season incl. playoffs: the bar (10 days) may only be reached next September; say so, do not
+  lower it. Ideas (each its own fixed rule): model chance at EVERY Kalshi target (needs the count / yard curve checked at those targets in
+  research/nfl_prob/test.mjs first); touchdown markets once one is open and its format is read; do NOT change RULES / BAR / SERIES matching.
 - NEXT (in order):
   1. Check Dec 13 graded: data/sports/prob_prices/2026-12-13.json.gz exists (~1,000+ rows with "got"), record.priced buckets jumped by
      hundreds of legs, record.veto n up; today.priceSrc = "all Kalshi lines" (if "value legs only": kalshi_props.json was stale or missing).
@@ -1384,3 +1403,4 @@
 - Dec 28 (3rd run, 18:14 UTC): alive (kalshi_flow 18:14 UTC, robot.json 18:08 UTC, sports robot 17:40 UTC OK: h2h + prob + nhl_prob + nhl_goalie + nfl_prob + tickets for Dec 28 (4 NBA games), news 17:59 UTC, health.json 17:59 UTC open = only Vision, selftest PASS 355 after). Learning robot: GitHub's timer had NOT started today's run by 18:22 UTC (it came 15:45-16:56 UTC on the 5 days before; cron says 09:23), so cb_premium / funding_ext / xs_mom still carry yesterday's or this morning's stamp; the server watchdog starts one 26 h after the last good run (16:21 UTC Dec 27 -> from 18:21 UTC, checks every 30 min): CHECK NEXT RUN that a learn run finished today and cb_premium.json ledger.days has 2026-12-29 after the next night. Hour lab 134 of 150 hours (HG3 -3.5c, HG5 -0.7c; verdict ~Dec 29). Open PRs #2 / #6 / #7 old, left. Did T2: sportsbook-counted picks test BP1 (v13.49, PR #121, see T2). Next run: learn-run check first; then T3 (hour lab verdict at 150 hours, MG) or T0 upkeep; board check test 2 earliest ~Dec 30; NOT T2 again unless broken.
 - Dec 28 (4th run, 22:14 UTC): all alive (kalshi_flow 22:13 UTC, robot.json 21:59 UTC, sports robot 21:45 UTC OK: h2h + prob + nhl_prob for Dec 28, news 21:55 UTC, learn runs 18:32 + 20:09 UTC OK so cb_premium.json 20:35 UTC (ledger.days still empty: first day Dec 29), health open = only Vision (bridge still failing: Salim's OpenAI account), selftest PASS 359 before / 365 after). Hour lab 137 of 150 hours (-2.9c ask / -2.4c bid: no edge so far, verdict ~Dec 29). Open PRs #2 / #6 / #7 old, left. Did T0 + T2: NHL price check vs Kalshi (v13.50, PR #122, see T0). Next run: check nhl_price record.days = 1 and cb_premium ledger has 2026-12-29; then T3 (hour lab verdict at 150 hours) or the NFL price check (same shape; NFL games Thursday-Monday); board check test 2 ~Dec 30.
 - Dec 28 (5th run, 02:14 UTC Dec 29): all alive (kalshi_flow 02:13 UTC, robot.json 02:05 UTC, sports robot 01:39 UTC OK: h2h + prob + nhl_prob + book_pick + nhl_price for Dec 28 (4 NBA games), news 02:11 UTC, health.json open = only Vision, selftest PASS 366 before / 367 after). nhl_price record.days still 0 and cb_premium ledger still empty (both first fill Dec 29: check next run). Hour lab 141 of 150 hours (HG3 -3.3c t -2.4, HG5 -1.0c, HMG -2.3c: verdict comes by itself ~11:00 UTC Dec 29). Open PRs #2 / #6 / #7 old, left. Did T8 + T3: price test of the commodity / currency / rate calls (v13.51, PR #123, see T8): no edge. Next run: read lead_hour.json verdict at 150 hours (report it; if nothing PROVEN the hour lab keeps counting, no new ids from this data); nhl_price days = 1; calls15_test.json re-made by the learn run; then the NFL price check (games Thursday) or T1 item 4 (ticket test on allRows).
+- Dec 29 (1st run, 06:14 UTC): all alive (kalshi_flow 06:13 UTC, robot.json 06:02 UTC, sports robot 04:38 UTC OK: h2h + prob for Dec 28 (Dec 29 game day not started), news 05:42 UTC, health.json open = only Vision, selftest PASS 367 before / 377 after). board_check day 7 of 10 (237 picks), book_anchor slide 6 of 6 days 'testing', last1 trial day 4 (behind, t -5.2), prob stage 'passed' 16 days. Found: NFL tab empty since Monday night (ESPN still on week 16) -> fixed with the roll-over. Did T2 + T4: NFL price check (v13.52, PR #124, see T2). Open PRs #2 / #6 / #7 old, left. Next run: lead_hour.json verdict at 150 hours (~11:00 UTC; report it, no new ids from this data); nhl_price record.days = 1 and cb_premium ledger has Dec 29; nfl_price.json written by the robot (week.games >= 3); then T1 or T3 (not T2 again): e.g. T3 NEXT 5 (forward record per confluence for the Coinbase robot) or the T1 'role just changed' input with a fixed rule.

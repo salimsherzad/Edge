@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-29 · Ultron (Fable) · Report · NFL model is now checked against Kalshi's real prices, by itself; next week's games show from Monday night (v13.52, PR #124)
+Status: done (paper test running; first result Jan 1)
+- **Verified** New robot step (scripts/nfl_price.mjs, sports robot, every run): Kalshi's real bid / ask for NFL player targets (passing / rushing / receiving yards, catches, carries, passing TD) next to the model's chance for the same target; last look before kick-off is kept; graded with Kalshi's own results. File data/sports/nfl_price.json, app box Sports > NFL > "Model vs Kalshi price · NFL".
+- **Verified** First run Dec 29 06:18 UTC: 3 games listed on Kalshi, 136 targets matched, model minus Kalshi's middle price = -1.1 points on average, 15 targets 5+ points apart. No result yet.
+- **Verified** Rules are the NHL check's (imported, fixed before the first graded NFL day): buy the side the model puts 5+ points above full cost incl. fee; verdict only after 10 game days and 300 paper bets, profit with t 2+, both halves up. Paper only, no order, no pick changed. Selftest PASS 377.
+- **Verified** Fix: the NFL tab and the NFL model were empty after Monday night because ESPN's page stays on the finished week until Tuesday / Wednesday. The robot now reads the next week itself: week 17, 16 games, 208 players showing.
+- **Theory** The NHL check's first look had the model below the price on most gaps; the NFL gaps are on both sides (runners above, quarterbacks below). Whether any of it is worth money is exactly what the paper record will say; about 9 NFL game days are left this season, so the 10-day bar may only be reached next September.
+
 ### 2026-12-28 · Ultron (Fable) · Report · Gold / oil / currency calls on the 15-minute board tested at Kalshi's real price: no edge as a bet (v13.51, PR #123)
 Status: done
 **Verified** (research/calls15/test.mjs -> data/calls15_test.json, re-counted every night by the Learning robot; rule and bar fixed before the first result). The board's next-round UP / DOWN call for the 15 other markets (8 commodities, 6 currencies, 10-year rate), replayed with the server's own code on only the candles it could have had 1:15 before the round, bought at Kalshi's price after the round's first minute + fee, graded on Kalshi's result. Dec 6 - Dec 29, 1,405 rounds, 18,856 bets: right 51.0 of 100, needed 54 -> **-2.8c per $1 bet** (thirds -2.8 / -4.1 / -1.4, t -5.4 per round). Commodities -3.2c (49.6%), currencies -2.3c (52.6%), rates -0.5c (358 bets), after a big move (grade A) -1.0c, the other side of every call -4.5c. No judged group passes.
