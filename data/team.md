@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-29 · Ultron (Fable) · Report · Player model: first new input to pass the past test alone: his own games with / without the teammates who are out (v13.54, PR #125)
+Status: done (on trial from Dec 30; no chance changed)
+- **Verified** (research/nba_prob/inputs_test.mjs, rule fixed before the first run, 235 game days Dec 1 2025 - Dec 28 2026, 596,941 lines, 6 periods, earlier games only): error lower in 6 of 6 periods, 0.17024 -> 0.16962 (log 0.51144 -> 0.50986); best 20% of board legs 82.9% -> 83.2% (counting rule 74.0%); lines called 80-90% hit 85.3%. Best input before it: 0.17015 (last1), layoff 5 of 6.
+- **Verified**: nothing live changed. A past-test pass only starts a new-days trial (same fixed bar, checks at 10 / 20 / 30 / 45 / 60 game days). Trials now run side by side (up to 3), so it does not wait behind last1 (5 days, better on 0 of 5, t -6.4). Dry run: both trials saved 213 of 213 players. Selftest 379.
+- **Verified** (data/lead_hour.json on 'live', 150 hours, Dec 22 - Dec 29): the 1-hour Bitcoin leader-gap test lost. Paying the ask -3.0c per $1 (1,257 bets, t -2.22, dropped by itself), bigger gap -0.9c, resting orders -1.7c (1,003 fills). No edge.
+- **Theory**: the past test knows who really sat out; live the robot only has the injury report. The trial on new days is what tells whether the gain survives that. It is a small accuracy step (+0.3 points on the best picks), not a price edge.
+
 ### 2026-12-29 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:34Z):** Coinbase practice **$632.65** from $500, 79 trades, 47 won (59%). Crowd 28 / 12 won, **+$139.22** (the Crowd long from 48,493 closed on the flip at 48,563, +$0.81); new Crowd SHORT open from 48,563, stop 49,074. Zone 24 / 16 (67%), -$67.47, retired. Kalshi main 32 / 10, -$143.17 (watch only). Robot check: 6 of 7 running, only Vision red.
 - **Shipped (v13.53):** robot-check fix: the Kalshi 1-hour lab limit 20 -> 95 min (44 false alarms in 4 days, none real). Crowd card lists today's rejected test.
