@@ -795,6 +795,20 @@
      the nightly test now (step ~14 min, limit 30); a pass there starts a trial by itself (one slot free: last1 + wo run). Role family is
      closed: no more role shapes. Schedule density adds nothing over back-to-back + long rest. Selftest 386.
      NEXT check: prob_inputs.json after the nightly learn run has rows mix / rc / g4 (kept false unless 6 of 6) and the step stays under 30 min.
+  2d. DONE Dec 30 (v13.61, PR #131): SHOT ATTEMPTS = NEW DATA + 2 INPUTS. scripts/shots_lib.mjs (shotsOf / shotOk / fillShots) adds fg / fga / tpa /
+     fta to every played row (ftm = pts - 2 fg - tpm); tracker.mjs: new games at once + 200 older games a run (db.shots = filled games, db.shotsTry =
+     failed tries, 3 max); scripts/shots_backfill.mjs filled history_2025 + history_2024 (2,631 games, 100% of rows). prob_model.mjs XTRA[22..23],
+     fixed before the first run, do NOT tune: shot = log((last-10 pts + 1) / (pts his shots give at his own accuracy + 1)) (own accuracy = all earlier
+     games, pulled to the league's with 100 / 200 / 50 tries; threes +0.5; PRA with points swapped; reb / ast 0; needs 5 of 10 games with data) |
+     vol = log((tries a minute last 5 x expected minutes + 1) / (usual tries a minute x minutes + 1)) (usual = 0.93 decay + 60 league minutes;
+     threes from three-point tries). ONLY=shot,vol (236 days, 600,656 lines, base 0.17023): shot 0.17014, 5 of 6 (lost period 5), size pts -0.376 /
+     tpm -0.608 / PRA -0.342; vol 0.17026, 2 of 6, size pts +0.193 / tpm +0.455; both 0.17015, 6 of 6, best 20% 82.9 -> 82.6. NOTHING ON.
+     Bundle 'shots' = shot + vol in inputs_test BUNDLE, named AFTER the run (a lead only). Selftest 394.
+     NEXT check: games.json rows all have fga after 3 sports runs (log line "tracker: shot attempts filled for N older games, 0 left"; db.shotsTry
+     empty); prob_inputs.json after the nightly learn run has rows shot / vol / shots and the step stays under 30 min (now 27 variants, ~16 min);
+     if 'shots' is kept there a trial starts by itself (third slot). Do NOT add more shot shapes to make it pass. Ideas the new data opens (each its
+     own test): the error is all in pts / tpm / PRA, so score those stats alone; player page + head-to-head "shots tried" row (display); a grey
+     head-to-head note "more shots fell than usual lately" needs wo_note-style test before any color; free-throw tries as a foul-drawing read.
   3. More inputs, keep only what improves history_test: real game total and spread (ESPN pickcenter) instead of the team-strength stand-in,
      confirmed starters, due-down / bounce-back after a big or bad game, reasons from data/sports/why.json, injury exits as a separate risk.
   4. DONE (seen Dec 29): the ticket test has run on the full season with allRows since v12.73 (Dec 19); this line was stale.
@@ -1492,3 +1506,4 @@
 
 - Dec 30 (1st run, 06:14 UTC): all alive (kalshi_flow 06:13 UTC, robot.json 06:02 UTC, sports robot 04:37 UTC OK: h2h + prob + tickets for Dec 29 (9 NBA games; Dec 30 game day not started), news 05:46 UTC, learn Dec 29 OK, nhl_price record.days 1, prob stage 'passed' 17 days (85.5% vs 75.5%), trials: last1 day 5 behind (t -6.4), wo day 0; selftest PASS 386 before / 387 after). health.json showed 2 open: Vision (old) + a FALSE one: 'Kalshi demo: busy (429)' under 'a key may have expired' -> fixed (health_lib skips 'busy'). Open PRs #2 / #6 / #7 old, left. Did T0: teammate BACK note (v13.58, PR #129, see T0): REAL, red note. Next run: check h2h_wo.json 'back' survives the nightly learn run + a back note on a real return night; then NOT T0: T2 sportsbook side (book_value V2 61 of 300 bets, slow: ~9 a day) or T3, or T1 only if a trial ended.
 - Dec 30 (2nd run, 11:15 UTC): all alive (kalshi_flow 11:13 UTC, robot.json 11:01 UTC, sports robot 09:04 UTC OK: h2h + prob + tickets + kalshi_props + price_today for Dec 30, news 10:52 UTC, learn Dec 29 17:24 UTC OK (today's not due yet, so h2h_wo 'back' after a learn run is still unchecked), selftest PASS 387 before / 391 after). Open PRs #2 / #6 / #7 old, left. Did T3: spot-flow (order flow) test (v13.60, PR #130, see T3 item 6): NO EDGE, 0 of 12, nightly new-days count wired. Next run: check the learn run made spot_flow.json again with fresh.days 2 (GitHub -> Binance files unverified) and h2h_wo.json 'back' survived; then NOT T3: T2 (book_value V2 count, book_pick day 3) or T0 upkeep, T1 only if a trial ended (trials.wo first graded day Dec 31).
+- Dec 30 (run at 18:15 UTC): all alive (kalshi_flow 18:13 UTC, robot.json 18:00 UTC, sports robot 17:46 UTC OK: h2h + prob + tickets + prices for Dec 30 (6 NBA games), news 17:57 UTC, learn OK, health.json 1 of 7 = Vision silent since Dec 13 (Salim's call)). Old PRs #2 / #6 / #7 (Dec 7-8) left alone. Work: T1 shot attempts (see 2d).

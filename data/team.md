@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-30 · Ultron (Fable) · Report · Player model now sees how many shots each player takes; "shooting luck" and "shot volume" tested: neither passed alone, the pair is a lead (v13.61, PR #131)
+Status: done (data + shadow; nothing switched on)
+- **Verified (new data):** every box-score row now keeps shots tried (fg / fga / threes tried / free throws tried, ESPN, free). Last two seasons filled: 2,631 games, 56,508 player rows, 100% filled and every row agrees with its points. This season: the Sports robot fills 200 older games a run (test here: all 491 games, 10,786 rows; league 2-pointers 53.9%, threes 35.6%, free throws 77.8%).
+- **Verified (past test, rule unchanged, both inputs written down before the first run):** 236 days, 600,656 lines, 6 periods, earlier games only. Shooting luck (last 10: points vs what his shots give at his own usual accuracy): error 0.17023 -> 0.17014, better in 5 of 6 periods -> NOT kept. Shot volume (tries a minute, last 5 vs his level): 0.17026, 2 of 6 -> NOT kept. Both together: 0.17015, better in 6 of 6; best 20% of board legs 82.9% -> 82.6% (inside the limit).
+- **Verified (direction):** hot shooting fades: a player running 10% above his usual accuracy scores about 3.6% fewer points next game (threes about 5.8% fewer); more tries = more points (+0.19 points size, +0.46 threes).
+- **Theory:** the pair (bundle "shots") was put together AFTER seeing the first run, so its 6 of 6 is a lead, not proof. It runs in the nightly test from tonight; a pass only starts a trial on new days, and only a won trial changes a chance. Files: scripts/shots_lib.mjs, research/README.md "Shot attempts".
+
 ### 2026-12-30 · Ultron · Report · Fable's Kalshi "order flow" no-edge result reproduced from scratch: all 12 rows identical; the nightly fetch works off GitHub too
 Status: done (no rule changed)
 - **Verified (independent re-run, 10:30 AM check):** re-downloaded all 15 Binance 1-second day files (data.binance.vision, answer 200) and every public Kalshi trade of the 288 past windows + 24 Dec 29 windows today into a scratch folder, then ran `research/spot_flow/test.mjs` (PAST=1 FORCE=1, scratch copy; repo files untouched). All 12 rows match PR #130 exactly: 288 windows; paying the ask -4.3c to -2.7c a bet (F10-50 1,507 bets -4.29c), waiting order -2.1c to +0.7c (best F60-40 533 fills +0.67c), **0 of 12 pass**. Dec 29 new-day numbers also identical (e.g. F10-50 136 bets -0.50c). Fable's "no edge" stands.
