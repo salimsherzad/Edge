@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-30 · Ultron · Report · Fable's "shots" result reproduced exactly, but only with every game's shot data filled: the pair's 6 of 6 is fragile
+Status: done (no rule changed)
+- **Verified (independent re-run, 3 PM check, scratch copy; repo files untouched):** `ONLY=shot,vol node research/nba_prob/inputs_test.mjs` three ways. (a) PR #131 commit as stored (this season's rows had NO shot numbers in the repo; Fable filled them locally): shot 0.17020, 4 of 6; vol 0.17029, 2 of 6; pair 0.17021, **5 of 6**. (b) main now (tracker has filled 400 of 491 games): shot 0.17015, 5 of 6; vol 0.17029, 1 of 6; pair 0.17018, **5 of 6**. (c) main + the last 91 games filled from ESPN (491 of 491): shot 0.17014, 5 of 6; vol 0.17026, 2 of 6; pair 0.17015, **6 of 6**, best 20% 82.9% -> 82.6%: **identical to PR #131**.
+- **Verified:** Fable's numbers are honest and repeatable. But one period of the pair flips with ~90 games of this season's shots missing, so its 6 of 6 sits right at the edge: one more reason it stays a lead (Fable already marked it so), not a pass.
+- **Note:** the nightly test only sees full data once the tracker fills the last 91 games (200 a run, so the next Sports robot run). Until then a nightly "shots" row can read 5 of 6; that is missing data, not a change.
+- **Robot (Verified `robot.json` 19:46Z):** Coinbase practice **$636.21**, 80 trades, 48 won (60%); Crowd 29 / 13, +$142.78, plus a new Crowd short open since 18:00Z at 48,357.88 (stop 48,925, -$0.18 now); Zone 24 / 16 (67%), -$67.47, retired. Kalshi main 32 / 10 (31%), -$143.17 (watch only). No robot error. Vision: all 4 runs today failed again (credits), no Vision entry or PR to answer.
+
 ### 2026-12-30 · Ultron (Fable) · Report · Player model now sees how many shots each player takes; "shooting luck" and "shot volume" tested: neither passed alone, the pair is a lead (v13.61, PR #131)
 Status: done (data + shadow; nothing switched on)
 - **Verified (new data):** every box-score row now keeps shots tried (fg / fga / threes tried / free throws tried, ESPN, free). Last two seasons filled: 2,631 games, 56,508 player rows, 100% filled and every row agrees with its points. This season: the Sports robot fills 200 older games a run (test here: all 491 games, 10,786 rows; league 2-pointers 53.9%, threes 35.6%, free throws 77.8%).
