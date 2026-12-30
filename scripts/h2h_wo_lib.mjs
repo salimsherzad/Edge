@@ -7,7 +7,7 @@
 //   - games = the player's games for THIS team in THIS season, from the teammate's first game for the team on, before tonight (last 40).
 //   - WITH = games the teammate also played; WITHOUT = games the teammate has no box-score row. Needs 5+ WITH and 3+ WITHOUT.
 //   - GAP = (points + rebounds + assists per game WITHOUT) / (the same WITH) - 1. MORE = +15% or more, LESS = -15% or less.
-export const MINW = 5, MINWO = 3, CUT = 0.15, LAST = 40, FRESH = 2;
+export const MINW = 5, MINWO = 3, CUT = 0.15, LAST = 40, FRESH = 2, BACKLONG = 3; // BACKLONG (Dec 30): a teammate's return counts as 'long' after 3+ missed games
 const r1 = x => +x.toFixed(1);
 export const seasonOf = d => { const y = +d.slice(0, 4), m = +d.slice(5, 7); return m >= 8 ? y + 1 : y; };
 // index of box-score rows (played rows only): each player's games per team and season in date order, and who played each team game
@@ -36,3 +36,16 @@ export function woNote(WJ, name, sp, missed) { const v = WJ && WJ.verdict, ok = 
   else if (sp.side > 0) { d = 1; tail = `${pct}% more without him. In past games players like this did ${sg(WJ.fresh.more.vsOwn)} over their usual on such nights (tested${v === 'leans' ? ', not in every period' : ''})`; }
   else tail = `${pct}% less without him: no extra lift expected, but no drop either (tested)`;
   return { s: `${head} → ${tail}`, d }; }
+// TEAMMATE BACK TONIGHT (Dec 30): the other direction. The teammate missed the team's last 'missed' games and is not Out / Doubtful tonight.
+// RED only when the nightly test (WJ.back) found it real (or leaning), he missed 3+ games (BACKLONG: the player's last 10 then hold games
+// without him), the player did 15%+ MORE without him, and that group finished under its own last-10 in past games. Everything else is grey.
+export function woBackNote(WJ, name, sp, missed, status = null) { const B = WJ && WJ.back, v = B && B.verdict, vs = B && B.long && B.long.more && B.long.more.vsOwn, ok = (v === 'real' || v === 'leans') && typeof vs === 'number' && vs < 0, long = missed != null && missed >= BACKLONG;
+  const head = `${name} is back tonight after missing ${missed} game${missed === 1 ? '' : 's'} (${status ? `listed ${status}: ` : ''}if he plays). With him this season (${sp.w.n} games): ${sp.w.pts} pts, ${sp.w.reb} reb, ${sp.w.ast} ast in ${Math.round(sp.w.min)} min. Without him (${sp.wo.n} games): ${sp.wo.pts} / ${sp.wo.reb} / ${sp.wo.ast} in ${Math.round(sp.wo.min)} min`;
+  const pct = Math.round(Math.abs(sp.gap) * 100); let tail, d = 0;
+  if (!sp.side) tail = 'about the same either way';
+  else if (sp.side < 0) tail = `${pct}% less without him: his return did not lower players like this in past games (tested)`;
+  else if (!long) tail = `${pct}% more without him; he missed only ${missed} game${missed === 1 ? '' : 's'}, so his recent numbers are mostly with him already`;
+  else if (!ok) tail = `${pct}% more without him, and his recent games were without him (a drop tonight was not proven in past games, tested)`;
+  else { d = -1; tail = `${pct}% more without him, and his last games were without him, so his recent numbers look better than tonight will. When such a teammate returned, players like this did ${sg(vs)} against their last 10 (past games, tested${v === 'leans' ? ', not in every period' : ''})`; }
+  return { s: `${head} → ${tail}`, d }; }
+

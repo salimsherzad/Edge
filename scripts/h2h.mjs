@@ -15,7 +15,7 @@ import { readJSON, writeJSON, getJSON, sleep } from './lib.mjs';
 import { unproven } from './h2h_factors_lib.mjs';
 import { restNote } from '../research/nba_h2h/rest_test.mjs';
 import { noteOf, sgn } from '../research/nba_h2h/notes_test.mjs';
-import { woIndex, woSplit, woNote } from './h2h_wo_lib.mjs';
+import { woIndex, woSplit, woNote, woBackNote, BACKLONG } from './h2h_wo_lib.mjs';
 const WJ = readJSON('data/sports/h2h_wo.json', null); // nightly with / without test: may a player's own gap without a teammate be colored green
 const RJ = readJSON('data/sports/h2h_rest.json', null); // nightly rest test: how often regulars sit the second night of a back-to-back, each player's own record
 const NJ = readJSON('data/sports/h2h_notes.json', null); // nightly notes test: what really happened in past games when a note like "X out -> more shots" fired
@@ -96,7 +96,9 @@ for (const ev of (sb && sb.events) || []) {
   for (const e of s0) { if (series.length >= 5) break; if (!e.t.includes(sides[1].id)) continue; const b = await box(e.id); if (!b) continue; const T = Object.values(b.teams); series.push({ d: b.d, score: T.map(t => `${t.a} ${t.s}`).join(' - '), win: (T.find(t => t.w) || {}).a }); }
   // who is out tonight, with their usual role (from their last 5 games), so teammates' notes can say what the absence means for them
   const outs = side => side.players.filter(p => p.status && /out|doubtful/i.test(p.status)).map(p => { const r = recentOf(p.name).slice(0, 5); return r.length && avg(r, 'min') >= 18 ? { name: p.name, pos: pg(p.pos), role: most(r.map(x => x.role)).top, pts: avg(r, 'pts'), reb: avg(r, 'reb'), ast: avg(r, 'ast'), min: avg(r, 'min'), missed: r[0].tm === side.abbr ? [...(teamDates.get(side.abbr) || [])].filter(d => d > r[0].d).length : null } : null; }).filter(Boolean);
-  for (const S of sides) { const O = sides.find(x => x !== S), mineOut = outs(S), theirOut = outs(O), b2b = (teamDates.get(S.abbr) || new Set()).has(yday);
+  // who is BACK tonight (Dec 30): a regular (18+ min over his last 5) whose last game was for this team, who missed the team's last 3-20 games and is not Out / Doubtful now
+  const backs = side => { const td = [...(teamDates.get(side.abbr) || [])]; return side.players.filter(p => !(p.status && /out|doubtful/i.test(p.status))).map(p => { const r = recentOf(p.name).slice(0, 5); if (!r.length || r[0].tm !== side.abbr || avg(r, 'min') < 18) return null; const missed = td.filter(d => d > r[0].d).length; return missed >= BACKLONG && missed <= 20 ? { name: p.name, min: avg(r, 'min'), missed, status: p.status || null } : null; }).filter(Boolean); }; // shorter absences are left off the card: the test's rule covers 3+ only and the note would always be grey
+  for (const S of sides) { const O = sides.find(x => x !== S), mineOut = outs(S), mineBack = backs(S), theirOut = outs(O), b2b = (teamDates.get(S.abbr) || new Set()).has(yday);
     const fav = odds && odds.spread ? ((odds.fav === 'home') === S.home) : null;
     S.out = S.players.filter(p => p.status).map(p => `${p.name} (${p.status})`);
     const teamRest = b2b && RJ && RJ.verdict && RJ.verdict !== 'no' && RJ.all ? `Played yesterday (back-to-back): regulars sat ${Math.round(RJ.all.b2b.pct)}% of these games vs ${Math.round(RJ.all.rest.pct)}% of other nights (tested); check who is confirmed in. Players who did play showed no drop in past games (tested)` : null;
@@ -153,6 +155,9 @@ for (const ev of (sb && sb.events) || []) {
       // teammate who is out tonight (5+ with, 3+ without), biggest-minutes absences first, up to 2. Facts; green only when the test allows it.
       if (playing && mins >= 12) { const W = []; for (const o of mineOut.slice().sort((x, y) => y.min - x.min)) { if (o.name === p.name || W.length >= 2) continue; const sp = woSplit(WIX, p.name, S.abbr, o.name, today); if (!sp) continue;
         ch.push(woNote(WJ, o.name, sp, o.missed)); W.push({ name: o.name, missed: o.missed, ...sp }); } if (W.length) p.wo = W; }
+      // Dec 30: the other direction, a regular teammate who is BACK tonight after missing games (up to 2, biggest minutes first). Red only when the nightly test allows it.
+      if (playing && mins >= 12) { const B = []; for (const o of mineBack.slice().sort((x, y) => y.min - x.min)) { if (o.name === p.name || B.length >= 2) continue; const sp = woSplit(WIX, p.name, S.abbr, o.name, today); if (!sp) continue;
+        ch.push(woBackNote(WJ, o.name, sp, o.missed, o.status)); B.push({ name: o.name, missed: o.missed, ...sp }); } if (B.length) p.wback = B; }
       if (playing && mins >= 18) {
         for (const o of mineOut) { if (o.name === p.name) continue;
           if (o.role === 'assists' && myPg === 'G') { meas('passOut', `${o.name} out (main passer, ${o.ast} ast)`, 'more ball in his hands', up, o.missed); if (exp !== 'assists' && avg(r, 'ast') >= 4) { exp = 'assists'; why.push(`${o.name} out`); } }
