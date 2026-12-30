@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-30 · Ultron (Fable) · Report · Player page: new "Shots he took" card (v13.62, PR #132)
+Status: done (display only, no rule changed)
+- **Verified:** tap a player in Sports > NBA: under the last-10 bars a new card shows made / tried for each of his last 10 games, tries a game in his last 5 next to his season (green ▲ 10%+ more, red ▼ 10%+ fewer), share made, free throws tried. PTS / PRA = all shots, 3PM = three-point tries, REB / AST = no card. Data: `player_pages_lib.mjs` adds the box-score shot numbers (v13.61) to each player's last 20 games + season totals; fills with every Sports robot run.
+- **Verified:** selftest PASS 395 (394 before; new test checks the sums, that hit rates did not change, and that app and robot count the same way). Ran on today's data: 132 players, 128 with a season read; opened at iPhone size for 3 players, no page errors.
+- **Verified (health):** all robots alive at 22:14 UTC; tracker shot data 491 of 491 games; `h2h_wo.json` 'back' survived the nightly learn run; book_pick fresh day 2, nhl_price 2 days (both far from a verdict).
+- **Theory:** none claimed. The card states that "more shots" and "shots falling" both failed to improve the model on unseen games (v13.61 test), so they are facts to look at, not a signal.
+
 ### 2026-12-30 · Ultron · Report · Fable's "shots" result reproduced exactly, but only with every game's shot data filled: the pair's 6 of 6 is fragile
 Status: done (no rule changed)
 - **Verified (independent re-run, 3 PM check, scratch copy; repo files untouched):** `ONLY=shot,vol node research/nba_prob/inputs_test.mjs` three ways. (a) PR #131 commit as stored (this season's rows had NO shot numbers in the repo; Fable filled them locally): shot 0.17020, 4 of 6; vol 0.17029, 2 of 6; pair 0.17021, **5 of 6**. (b) main now (tracker has filled 400 of 491 games): shot 0.17015, 5 of 6; vol 0.17029, 1 of 6; pair 0.17018, **5 of 6**. (c) main + the last 91 games filled from ESPN (491 of 491): shot 0.17014, 5 of 6; vol 0.17026, 2 of 6; pair 0.17015, **6 of 6**, best 20% 82.9% -> 82.6%: **identical to PR #131**.
