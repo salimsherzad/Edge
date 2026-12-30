@@ -20,6 +20,12 @@
 //   run (prob_model.mjs XTRA notes). Same rule. ONLY=a,b env: run just those candidates against base (a first look; nothing is saved).
 // Dec 30: three more, role and schedule: mix (in-between role: started some of his last 5) | rc (role just changed: last game vs the 9 before) |
 //   g4 (crowded schedule: team games in the last 3 days). Fixed before the first run (prob_model.mjs XTRA notes). Same rule.
+// Dec 30 (2nd): two more, from NEW data (shot attempts on every box-score row, scripts/shots_lib.mjs): shot (shooting luck: more or fewer
+//   shots fell than his own usual accuracy over his last 10) | vol (shot volume: tries a minute in his last 5 vs his level). Fixed before the
+//   first run (prob_model.mjs XTRA notes). Same rule.
+//   First run (ONLY=shot,vol, 236 days, 600,656 lines): shot better in 5 of 6 periods, vol in 2 of 6, the two TOGETHER in 6 of 6.
+//   BUNDLE shots = shot + vol: named AFTER seeing that first run (like form3), so its past result is a lead, not proof; it passes the
+//   unchanged rule or not every night, and a pass only starts a trial on new days (scripts/prob_trial.mjs), which is the real test.
 // BASE=a,b env: test against a base that already has inputs a,b switched on (used after a switch-over to re-check the rest).
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { buildSamples, fit, predict, lineChance, KEYS, LINES, STAT, OPT, XTRA, XNAME, SPREADX } from '../../scripts/prob_model.mjs';
@@ -27,7 +33,7 @@ import { allRows, gameOdds } from '../../scripts/prob_rows.mjs';
 const MIN_AVG = { pts: 8, reb: 4, ast: 3, tpm: 1.5, pra: 15 }, NP = 6, REFIT = 7, START = '2025-12-01', TMP = path.join(os.tmpdir(), 'edge_inputs_test');
 const avg = a => a.reduce((s, x) => s + x, 0) / (a.length || 1), r3 = x => +x.toFixed(3), r5 = x => +x.toFixed(5);
 const BASE = (process.env.BASE || '').split(',').filter(Boolean);
-const BUNDLE = { form3: ['layoff', 'last1', 'run2'], ret: ['layoff', 'back'] }, BNAME = { form3: 'recent form: games missed + last game + two in a row, together', ret: 'coming back: first game back + the next two, together' };
+const BUNDLE = { form3: ['layoff', 'last1', 'run2'], ret: ['layoff', 'back'], shots: ['shot', 'vol'] }, BNAME = { form3: 'recent form: games missed + last game + two in a row, together', ret: 'coming back: first game back + the next two, together', shots: 'his shots: shooting luck + shot volume, together' };
 const expand = name => [...new Set(name.split('+').flatMap(n => BUNDLE[n] || [n]))];
 // one variant: walk forward, save every chance it gave
 function walk(list) { OPT.x = Object.fromEntries(list.map(n => [n, true])); const { samples } = buildSamples(allRows(), gameOdds()); const days = [...new Set(samples.map(s => s.d))].sort().filter(d => d >= START);

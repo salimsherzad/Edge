@@ -127,6 +127,18 @@ Live check Dec 22 (KXBTCD-26DEC2218): near rungs 1c wide, 250-2,400 contracts at
   Hyperliquid BTC hourly funding, OKX daily long/short ratio. Unzip: `gunzip -k research/data.json.gz`
 - Or rebuild fresh (same sources, newer dates): `node research/fetch_data.mjs`
 
+## Shot attempts `nba_prob/inputs_test.mjs` inputs shot / vol / bundle shots (Dec 30, v13.61) — neither passed alone; the pair is a lead
+New data first: `scripts/shots_lib.mjs` adds fg / fga / tpa / fta to every played box-score row (ESPN summary, free). Past seasons filled once by
+`scripts/shots_backfill.mjs` (history_2025: 1,316 games, 28,484 rows; history_2024: 1,315 games, 28,024 rows; every row agrees with its points);
+this season by `scripts/tracker.mjs` (new games at once, older ones 200 a run). League check on this season: 2P 53.9%, 3P 35.6%, FT 77.8%.
+Inputs (fixed before the first run, prob_model.mjs XTRA notes): shot = last-10 points vs the points his shots give at his own usual accuracy;
+vol = tries a minute in his last 5 vs his level. `ONLY=shot,vol node research/nba_prob/inputs_test.mjs` (~4 min), Dec 1 2025 - Dec 29 2026,
+236 days, 600,656 lines, base error 0.17023: shot 0.17014, better in 5 of 6 periods (change x1e-5 by period: -19.9 / -4.4 / -8.2 / -7.7 / +3.1 /
+-15.9), size pts -0.376, threes -0.608, PRA -0.342 (hot shooting fades); vol 0.17026, 2 of 6 (+15.0 / +2.9 / +1.4 / -7.9 / -8.4 / +8.3), size pts
++0.193, threes +0.455, ast +0.167; both together 0.17015, 6 of 6 (-13.6 / -4.4 / -6.9 / -12.5 / -5.2 / -9.7), best 20% of board legs 82.9% -> 82.6%
+(inside the 0.5-point limit in every period). Rule unchanged: nothing kept alone -> nothing on. Bundle `shots` = shot + vol was named AFTER
+this run (like form3): a lead only; it runs in the nightly test and a pass there only starts a new-days trial.
+
 ## Back from time out `nba_prob/inputs_test.mjs` inputs lay3 / back / bundle ret (Dec 24, v13.14) — neither passed
 `node research/nba_prob/inputs_test.mjs` (~25 min on 2 cores, 20 variants). Raw read, Dec 1 2025 - Dec 22 2026, 27,599 player-games: first game after
 3+ missed team games (702): minutes 83% of expected, PRA 85% of his level; 2nd game back (679): 95% / 94%; 3rd (612): 99% / 96%; everyone else 101% / 99%.

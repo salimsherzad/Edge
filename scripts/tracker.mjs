@@ -7,6 +7,7 @@
 // news/Reddit/X check; one bad night is usually just a bad night, so it is a flag to look into, not proof of anything.
 // Free ESPN data, no API key. Run: node scripts/tracker.mjs (daily in the sports robot; first run backfills the season).
 import { getJSON, sleep, readJSON, writeJSON } from './lib.mjs';
+import { shotsOf, shotOk, fillShots } from './shots_lib.mjs'; // Dec 30: shot attempts on every row (fg / fga / tpa / fta), see shots_lib.mjs
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 const DIR = 'data/sports/tracker';
 const SEASON_START = '2026-10-20';
@@ -32,7 +33,7 @@ for (let d = from; ymd(d) < etToday; d = new Date(d.getTime() + 864e5)) {
     await sleep(100);
     const comp = (j.header && j.header.competitions && j.header.competitions[0]) || {}; const teams = {};
     for (const c of comp.competitors || []) teams[c.team.id] = { abbr: c.team.abbreviation, ha: c.homeAway, score: num(c.score) };
-    const ids = Object.keys(teams); if (ids.length !== 2) continue;
+    const ids = Object.keys(teams); if (ids.length !== 2) continue; let withShots = 0;
     for (const tb of (j.boxscore && j.boxscore.players) || []) {
       const me = teams[tb.team.id]; const opp = teams[ids.find(x => x !== tb.team.id)]; if (!me || !opp) continue;
       for (const s of tb.statistics || []) { const lab = (s.labels || []).map(x => String(x).toUpperCase()); const ix = k => lab.indexOf(k);
@@ -40,10 +41,14 @@ for (let d = from; ymd(d) < etToday; d = new Date(d.getTime() + 864e5)) {
           const row = { g: ev.id, d: day, p: n, tm: me.abbr, opp: opp.abbr, ha: me.ha === 'home' ? 'H' : 'A', pos: (a.athlete.position && a.athlete.position.abbreviation) || '', st: a.starter ? 1 : 0, mg: me.score - opp.score };
           if (a.didNotPlay || !v.length) { row.dnp = 1; row.why = a.reason || ''; }
           else Object.assign(row, { min: num(v[ix('MIN')]), pts: num(v[ix('PTS')]), reb: num(v[ix('REB')]), ast: num(v[ix('AST')]), tpm: num(String(v[ix('3PT')] || '0').split('-')[0]), pf: num(v[ix('PF')]) });
+          if (!row.dnp) { const sh = shotsOf(v, ix); if (sh && shotOk(row, sh)) { Object.assign(row, sh); withShots++; } }
           db.rows.push(row); } } }
+    if (withShots >= 10) (db.shots ||= []).push(ev.id);
     done.add(ev.id); added++;
   }
 }
+// older games of this season stored before Dec 30 have no shot attempts yet: fill up to 200 games a run (newest first, at most 2.5 minutes)
+try { const f = await fillShots(db, { getJSON, sleep, max: 200 }); if (f.filled || f.left) console.log('tracker: shot attempts filled for', f.filled, 'older games,', f.left, 'left'); } catch (e) { console.log('shot fill failed:', e.message); }
 db.done = [...done]; writeJSON(`${DIR}/games.json`, db);
 console.log('tracker: added', added, 'games; total player-games', db.rows.length);
 
