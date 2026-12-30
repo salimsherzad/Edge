@@ -61,8 +61,9 @@ export function judge(f) {
   for (const d of sp.openDays || []) if (d <= dayAdd(today, -2) || (d === dayAdd(today, -1) && utcMin >= 15 * 60 + 30)) by.sports.late.push({ id: 'grade:' + d, name: 'Grading', words: `Model chances: the games of ${dayWords(d)} are not graded yet` });
   // watch: a part that could not refresh for 36+ hours (each part keeps its last good list and says so)
   for (const k of Object.keys(WATCH_PARTS)) { const w = (f.watch || {})[k]; if (!w || !w.stale) continue; const at = stamp(w.at); if (at == null || now - at > WATCH_STALE_H * HOUR) by.watch.late.push({ id: 'watch:' + k, name: WATCH_PARTS[k], words: `${WATCH_PARTS[k]}: could not refresh since ${at == null ? 'the start' : dayWords(new Date(at).toISOString())} (the list shown is that old)` }); }
-  // connections: the check itself says which account is not connected
-  if (f.connect) for (const [k, nm] of [['kalshi', 'Kalshi'], ['kalshiDemo', 'Kalshi demo'], ['coinbase', 'Coinbase']]) { const s = f.connect[k]; if (s && s !== 'connected') by.connect.late.push({ id: 'conn:' + k, name: nm, words: `${nm}: ${String(s).slice(0, 40)}` }); }
+  // connections: the check itself says which account is not connected. 'busy: too many requests (429)' is the exchange asking one check to wait
+  // (seen Dec 30 05:46 UTC on Kalshi demo, connected again 7 min later): not a key problem, so no red box; a real stop shows as a late file or 'key rejected'.
+  if (f.connect) for (const [k, nm] of [['kalshi', 'Kalshi'], ['kalshiDemo', 'Kalshi demo'], ['coinbase', 'Coinbase']]) { const s = f.connect[k]; if (s && s !== 'connected' && !/^busy/i.test(s)) by.connect.late.push({ id: 'conn:' + k, name: nm, words: `${nm}: ${String(s).slice(0, 40)}` }); }
   // Vision: newest entry on the Team board
   if (f.visionLast !== undefined) { const d = f.visionLast; if (!d) by.vision.late.push({ id: 'vision', name: 'Vision', words: 'No Vision report found on the Team board' }); else { const days = Math.round((Date.parse(today + 'T12:00:00Z') - Date.parse(d + 'T12:00:00Z')) / DAY); by.vision.ageMin = days * 1440; if (days > VISION_DAYS) by.vision.late.push({ id: 'vision', name: 'Vision', words: `No report since ${dayWords(d)} (${days} days)` }); } }
   for (const g of out) g.state = g.late.length ? 'late' : (g.unknown.length && g.ageMin == null) ? 'unknown' : 'ok';
