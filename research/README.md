@@ -474,6 +474,9 @@ lately +16.9% / -16.5% minutes, cold scoring run -9.8% points: all 6 of 6. NOT F
 (+0.8% points, 4 of 6), hot scoring run (-0.1%, 3 of 6). An "absent" player is read from the box scores (no row), not the injury report.
 `noteOf()` gives scripts/h2h.mjs the ending of each note. Display only: no chance, pick or ticket reads it.
 
+## Crowd: chandelier trailing stop `crowd_chandelier_test.mjs` (Dec 30, v13.59) — rejected (narrowly)
+World idea: LeBeau's Chandelier exit (best price since entry minus 3 x ATR). Rule + bar fixed before the run (same bar as crowd_confirm_test, luck check = each changed trade closed at a random bar inside its live hold). Unseen 2023-06-20 -> 2026-06-01, $30/BTC: live 1,213 trades -$39 a trade (periods -36 / -35 / +16 / -116 / -26 / -30); CH3 1,213 trades **-$27** (-33 / +4 / 0 / -104 / -24 / +2), better in 5 of 6, beats random exits 95%, but period 3 is **$16 worse** (limit $15) -> fails. Jun-Dec 2026 (seen): +$60 -> **+$16** a trade: it cuts the big runs Crowd lives on. Not shipped; still a loser on the 3 years either way.
+
 ## Crowd: box + wrong-side zone, and the Choppiness Index `crowd_box_test.mjs` (Dec 27, v13.40) — both rejected
 `node research/fetch_crowd_years.mjs && node research/crowd_box_test.mjs`. Rules fixed before the run (board, Dec 26). Unseen Jun 2023 - Jun 2026, live Crowd
 (1,213 trades, -$39 a trade), $30/BTC. BX = skip when the last 48 closed 1h bars span < 3.5% AND room < 0.5 x 1h ATR to the opposite zone: kept -$83 a trade,
