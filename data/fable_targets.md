@@ -563,6 +563,19 @@
   regular is Out / Doubtful (none out = no notes, that is fine). Ideas: the same split on the player page (p.wo is in h2h.json already);
   "teammate BACK tonight" (the other direction: he did more without him, now he returns) needs its own test; per-stat gap (points only /
   assists only) instead of PRA; Questionable teammates are not counted (live risk: a late scratch).
+- DONE Dec 30 (v13.58, PR #129): TEAMMATE BACK TONIGHT (the v13.56 idea "the other direction needs its own test"). research/nba_h2h/wo_note_test.mjs
+  PART 2 (backCasesOf / runBack / backVerdictOf; rule in the file header, written before the first run) -> data/sports/h2h_wo.json 'back' (same
+  nightly learn step, no new workflow step). scripts/h2h_wo_lib.mjs woBackNote + BACKLONG 3; scripts/h2h.mjs backs(side) = regular (18+ min last 5),
+  last game for this team, missed the team's last 3-20 games, not Out / Doubtful -> up to 2 notes a player in p.changes + p.wback. App: second part
+  of the box h2hWoHTML. RESULT, 9,133 cases Nov 2025 - Dec 28: long returns (3+ missed) 2,717: MORE (15%+ more without him) -6.8% vs own last 10
+  (1,152), SAME -3.4%, LESS +2.9% (312); size -9.5%, periods -2.2 / -18.1 / -4.4 / -3.0 / -15.8 / -9.6 (6 of 6), luck 100 -> REAL -> note is RED
+  for MORE + 3+ missed, else grey. Short returns (1-2 games, not in the rule): MORE -4.9% / LESS +0.6%: left off the card (24 always-grey notes
+  on 6 games was clutter). Display only. FIXED NUMBERS (selftest fails if changed): BACKLONG 3 + the v13.56 ones. Selftest 387.
+  NEXT check: h2h_wo.json has 'back' after the nightly learn run (back.verdict real); on a night a regular returns after 3+ games the card shows
+  "X is back tonight after missing N games (if he plays)" (Dec 30 at 06:30 UTC: 0 notes, nobody cleared yet; checked on real Dec 21-27 returns).
+  Risk to watch live: a player who fell OUT of the rotation (healthy, not on the report) reads as "back" every night: if such notes repeat for the
+  same name for days, add "listed on the report in the last N days" from injury_log. Ideas: this is a candidate MODEL input ("last-10 inflated by
+  an absence that ends tonight"): the model's 'wo' input already counts a teammate back the other way, so wait for its trial before any new input.
 - NEXT: (1) DONE, see above; (2) DONE Dec 21, see above (was: the per-stat sizes could replace the rules of thumb in h2h.mjs up / dn notes
   ("X out -> more shots") with the measured size; (3) other leagues with ESPN box scores: NFL, NHL, college basketball DONE; WNBA in May; next real step = measure the college notes once the files are big enough.
 
@@ -1458,3 +1471,5 @@
 - Dec 29 (3rd run, 18:14 UTC): all alive (kalshi_flow 18:13 UTC, robot.json 18:06 UTC, sports robot 18:03 UTC OK: h2h for Dec 29, news 18:10 UTC, prob_trial has trials.wo (since Dec 29, open Dec 29 holds it), selftest PASS 379 before / 382 after). Open PRs #2 / #6 / #7 old, left. Did T3 NEXT 5: Crowd conditions scoreboard (v13.55, PR #126, see T3): 0 of 24 filters pass the past test, new trades counted from Dec 30. Next run: check crowd_conf.json after the nightly learn run; then T0 upkeep or T2 (not T3 again unless broken); trials.wo first graded day Dec 30.
 - Dec 29 (4th run, 22:14 UTC): all alive (kalshi_flow 22:13 UTC, robot.json 22:12 UTC, sports robot 21:40 UTC OK: h2h + watch for Dec 29 (9 NBA games), selftest PASS 382 before / 385 after). Open PRs #2 #6 #7 are old v11 branches (left). Work: T0 with / without teammate note (PR #127).
 - Dec 29 (5th run, 02:14 UTC Dec 30): all alive (kalshi_flow 02:13 UTC, robot.json 02:13 UTC, sports robot 01:51 UTC OK: h2h + prob + tickets + nhl_prob + price_today for Dec 29 (9 NBA games), health open = only Vision (bridge still failing: Salim's OpenAI account), crowd_conf 18:21 UTC, h2h_wo 22:17 UTC, selftest PASS 385 before / 386 after). Open PRs #2 / #6 / #7 old, left. Did T1 2c: role + schedule inputs (v13.57, PR #128): none passed. Next run: check prob_inputs.json rows mix / rc / g4 after the learn run and trials.wo first graded day (Dec 31); then NOT T1: T2 (model tickets all lose at Kalshi's ask in every gap bucket: -5% to -11%, 26,449 priced lines: next real step is the sportsbook side, book_value V2 count) or T0 'teammate BACK tonight' test (rule first) or T3.
+
+- Dec 30 (1st run, 06:14 UTC): all alive (kalshi_flow 06:13 UTC, robot.json 06:02 UTC, sports robot 04:37 UTC OK: h2h + prob + tickets for Dec 29 (9 NBA games; Dec 30 game day not started), news 05:46 UTC, learn Dec 29 OK, nhl_price record.days 1, prob stage 'passed' 17 days (85.5% vs 75.5%), trials: last1 day 5 behind (t -6.4), wo day 0; selftest PASS 386 before / 387 after). health.json showed 2 open: Vision (old) + a FALSE one: 'Kalshi demo: busy (429)' under 'a key may have expired' -> fixed (health_lib skips 'busy'). Open PRs #2 / #6 / #7 old, left. Did T0: teammate BACK note (v13.58, PR #129, see T0): REAL, red note. Next run: check h2h_wo.json 'back' survives the nightly learn run + a back note on a real return night; then NOT T0: T2 sportsbook side (book_value V2 61 of 300 bets, slow: ~9 a day) or T3, or T1 only if a trial ended.
