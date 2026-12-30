@@ -2017,4 +2017,26 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const wf = fs.readFileSync('.github/workflows/learn.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), te = fs.readFileSync('research/spot_flow/test.mjs', 'utf8'), fe = fs.readFileSync('research/spot_flow/fetch.mjs', 'utf8');
     if (!wf.includes('node research/spot_flow/fetch.mjs; node research/spot_flow/test.mjs') || !app.includes('function sfHTML()') || !app.includes("data/spot_flow.json?t=") || !app.includes('return sfHTML()')) throw new Error('not wired (nightly step / app box)');
     if (/place_?order|api[_-]?key|secret|robot\.json/i.test(fe + te) || ['scripts/robot.mjs', 'server/run.mjs', 'scripts/lead_lab.mjs'].some(x => fs.readFileSync(x, 'utf8').includes('spot_flow')) || !te.includes('the past block is frozen')) throw new Error('read only, shadow only, past block frozen'); }); }
+{ const P = await import('./prob_model.mjs'), SH = await import('./shots_lib.mjs'), fs = await import('node:fs'), zlib = await import('node:zlib'); // v13.61 (Dec 30): shot attempts on every box-score row + the two inputs read from them (shot, vol)
+  t('shot attempts: read from the box score, checked against the points, filled by the tracker; inputs shot + vol appended last, off in the code, only earlier games', () => {
+    const lab = ['MIN', 'PTS', 'FG', '3PT', 'FT', 'REB'], ix = k => lab.indexOf(k), sh = SH.shotsOf(['31', '38', '12-21', '7-12', '7-8', '5'], ix);
+    if (JSON.stringify(sh) !== '{"fg":12,"fga":21,"tpa":12,"fta":8}' || SH.shotsOf(['31', '38', '--', '7-12', '7-8', '5'], ix) || SH.shotsOf(['31', '38', '12-21', '7-12', '9-8', '5'], ix) || SH.shotsOf(['1'], k => -1)) throw new Error('shotsOf');
+    if (!SH.shotOk({ pts: 38, tpm: 7 }, sh) || SH.shotOk({ pts: 40, tpm: 7 }, sh) || SH.shotOk({ pts: 30, tpm: 7 }, sh)) throw new Error('shots must agree with the points');
+    if (P.XTRA.slice(22, 24).join() !== 'shot,vol' || !P.XNAME.shot || !P.XNAME.vol || P.xOn().length) throw new Error('shot / vol must be appended last and off in the code');
+    const day = i => new Date(Date.UTC(2026, 10, 1 + 2 * i)).toISOString().slice(0, 10), rows = [];
+    // A: same shots every game, more of them fall in his last 4 | B: takes more shots in his last 5, same accuracy | C: steady | D: no shot data at all
+    const mk = (j, p, tm, opp, fg, fga, tp, tpa, ft, fta) => ({ d: day(j), g: 'g' + j, p, tm, opp, ha: tm === 'T1' ? 'H' : 'A', pos: 'G', st: 1, min: 30, pts: 2 * fg + tp + ft, reb: 4, ast: 3, tpm: tp, mg: 2, dnp: false, ...(fga == null ? {} : { fg, fga, tpa, fta }) });
+    for (let j = 0; j < 13; j++) rows.push(j >= 8 && j < 12 ? mk(j, 'A', 'T1', 'T2', 6, 8, 3, 3, 2, 2) : mk(j, 'A', 'T1', 'T2', 4, 8, 1, 3, 1, 2), j >= 7 && j < 12 ? mk(j, 'B', 'T1', 'T2', 8, 16, 2, 6, 2, 4) : mk(j, 'B', 'T1', 'T2', 4, 8, 1, 3, 1, 2), mk(j, 'C', 'T2', 'T1', 4, 8, 1, 3, 1, 2), mk(j, 'D', 'T2', 'T1', 4, null, 1));
+    try { P.OPT.x = { shot: true, vol: true }; const sm = P.buildSamples(rows).samples, n = P.FEATS.length, at = (p, k) => { const x = sm.find(x => x.p === p && x.d === day(12)); if (x.X[k].length !== n + 2) throw new Error('columns ' + x.X[k].length); return x.X[k].slice(n).map(v => +v.toFixed(3)); };
+      const A = at('A', 'pts'), A3 = at('A', 'tpm'), Ar = at('A', 'reb'), B = at('B', 'pts'), B3 = at('B', 'tpm'), C = at('C', 'pts'), D = at('D', 'pts');
+      if (!(A[0] > 0.05 && A3[0] > 0.05 && Ar[0] === 0 && Math.abs(A[1]) < 0.05)) throw new Error('A (more shots fell, same tries): ' + [A, A3, Ar]);
+      if (!(B[1] > 0.2 && B3[1] > 0.2 && Math.abs(B[0]) < 0.1)) throw new Error('B (more tries, same accuracy): ' + [B, B3]);
+      if (C.some(v => Math.abs(v) > 0.05) || D.join() !== '0,0') throw new Error('steady player / no shot data must read 0: ' + [C, D]);
+      const cut = rows.filter(r => r.d < day(12)), again = P.buildSamples(cut.concat(rows.filter(r => r.d === day(12)).map(r => ({ ...r, fg: 9, fga: 30, tpa: 9, fta: 0, pts: 2 * 9 + r.tpm })))).samples.find(x => x.p === 'A' && x.d === day(12)).X.pts.slice(n).map(v => +v.toFixed(3));
+      if (again.join() !== A.join()) throw new Error('tonight\'s own box score leaked into the input'); } finally { P.OPT.x = {}; }
+    const tr = fs.readFileSync('scripts/tracker.mjs', 'utf8'), it = fs.readFileSync('research/nba_prob/inputs_test.mjs', 'utf8');
+    if (!tr.includes('const sh = shotsOf(v, ix); if (sh && shotOk(row, sh))') || !tr.includes('await fillShots(db, { getJSON, sleep, max: 200 })')) throw new Error('the tracker must save shot attempts and fill older games');
+    if (!it.includes("shots: ['shot', 'vol']") || /ELSEWHERE = \[[^\]]*(shot|vol)/.test(it)) throw new Error('the nightly inputs test must cover shot / vol and the pair');
+    for (const f of ['history_2025', 'history_2024']) { const db = JSON.parse(zlib.gunzipSync(fs.readFileSync('data/sports/tracker/' + f + '.json.gz')).toString()), pl = db.rows.filter(r => !r.dnp && r.min > 0), w = pl.filter(r => r.fga != null);
+      if (w.length < 0.98 * pl.length || w.some(r => r.pts - 2 * r.fg - r.tpm < 0 || r.tpa > r.fga)) throw new Error(f + ': shot attempts missing or wrong (' + w.length + ' of ' + pl.length + ')'); } }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }

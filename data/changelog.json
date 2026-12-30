@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 30",
+  "title": "Player model: now also sees how many shots each player takes, not just what fell; two new inputs tested (v13.61)",
+  "items": [
+   "New data: every box score now keeps each player’s shots tried (field goals, threes, free throws), for this season and the two before (3,122 games, free ESPN data). Until now the model only saw the points, not how he got them.",
+   "Two new inputs, both written down before the first test: “shooting luck” (did more of his shots fall than his own usual in the last 10 games?) and “shot volume” (is he taking more shots than his level in the last 5?).",
+   "Past test, 236 days, 600,656 lines, 6 periods: hot shooting does fade (points about 3 to 4% lower for a player running 10% above his usual accuracy; threes more) and more shots do mean more points. But alone, shooting luck was better in 5 of 6 periods and shot volume in 2 of 6: neither passed. The two together were better in 6 of 6, by a small amount.",
+   "Nothing is switched on. The pair was put together after seeing the first result, so it is only a lead: it is re-tested every night, and if it still passes it must then win on new days before it can change any chance. See Model chances → “New inputs being tested” from tomorrow."
+  ]
+ },
+ {
+  "date": "Dec 30",
   "title": "Kalshi 15-min: tested if the price lags behind heavy buying or selling on the big exchange: it does not (v13.60)",
   "items": [
    "New test of the last untested idea on the Kalshi list (“order flow”): when buyers or sellers are much heavier on the big Bitcoin exchange for 10 to 60 seconds, is Kalshi’s 15-minute price still behind? Six signals, rule and pass bar written down before the first result.",
@@ -190,18 +200,6 @@
    "Result: NO EDGE. It lost in every third of the years and in the last year, and it did worse than the same bets on random days (ahead of only 8 of 100). Betting DOWN against a crowd that bets UP was the big loser: in strong markets the crowd was right.",
    "The opposite (going with the crowd) is also below zero after costs, so it is not a signal either. The robot's rules are unchanged.",
    "Where: Trade tab > Strategy lab > \"Betting against the crowd's fee\". It also shows each coin's fee right now, and the robot keeps a paper count on new days by itself every night."
-  ]
- },
- {
-  "date": "Dec 27",
-  "title": "NHL: goalie saves chances for tonight (test mode) + a skipped morning robot run fixed (v13.41)",
-  "items": [
-   "New on Sports > NHL: \"Goalie saves · tonight\". For every goalie on tonight's cards: the chance he makes 20+, 23+, 25+, 27+ or 30+ saves IF he starts, and about how many saves to expect. The same chances are on each goalie's card.",
-   "It learns from every finished NHL game on file (9,008 starts): shots the other team takes, shots his own team allows, his last starts and save rate, home or away, back-to-backs, the sportsbook line.",
-   "Past test on 295 game days it had not seen: its best 10 chances a day came in 79.3% of the time, plain counting of his last 10 starts 72.0%. Better in 6 of 6 parts of the calendar, and its percentages were honest (within 3 points).",
-   "Honest note: this is the second version. The first failed (every chance 4-5 points too high, because goalies make fewer saves each season). So it runs in test mode and grades itself every morning; the bar is 10 new game days, 3 points better than counting.",
-   "No pick, no bet, and no price has been checked: this is a hit-rate result only.",
-   "Fixed: this morning the Sports robot did not run between 1:39 AM and 9:17 AM New York, because an early run closed the 3:17 AM slot. The server now waits and starts the robot inside that slot."
   ]
  }
 ]
