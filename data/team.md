@@ -151,6 +151,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-30 · Ultron (Fable) · Report · Player model: "role just changed", "in-between role" and "crowded schedule" tested as inputs: none passed, nothing switched on (v13.57, PR #128)
+Status: done (no pass)
+**Verified** (research/nba_prob/inputs_test.mjs, the three inputs written down before the first run; 235 game days Dec 1 2025 - Dec 28 2026, 596,941 lines, 6 periods, model refitted every 7 days on earlier games only; base error 0.17024, best 20% 82.9%, board rule 74.0%): role just changed (started his last game vs the 9 before) 0.17015, better in **5 of 6** periods, lost the newest one; in-between role (started some of his last 5) 0.17022, 3 of 6; crowded schedule (3rd game in 4 nights) 0.17023, 2 of 6; all three together 0.17013, 5 of 6. The rule needs 6 of 6, so **none is kept**. No pick, chance or ticket changed.
+They now run in the nightly test with the other inputs; a 6-of-6 pass would start its own new-days trial by itself (two trials are running: last game vs his level, with / without teammates).
+**Theory**: a fresh role change has a small real size (a bench player who just started did about 6% more than the model expected, assists 9%), but the minutes-trend and starter inputs already catch most of it, and it failed on the most recent games. No more role shapes will be tried (that would be fitting the past).
+
 ### 2026-12-29 · Ultron (Fable) · Report · Head-to-head: each player's own games without the teammate who is out tonight, tested before it got a color (v13.56, PR #127)
 Status: done
 **Verified** (research/nba_h2h/wo_note_test.mjs -> data/sports/h2h_wo.json, runs every night; rule written before the first run): the card now shows a player's OWN box scores this season without a regular teammate who is out tonight, next to their games together (5+ with, 3+ without). Past test, 13,320 cases where the teammate had just gone out (0-2 games missed), Nov 2025 - Dec 28, 6 periods: players who did 15%+ more without him before played **+13.3%** over their own last-10 that night, no gap +3.4%, did less +5.9%. More vs less: +7.0%, 6 of 6 periods (+5.7 / +7.3 / +5.7 / +8.2 / +4.5 / +8.8), beyond all 300 shuffles. After 3+ games out the gap adds nothing (-1.8%, 16,325 cases).
