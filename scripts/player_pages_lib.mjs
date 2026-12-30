@@ -9,6 +9,23 @@ import { STAT, KEYS, pg } from './prob_model.mjs';
 const played = r => !r.dnp && r.min > 0;
 // one game as a short list: [date, opponent, home 1/0, started 1/0, minutes, points, rebounds, assists, threes, teammates-out bits]
 const pack = (r, wo) => [r.d, r.opp, r.ha === 'H' ? 1 : 0, r.st ? 1 : 0, Math.round(r.min), r.pts || 0, r.reb || 0, r.ast || 0, r.tpm || 0, wo || 0];
+// SHOTS HE TOOK (v13.62, Dec 30): the box score's shot attempts (scripts/shots_lib.mjs) for the page's "Shots he took" card.
+// Only the last SHOTN games of the log carry them (keeps the file small): the game list grows by [shots tried, threes tried, free throws
+// tried, shots made] = places 10-13. Free throws made = points - 2 x shots made - threes made. A game without clean numbers stays short.
+export const SHOTN = 20;
+const hasShots = r => Number.isInteger(r.fga) && Number.isInteger(r.tpa) && Number.isInteger(r.fta) && Number.isInteger(r.fg);
+const packS = (r, wo) => hasShots(r) ? pack(r, wo).concat([r.fga, r.tpa, r.fta, r.fg]) : pack(r, wo);
+// his season totals over the games that have shot numbers: [games, shots tried, shots made, threes tried, threes made, free throws tried, free throws made]
+export const shotTotals = rs => { const t = [0, 0, 0, 0, 0, 0, 0]; for (const r of rs) { if (!hasShots(r)) continue; t[0]++; t[1] += r.fga; t[2] += r.fg; t[3] += r.tpa; t[4] += r.tpm || 0; t[5] += r.fta; t[6] += (r.pts || 0) - 2 * r.fg - (r.tpm || 0); } return t; };
+// What the card shows (the app does the same sums; the selftest checks them here). kind 'tp' = threes (stat tpm), else all shots.
+// last = up to 5 newest games with shot numbers: tries a game + share made; sea = the same over the season totals; ft = free-throw
+// tries a game (last / season); move = tries a game last vs season (+0.14 = 14% more), null under 3 recent or 5 season games.
+export function shotRead(P, stat) { const tp = stat === 'tpm', G = P.g.filter(x => x.length >= 14).slice(-5), S = P.sh; if (!G.length) return null;
+  const att = x => tp ? x[11] : x[10], made = x => tp ? x[8] : x[13], sum = f => G.reduce((s, x) => s + f(x), 0), a = sum(att), m = sum(made);
+  const last = { n: G.length, per: a / G.length, pct: a ? m / a : null }, sa = S && S[0] ? (tp ? S[3] : S[1]) : 0, sm = S && S[0] ? (tp ? S[4] : S[2]) : 0;
+  const sea = S && S[0] ? { n: S[0], per: sa / S[0], pct: sa ? sm / sa : null } : null;
+  return { kind: tp ? 'tp' : 'fg', last, sea, ft: { last: sum(x => x[12]) / G.length, sea: sea ? S[5] / S[0] : null },
+    move: sea && sea.n >= 5 && last.n >= 3 && sea.per > 0 ? last.per / sea.per - 1 : null }; }
 
 // Opponent defense vs each position group, this season only: stat per minute allowed to G / F / C, compared with the league
 // (pulled toward the league by 1,500 minutes like the model does). Returns Map 'TEAM|POS' -> { stat: [pct vs league, rank of 30] }.
@@ -35,9 +52,9 @@ export function buildPages(rows, seasonStart, prob) {
     for (const p of T.players) { const all = byP.get(p.name) || []; if (!all.length) continue;
       const sea = all.filter(r => r.d >= seasonStart), old = all.filter(r => r.d < seasonStart);
       const log = old.slice(Math.max(0, old.length - Math.max(0, 20 - sea.length))).concat(sea);
-      const g = log.map(r => { let wo = 0; if (r.d >= seasonStart && r.tm === T.abbr) { const s = playedIn.get(r.g + '|' + r.tm); out.forEach((n, i) => { if (n !== p.name && s && !s.has(n)) wo |= 1 << i; }); } return pack(r, wo); });
+      const g = log.map((r, i) => { let wo = 0; if (r.d >= seasonStart && r.tm === T.abbr) { const s = playedIn.get(r.g + '|' + r.tm); out.forEach((n, i) => { if (n !== p.name && s && !s.has(n)) wo |= 1 << i; }); } return (i >= log.length - SHOTN ? packS : pack)(r, wo); });
       const d = def.get(O.abbr + '|' + pg(p.pos)) || null;
-      players[p.name] = { tm: T.abbr, opp: O.abbr, home: T.home ? 1 : 0, pos: pg(p.pos), out, def: d, g, vs: all.filter(r => r.opp === O.abbr).slice(-5).map(r => pack(r, 0)) }; } }
+      players[p.name] = { tm: T.abbr, opp: O.abbr, home: T.home ? 1 : 0, pos: pg(p.pos), out, def: d, sh: shotTotals(sea), g, vs: all.filter(r => r.opp === O.abbr).slice(-5).map(r => pack(r, 0)) }; } }
   return players;
 }
 

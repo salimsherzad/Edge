@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 30",
+  "title": "Player page: new card “Shots he took” (v13.62)",
+  "items": [
+   "Tap any player name in Sports > NBA: under his last-10 bars there is a new card with his shots in each of his last 10 games (made / tried), how many he tries a game in his last 5 next to his season, and how many go in. On the 3PM tab it shows his three-point tries; on PTS and PRA also his free throws.",
+   "Green ▲ = he is shooting 10%+ more than his usual, red ▼ = 10%+ fewer. This is a fact from the box score, not a pick.",
+   "Honest note on the card: both numbers were tested on 236 past days (v13.61) and did not make the model better on games it never saw, so the model chance does not use them.",
+   "Fills by itself with every Sports robot run (free ESPN box scores)."
+  ]
+ },
+ {
+  "date": "Dec 30",
   "title": "Player model: now also sees how many shots each player takes, not just what fell; two new inputs tested (v13.61)",
   "items": [
    "New data: every box score now keeps each player’s shots tried (field goals, threes, free throws), for this season and the two before (3,122 games, free ESPN data). Until now the model only saw the points, not how he got them.",
@@ -189,17 +199,6 @@
    "Past test, rule fixed before the first run: PASSED. On 245 game days it never saw (2023 to now), its best 20 chances a game day came in 82.8% of the time; plain counting of his last 10 games 80.0%. Better in 6 of 6 parts of the calendar, and its percentages were honest (when it said 75% it happened 75%).",
    "Test mode: no pick, no bet, no price checked. This is a hit-rate result only. The robot now saves its chances before every kick-off, grades them from the box scores by itself, and shows the record on the same box (first graded game day: tonight's Jaguars at Cowboys).",
    "The bar for new days is fixed: 10 game days, best picks 3 points above counting. With few NFL days left this season, that verdict comes around the Super Bowl or next September."
-  ]
- },
- {
-  "date": "Dec 27",
-  "title": "New test: betting against the crowd's fee on 10 coins. Result: no edge (v13.42)",
-  "items": [
-   "A new idea for a second trading signal, tested before anything is traded: on futures the crowded side pays a fee to the other side. When traders pay an unusually high fee to bet a coin UP, bet DOWN for one day; when the fee is unusually low, bet UP.",
-   "Tested on 10 large coins, March 2020 to now, 5,637 trades, costs in. The rule and the bar were fixed before the first result.",
-   "Result: NO EDGE. It lost in every third of the years and in the last year, and it did worse than the same bets on random days (ahead of only 8 of 100). Betting DOWN against a crowd that bets UP was the big loser: in strong markets the crowd was right.",
-   "The opposite (going with the crowd) is also below zero after costs, so it is not a signal either. The robot's rules are unchanged.",
-   "Where: Trade tab > Strategy lab > \"Betting against the crowd's fee\". It also shows each coin's fee right now, and the robot keeps a paper count on new days by itself every night."
   ]
  }
 ]
