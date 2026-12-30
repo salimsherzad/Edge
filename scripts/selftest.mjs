@@ -1910,6 +1910,17 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!J.pass.length && /calls15_test|priceLine/.test(fs.readFileSync('scripts/robot.mjs', 'utf8'))) throw new Error('calls that did not pass must not reach the robot\'s bets');
     const h = L15.priceLine(J); if (!h.includes(J.pass.length ? 'PRICE TEST PASSED' : 'NO EDGE AS A BET') || !h.includes('minutes late') || L15.priceLine(null) !== '' || L15.priceLine({ groups: {} }) !== '') throw new Error('app line');
     const wf = fs.readFileSync('.github/workflows/learn.yml', 'utf8'); if (!wf.includes('node research/calls15/test.mjs') || !fs.readFileSync('live15.js', 'utf8').includes('data/calls15_test.json')) throw new Error('not wired'); }); }
+{ const P = await import('./prob_model.mjs'), fs = await import('node:fs'); // v13.57 (Dec 30): role + schedule inputs (mix, rc, g4), tested by the nightly inputs test like every other input
+  t('player model: role + schedule inputs (mix, rc, g4): appended last, off in the code, only earlier games, tested every night', () => {
+    if (P.XTRA.slice(19, 22).join() !== 'mix,rc,g4' || !P.XNAME.mix || !P.XNAME.rc || !P.XNAME.g4 || P.xOn().length) throw new Error('mix / rc / g4 must be appended last and off in the code');
+    const D = [0, 2, 4, 6, 8, 10, 12, 13, 14, 16], ST = [0, 0, 0, 0, 0, 0, 1, 1, 0, 1], day = i => new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10), rows = [];
+    const mk = (j, p, tm, opp, st) => ({ d: day(D[j]), g: 'g' + j, p, tm, opp, ha: tm === 'T1' ? 'H' : 'A', pos: 'G', st, min: 30, pts: 10, reb: 4, ast: 3, tpm: 1, mg: 2, dnp: false });
+    D.forEach((_, j) => rows.push(mk(j, 'A', 'T1', 'T2', ST[j]), mk(j, 'B', 'T1', 'T2', 1), mk(j, 'C', 'T2', 'T1', 1)));
+    try { P.OPT.x = { mix: true, rc: true, g4: true }; const sm = P.buildSamples(rows).samples, n = P.FEATS.length, at = (p, j) => { const x = sm.find(x => x.p === p && x.d === day(D[j])); if (x.X.pts.length !== n + 3) throw new Error('columns ' + x.X.pts.length); return x.X.pts.slice(n).map(v => +v.toFixed(3)).join(); };
+      // game 6: never started, one team game in the last 3 days | 7: just started (bench before), 3rd game in 4 nights | 8: started 2 of 5 | 9: back on the bench | B: always starts
+      const got = [at('A', 6), at('A', 7), at('A', 8), at('A', 9), at('B', 9)].join(' | '); if (got !== '0,0,0.5 | 0.4,1,1 | 0.8,0.857,1 | 0.8,-0.25,1 | 0,0,1') throw new Error(got); } finally { P.OPT.x = {}; }
+    const it = fs.readFileSync('research/nba_prob/inputs_test.mjs', 'utf8'); if (!it.includes('const cand = XTRA.filter(') || /ELSEWHERE = \[[^\]]*(mix|rc|g4)/.test(it)) throw new Error('the nightly inputs test must cover mix / rc / g4');
+    const eng = fs.readFileSync('scripts/prob_engine.mjs', 'utf8'); if (!eng.includes('for (const n of onList(TRIAL)) if (XTRA.includes(n)) OPT.x[n] = true;')) throw new Error('an input may be switched on only by a finished trial'); }); }
 { const P = await import('./prob_model.mjs'), TR = await import('./prob_trial_lib.mjs'), fs = await import('node:fs'); // v13.54 (Dec 29): his own record with / without the teammates who are out (input 'wo') + input trials side by side
   t('player model: with / without teammates input (wo): only earlier games, a teammate out all week adds nothing, a teammate back counts the other way', () => {
     if (P.XTRA[18] !== 'wo' || !P.XNAME.wo || P.xOn().length) throw new Error('wo must be appended last and off in the code');

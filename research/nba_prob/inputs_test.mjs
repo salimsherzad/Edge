@@ -18,6 +18,8 @@
 //   BUNDLE ret = layoff + back (first game back AND the next two, one "coming back" read). Named before the first run. Same rule.
 // Dec 29: one more, wo = HIS OWN record with / without the teammates who are out tonight (and the ones back tonight). Fixed before the first
 //   run (prob_model.mjs XTRA notes). Same rule. ONLY=a,b env: run just those candidates against base (a first look; nothing is saved).
+// Dec 30: three more, role and schedule: mix (in-between role: started some of his last 5) | rc (role just changed: last game vs the 9 before) |
+//   g4 (crowded schedule: team games in the last 3 days). Fixed before the first run (prob_model.mjs XTRA notes). Same rule.
 // BASE=a,b env: test against a base that already has inputs a,b switched on (used after a switch-over to re-check the rest).
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { buildSamples, fit, predict, lineChance, KEYS, LINES, STAT, OPT, XTRA, XNAME, SPREADX } from '../../scripts/prob_model.mjs';

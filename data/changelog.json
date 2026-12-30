@@ -1,5 +1,15 @@
 [
  {
+  "date": "Dec 30",
+  "title": "Player model: three new inputs tested (role just changed, in-between role, crowded schedule): none passed, nothing switched on (v13.57)",
+  "items": [
+   "Three ideas were added to the nightly test of the NBA player model, each written down before the first run: “role just changed” (a bench player who started his last game, or a starter who came off the bench), “in-between role” (started only some of his last 5 games) and “crowded schedule” (his team’s 3rd game in 4 nights).",
+   "Test: 235 game days (Dec 1 2025 to Dec 28 2026), about 597,000 lines, 6 periods, the model always learning from earlier games only. To be kept an input must make the model more exact in ALL 6 periods.",
+   "Result: role just changed was better in 5 of 6 periods (it lost the newest one), in-between role in 3 of 6, crowded schedule in 2 of 6. None passed, so none is switched on and no pick, chance or ticket changed.",
+   "They stay in the nightly test by themselves. If one ever passes all 6 periods it starts its own new-days trial automatically, like the other inputs. You will see the three rows under Sports > NBA > Model chances > “New inputs being tested” after tonight’s learning run."
+  ]
+ },
+ {
   "date": "Dec 29",
   "title": "Head-to-head: each player’s own games WITHOUT the teammate who is out tonight, next to their games together (v13.56)",
   "items": [
@@ -193,16 +203,6 @@
    "It is NOT in use yet. From the next game day the robot saves the model's numbers with 2 and with 3 seasons before the games and grades both after. The older season is switched on by itself only if it is also more accurate on new days (first check after 10 game days).",
    "The model's weak spots are still there: in the playoffs, bench players' lines it called 80-90% hit 80%; in a team's first 10 games of a season 82%. Two fixes were tested: \"playoff game for a bench player\" helped a lot in the playoffs (80.5% → 86.1%) but was better in only 4 of 6 periods, so it is not kept; \"first games of a season\" did nothing.",
    "Sports > NBA > model box > \"A third season of games to learn from\" shows all of this. Re-tested every week by itself."
-  ]
- },
- {
-  "date": "Dec 26",
-  "title": "15-minute board: says when the whole market is running, and what the past says comes next (v13.37)",
-  "items": [
-   "Salim: the board called UP on 7 coins while every coin kept falling. Now, when 7 or more of the 9 coins went the same way 3 rounds in a row, a box in \"OUR CALL · EVERY COIN\" says THE WHOLE MARKET IS RUNNING ▼ DOWN (red) or ▲ UP (green).",
-   "Past test with Kalshi’s real prices and fee (4,774 rounds, 296 of them in a market run): the next round kept going the same way only 44 of 100 times. Betting WITH the run lost 5.9¢ per $1. So chasing the slide is the worse side.",
-   "The turn-back call after a big move was right 57 of 100 (540 bets, +2.0¢ per $1), but it lost in the first third of the days and is not ahead round by round. Not proven: a lean, not a bet.",
-   "The server now checks this by itself: every turn-back call made in a market run is priced at Kalshi’s real ask one minute into the round and graded with Kalshi’s result. The box shows that live record. Nothing bets on it."
   ]
  }
 ]
