@@ -1985,4 +1985,36 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const wf = fs.readFileSync('.github/workflows/learn.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), te = fs.readFileSync('research/crowd_conf/test.mjs', 'utf8'), fe = fs.readFileSync('research/crowd_conf/fetch.mjs', 'utf8'), rob = fs.readFileSync('scripts/robot.mjs', 'utf8');
     if (!wf.includes('node research/crowd_conf/fetch.mjs && node research/crowd_conf/test.mjs') || !app.includes('function ccHTML()') || !app.includes("data/crowd_conf.json?t=") || !app.includes('return ccHTML()')) throw new Error('not wired (nightly step / app box)');
     if (/place_?order|api[_-]?key|secret|robot\.json/i.test(fe + te) || rob.includes('crowd_conf') || !te.includes("the past block is frozen")) throw new Error('read only, shadow only, past block frozen'); }); }
+{ const X = await import('./spot_flow_lib.mjs'), fs = await import('node:fs'); // v13.60 (Dec 30): spot-flow test - buy / sell pressure on the big exchange vs Kalshi's 15-min price; fixed signals + bar, frozen past block, new days counted
+  t('spot flow: fixed signals and bar, no look-ahead, cautious prices, strict fills, window-counted luck check, status follows the bar, wired, shadow only', () => {
+    if (X.SIGS.map(g => g.id).join() !== 'F10-50,F10-70,F30-50,F30-70,F60-40,F60-60' || X.FRESH_FROM !== '2026-12-29' || X.PAST_DAYS.length !== 12 || X.STRIDE !== 4 || X.QUEUE !== 7000 || X.FROM_S !== 120 || X.TO_S !== 840 || X.REST_TO_S !== 780 || JSON.stringify(X.BAR) !== '{"n":300,"wnd":150,"ev":0.01,"t":2,"freshWnd":150,"freshDays":7}') throw new Error('the fixed signals or bar were changed');
+    // signal: only finished seconds are read; a quiet stretch or a balanced one never fires; side = the heavier side
+    const day = '2026-12-20', base = Date.parse(day + 'T00:00:00Z') / 1000, D = { day, base, v: new Float64Array(86400).fill(1), b: new Float64Array(86400).fill(0.5), c: new Float64Array(86400).fill(50000), n: 86400 }, o = base + 3600;
+    if (X.fires({ [day]: D }, o).length !== 0) throw new Error('balanced flow fired');
+    for (let k = 3600 + 300; k < 3600 + 310; k++) { D.v[k] = 5; D.b[k] = 0.5; } // 10 busy seconds, 90% sellers, ending at second 310 of the window
+    const f = X.fires({ [day]: D }, o), f10 = f.filter(x => x.id === 'F10-70'); if (!f10.length || f10[0].d !== -1 || f10[0].s < 303 || f10[0].s > 310 || f.some(x => x.s < 301)) throw new Error('fires ' + JSON.stringify(f.slice(0, 3)));
+    D.v[3600 + 500] = 500; D.b[3600 + 500] = 500; if (X.fires({ [day]: D }, o).some(x => x.s <= 500 && x.s > 360)) throw new Error('a second that has not finished was read');
+    if (X.fires({}, o) !== null) throw new Error('missing seconds must skip the window');
+    // prices: the HIGHEST price a taker paid in the first second with a trade; the bid is the LOWEST sale
+    const rows = [[99, -1, 0.40, 10], [99, 1, 0.42, 10], [101, 1, 0.42, 5], [101, 1, 0.44, 5], [101, -1, 0.39, 9000], [102, -1, 0.30, 5], [103, 1, 0.50, 1]], sec = X.bySecond(rows);
+    if (X.takePrice(sec, 'yes', 100) !== 0.44 || X.takePrice(sec, 'no', 100) !== 0.61 || X.takePrice(sec, 'yes', 110) !== null) throw new Error('taker price');
+    const q = X.quote(sec, 100); if (q.yb !== 0.40 || q.ya !== 0.42) throw new Error('quote');
+    const B = X.windowBets(rows, [{ id: 'F10-50', s: 100, d: 1, px: 'quiet' }], 'yes'), g = m => B.find(x => x.mode === m);
+    if (B.length !== 4 || g('T').p !== 0.44 || g('T').pnl !== +(1 - 0.44 - 0.02).toFixed(4) || g('Tx').win !== 0 || g('M').p !== 0.40 || g('M').fill !== 1 || g('M').pnl !== 0.6 || g('Mx').p !== 0.58 || g('Mx').fill !== 1 || g('Mx').win !== 0) throw new Error('window bets ' + JSON.stringify(B));
+    if (X.windowBets(rows, [{ id: 'F10-50', s: 800, d: 1, px: 'quiet' }], 'yes').some(x => x.mode[0] === 'M')) throw new Error('waiting order too close to the end');
+    // luck check counts windows: 100 bets inside one window are one result
+    const a = X.acc(); X.addWindow(a, [...Array(50)].map(() => ({ fill: 1, win: 1, p: 0.5, pnl: 0.5 }))); X.addWindow(a, [...[...Array(50)].map(() => ({ fill: 1, win: 0, p: 0.3, pnl: -0.3 })), { fill: 0, win: 1, p: 0.5, pnl: 0.5 }]); const fa = X.fin(a);
+    if (fa.n !== 100 || fa.wnd !== 2 || fa.posted !== 101 || fa.ev !== 0.1 || !(fa.t < 1)) throw new Error('window-counted luck check ' + JSON.stringify(fa)); // bet by bet this would read t 2.5
+    const ok1 = { n: 300, wnd: 150, ev: 0.01, parts: [0.01, 0.02, 0.005], opp: 0, t: 2 }; if (!X.passPast(ok1)) throw new Error('bar');
+    for (const [k, v] of [['n', 299], ['wnd', 149], ['ev', 0.0099], ['parts', [0.01, 0, 0.02]], ['opp', 0.02], ['t', 1.99]]) if (X.passPast({ ...ok1, [k]: v })) throw new Error('bar too soft on ' + k);
+    const fr = { wnd: 150, days: 7, ev: 0.02, parts: [0.01, 0.01], opp: 0, t: 2.1 };
+    if (X.status({ pass: false }, fr) !== 'dropped' || X.status({ pass: true }, fr) !== 'confirmed' || X.status({ pass: true }, { ...fr, wnd: 149 }) !== 'testing' || X.status({ pass: true }, { ...fr, wnd: 300, days: 14, t: 0 }) !== 'failed') throw new Error('status');
+    const pk = X.pickWindows([...Array(96)].map((_, i) => ({ c: i })), '2026-12-14'), pk2 = X.pickWindows([...Array(96)].map((_, i) => ({ c: i })), '2026-12-15'); if (pk.length !== 24 || pk2.length !== 24 || pk[0].c === pk2[0].c) throw new Error('window pick must rotate by day');
+    const J = JSON.parse(fs.readFileSync('data/spot_flow.json', 'utf8')); if (J.mode !== 'paper' || J.rows.length !== 12 || J.past.rows.length !== 12 || J.past.days.join() !== X.PAST_DAYS.join() || !(J.past.windows >= 250) || J.freshFrom !== X.FRESH_FROM || !J.pastRun) throw new Error('spot_flow.json shape');
+    for (const r of J.rows) if (r.past.pass !== X.passPast(r.past) || r.status !== X.status(r.past, r.fresh)) throw new Error('row ' + r.id + r.mode + ' does not follow the fixed bar');
+    if (J.passedPast.join() !== J.rows.filter(r => r.past.pass).map(r => r.id + '|' + r.mode).join() || /^NO EDGE/.test(J.verdict) !== (J.passedPast.length === 0)) throw new Error('verdict does not follow the rows');
+    const L = JSON.parse(fs.readFileSync('data/spot_flow_ledger.json', 'utf8')); for (const d of Object.keys(L.days)) if (d < X.FRESH_FROM || X.PAST_DAYS.includes(d)) throw new Error('a past day is in the new-days ledger');
+    const wf = fs.readFileSync('.github/workflows/learn.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), te = fs.readFileSync('research/spot_flow/test.mjs', 'utf8'), fe = fs.readFileSync('research/spot_flow/fetch.mjs', 'utf8');
+    if (!wf.includes('node research/spot_flow/fetch.mjs; node research/spot_flow/test.mjs') || !app.includes('function sfHTML()') || !app.includes("data/spot_flow.json?t=") || !app.includes('return sfHTML()')) throw new Error('not wired (nightly step / app box)');
+    if (/place_?order|api[_-]?key|secret|robot\.json/i.test(fe + te) || ['scripts/robot.mjs', 'server/run.mjs', 'scripts/lead_lab.mjs'].some(x => fs.readFileSync(x, 'utf8').includes('spot_flow')) || !te.includes('the past block is frozen')) throw new Error('read only, shadow only, past block frozen'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
