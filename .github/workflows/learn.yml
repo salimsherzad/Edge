@@ -136,6 +136,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: node research/crowd_conf/fetch.mjs && node research/crowd_conf/test.mjs  # v13.55 -> app: Strategy lab box "Crowd signal: when does it win?"; a failed fetch keeps yesterday's file
+      - name: Kalshi 15-min - does the price already know who is buying harder? (Binance 1-second buy / sell volume + every public Kalshi trade of every 4th window of yesterday; frozen past test + new days counted; data/spot_flow.json)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: node research/spot_flow/fetch.mjs; node research/spot_flow/test.mjs  # v13.60 -> app: Strategy lab box "Kalshi 15-min: does the price already know who is buying harder?"; a day that could not be fetched is tried again the next night
       - name: Commodity / currency / rate calls at Kalshi's real price - past test that grows by a day every night (Yahoo 1-minute candles + Kalshi results and prices, public; data/calls15_test.json)
         continue-on-error: true
         timeout-minutes: 12

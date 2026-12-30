@@ -1,6 +1,16 @@
 [
  {
   "date": "Dec 30",
+  "title": "Kalshi 15-min: tested if the price lags behind heavy buying or selling on the big exchange: it does not (v13.60)",
+  "items": [
+   "New test of the last untested idea on the Kalshi list (“order flow”): when buyers or sellers are much heavier on the big Bitcoin exchange for 10 to 60 seconds, is Kalshi’s 15-minute price still behind? Six signals, rule and pass bar written down before the first result.",
+   "Past test: 12 days (Dec 13 to 28), 288 windows, every real Kalshi trade. Paying the ask on the heavier side lost 2.7c to 4.3c a bet after the fee, in all three blocks, for all six signals. Leaving an order waiting at the bid made between −2.1c and +0.7c a fill: nothing more than luck. 0 of 12 passed.",
+   "Plain reading: Kalshi’s price already knows who is buying harder. No bet comes from this; the robot is unchanged.",
+   "It keeps checking itself: every night the robot adds yesterday’s windows to every row. See Strategy lab → “Kalshi 15-min: does the price already know who is buying harder?”"
+  ]
+ },
+ {
+  "date": "Dec 30",
   "title": "Crowd: trailing-stop test rejected; shown on the Crowd card (v13.59)",
   "items": [
    "Tested a \"chandelier\" trailing stop on the Crowd signal (the stop follows the best price minus 3 hourly moves). On the 3 older years it loses less (-$27 vs -$39 a trade), but one half-year got worse than the limit and it cut Jun-Dec 2026 from +$60 to +$16 a trade, because it closes the big runs early. Not added; the robot and the app keep the same rule.",
@@ -192,15 +202,6 @@
    "Honest note: this is the second version. The first failed (every chance 4-5 points too high, because goalies make fewer saves each season). So it runs in test mode and grades itself every morning; the bar is 10 new game days, 3 points better than counting.",
    "No pick, no bet, and no price has been checked: this is a hit-rate result only.",
    "Fixed: this morning the Sports robot did not run between 1:39 AM and 9:17 AM New York, because an early run closed the 3:17 AM slot. The server now waits and starts the robot inside that slot."
-  ]
- },
- {
-  "date": "Dec 27",
-  "title": "Two Crowd filters tested and rejected; BRK record now keeps its check count (v13.40)",
-  "items": [
-   "Tested the idea from the Dec 26 market watch: skip a Crowd trade when Bitcoin is stuck in a tight box and the trade starts right on a zone on the wrong side. On 3 years the Crowd signal had never seen, it made things much worse (the trades it skips were Crowd's best). Not used.",
-   "Tested a well-known traders' tool, the Choppiness Index (stay out when the market is choppy). Close, but it failed the bar (one period much worse, not clearly better than skipping at random). Not used.",
-   "Every BRK paper bet in the record now also keeps how many of its 4 checks passed, so the 'grade B, 4 of 4' question can be answered on new days."
   ]
  }
 ]

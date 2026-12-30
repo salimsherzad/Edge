@@ -2,6 +2,25 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## Kalshi 15-min: does the price already know who is buying harder? `spot_flow/test.mjs` (Dec 30, v13.60) — no edge, new days counted every night
+`PAST=1 DIR=research/kalshi_lead/data node research/spot_flow/test.mjs` (past block, written once and frozen) · nightly: `node research/spot_flow/fetch.mjs; node research/spot_flow/test.mjs`
+-> data/spot_flow.json + data/spot_flow_ledger.json (learn.yml; rules in scripts/spot_flow_lib.mjs). The "order flow" confluence on the T3 list, never tested before.
+Data: Binance BTCUSDT 1-second candles (volume and taker-buy volume per second, public files) + every public Kalshi trade of the sampled KXBTC15M windows
+(past data: `sh research/kalshi_lead/fetch_binance.sh 2026-12-12 17` and research/kalshi_lead/fetch_ticks.mjs with the window list from pickWindows).
+Signal F<W>-<TH>: buyers who paid the ask minus sellers who hit the bid over the last W seconds is TH% or more of the volume one way, in a stretch at least as busy as
+the 15 minutes before; 2:00 in to 1:00 left, once a minute per signal per window; the six pairs were picked from how often they fire on Dec 17 (outside the test).
+Bets: T = pay for the heavier side (highest price a real taker paid 1-5 s later, taker fee); M = an order at the bid on that side for 60 s behind 7,000 contracts,
+strict fill (scripts/rest_lab.mjs), no fee; the other side at the same moment is the control; 10-90c only. Bar fixed before the first run: 300+ bets in 150+ windows,
++1.0c a bet, all 3 blocks above zero, ahead of the control, t >= 2 counting each window once.
+Past test, Dec 13-16 / 19-22 / 25-28 2026, every 4th window (the quarter-hour rotates by day), 288 windows, first and only run: **0 of 12 pass.**
+Paying the ask: F10-50 -4.3c (1,507 bets, t -3.5), F10-70 -3.3c, F30-50 -2.7c, F30-70 -2.8c, F60-40 -3.0c, F60-60 -3.5c; negative in all 3 blocks for all six;
+the other side lost about the same (-1.4c to -3.1c), so the side carries no information beyond the cost of getting in.
+Waiting at the bid: F10-50 -2.1c (1,047 fills), F10-70 -1.3c, F30-50 -0.8c, F30-70 +0.6c (446 fills, t 0.26, blocks -4.5 / +3.6 / +1.1), F60-40 +0.7c (533, t 0.36,
+blocks -2.1 / +1.3 / +2.6), F60-60 -0.7c; fills 81-85% of orders. Nothing near the bar.
+Detail (not a rule): heavy flow while the price had NOT moved did not help either (F10-50 quiet -8.1c, 418 bets).
+Limits: flow read on Binance (the live lab's leader is OKX); taker prices are what others paid, not our fills; 12 days; ~24 windows a day on new days.
+A row that failed here stays dropped whatever new days say; the nightly count is the record that this stays true.
+
 ## US buyers vs the rest of the world (Coinbase premium) `cb_premium/test.mjs` (Dec 28, v13.47) — no edge, paper count on new days only
 `node research/cb_premium/fetch.mjs; node research/cb_premium/test.mjs` -> data/cb_premium.json (nightly in learn.yml; rules in scripts/cb_premium_lib.mjs).
 Search for a second trading signal, a family not tested before: WHO is buying, read from two spot prices (the "Coinbase premium" traders follow).
