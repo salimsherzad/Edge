@@ -16,6 +16,6 @@ const players = buildPages(rows, seasonStart, prob);
 const through = rows.reduce((m, r) => r.d > m ? r.d : m, '');
 // written on one line (no spaces): 135 players = about 150 KB instead of 390 KB for the phone
 fs.writeFileSync(path.join(ROOT, 'data/sports/player_pages.json'), JSON.stringify({ updated: new Date().toISOString(), date: prob.date, seasonStart, through,
-  note: 'History behind each player page (ESPN box scores). Game = [date, opponent, home, started, minutes, points, rebounds, assists, threes, missing-teammate bits]. Display only.',
+  note: 'History behind each player page (ESPN box scores). Game = [date, opponent, home, started, minutes, points, rebounds, assists, threes, missing-teammate bits]; his last 20 games also carry [shots tried, threes tried, free throws tried, shots made]. sh = season totals [games, shots tried, made, threes tried, made, free throws tried, made]. Display only.',
   players }) + '\n');
 console.log('player pages:', Object.keys(players).length, 'players for', prob.date, '| box scores through', through);

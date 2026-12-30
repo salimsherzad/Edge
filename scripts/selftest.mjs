@@ -382,6 +382,23 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (a.g.length !== 9 || a.vs.length !== 5 || a.opp !== 'T2' || a.home !== 1) throw new Error('page ' + a.g.length + ' ' + a.vs.length);
     eq(s.l5, [4, 5], 'last 5'); eq(s.l10, [5, 9], 'last 10'); eq(s.season, [4, 8], 'season'); eq(s.vs, [3, 5], 'vs'); eq(s.venue, [0, 4], 'home'); eq(s.without[0].r, [2, 2], 'without B');
     const d1 = L.defenseTable(rows, day(0)).get('T1|G'), d2 = L.defenseTable(rows, day(0)).get('T2|G'); if (!(d1.pts[0] > 0 && d2.pts[0] < 0 && d1.pts[1] < d2.pts[1])) throw new Error('defense ' + JSON.stringify([d1, d2])); }); }
+{ const L = await import('./player_pages_lib.mjs'), fs = await import('node:fs'); // player page shots card (v13.62): shot attempts ride on the last 20 games only, sums right, old readers unharmed, app in step
+  t('player pages: shots he took (last 20 games carry them, season totals, tries a game, share made, app in step)', () => { const day = i => new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10), rows = [];
+    // 25 games: he makes half of 10 + i shots, 1 of 4 threes, 2 of 3 free throws -> points = 2 x made + 1 + 2; game 3 has no shot numbers
+    for (let i = 0; i < 25; i++) { const fga = 10 + i, fg = Math.floor(fga / 2), r = { d: day(i), g: 'g' + i, p: 'A', tm: 'T1', opp: 'T2', ha: 'H', pos: 'G', st: 1, min: 30, pts: 2 * fg + 1 + 2, reb: 2, ast: 1, tpm: 1, mg: 1, dnp: false };
+      if (i !== 3) Object.assign(r, { fg, fga, tpa: 4, fta: 3 }); rows.push(r, { ...r, p: 'C', tm: 'T2', opp: 'T1', ha: 'A' }); }
+    const prob = { games: [{ teams: [{ abbr: 'T1', home: true, missing: [], players: [{ name: 'A', pos: 'G' }] }, { abbr: 'T2', home: false, missing: [], players: [{ name: 'C', pos: 'G' }] }] }] };
+    const a = L.buildPages(rows, day(0), prob).A; if (a.g.length !== 25 || a.g.filter(x => x.length === 14).length !== L.SHOTN || a.g.slice(0, 5).some(x => x.length !== 10) || L.SHOTN !== 20) throw new Error('only the last 20 games carry shots');
+    const last = a.g[24]; if (last[10] !== 34 || last[11] !== 4 || last[12] !== 3 || last[13] !== 17 || last[9] !== 0 || last[5] !== 37) throw new Error('game list ' + last);
+    const fgaAll = rows.filter(r => r.p === 'A' && r.fga != null).reduce((s, r) => s + r.fga, 0); if (a.sh[0] !== 24 || a.sh[1] !== fgaAll || a.sh[3] !== 96 || a.sh[4] !== 24 || a.sh[5] !== 72 || a.sh[6] !== 48) throw new Error('season totals ' + a.sh);
+    const r = L.shotRead(a, 'pts'), near = (x, y) => Math.abs(x - y) < 1e-9; // last 5 games: 30..34 tried = 32 a game, made 15+15+16+16+17 = 79 of 160
+    if (r.kind !== 'fg' || r.last.n !== 5 || !near(r.last.per, 32) || !near(r.last.pct, 79 / 160) || !near(r.sea.per, fgaAll / 24) || !near(r.ft.last, 3) || !near(r.ft.sea, 3) || !near(r.move, 32 / (fgaAll / 24) - 1)) throw new Error('shots read ' + JSON.stringify(r));
+    const t3 = L.shotRead(a, 'tpm'); if (t3.kind !== 'tp' || !near(t3.last.per, 4) || !near(t3.last.pct, 0.25) || !near(t3.move, 0)) throw new Error('threes read ' + JSON.stringify(t3));
+    if (L.shotRead({ g: [last.slice(0, 10)], sh: [0, 0, 0, 0, 0, 0, 0] }, 'pts') !== null) throw new Error('no shot numbers = no card');
+    if (L.shotRead({ g: a.g.slice(-2), sh: a.sh }, 'pts').move !== null || L.shotRead({ g: a.g, sh: [4, 60, 30, 16, 4, 12, 8] }, 'pts').move !== null) throw new Error('too few games must give no more / fewer mark');
+    if (L.splits(a, 'pts', 30, day(0)).l5[0] !== 5) throw new Error('hit rates must not change'); // 33..37 points
+    const app = fs.readFileSync(new URL('../index.html', new URL('.', import.meta.url)), 'utf8');
+    for (const k of ['x.length >= 14', 'tp ? x[11] : x[10]', 'tp ? x[8] : x[13]', 'x => x[12]', 'sn >= 5 && G5.length >= 3', 'Math.abs(mv) < 0.1', 'the model chance above does not use them']) if (!app.includes(k)) throw new Error('app shots card out of step: ' + k); }); }
 { const L = await import('./player_pages_lib.mjs'), fs = await import('node:fs'); // player page Kalshi price (v12.37): break-even with fee, same buckets as the ticket robot's record, app uses the same sums
   t('player pages: Kalshi price read (break-even, buckets, app in step)', () => { const r = L.priceRead(0.85, 0.8), near = (a, b) => Math.abs(a - b) < 1e-9;
     if (!near(r.need, 0.8112) || !near(r.gap, 0.0388) || r.bucket !== 1 || r.veto) throw new Error('read ' + JSON.stringify(r));
