@@ -1131,6 +1131,24 @@
      pastRun stays 2026-12-29 (the past block is frozen; PAST=1 refuses to rewrite it without FORCE=1). Do NOT change CONDS / BAR / dates after
      seeing results (a new number = a new id). Ideas (each a new frozen id, past test first): pairs only if a single one ever passes;
      the same scoreboard for the 'rules' stream; if a filter is ever 'confirmed' -> full team test, then a hook in robot.mjs.
+  6. DONE Dec 30 (v13.60, PR #130): SPOT FLOW TEST = the "order flow" confluence (the last untested family on Salim's T3 list). scripts/spot_flow_lib.mjs
+     (six frozen signals F10-50 / F10-70 / F30-50 / F30-70 / F60-40 / F60-60 = buyers who paid the ask minus sellers who hit the bid over W seconds is
+     TH%+ of the volume, in a stretch at least as busy as the 15 min before; T = pay the ask on the heavier side, M = order at the bid 60 s behind
+     7,000 contracts, strict fill; control = the other side) + research/spot_flow/fetch.mjs + test.mjs -> data/spot_flow.json + spot_flow_ledger.json
+     (learn.yml step before the commodity-calls step, timeout 20; app: Strategy lab box "Kalshi 15-min: does the price already know who is buying
+     harder?" sfHTML / SFJ; selftest). Data: Binance BTCUSDT 1-second candles (data.binance.vision daily zips, taker-buy volume = column 10) + every
+     public Kalshi trade of every 4th window (pickWindows: the quarter-hour rotates by day). Bar fixed before the run (lib header).
+     PAST (Dec 13-16 / 19-22 / 25-28, 288 windows, one run): 0 of 12 PASS. Paying the ask -2.7c .. -4.3c a bet (all 3 blocks negative for all six;
+     the other side -1.4c .. -3.1c); waiting at the bid -2.1c .. +0.7c a fill (best F60-40 +0.7c, t 0.36; F30-70 +0.6c, t 0.26). Kalshi's price
+     already knows the flow. First new day Dec 29 (24 windows) is in the ledger. A row that failed the past test stays 'dropped' whatever new days say.
+     NEXT check: after the nightly learn run spot_flow.json 'updated' = today and fresh.days grows by 1 a night (max 2 days a run; a day whose
+     Binance file or Kalshi trades were not all there is tried again the next night). NOT VERIFIED YET: that GitHub's servers can download
+     data.binance.vision zips and that 24 windows of Kalshi trades fit in the 20-minute step (here: ~3 min). If fresh.days stays at 1 after two
+     nights, read the learn run's log for that step (Binance answer code) and move the fetch to the server loop or use OKX history instead.
+     Do NOT change SIGS / BAR / QUEUE / PAST_DAYS / FRESH_FROM (a new number = a new id). With this, every family on the T3 list has a tested
+     answer; the only live lead is still MG (order waiting at the bid with the leader gap: follow stage +1.9c, t 1.37, confirming).
+     Ideas (each a new frozen id, past test first with this same data: research/kalshi_lead/data ticks + bn are NOT committed, re-fetch ~35 min):
+     MG variants from NEXT 0b (cancel when the leader jumps against the order; 10-20 s life); flow + leader gap together only if MG confirms.
 
 ## T8 Simple 15-minute page (Salim, Dec 21 live message)
 - Salim: which coins follow Bitcoin / are opposite / individual; add gold, silver, USD-euro, Brent, WTI; a SEPARATE, VERY SIMPLE place: only UP or
@@ -1473,3 +1491,4 @@
 - Dec 29 (5th run, 02:14 UTC Dec 30): all alive (kalshi_flow 02:13 UTC, robot.json 02:13 UTC, sports robot 01:51 UTC OK: h2h + prob + tickets + nhl_prob + price_today for Dec 29 (9 NBA games), health open = only Vision (bridge still failing: Salim's OpenAI account), crowd_conf 18:21 UTC, h2h_wo 22:17 UTC, selftest PASS 385 before / 386 after). Open PRs #2 / #6 / #7 old, left. Did T1 2c: role + schedule inputs (v13.57, PR #128): none passed. Next run: check prob_inputs.json rows mix / rc / g4 after the learn run and trials.wo first graded day (Dec 31); then NOT T1: T2 (model tickets all lose at Kalshi's ask in every gap bucket: -5% to -11%, 26,449 priced lines: next real step is the sportsbook side, book_value V2 count) or T0 'teammate BACK tonight' test (rule first) or T3.
 
 - Dec 30 (1st run, 06:14 UTC): all alive (kalshi_flow 06:13 UTC, robot.json 06:02 UTC, sports robot 04:37 UTC OK: h2h + prob + tickets for Dec 29 (9 NBA games; Dec 30 game day not started), news 05:46 UTC, learn Dec 29 OK, nhl_price record.days 1, prob stage 'passed' 17 days (85.5% vs 75.5%), trials: last1 day 5 behind (t -6.4), wo day 0; selftest PASS 386 before / 387 after). health.json showed 2 open: Vision (old) + a FALSE one: 'Kalshi demo: busy (429)' under 'a key may have expired' -> fixed (health_lib skips 'busy'). Open PRs #2 / #6 / #7 old, left. Did T0: teammate BACK note (v13.58, PR #129, see T0): REAL, red note. Next run: check h2h_wo.json 'back' survives the nightly learn run + a back note on a real return night; then NOT T0: T2 sportsbook side (book_value V2 61 of 300 bets, slow: ~9 a day) or T3, or T1 only if a trial ended.
+- Dec 30 (2nd run, 11:15 UTC): all alive (kalshi_flow 11:13 UTC, robot.json 11:01 UTC, sports robot 09:04 UTC OK: h2h + prob + tickets + kalshi_props + price_today for Dec 30, news 10:52 UTC, learn Dec 29 17:24 UTC OK (today's not due yet, so h2h_wo 'back' after a learn run is still unchecked), selftest PASS 387 before / 391 after). Open PRs #2 / #6 / #7 old, left. Did T3: spot-flow (order flow) test (v13.60, PR #130, see T3 item 6): NO EDGE, 0 of 12, nightly new-days count wired. Next run: check the learn run made spot_flow.json again with fresh.days 2 (GitHub -> Binance files unverified) and h2h_wo.json 'back' survived; then NOT T3: T2 (book_value V2 count, book_pick day 3) or T0 upkeep, T1 only if a trial ended (trials.wo first graded day Dec 31).
