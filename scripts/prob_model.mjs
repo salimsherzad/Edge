@@ -56,9 +56,17 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 //   with / without read for q = log((average without q + 1) / (average with q + 1)) x n / (n + 5), n = his games without q; only his last
 //   40 games for this team since q joined it, and only when he has 5+ games with q and 2+ without (else 0). Summed over q, held to -1..+1.
 //   So a teammate who has been out all week adds nothing (his level already has it) and a teammate who is BACK tonight counts the other way.
-export const XTRA = ['layoff', 'oppOut', 'blowSt', 'fav', 'last1', 'early', 'tot', 'spr', 'sprSt', 'med', 'floor', 'run2', 'jumpy', 'boom', 'lay3', 'back', 'po', 'ss', 'wo'];
+//   Dec 30, ROLE and SCHEDULE (the open idea "role just changed": players who started 1-4 of their last 5 did 83-92% of expected in the weak
+//   spots). All three fixed before the first run, do NOT tune (a new number = a new id):
+//   mix = in-between role: 1 - |2 x (share of his last 5 games he started) - 1| -> 0 when he started all or none, 0.4 for 1 or 4, 0.8 for 2 or 3
+//   (his minutes level is partly from fill-in starts that may not come tonight) |
+//   rc = role JUST changed: (he started his last game 1 / 0) - (share started of the up to 9 games before it) -> +1 a bench player who just
+//   started, -1 a starter who just came off the bench, 0 = no change (the 'starter' input above is the level, this is the fresh change) |
+//   g4 = crowded schedule: his team's games in the 3 days before tonight / 2, at most 1 (0.5 = one game, 1 = tonight is the 3rd game in 4 nights;
+//   the model only knew "played yesterday" and "3+ days rest").
+export const XTRA = ['layoff', 'oppOut', 'blowSt', 'fav', 'last1', 'early', 'tot', 'spr', 'sprSt', 'med', 'floor', 'run2', 'jumpy', 'boom', 'lay3', 'back', 'po', 'ss', 'wo', 'mix', 'rc', 'g4'];
 export const SPREADX = ['boom'];
-export const XNAME = { layoff: 'games he just missed', oppOut: 'opponent players out', blowSt: 'blowout risk for a starter', fav: 'his team is the favorite', last1: 'last game vs his level', early: 'early-season form', tot: 'his team\'s expected points (real game total + spread)', spr: 'real spread (blowout risk)', sprSt: 'real spread for a starter', med: 'his middle game (not his average)', floor: 'his low nights', run2: 'two games in a row above / below his level', jumpy: 'minutes that jump around', boom: 'boom-or-bust: how wide his own results are', lay3: 'he just missed 3+ games (yes / no)', back: '2nd / 3rd game back after missing 3+ games', po: 'playoff game for a bench player', ss: 'first games of a season', wo: 'his own record with / without the teammates out tonight' };
+export const XNAME = { layoff: 'games he just missed', oppOut: 'opponent players out', blowSt: 'blowout risk for a starter', fav: 'his team is the favorite', last1: 'last game vs his level', early: 'early-season form', tot: 'his team\'s expected points (real game total + spread)', spr: 'real spread (blowout risk)', sprSt: 'real spread for a starter', med: 'his middle game (not his average)', floor: 'his low nights', run2: 'two games in a row above / below his level', jumpy: 'minutes that jump around', boom: 'boom-or-bust: how wide his own results are', lay3: 'he just missed 3+ games (yes / no)', back: '2nd / 3rd game back after missing 3+ games', po: 'playoff game for a bench player', ss: 'first games of a season', wo: 'his own record with / without the teammates out tonight', mix: 'in-between role (started some of his last 5)', rc: 'role just changed (bench to starter or back)', g4: 'crowded schedule (games in the last 3 days)' };
 export const OPT = { vsN: 5, vsFull: 2, defKeep: 0.3, short: false, shortCut: 0.5, iso: true, x: {} };
 export const xOn = () => XTRA.filter(n => OPT.x[n] && !SPREADX.includes(n)); // inputs that move his expected number (one column each, in XTRA order)
 export const xAll = () => XTRA.filter(n => OPT.x[n]);
@@ -114,10 +122,11 @@ export class State {
       const lt = this.lgTot.n ? this.lgTot.s / this.lgTot.n : 225, hasLn = ln && ln.ou > 0, sp = hasLn ? ln.sp : -expMg, ou = hasLn ? ln.ou : lt * this.pace(tm) * this.pace(opp);
       const xTot = clamp(Math.log(Math.max(lt / 4, ou / 2 - sp / 2) / (lt / 2)), -0.4, 0.4), xSpr = Math.min(Math.abs(sp), 25) / 10;
       const mn10 = t10.map(x => x.min), mAv = mn10.reduce((a, x) => a + x, 0) / mn10.length, xJump = clamp(Math.sqrt(mn10.reduce((a, x) => a + (x - mAv) ** 2, 0) / (mn10.length - 1)) / Math.max(em, 10), 0, 1);
+      const pv = g.slice(-10, -1), xMix = 1 - Math.abs(2 * stSh - 1), xRc = (last.st ? 1 : 0) - pv.filter(x => x.st).length / pv.length, xG4 = Math.min(2, tg.filter(x => { const n = daysBetween(x.d, day); return n >= 1 && n <= 3; }).length) / 2;
       for (const k of KEYS) { const f = STAT[k], mb = base[k], sv = t10.map(f).sort((a, b) => a - b), rel = v => Math.log((v + 1) / (mb + 1)), ra = rel(f(last)), rb = rel(f(g[g.length - 2]));
         for (const n of on) X[k].push(
         n === 'med' ? rel((sv[Math.floor((sv.length - 1) / 2)] + sv[Math.ceil((sv.length - 1) / 2)]) / 2) : n === 'floor' ? rel(sv[1]) : n === 'run2' ? (ra < 0 && rb < 0 ? Math.max(ra, rb) : ra > 0 && rb > 0 ? Math.min(ra, rb) : 0) : n === 'jumpy' ? xJump :
-        n === 'wo' ? wo[k] : n === 'po' ? (po ? 1 - stSh : 0) : n === 'ss' ? Math.max(0, 1 - tgS / 10) : n === 'lay3' ? (missed >= 3 ? 1 : 0) : n === 'back' ? back : n === 'tot' ? xTot : n === 'spr' ? xSpr : n === 'sprSt' ? xSpr * stSh : n === 'layoff' ? Math.min(missed, 6) / 6 : n === 'oppOut' ? clamp(((oppMiss ? oppMiss.all : om) - om) / 48, -1.5, 1.5) : n === 'blowSt' ? Math.abs(expMg) / 10 * stSh : n === 'fav' ? clamp(expMg / 10, -2.5, 2.5)
+        n === 'mix' ? xMix : n === 'rc' ? xRc : n === 'g4' ? xG4 : n === 'wo' ? wo[k] : n === 'po' ? (po ? 1 - stSh : 0) : n === 'ss' ? Math.max(0, 1 - tgS / 10) : n === 'lay3' ? (missed >= 3 ? 1 : 0) : n === 'back' ? back : n === 'tot' ? xTot : n === 'spr' ? xSpr : n === 'sprSt' ? xSpr * stSh : n === 'layoff' ? Math.min(missed, 6) / 6 : n === 'oppOut' ? clamp(((oppMiss ? oppMiss.all : om) - om) / 48, -1.5, 1.5) : n === 'blowSt' ? Math.abs(expMg) / 10 * stSh : n === 'fav' ? clamp(expMg / 10, -2.5, 2.5)
         : n === 'last1' ? Math.log((f(last) + 1) / (mb + 1)) : Math.max(0, 1 - tgS / 10) * Math.log((l3.reduce((a, x) => a + f(x), 0) / l3.length + 1) / (mb + 1))); } }
     return { X, base, dv, ...common }; }
   // add one finished day (all rows of that date, DNP rows included). Call AFTER features for that day were taken.
