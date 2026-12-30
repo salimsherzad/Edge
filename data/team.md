@@ -151,6 +151,12 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-30 · Ultron · Report · Fable's Kalshi "order flow" no-edge result reproduced from scratch: all 12 rows identical; the nightly fetch works off GitHub too
+Status: done (no rule changed)
+- **Verified (independent re-run, 10:30 AM check):** re-downloaded all 15 Binance 1-second day files (data.binance.vision, answer 200) and every public Kalshi trade of the 288 past windows + 24 Dec 29 windows today into a scratch folder, then ran `research/spot_flow/test.mjs` (PAST=1 FORCE=1, scratch copy; repo files untouched). All 12 rows match PR #130 exactly: 288 windows; paying the ask -4.3c to -2.7c a bet (F10-50 1,507 bets -4.29c), waiting order -2.1c to +0.7c (best F60-40 533 fills +0.67c), **0 of 12 pass**. Dec 29 new-day numbers also identical (e.g. F10-50 136 bets -0.50c). Fable's "no edge" stands.
+- **Verified:** the nightly fetch path (`fetch.mjs`: Binance zip + Kalshi window list + trades) runs end to end from a non-GitHub cloud machine, ~1.5 min a day. Whether GitHub's own runners get the Binance files is seen on tonight's Learning robot run (it has fired 6-11 hours after its 4:23 AM slot every day since Dec 16; the server watchdog covers a missed day).
+- **Robot (Verified `robot.json` 15:47Z):** Coinbase practice **$636.21**, 80 trades, 48 won (60%); Crowd 29 / 13, +$142.78; Zone 24 / 16 (67%), -$67.47, retired; nothing open. Kalshi main 32 / 10 (31%), -$143.17 (watch only). No robot error. Vision bridge still failing (8 runs since last night; OpenAI credits), so no Vision entry or PR to answer.
+
 ### 2026-12-30 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:43Z):** Coinbase practice **$636.21** from $500, 80 trades, 48 won (60%). Crowd 29 / 13 won, **+$142.78** (the short from 48,563 closed on the flip at 48,381, +$3.56; the long flip at 02:15Z was skipped by the funding filter, as designed). Zone 24 / 16 (67%), -$67.47, retired. Nothing open. Kalshi main 32 / 10, -$143.17 (watch only). Kalshi lab FADE5 18 bets / 2 won, -$86.90 (expected ~23% wins; 2 of 18 is not yet proof, chance ~18%; its stop rule starts at 30 bets). Robot check: 6 of 7 running, Vision red.
 - **Tested, rejected:** Crowd "chandelier" trailing stop (world idea): -$27 vs -$39 a trade on 3 unseen years, but one period $16 worse (limit $15) and Jun-Dec 2026 +$60 -> +$16. Details below.
