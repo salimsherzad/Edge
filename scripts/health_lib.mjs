@@ -13,6 +13,11 @@ const dayAdd = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * DAY).toISOS
 export const span = min => { min = Math.max(0, Math.round(min)); if (min < 90) return min + ' min'; const h = min / 60; if (h < 48) return (Math.round(h * 10) / 10).toString().replace(/\.0$/, '') + ' h'; return Math.round(h / 24) + ' days'; };
 export const dayWords = d => { const t = Date.parse(String(d).slice(0, 10) + 'T12:00:00Z'); return isFinite(t) ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : String(d); };
 
+// v13.65 KALSHI WEEKLY PAUSE: Kalshi stops all trading every Thursday 3:00-5:00 AM New York time (exchange/status trading_active false on
+// Dec 31 09:45 UTC; the 15-minute lab saved nothing 08:00-10:00 UTC on Dec 17, Dec 24 and Dec 31, every 2 min before and after). The labs
+// have no market to read then, so the minutes of that pause inside the look-back are added to their limit (no false "server late").
+export const inKalshiPause = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return p.weekday === 'Thu' && +p.hour >= 3 && +p.hour < 5; };
+export function kalshiPauseMin(now, base) { let m = 0; for (let t = now - (base + 120) * MIN; t < now; t += 5 * MIN) if (inKalshiPause(t)) m += 5; return m; }
 // src: 'disk' = the file in this run's checkout (main), 'main' / 'live' = read fresh from GitHub (the server saves these every few minutes).
 export const GROUPS = [
   { id: 'server', name: 'Trading robot + 15-minute board', what: 'The always-on server: practice trades, the 15-minute board, the Kalshi labs.', fix: 'The server may be down or restarting.' },
@@ -28,10 +33,10 @@ const L = (path, name) => ({ id: path, group: 'learn', name, src: 'disk', path, 
 export const PARTS = [
   { id: 'robot', group: 'server', name: 'Practice robot', src: 'main', path: 'data/robot.json', limit: () => 25 },
   { id: 'board', group: 'server', name: '15-minute board', src: 'live', path: 'data/kalshi_flow.json', limit: () => 20 },
-  { id: 'lead', group: 'server', name: 'Kalshi 15-minute lab', src: 'live', path: 'data/lead_lab.json', limit: () => 20 },
+  { id: 'lead', group: 'server', name: 'Kalshi 15-minute lab', src: 'live', path: 'data/lead_lab.json', limit: now => 20 + kalshiPauseMin(now, 20) },
   // v13.53: the 1-hour lab saves only after a new paper bet or grade, so quiet evenings go up to 89 min with the server alive
   // (Dec 25-29, 799 saves: 44 false alarms at 20 min, 0 at 95). A server stop is still caught in 20 min by the robot / board / 15-minute lab.
-  { id: 'hour', group: 'server', name: 'Kalshi 1-hour lab', src: 'live', path: 'data/lead_hour.json', limit: () => 95 },
+  { id: 'hour', group: 'server', name: 'Kalshi 1-hour lab', src: 'live', path: 'data/lead_hour.json', limit: now => 95 + kalshiPauseMin(now, 95) },
   { id: 'news', group: 'news', name: 'Headlines', src: 'disk', path: 'data/news.json', limit: () => 180 },
   S('data/sports/h2h.json', 'NBA head-to-head'), S('data/sports/prob.json', 'NBA model chances'), S('data/sports/prob_tickets.json', 'Model tickets'),
   S('data/sports/player_pages.json', 'Player pages'), S('data/sports/price_today.json', 'Kalshi prices today'), S('data/sports/value.json', 'Value tickets'),

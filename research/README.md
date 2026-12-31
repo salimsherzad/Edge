@@ -537,6 +537,9 @@ lately +16.9% / -16.5% minutes, cold scoring run -9.8% points: all 6 of 6. NOT F
 (+0.8% points, 4 of 6), hot scoring run (-0.1%, 3 of 6). An "absent" player is read from the box scores (no row), not the injury report.
 `noteOf()` gives scripts/h2h.mjs the ending of each note. Display only: no chance, pick or ticket reads it.
 
+## Crowd: break-even stop at 1R `crowd_breakeven_test.mjs` (Dec 31, v13.65) — rejected
+World idea: the classic "move the stop to break-even once the trade is 1R up" rule (Van Tharp R-multiples). Rule + bar fixed before the run, same bar as the chandelier test. Unseen 2023-06-20 -> 2026-06-01, $30/BTC: live 1,213 trades -$39 a trade (-36 / -35 / +16 / -116 / -26 / -30); BE1 -$22 (-31 / -6 / +1 / -93 / -17 / +17), better in 5 of 6, worst period -$15 (right at the limit), 242 break-even exits. FAILS the luck check: closing the 172 changed trades at a random bar inside their live hold did better than break-even 100% of the time (beats random 0%), so the gain is "get out earlier", not the rule. Jun-Dec 2026 (seen): +$57 -> +$44 a trade. Not shipped.
+
 ## Crowd: chandelier trailing stop `crowd_chandelier_test.mjs` (Dec 30, v13.59) — rejected (narrowly)
 World idea: LeBeau's Chandelier exit (best price since entry minus 3 x ATR). Rule + bar fixed before the run (same bar as crowd_confirm_test, luck check = each changed trade closed at a random bar inside its live hold). Unseen 2023-06-20 -> 2026-06-01, $30/BTC: live 1,213 trades -$39 a trade (periods -36 / -35 / +16 / -116 / -26 / -30); CH3 1,213 trades **-$27** (-33 / +4 / 0 / -104 / -24 / +2), better in 5 of 6, beats random exits 95%, but period 3 is **$16 worse** (limit $15) -> fails. Jun-Dec 2026 (seen): +$60 -> **+$16** a trade: it cuts the big runs Crowd lives on. Not shipped; still a loser on the 3 years either way.
 
