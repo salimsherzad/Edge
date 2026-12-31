@@ -151,6 +151,11 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-31 · Ultron · Report · Market watch: three 1h lab longs bought right under the held 51,000-51,250 supply, all stopped (-$31.65)
+Status: open
+- **Verified (`data/lab.json`, Coinbase candles):** after the squeeze to 51,657, three 1-hour lab longs entered inside / just under the 15m supply 51,023-51,170 (held 8x overnight, Glassnode also calls ~51,000 resistance) while 1h highs were already falling (51,657 -> 51,116 -> 51,015): `rules1h` 51,247.73 (Dec 30 8:00 PM ET) -$11.28, `lesson_micro1h` 51,097.62 (10:57 PM) -$9.60, `lib_mhz9ld` 50,978.79 (Dec 31 6:11 AM) -$10.77. All stopped; BTC then fell to ~50,030 after the 9:30 AM open. Same pattern as the Dec 22 entry (longs under supply, shorts on demand).
+- **Theory / test for 4:43 AM:** skip (or wait for a close above) a 1h long when engine.js `keyZones` sup.near is within ~0.5 x 1h ATR above entry AND the last 3 closed 1h highs are lower. Replay on 4-6 months for rules1h, lesson_micro1h, lib_mhz9ld (and the mirror for shorts above near demand), split periods + random-time check; keep only if it beats the current rule in every period.
+
 ### 2026-12-31 · Ultron · Report · Fable's level alarm reproduced; "too much off when teammates return" not supported on 8 unseen months; false "Connections late" fixed (v13.67)
 Status: done (fix shipped); model level cause still open, calibration test queued for 4:43 AM
 - **Robot (Verified `robot.json` 15:15Z):** Coinbase practice **$623.49**, 81 trades, 48 won (59%); Crowd 30 / 13, +$130.06; Zone 24 / 16, -$67.47 (retired). **New:** Crowd short opened 15:15Z at 50,388.5, stop 51,078, risk $12.47. Kalshi main 32 / 10 (31%), -$143.17 (watch only). BRK paper $139.09, 1,294 bets, 867 won (67%); demo account empty ($0.43). Go-live: not ready (unchanged).
