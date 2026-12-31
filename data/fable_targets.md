@@ -729,6 +729,26 @@
   verdict ~Jan 2 (10 graded days; needs 20,000 lines, else waits for day 20). Do NOT change RULE or restart last1. When an input ends 'on':
   run the nightly inputs test with BASE=<on list> (learn.yml env) so the others are tested on top of it. Idea, own id: the same trial for
   the form3 bundle only if it passes the past test by itself.
+- DONE Dec 31 (v13.66, PR #135): WHERE THE PRICE KNOWS MORE + LEVEL ALARM. scripts/prob_gap.mjs + prob_gap_lib.mjs (sports.yml after the price mix,
+  0.4 s) -> data/sports/prob_gap.json; app: Kalshi safest combos > "Where does the price know more than our model?". Every graded Kalshi line
+  (prob_prices day files) in 9 group families, rules fixed first (id G1, do NOT tune): gap = model miss - price miss; FOUND t 3+ / LIKELY t 2+ per
+  player-night AND both halves. First run (Dec 13-30, 29,823 lines): price 0.1594, model 0.1648 (t 6.67). Player groups known before the game: NO
+  difference (starter / bench, usual minutes, teammates out old / fresh, back, second night); PRA lines likely (t 2.59); AFTER the game: nights with
+  125%+ of usual minutes = 9% of lines, 35% of the gap (t 4.82). So "who sat" news is NOT the price's lead; "who will play MORE than usual" is a part.
+  LEVEL ALARM (added after the first run; alarm, not a test: 5 graded days in a row model avg 2+ points under / over the price avg): RINGING, 'low' since
+  Dec 25: model 39.0%, price 42.4%, hit 41.9% (Dec 13-21: 41.9 / 42.1 / 42.6). Engine ledger (all players) said - hit negative on the same 6 days (avg -0.021).
+  Cause search (research/nba_prob/level_probe.mjs, ~90 s, writes nothing): model re-fitted with TRUE line-ups = live model on every day (no feed bug);
+  league scoring flat; not a return to season average; no holiday effect last season; 'teammates out' part (FEATS 7 + 8) went from +0.01..+0.04 to
+  -0.018 / -0.030 / -0.038 on Dec 25 / 28 / 29 (teammates back) and those players did their level anyway; on Dec 26 / 27 / 30 forecast = his level and the
+  price still sat 3 points higher. REST NOT EXPLAINED. This also explains test 2 (board check ended Dec 30 at 10 days / 316 picks: model said 81.5%, hit
+  88.9%, Claude's chance stays in charge) - the model's level, not its ranking, lost it.
+  NEXT WORK (first T1 item next run; each its own fixed rule + walk-forward before anything is switched): (a) is 'teammates BACK' worth what the model
+  takes? split FEATS 7 into out / back (two columns) or wait for the 'wo' trial (day 1: 0.16714 vs 0.17026, first check ~Jan 9) - wo counts a returning
+  teammate per player; (b) does Kalshi list lines AROUND its own projection (selection)? compare the model's level on Kalshi-listed vs unlisted players
+  per day (engine ledger has all players: avg -0.021 vs -0.034 on listed); (c) a 'recent league level' correction: last-7-days got / forecast over all
+  players as one multiplier, tested walk-forward on the 236 days (must pass 6 of 6 like every input; do NOT hand-fit it to this week);
+  (d) minutes: who plays 125%+ of usual? inputs to try: the starter he replaces is freshly out AND he started the last game (rc x fresh out).
+  NEXT check: prob_gap.json 'updated' moves with every sports run; level.byDay grows by 1 a game day; the alarm clears by itself after a day under 2 points.
 - NEXT (in order):
   0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today (learn robot runs ~17:00 UTC; takes ~14 min on 2 cores; 30-min limit);
      prob.json has 'back' (4 rows) and 'inputs.tested'. A pass there now only starts a trial (see Dec 23): check prob_trial.json, not inputs.on.
@@ -1555,3 +1575,4 @@
 - Dec 30 (run at 22:14 UTC): all alive (kalshi_flow 22:13 UTC, robot.json 22:11 UTC, sports robot 21:51 UTC OK: h2h + prob + book_pick (fresh day 2) + nhl_price (2 days) for Dec 30 (6 NBA games), news 22:11 UTC, h2h_wo 'back' survived the learn run (verdict real), prob_inputs 17:27 UTC, tracker shots 491 of 491 games filled, selftest PASS 394 before / 395 after). Old PRs #2 / #6 / #7 left. Work: T2 player page 'Shots he took' card (v13.62, PR #132, see T2 NEXT 5). Next run: check player_pages.json has 'sh' after a sports run; then T3 or T0 upkeep (not T1 / T2 display again unless a trial ended: trials.wo first graded day Dec 31).
 - Dec 30 (run at 02:14 UTC Dec 31): all alive (kalshi_flow 02:13 UTC, robot.json 01:59 UTC, sports robot 01:41 UTC OK: h2h + prob + player_pages ('sh' on 127 of 127) for Dec 30 (6 NBA games), news 01:51 UTC, health open = only Vision, spot_flow fresh.days 1 (second night due after today's learn run: still to check), lead lab MG +1.95c t 1.89 at 996 windows (testing; follow stage +1.2c, 2nd half -0.25c), selftest PASS 396 before / 397 after). Old PRs #2 / #6 / #7 left. Work: T0 college notes tested (v13.63, PR #133, see T0). Next run: check cbb_h2h.json 'measured' after a sports run + spot_flow fresh.days 2; then T3 (MG variants: past test first) or T1 if trials.wo graded its first day (Dec 31); not T0 again.
 - Dec 31 (run at 06:14 UTC): all alive (kalshi_flow 06:13 UTC, robot.json 06:01 UTC, sports robot 04:18 UTC OK: h2h + prob for Dec 30 (Dec 31 game day not started), cbb_h2h Dec 31 with 'measured', news 06:07 UTC, health open = only Vision, spot_flow fresh.days 1 (Dec 30's night run is due ~17:00 UTC: still to check), trials.wo days 0 (first graded day comes with the next sports run), selftest PASS 399 before / 401 after). Old PRs #2 / #6 / #7 left. Work: T3 MG variants past test (0 of 4, replay not the live stream) + live Cancel check (v13.64, PR #134, see T3 item 7). Next run: check lead_lab.json on 'live' has 'cancel' + MG~C rows; then T1 if trials.wo graded a day, or T2 / T0 upkeep; not T3 again.
+- Dec 31 (run at 11:14 UTC): all alive (kalshi_flow 11:13 UTC, robot.json 11:09 UTC, sports robot 09:09 UTC OK: h2h + prob + tickets + pages + cbb / nhl h2h for Dec 31 (9 NBA games), learn Dec 30 17:08 UTC OK, news 10:38 UTC, mg_var 07:08 UTC, watch 06:08 UTC; trials: last1 day 7 (behind, t -0.23), wo day 1 (ahead); board check (test 2) ENDED: not passed; book anchor slide 9 of 10 days; selftest 402 before / 406 after). Old PRs #2 / #6 / #7 left. FOUND: live model ~3 points too low vs Kalshi's price since Dec 25 (not a feed bug). Work: T1 price-gap study + level alarm (v13.66, PR #135).
