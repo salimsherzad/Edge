@@ -4,7 +4,8 @@
 //   Sports robot: longest healthy gap 330 min (night), 2 h in the evening -> late after 3.5 h from 17:00 to 04:00 UTC, else after 6 h.
 //     Replayed on 300 real runs this rings exactly twice: Dec 22 (431 min gap) and Dec 27 (457 min gap, the timer bug fixed in v13.41).
 //   News robot: longest gap since the server timer (Dec 16) 98 min -> late after 3 h. Nightly learning: longest gap 26 h -> late after 34 h.
-//   Stock watch: works every 5-6 h -> late after 9 h. Connection check: every 15-80 min -> late after 3 h. Server files: every 5-10 min.
+//   Stock watch: works every 5-6 h -> late after 9 h. Connection check: scripts/connect.mjs rewrites the file only when a status changes or it is 6 h old (v13.67: the old 3 h limit
+//     rang on calm days, e.g. Dec 31 10:24 -> 15:20 UTC with every account connected) -> late after 6 h 40 min (6 h + a 10-min check + a 15-min save + margin). Server files: every 5-10 min.
 export const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 export const sportsLimit = now => { const h = new Date(now).getUTCHours(); return (h >= 17 || h < 4) ? 210 : 360; };
 export const nyDate = now => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(now));
@@ -45,7 +46,7 @@ export const PARTS = [
   L('data/learning.json', 'Robot lessons'), L('data/zone_maker.json', 'Zone tests'), L('data/perp_test.json', 'Futures signals test'), L('data/news_test.json', 'News minutes test'),
   L('data/sports/prob_tickets_test.json', 'Ticket past test'), L('data/sports/prob_inputs.json', 'Model input test'), L('data/sports/nhl_prob_test.json', 'NHL past test'), L('data/xs_mom.json', 'Coin strength test'),
   { id: 'watch', group: 'watch', name: 'Daily report', src: 'disk', path: 'data/watch.json', limit: () => 9 * 60 },
-  { id: 'connect', group: 'connect', name: 'Connection check', src: 'disk', path: 'data/connect_server.json', limit: () => 180 },
+  { id: 'connect', group: 'connect', name: 'Connection check', src: 'disk', path: 'data/connect_server.json', limit: () => 400 },
 ];
 export const WATCH_PARTS = { stocks: 'Big stocks far down', ipos: 'New stocks (IPO list)', coins: 'New coins', tokens: 'Tokenized-share headlines' };
 export const WATCH_STALE_H = 36, VISION_DAYS = 2, CHECK_OLD_MIN = 180;
