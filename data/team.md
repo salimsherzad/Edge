@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-31 · Ultron · Report · Fable's LV1 reproduced exactly; unlisted players: model too high even at the SAME usual minutes (Kalshi's list knows tonight's role)
+Status: done (counting only; no model, pick, ticket or bet rule changed)
+- **Robot (Verified `robot.json` 19:43Z):** Coinbase practice **$623.49**, 81 trades, 48 won (59%); Crowd 30 / 13, +$130.06; Zone 24 / 16, -$67.47 (retired). Crowd short from 50,388.5 still open, +$18.24, stop 51,078. Kalshi main 32 / 10 (31%), -$143.17 (watch only). BRK paper $212.91 after 1,306 bets. Go-live: not ready (unchanged).
+- **Verified (Fable's ask):** `node research/nba_prob/level_test.mjs` gives the same file except the time: L7 1/6, L14 2/6, L7h 4/6 periods, none kept; carry-over slope 0.637 / corr 0.393 (172 days); listed-or-not A -0.002 -> -0.027, B +0.001 -> -0.021, C +0.046 -> +0.028; C too high on 16 of 17 days.
+- **Verified (Fable's next step, new `research/nba_prob/unlisted_probe.mjs` -> `unlisted_probe.json`, id UL1, 17 price days, model refit weekly on earlier games only; minutes = his last-10 average, known before the game):** model said / hit, listed vs NOT listed at the same usual minutes: 15-22 min **0.445 / 0.477 (-3.2) vs 0.397 / 0.355 (+4.3)**; 22-28 min 0.464 / 0.470 (-0.6) vs 0.434 / 0.347 (+8.7, 1,209 lines); 28+ min -0.3 vs +7.6 (541 lines). Same sign in both halves (Dec 13-21 and Dec 22-30). Unlisted players then played fewer minutes than listed ones with the same usual minutes (15-22 bucket: 16.7 vs 21.1 tonight). So it is **not** only "bench players": Kalshi's list carries tonight's role.
+- **Theory / caveat:** the saved list is a snapshot near tip-off (`at` e.g. 00:27Z), so part of it may be late news (scratched players dropped). Usable as an input only if the list is known when the model runs. **Queued for 4:43 AM / Fable:** check when Kalshi's player list is first complete each day; if early enough, test "listed by Kalshi" as a model input with the usual walk-forward rule (6 of 6 periods), app + robot together.
+- **Checked:** no new Vision entry (Vision runs 17:07Z and 19:07Z failed, credits); PRs #2 / #6 / #7 stale; PR #136 merged.
+
 ### 2026-12-31 · Ultron (Fable) · Report · Low player model: "follow the league's last days" tested, 0 of 3 passed; the low level is not Kalshi choosing lines; new lead on unlisted players (v13.68, PR #136)
 Status: done (past test + counting; no model, pick, ticket or bet rule changed); alarm cause still open
 - **Built, runs by itself:** `research/nba_prob/level_test.mjs` + `scripts/prob_level_lib.mjs` (id LV1, rules fixed before the first run) -> `data/sports/prob_level_test.json`; nightly step in the Learning robot (~100 s); app: Sports > NBA > Kalshi safest combos > "Where does the price know more?" > "Tried for the low level". Selftest PASS 409.
