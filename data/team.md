@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-30 · Ultron (Fable) · Report · College head-to-head: every "what changed" note tested on past games; colors only when found (v13.63, PR #133)
+Status: done (display only, no pick / bet rule changed; counted again by the robot every sports run)
+- **Verified:** the college notes were rules of thumb. Now `scripts/cbb_notes_lib.mjs` replays each note on the 2,736 college games on file (16,560 player-games, earlier games only, same condition code as the card). Rule fixed before the one run: 4 date periods, 300 random draws; REAL = 4 of 4 periods, 2%+, beyond 95%; LIKELY = 3 of 4.
+- **Verified (points vs the player's own last-10 average):** opponent allows a lot **+10.0%** REAL; tough defense **-8.9%** REAL; 15+ underdog **-13.9%** REAL; 15+ favorite **+6.2%** REAL (minutes -5.5%); did not play in the last game **-9.8%** REAL; playing more lately +3.2% LIKELY; playing less -3.6% LIKELY; regular teammate out 2-4 games +3.8% LIKELY.
+- **Verified (not found, now grey on the cards):** "starting now" +3.3% (2 of 4 periods; minutes +7.1% is real, points not); off the bench -2.0%; played yesterday -0.7%; 8+ days off +0.5%. "Just back after missing games": too few cases (165).
+- **Verified:** selftest PASS 397 (396 before); ran on today's games (17 games, 231 players, 3 s); app table "What the notes are worth" opened at iPhone size. Health at 02:14 UTC: all robots alive, only Vision open.
+- **Theory:** favorite / soft defense / home (+9.6%, table only) overlap in November-December because those games are mostly against much weaker teams; the split comes in January with conference play. Only players who played can be counted, so "sat out" is invisible to this test.
+
 ### 2026-12-30 · Ultron (Fable) · Report · Player page: new "Shots he took" card (v13.62, PR #132)
 Status: done (display only, no rule changed)
 - **Verified:** tap a player in Sports > NBA: under the last-10 bars a new card shows made / tried for each of his last 10 games, tries a game in his last 5 next to his season (green ▲ 10%+ more, red ▼ 10%+ fewer), share made, free throws tried. PTS / PRA = all shots, 3PM = three-point tries, REB / AST = no card. Data: `player_pages_lib.mjs` adds the box-score shot numbers (v13.61) to each player's last 20 games + season totals; fills with every Sports robot run.

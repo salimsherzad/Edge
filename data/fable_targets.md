@@ -576,6 +576,21 @@
   Risk to watch live: a player who fell OUT of the rotation (healthy, not on the report) reads as "back" every night: if such notes repeat for the
   same name for days, add "listed on the report in the last N days" from injury_log. Ideas: this is a candidate MODEL input ("last-10 inflated by
   an absence that ends tonight"): the model's 'wo' input already counts a teammate back the other way, so wait for its trial before any new input.
+- DONE Dec 30 (v13.63, PR #133): COLLEGE NOTES TESTED (was "NOT DONE: no college note is measured" / "next real step"). scripts/cbb_notes_lib.mjs:
+  the card's conditions as shared functions (startFlag / minFlag / missFlag / goneFresh / defFlag / spreadFlag / restFlag; cbb_h2h.mjs calls them),
+  replay() over every game on file (earlier games only; subject = a player who would have had a card: team 5+ games, played in its last 3, top 7
+  minutes, 5+ own games), judgeNotes() (points + minutes vs own last-10 average, set against players without the note; 4 date periods; 300
+  random draws, fixed seed; REAL = 4 of 4, 2%+, beyond 95%; LEANS = 3 of 4, 2%+, beyond 90%; FEW = under 25 in a period), tested() = the words
+  + color on the card (color only when points are REAL / LEANS; else grey). cbb_h2h.mjs runs it EVERY sports run (2 s) -> cbb_h2h.json
+  'measured' (28 rows); app cbbMeasuredHTML "What the notes are worth"; research/cbb_h2h/notes_test.mjs prints it; selftest 397.
+  First run (2,736 games, 16,560 player-games; points / minutes): softDef +10.0 REAL / +0.4 no; toughDef -8.9 REAL / +3.1 REAL; bigDog -13.9
+  REAL / -2.2 REAL; bigFav +6.2 REAL / -5.5 REAL; missed -9.8 REAL / -9.1 REAL; minUp +3.2 LEANS / +7.1 REAL; minDown -3.6 LEANS / -7.1
+  REAL; mateOut (regular gone 2-4 games) +3.8 LEANS / +3.4 REAL; startNow +3.3 no / +7.1 REAL; benchNow -2.0 no / -7.0 REAL; b2b no; rest8
+  no; back FEW (165); home +9.6 REAL / -4.0 REAL (table only; confounded with weak visitors in Nov-Dec, the app says so).
+  NEXT check: cbb_h2h.json has 'measured' after the next sports run (rows 28, subjects grows with the files); colored notes on fresh cards
+  end with "tested on N past cases". Do NOT change NP / MINN / DRAWS / TEAMMIN / OWNMIN / MIN_PCT or the cut-offs after seeing results.
+  Ideas: 'back' gets a verdict by itself once each period has 25 cases; split favorite / soft defense by conference play (January) to see
+  what is left without the weak-opponent overlap; rebounds / assists rows; opponent points allowed adjusted for schedule.
 - NEXT: (1) DONE, see above; (2) DONE Dec 21, see above (was: the per-stat sizes could replace the rules of thumb in h2h.mjs up / dn notes
   ("X out -> more shots") with the measured size; (3) other leagues with ESPN box scores: NFL, NHL, college basketball DONE; WNBA in May; next real step = measure the college notes once the files are big enough.
 
@@ -1516,3 +1531,4 @@
 - Dec 30 (2nd run, 11:15 UTC): all alive (kalshi_flow 11:13 UTC, robot.json 11:01 UTC, sports robot 09:04 UTC OK: h2h + prob + tickets + kalshi_props + price_today for Dec 30, news 10:52 UTC, learn Dec 29 17:24 UTC OK (today's not due yet, so h2h_wo 'back' after a learn run is still unchecked), selftest PASS 387 before / 391 after). Open PRs #2 / #6 / #7 old, left. Did T3: spot-flow (order flow) test (v13.60, PR #130, see T3 item 6): NO EDGE, 0 of 12, nightly new-days count wired. Next run: check the learn run made spot_flow.json again with fresh.days 2 (GitHub -> Binance files unverified) and h2h_wo.json 'back' survived; then NOT T3: T2 (book_value V2 count, book_pick day 3) or T0 upkeep, T1 only if a trial ended (trials.wo first graded day Dec 31).
 - Dec 30 (run at 18:15 UTC): all alive (kalshi_flow 18:13 UTC, robot.json 18:00 UTC, sports robot 17:46 UTC OK: h2h + prob + tickets + prices for Dec 30 (6 NBA games), news 17:57 UTC, learn OK, health.json 1 of 7 = Vision silent since Dec 13 (Salim's call)). Old PRs #2 / #6 / #7 (Dec 7-8) left alone. Work: T1 shot attempts (see 2d).
 - Dec 30 (run at 22:14 UTC): all alive (kalshi_flow 22:13 UTC, robot.json 22:11 UTC, sports robot 21:51 UTC OK: h2h + prob + book_pick (fresh day 2) + nhl_price (2 days) for Dec 30 (6 NBA games), news 22:11 UTC, h2h_wo 'back' survived the learn run (verdict real), prob_inputs 17:27 UTC, tracker shots 491 of 491 games filled, selftest PASS 394 before / 395 after). Old PRs #2 / #6 / #7 left. Work: T2 player page 'Shots he took' card (v13.62, PR #132, see T2 NEXT 5). Next run: check player_pages.json has 'sh' after a sports run; then T3 or T0 upkeep (not T1 / T2 display again unless a trial ended: trials.wo first graded day Dec 31).
+- Dec 30 (run at 02:14 UTC Dec 31): all alive (kalshi_flow 02:13 UTC, robot.json 01:59 UTC, sports robot 01:41 UTC OK: h2h + prob + player_pages ('sh' on 127 of 127) for Dec 30 (6 NBA games), news 01:51 UTC, health open = only Vision, spot_flow fresh.days 1 (second night due after today's learn run: still to check), lead lab MG +1.95c t 1.89 at 996 windows (testing; follow stage +1.2c, 2nd half -0.25c), selftest PASS 396 before / 397 after). Old PRs #2 / #6 / #7 left. Work: T0 college notes tested (v13.63, PR #133, see T0). Next run: check cbb_h2h.json 'measured' after a sports run + spot_flow fresh.days 2; then T3 (MG variants: past test first) or T1 if trials.wo graded its first day (Dec 31); not T0 again.
