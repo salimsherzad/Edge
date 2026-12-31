@@ -2,6 +2,19 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## Player model: Kalshi's early list `nba_prob/kalshi_list.mjs` (Dec 31, v13.69) — counting + forward check; no gain so far; nothing changed
+`node research/nba_prob/kalshi_list.mjs` (~15 s first run, nightly in learn.yml; counted days are kept in the file) -> data/sports/kalshi_list.json (rules in scripts/kalshi_list_lib.mjs, id KL1, fixed before the first run)
+Question (from UL1 below / Ultron Dec 31): is Kalshi's player list known early enough to be a model input, and does the EARLY list still split the players?
+Data: data/sports/price_moves/DATE.json.gz (first time each line was seen, in hours before the player's tip-off; Dec 13-30 2026, 17 days) + the walk-forward model.
+Early = first seen 3+ h before his tip-off; late = listed later; never = not listed. Usual minutes = average of his last 10 games.
+Timing: 91.9% of listed players are there 3+ h before (86.6% 6+ h; worst day 86.9%); 96.7% of early-listed players then played.
+Said - hit (plus = model too high), early vs not-early (late + never) vs never: 0-15 min -6.2 / +1.1 / +1.2; 15-22 -3.0 / +3.4 / +5.3; 22-28 +0.1 / +2.2 / +10.3;
+28+ -0.3 / +4.9 / +16.9 (213 lines). Late-listed players look like listed ones (-2.9 / -3.5), so the 3-hour list is weaker than the tip-off list.
+Halves (not-early diff by bucket): +0.2 / +4.7 / +3.7 / +3.8 then +1.8 / +2.2 / +0.9 / +5.7. Never listed overall: said 39.0%, hit 34.8% (8,765 lines).
+Forward check (chance x hit / said of not-early players in the bucket on EARLIER days; 5 days + 300 lines; 0.60-1.10): 12 days, 8,283 lines, miss 0.19363 -> 0.19407,
+better on 5 of 12 days, t 0.12, halves worse / better. NO GAIN. 'upper' (added after the first run: never-listed only, not knowable 3 h before): 0.19635 -> 0.19572,
+6 of 12, t 0.43. Stage 'testing' until 10 days from Dec 31 on; a pass only means "worth a model-input trial". Do NOT move the 3 hours or the buckets.
+
 ## Player model: "recent league level" correction + listed-or-not count `nba_prob/level_test.mjs` (Dec 31, v13.68) — 0 of 3 versions passed; nothing changed
 `node research/nba_prob/level_test.mjs` (~100 s, nightly in learn.yml) -> data/sports/prob_level_test.json (rules in scripts/prob_level_lib.mjs, id LV1, fixed before the first run)
 Idea (level-alarm work list, item c): multiply tonight's expected number by (what all players got) / (what the walk-forward model forecast) over the 7 or 14
