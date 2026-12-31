@@ -36,6 +36,19 @@ The opposite bets lose too (-69.4%): the gap says nothing either way at a one-da
 The file keeps a forward count of the fixed rule on days from Dec 29 2026 (ledger: a day is looked at once, never rewritten) and shows the gap right now.
 Limits: one coin, hourly closes (a late print on one exchange looks like a gap), USDT turned into dollars with Coinbase's own USDT price.
 
+## College head-to-head notes test `cbb_h2h/notes_test.mjs` (Dec 30, v13.63) — display only; runs inside the sports robot every run
+`node research/cbb_h2h/notes_test.mjs` prints the table (2 s, writes nothing). Rule + conditions: scripts/cbb_notes_lib.mjs (the card in scripts/cbb_h2h.mjs
+calls the same flag functions; result in data/sports/cbb_h2h.json 'measured'). Subject = a player who would have had a card (team 5+ earlier games on
+file that season, played in one of its last 3, top 7 by minutes, 5+ own games); result = points / minutes vs his own last-10 average, set against players
+on days without the note; 4 date periods; 300 random draws (fixed seed). REAL = 4 of 4 periods, 2%+, beyond 95%; LIKELY = 3 of 4, 2%+, beyond 90%.
+First run (2,736 games, 16,560 player-games, 2026-03-13 -> 2026-12-29; points / minutes):
+softDef +10.0% REAL / +0.4% no · toughDef -8.9% REAL / +3.1% REAL · bigDog -13.9% REAL / -2.2% REAL · bigFav +6.2% REAL / -5.5% REAL ·
+missed -9.8% REAL / -9.1% REAL · minUp +3.2% LIKELY / +7.1% REAL · minDown -3.6% LIKELY / -7.1% REAL · mateOut +3.8% LIKELY / +3.4% REAL ·
+startNow +3.3% no (2 of 4) / +7.1% REAL · benchNow -2.0% no / -7.0% REAL · b2b -0.7% no · rest8 +0.5% no · back: too few (165) ·
+home +9.6% REAL / -4.0% REAL (not a card note; confounded: Nov-Dec home games are mostly vs much weaker visitors).
+Limits: only players who played can be counted; small schools have gaps in the files; opponent points allowed not schedule-adjusted; favorite /
+soft-defense / home overlap (weak opponent). Do NOT change NP / MINN / DRAWS / TEAMMIN / OWNMIN / MIN_PCT or the flag cut-offs after seeing results.
+
 ## NHL player chances `nhl_prob/test.mjs` (Dec 27, v13.39) — passed the past test, runs in shadow, new-days record started
 `node research/nhl_prob/test.mjs` -> data/sports/nhl_prob_test.json + nhl_prob/results.json (6 s; nightly in learn.yml). Model: scripts/nhl_prob_lib.mjs
 (one Poisson model per stat: shots on goal, points, goals, assists; inputs known before the game: last 40 / 10 / 5 games, ice time and power-play
