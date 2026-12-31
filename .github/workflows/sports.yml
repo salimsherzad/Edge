@@ -93,6 +93,8 @@ jobs:
         run: timeout 120 node scripts/price_study.mjs || echo "price study failed (kept the last file)"
       - name: Price + model mix (targets T1 / T2, Dec 18 - does the model know anything Kalshi's price does not - mix fitted on earlier days only, scored on later days, 2 frozen paper tests; shadow)
         run: timeout 120 node scripts/price_blend.mjs || echo "price mix failed (kept the last file)"
+      - name: Price gap (target T1, Dec 31 - where does Kalshi's price know more than the player model - every graded line in groups, daily level with a drift alarm; counting only)
+        run: timeout 120 node scripts/prob_gap.mjs || echo "price gap failed (kept the last file)"
       - name: Sportsbook player lines (Salim, Dec 16 - DraftKings over/under lines and which side the odds lean to, free via ESPN; third opinion for the combos)
         run: timeout 180 node scripts/book_props.mjs || echo "book lines failed (combos run without them)"
       - name: Sportsbook line record (targets T1 / T2, Dec 16 - saves every sportsbook player line, grades it from the box score next day, frozen paper tests of model vs sportsbook)

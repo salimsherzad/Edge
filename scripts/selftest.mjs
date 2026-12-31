@@ -2133,4 +2133,38 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const src = fs.readFileSync('scripts/lead_lab.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
     if (!src.includes("S.mpend.push({ ...o, v: cxlId(o.v), ref: a, rsrc: src })") || !src.includes('o.until = +Math.min(o.until, t + CXLLAT).toFixed(2)') || !src.includes('cancel: cancelVerdict(S.mstats, S.cstarted), cstarted: S.cstarted') || !src.includes('cstarted: prev.cstarted || null') || !src.includes("if (v.includes('~')) st[d].cx")) throw new Error('cancel check not wired in the lead lab');
     if (!app.includes('Cancel check · pull the order when the leader turns?') || !app.includes('${linkHtml}</div>${cxHtml}')) throw new Error('cancel check box missing in the app'); }); }
+{ const Gp = await import('./prob_gap_lib.mjs');
+  t('price gap: box-score reads use earlier games only, groups fixed, marks need both halves, level alarm ignores results', () => {
+    // one team, 6 games on Jan 1-6 2027 (+ Jan 8 and Jan 9): A, B, C are regulars (30 min); D plays 10 min
+    const row = (d, p, min, st = 1) => ({ g: 'g' + d, d: '2027-01-' + String(d).padStart(2, '0'), p, tm: 'AAA', opp: 'BBB', st, min, pts: 1, reb: 1, ast: 1, tpm: 0 }), rows = [];
+    for (let d = 1; d <= 6; d++) { rows.push(row(d, 'A One', 30), row(d, 'B Two', 30), row(d, 'D Four', 10, 0)); if (d !== 6) rows.push(row(d, 'C Three', 30)); else rows.push({ ...row(d, 'C Three', 0), dnp: 1, min: undefined }); }
+    rows.push(row(8, 'A One', 45), row(8, 'C Three', 30), row(8, 'D Four', 10, 0), row(9, 'A One', 15), row(9, 'B Two', 30), row(9, 'C Three', 30));
+    const ctx = Gp.index(rows), a6 = ctx('A One', '2027-01-06'), a8 = ctx('a. one', '2027-01-08'), a9 = ctx('A One', '2027-01-09'), c8 = ctx('C Three', '2027-01-08');
+    if (!a6 || a6.out !== 1 || a6.fresh !== 1 || a6.back || a6.b2b !== true || Math.abs(a6.em - 30) > 1e-9 || !a6.starter) throw new Error('Jan 6: C sat after playing the game before = fresh news: ' + JSON.stringify(a6));
+    if (!a8 || a8.out !== 1 || a8.fresh !== 1 || a8.b2b || Math.abs(a8.ratio - 1.5) > 1e-9) throw new Error('Jan 8: B sat (fresh), A played 45 of 30: ' + JSON.stringify(a8));
+    if (!c8 || !c8.back || c8.out !== 1) throw new Error('C is back on Jan 8 after missing the game before: ' + JSON.stringify(c8));
+    if (!a9 || a9.out !== 0 || !a9.b2b || !(a9.em > 30) || !(a9.ratio < 0.5)) throw new Error('Jan 9: everyone played, second night, expected minutes include Jan 8 only now: ' + JSON.stringify(a9));
+    if (ctx('A One', '2027-01-03') || ctx('Nobody', '2027-01-06') || ctx('A One', '2027-01-07')) throw new Error('needs 3 earlier games, a known player and a game that day');
+    const g = Gp.groupsOf({ stat: 'pts', mid: 0.6, m: 0.5 }, a8); if (g.band !== 'b2' || g.side !== 'lo' || g.mates !== 'fresh' || g.after !== 'more' || g.role !== 'st' || g.mins !== 'hi' || g.self !== 'in' || g.sched !== 'rest') throw new Error('groups: ' + JSON.stringify(g));
+    if (Gp.groupsOf({ stat: 'reb', mid: 0.1, m: 0.12 }, null).role !== undefined || Gp.groupsOf({ stat: 'reb', mid: 0.1, m: 0.12 }, null).side !== 'near') throw new Error('no box-score read -> line groups only');
+    // study: the price knows the truth only for bench players; elsewhere price = model
+    let seed = 11; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648, L = [];
+    for (let d = 1; d <= 10; d++) for (let i = 0; i < 300; i++) { const bench = i % 3 === 0, tr = 0.2 + 0.6 * rnd(), y = rnd() < tr ? 1 : 0, m = 0.5, p = bench ? tr : 0.5; L.push({ d: '2027-02-' + String(d).padStart(2, '0'), c: d + '|' + i, gap: (m - y) ** 2 - (p - y) ** 2, eM: (m - y) ** 2, eP: (p - y) ** 2, m, p, y, g: { stat: 'pts', band: 'b1', side: 'near', role: bench ? 'bn' : 'st', mins: i % 2 ? 'lo' : 'hi' } }); }
+    const S = Gp.study(L), role = S.fams.find(F => F.id === 'role').rows, mins = S.fams.find(F => F.id === 'mins').rows;
+    if (role.find(r => r.key === 'bn').mark !== 'more-found' || role.find(r => r.key === 'st').mark !== 'less-found' || !(role.find(r => r.key === 'bn').part > 0.95)) throw new Error('the group where the price knows more must be found: ' + JSON.stringify(role));
+    if (mins.some(r => r.mark)) throw new Error('a group with no difference must stay unmarked: ' + JSON.stringify(mins));
+    if (S.all.n !== 3000 || S.days !== 10 || !(S.all.gap > 0) || S.level.drift !== '' || S.level.byDay.length !== 10) throw new Error('totals / no alarm when the level is the same');
+    // one half only -> no mark (first 5 days the price knows bench, last 5 it knows nothing)
+    const L2 = L.map(x => x.d >= '2027-02-06' ? { ...x, gap: 0, eP: x.eM, p: x.m } : x); if (Gp.study(L2).fams.find(F => F.id === 'role').rows.some(r => /found/.test(r.mark) && false) || Gp.study(L2).fams.find(F => F.id === 'role').rows.find(r => r.key === 'bn').half[1] !== 0) throw new Error('halves');
+    if (Gp.study(L2).fams.find(F => F.id === 'role').rows.find(r => r.key === 'bn').mark) throw new Error('a difference in one half only must not be marked');
+    // level alarm: model 3 points under the price on each of the last 5 days rings 'low' whatever happened; 4 days do not
+    const lv = k => Gp.level(L.map(x => +x.d.slice(8) > 10 - k ? { ...x, m: x.p - 0.03, y: 1 - x.y } : x));
+    if (lv(5).drift !== 'low' || lv(5).run !== 5 || lv(5).since !== '2027-02-06' || lv(4).drift !== '' || lv(7).run !== 7) throw new Error('level alarm: ' + JSON.stringify([lv(5).drift, lv(5).run, lv(4).drift, lv(7).run]));
+    if (Gp.level(L.map(x => ({ ...x, m: x.p + 0.03 }))).drift !== 'high' || !/ALARM/.test(Gp.words({ ...S, level: lv(5) })) || /ALARM/.test(Gp.words(S))) throw new Error('high alarm / words');
+    if (Gp.ID !== 'G1' || Gp.MARK.found !== 3 || Gp.MARK.likely !== 2 || Gp.DRIFT.days !== 5 || Gp.DRIFT.pts !== 0.02 || Gp.FAMS.map(F => F.id + F.keys.length).join() !== 'stat5,band4,role2,mins3,mates3,self2,sched2,side3,after3') throw new Error('the fixed rules must not move (a new group or cut-off = a new id)');
+    const yml = fs.readFileSync('.github/workflows/sports.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), src = fs.readFileSync('scripts/prob_gap.mjs', 'utf8');
+    if (!(yml.indexOf('scripts/prob_gap.mjs') > yml.indexOf('scripts/price_blend.mjs')) || yml.indexOf('scripts/price_blend.mjs') < 0) throw new Error('not in the sports robot after the price mix');
+    if (!app.includes('function probGapHTML(G)') || !app.includes('return probGapHTML(PGP)') || !app.includes("PGP = await getJSON('data/sports/prob_gap.json")) throw new Error('box missing in the app');
+    if (/writeFileSync\((?!OUT)/.test(src) || /prob\.json|prob_ledger|board|tickets/.test(src.replace(/^\/\/.*$/gm, ''))) throw new Error('counting only: the script may write its own file and nothing else');
+    const j = JSON.parse(fs.readFileSync('data/sports/prob_gap.json', 'utf8')); if (j.mode !== 'counting' || j.id !== 'G1' || !(j.all.n > 0) || j.fams.length !== 9 || !Array.isArray(j.level.byDay)) throw new Error('data file shape'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
