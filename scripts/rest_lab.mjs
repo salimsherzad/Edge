@@ -65,6 +65,29 @@ export function raceVerdict(stats, started) { const c = v => (v >= 0 ? '+' : '')
     : `On time ${c(a.ev)} a fill; about ${pl(s1)} late ${c(b.ev)}; about ${pl(s3)} late ${c(d.ev)} (same moments, ${a.n} / ${b.n} / ${d.n} fills). ${b.ev >= 0.01 ? (d.ev >= 0.01 ? `The result does not depend on being first: it holds even ${pl(s3)} late.` : `It holds when ${pl(s1)} late, not when ${pl(s3)} late.`) : `A ${s1}-second delay takes it away: this would need a very fast connection to be real.`}`;
   return { started: started || null, need: RACEMIN, rows, ready, verdict: text }; }
 
+// CANCEL CHECK (v13.64, Dec 31, Fable builder, T3): does the leader-gap order do better when it is CANCELLED once the leader turns against it?
+// A waiting order is filled most easily right before the price drops. A replay on past trades (research/mg_var, Dec 19-30) could not rebuild
+// the live gap moments well enough to settle it (323 orders where the live lab left 1,242), but cancelling was the one version ahead of the
+// plain order there (+1.2c per order, not more than luck). So it is measured here, where the order book and the queue are real: at every
+// leader-gap moment the lab keeps one more paper copy of the MG / MGx order ('MG~C' / 'MGx~C'). The copy is cancelled when the leader's
+// price has moved CXL/10000 or more against its side since it was left; the cancel needs CXLLAT seconds to land (fills until then count).
+// Compared with the on-time copy 'MG+0' of the speed check on the same days (the day the check started is left out: it is not a whole day).
+// Rule fixed before the first order: HELPS = 7+ whole days and CXLMIN+ fills each, more per order left than the plain order overall AND on
+// at least 70% of the days; NO HELP = the same amount of data without that. Measurement only: these ids are not in STREAMS, so they can
+// never be PROVEN, followed or called. If it HELPS, the next step is a new frozen stream of its own (never a change to MG's record).
+export const CXL = 3, CXLLAT = 1, CXLOF = ['MG', 'MGx'], CXLMIN = 300, CXLDAYS = 7, CXLSHARE = 0.7, cxlId = v => v + '~C';
+export const cancelDue = (o, leadNow) => o.ref > 0 && leadNow > 0 && (o.side === 'yes' ? 1 : -1) * Math.log(leadNow / o.ref) * 1e4 <= -CXL;
+export function cancelVerdict(stats, started) { const c = v => (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '¢', d0 = started ? String(started).slice(0, 10) : null;
+  const rows = []; for (const base of CXLOF) { const C = (stats || {})[cxlId(base)] || {}, P = (stats || {})[raceId(base, 0)] || {}, ds = Object.keys(C).filter(d => d0 && d > d0 && P[d]).sort(), T = [{ o: 0, n: 0, pnl: 0 }, { o: 0, n: 0, pnl: 0 }]; let better = 0, cut = 0;
+    for (const d of ds) { [C[d], P[d]].forEach((r, i) => { T[i].o += r.o || 0; T[i].n += r.n || 0; T[i].pnl += r.pnl || 0; }); cut += C[d].cx || 0; if ((C[d].o ? C[d].pnl / C[d].o : 0) > (P[d].o ? P[d].pnl / P[d].o : 0)) better++; }
+    const f = x => ({ posted: x.o, n: x.n, fill: x.o ? r4(x.n / x.o) : null, ev: x.n ? r4(x.pnl / x.n) : 0, per: x.o ? r4(x.pnl / x.o) : 0 });
+    rows.push({ base, days: ds.length, better, cancelled: T[0].o ? r4(cut / T[0].o) : null, cancel: f(T[0]), plain: f(T[1]) }); }
+  const a = rows[0], ready = a.days >= CXLDAYS && a.cancel.n >= CXLMIN && a.plain.n >= CXLMIN, helps = ready && a.cancel.per > a.plain.per && a.better >= CXLSHARE * a.days;
+  const text = !a.cancel.posted ? 'No whole day counted yet. The first one is the day after this check started.'
+    : !ready ? `Still collecting: ${a.days} of ${CXLDAYS} whole days, ${a.cancel.n} / ${a.plain.n} filled orders (with cancel / without; ${CXLMIN} of each needed). So far ${c(a.cancel.per)} per order left with the cancel, ${c(a.plain.per)} without.`
+    : `${helps ? 'Cancelling HELPS' : 'Cancelling does NOT help'}: ${c(a.cancel.per)} per order left with the cancel, ${c(a.plain.per)} without (same moments, ${a.days} days; better on ${a.better} of them). ${Math.round((a.cancelled || 0) * 100)}% of the orders were cancelled.`;
+  return { started: started || null, need: { fills: CXLMIN, days: CXLDAYS, share: CXLSHARE }, rows, ready, helps, verdict: text }; }
+
 // TIME TO KALSHI (v12.80, Dec 20, Fable builder, T3): the speed check above says how much of the result is left when an order is LATE.
 // This says how late ours would really be: every order-book read the lab already makes is timed (request sent -> answer back, from the
 // server that would send the order). A real order needs about one such trip more than the paper order (which is placed right after its
