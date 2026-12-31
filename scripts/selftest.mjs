@@ -2169,4 +2169,20 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if (!app.includes('function probGapHTML(G)') || !app.includes('return probGapHTML(PGP)') || !app.includes("PGP = await getJSON('data/sports/prob_gap.json")) throw new Error('box missing in the app');
     if (/writeFileSync\((?!OUT)/.test(src) || /prob\.json|prob_ledger|board|tickets/.test(src.replace(/^\/\/.*$/gm, ''))) throw new Error('counting only: the script may write its own file and nothing else');
     const j = JSON.parse(fs.readFileSync('data/sports/prob_gap.json', 'utf8')); if (j.mode !== 'counting' || j.id !== 'G1' || !(j.all.n > 0) || j.fams.length !== 9 || !Array.isArray(j.level.byDay)) throw new Error('data file shape'); }); }
+// v13.68 recent league level (LV1): only earlier days count, fixed numbers, nightly step, box in the app, test writes its own file only
+{ const Lv = await import('./prob_level_lib.mjs');
+  t('league level: window uses earlier days only, needs 300 player-games, capped, fixed versions, nightly + app wired', () => {
+    const day = (n, got) => ({ n, pts: [got * 100, 100], reb: [got * 100, 100], ast: [got * 100, 100], tpm: [got * 100, 100], pra: [got * 100, 100] });
+    const tot = { '2027-01-01': day(200, 1.5), '2027-01-03': day(200, 1.04), '2027-01-08': day(200, 1.04), '2027-01-10': day(200, 3), '2027-01-11': day(200, 3) };
+    const a = Lv.levelOf(tot, '2027-01-10', Lv.VERS.L7); if (Math.abs(a.pra - 1.04) > 1e-9 || Math.abs(a.tpm - 1.04) > 1e-9) throw new Error('7-day window must hold Jan 3 + Jan 8 only (not Jan 1, not the day itself or later): ' + a.pra);
+    if (Lv.levelOf(tot, '2027-01-09', Lv.VERS.L7).pra !== 1.04 || Lv.levelOf(tot, '2027-01-16', Lv.VERS.L7).pra !== 1.1) throw new Error('cap at 1.10 / window edge');
+    if (Lv.levelOf({ '2027-01-08': day(299, 1.04) }, '2027-01-10', Lv.VERS.L7).pra !== 1) throw new Error('under 300 player-games = no correction');
+    if (Math.abs(Lv.levelOf(tot, '2027-01-10', Lv.VERS.L7h).pra - Math.sqrt(1.04)) > 1e-9) throw new Error('half version');
+    if (Math.abs(Lv.levelOf(tot, '2027-01-10', Lv.VERS.L14).pra - 1.1) > 1e-9) throw new Error('14-day window takes Jan 1 too (capped)');
+    if (Lv.ID !== 'LV1' || Lv.MINN !== 300 || Lv.LO !== 0.9 || Lv.HI !== 1.1 || JSON.stringify(Lv.VERS) !== '{"L7":{"w":7,"s":1},"L14":{"w":14,"s":1},"L7h":{"w":7,"s":0.5}}') throw new Error('the fixed numbers must not move (a new number = a new id)');
+    const yml = fs.readFileSync('.github/workflows/learn.yml', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), src = fs.readFileSync('research/nba_prob/level_test.mjs', 'utf8'), eng = fs.readFileSync('scripts/prob_engine.mjs', 'utf8') + fs.readFileSync('scripts/prob_model.mjs', 'utf8');
+    if (!(yml.indexOf('research/nba_prob/level_test.mjs') > yml.indexOf('research/nba_prob/inputs_test.mjs'))) throw new Error('not in the nightly learn robot');
+    if (!app.includes('function probLevelHTML(T)') || !app.includes('return probLevelHTML(PLV)') || !app.includes("PLV = await getJSON('data/sports/prob_level_test.json")) throw new Error('box missing in the app');
+    if ((src.match(/writeFileSync/g) || []).length !== 1 || !src.includes('prob_level_test.json') || /prob_level/.test(eng)) throw new Error('past test only: it writes its own file and the live model must not read it');
+    const j = JSON.parse(fs.readFileSync('data/sports/prob_level_test.json', 'utf8')); if (j.id !== 'LV1' || j.rows.length !== 3 || !j.rows.every(r => r.of === 6 && r.periods.length === 7 && r.kept === (r.pass.brierLower === 6 && r.pass.logLower === 6 && r.pass.best20NotWorse === 6)) || j.passed !== j.rows.some(r => r.kept) || !j.listed || !j.carry) throw new Error('data file shape'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
