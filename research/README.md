@@ -2,6 +2,23 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## Player model vs Kalshi's price: where is the gap? `scripts/prob_gap.mjs` + `nba_prob/level_probe.mjs` (Dec 31, v13.66) — counting only; ALARM: model ~3 points too low since Dec 25
+`node scripts/prob_gap.mjs` (0.4 s, every sports run) -> data/sports/prob_gap.json | `node research/nba_prob/level_probe.mjs` (~90 s, by hand, writes nothing)
+Data: every graded Kalshi NBA player line (data/sports/prob_prices/DATE.json.gz: model chance, ask, bid, result; Dec 13-30 2026, 17 days, 29,823 lines,
+1,705 player-nights) + tracker box scores (what was known about each player = games before that day only).
+Rules fixed before the first run (scripts/prob_gap_lib.mjs, id G1): gap = model miss - price miss per line; 9 group families (stat, price band, starter / bench,
+usual minutes, teammates out old / fresh, back from a missed game, second night, model above / below the price, and after the game minutes played vs usual);
+a group is marked FOUND at t 3+ / LIKELY at t 2+ per player-night AND the same direction in both halves of the days. ~30 groups: 1-2 LIKELY by luck are normal.
+Result: price 0.1594, model 0.1648, gap 0.0054 (t 6.67, halves 0.0051 / 0.0057). Before-the-game player groups: NO difference (starter 0.0055 vs bench 0.0052;
+teammates fresh-out t 1.09; back t -0.42; second night t -0.88; minutes groups |t| < 0.5); PRA lines likely (16% of lines, 29% of the gap, t 2.59).
+After the game: nights with 125%+ of usual minutes = 9% of lines, 35% of the gap (t 4.82, both halves); under 75% minutes: nothing (t -0.27).
+LEVEL (added after the first run, an alarm not a test): model avg - price avg on the same lines: Dec 13-21 -0.002, Dec 22-23 -0.016, Dec 25-30 -0.034
+(each of 6 days -0.029 .. -0.042); hit rate Dec 25-30 0.419 vs price 0.424 vs model 0.390. Engine's own ledger (all players): said - hit negative on all 6 days (avg -0.021).
+level_probe: the model re-fitted with the TRUE line-ups agrees with the live one on every day (0.004-0.011 apart, same miss), so no broken feed and "who sat" is not what the
+price knows; 'teammates out' part averaged +0.01..+0.04 until Dec 23 and -0.018 / -0.030 / -0.038 on Dec 25 / 28 / 29 (teammates back), players did their level anyway.
+Ruled out: league scoring (220.9 points a game Dec 25-30 vs 224 before; book totals flat), return to season average (season avg below last-10), a holiday effect
+(same window last season: said - hit +0.004). Cause of the rest NOT found. Nothing in the model was changed.
+
 ## Kalshi 15-min: can the one live lead (order waiting at the bid with the leader gap) be run better? `mg_var/test.mjs` (Dec 31, v13.64) — no version passed; the replay did not rebuild the live stream; the cancel version is now counted live
 `PAST=1 node research/mg_var/fetch.mjs; PAST=1 LIVE=<copy of data/lead_lab.json from the 'live' branch> node research/mg_var/test.mjs` (past block, written once and frozen; about 40 minutes of downloads)
 -> data/mg_var.json (rules in scripts/mg_var_lib.mjs, all fixed before the first result). Not in the nightly job (the data takes about 8 minutes a day).
