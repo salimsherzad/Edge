@@ -749,6 +749,18 @@
   players as one multiplier, tested walk-forward on the 236 days (must pass 6 of 6 like every input; do NOT hand-fit it to this week);
   (d) minutes: who plays 125%+ of usual? inputs to try: the starter he replaces is freshly out AND he started the last game (rc x fresh out).
   NEXT check: prob_gap.json 'updated' moves with every sports run; level.byDay grows by 1 a game day; the alarm clears by itself after a day under 2 points.
+- DONE Dec 31 (v13.68, PR #136): LEVEL ALARM items (b) + (c). research/nba_prob/level_test.mjs + scripts/prob_level_lib.mjs (id LV1, fixed before the
+  first run) -> data/sports/prob_level_test.json, nightly step in learn.yml after the inputs test (~100 s), app part probLevelHTML inside the
+  "Where does the price know more" box, selftest 409. (c) "recent league level" (got / forecast of all players over the 7 or 14 days before, 300+
+  player-games, cap 0.90-1.10): 237 days, 602,831 lines, base 0.17022 -> L7 0.17028 (1 of 6), L14 0.17026 (2 of 6), L7h half 0.17018 (4 of 6). NONE
+  PASSED. Carry-over is real but weak (slope 0.64, corr 0.39, 172 days); on Dec 25-30 the prior-week level was 0.993-1.008, so it would have moved
+  nothing. CLOSED: do NOT add versions. (b) selection: said - hit before Dec 25 -> Dec 25-30: Kalshi-listed line -0.002 -> -0.027; listed player,
+  other line +0.001 -> -0.021; player not listed +0.046 -> +0.028. Same ~2-point shift in all three: NOT Kalshi choosing lines. CLOSED.
+  NEW LEAD from (b): players Kalshi does NOT list: model said 40.0%, hit 36.0% (10,474 lines, too high on 16 of 17 days). Not checked yet whether this
+  is only "bench / low-minute players" (compare with same-minutes players Kalshi does list) -> NEXT T1 work: that check; if it survives, "Kalshi lists
+  him tonight" as a model input needs more price days (17 now) and a new-days trial; meanwhile tickets / top lists could show a small warning.
+  Alarm cause still open: (a) wait for the 'wo' trial (~Jan 9), (d) minutes (who plays 125%+), and Ultron's calibration refit test (queued 4:43 AM).
+  NEXT check: prob_level_test.json 'updated' = today after the nightly learn run; listed.after.days grows from Jan 1 (days after the alarm block).
 - NEXT (in order):
   0. Check the nightly step ran: data/sports/prob_inputs.json 'updated' = today (learn robot runs ~17:00 UTC; takes ~14 min on 2 cores; 30-min limit);
      prob.json has 'back' (4 rows) and 'inputs.tested'. A pass there now only starts a trial (see Dec 23): check prob_trial.json, not inputs.on.
