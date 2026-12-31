@@ -59,6 +59,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         run: node research/nba_prob/level_test.mjs
+      - name: Player model - Kalshi's early list (fixed rule KL1 - how early the list is known, model said vs hit on / off the list, forward check; counting only)
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node research/nba_prob/kalshi_list.mjs
       - name: Player model - third season + playoffs / season-start inputs (weekly - only when data/sports/prob_third.json is 6+ days old; fixed rule, past test only)
         continue-on-error: true
         timeout-minutes: 14
