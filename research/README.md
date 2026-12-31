@@ -2,6 +2,25 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## Kalshi 15-min: can the one live lead (order waiting at the bid with the leader gap) be run better? `mg_var/test.mjs` (Dec 31, v13.64) — no version passed; the replay did not rebuild the live stream; the cancel version is now counted live
+`PAST=1 node research/mg_var/fetch.mjs; PAST=1 LIVE=<copy of data/lead_lab.json from the 'live' branch> node research/mg_var/test.mjs` (past block, written once and frozen; about 40 minutes of downloads)
+-> data/mg_var.json (rules in scripts/mg_var_lib.mjs, all fixed before the first result). Not in the nightly job (the data takes about 8 minutes a day).
+Data: OKX BTC-USDT 1-second candles (public history, the live lab's leader) + the last Coinbase BTC-USD trade of every second (public market-trades list, about
+1,700 pages a day) + every public Kalshi trade from 3 s before to 61 s after each gap moment, every KXBTC15M window of Dec 19-30 2026 (1,144 windows; the days
+after the live stream MG was picked). Gap = leader / Coinbase minus the middle value of the 60 s before, 3/10000 or more, at most one order a minute, 2:00 in to 2:00 left.
+Order at the bid (lowest sale of the last 3 s) behind 7,000 contracts, strict fill (scripts/rest_lab.mjs), held to the close, no fee; the other side = control.
+Bar fixed first: 300+ fills in 150+ windows, +1.0c, all 3 four-day blocks above zero, ahead of the control, t >= 2 by window.
+First and only run, 666 gap moments: **0 of 4 pass.** MG (live rule, 60 s) 323 orders, 252 fills, -3.0c a fill (other side +0.9c, blocks -1.7 / -5.6 / -2.9, t -1.1);
+L20 (20 s) 213 fills -3.9c, vs MG per order -0.2c (t -0.22); C3 (cancel when the leader moved 3/10000 against, 1 s to cancel) 211 fills -1.8c, vs MG per order
++1.2c (t 1.47); G5 (gaps of 5/10000+) 42 fills +2.1c (blocks +1.7 / -3.0 / +9.6, t 0.28).
+**The replay is not the live stream:** on the same 12 days the live lab left 1,242 MG orders (1,142 fills, +1.5c a fill; MGx -2.6c). Measured Dec 31 (40 reads, one a
+second): the Coinbase ticker the live lab reads is served from a web cache (every read a cache HIT) and its last trade was 1.25 s old at the median (max 2.3 s); OKX 0.8 s.
+So part of the live "gap" is OKX's own move of the last second that the cached Coinbase read has not shown yet; true same-second gaps of 3/10000 are rarer (666 moments, 323 with a usable bid on the trade tape).
+Consequence: the forward test runs where the book and the queue are real. scripts/rest_lab.mjs CANCEL CHECK: at every live leader-gap moment the lead lab keeps one
+more paper copy (MG~C / MGx~C), cancelled when the leader has moved 3/10000 against it (1 s to land), compared with the on-time copy MG+0 on whole days.
+Rule fixed before the first order: 7+ whole days, 300+ fills each, more per order left than the plain order overall and on 70%+ of the days = HELPS. Measurement only.
+Limits: bid read from trades, not from the book (fills 78% here vs 92% live); 12 days; few orders. Do NOT change VARS / BAR / QUEUE / PAST_DAYS / CXL* (a new number = a new id).
+
 ## Kalshi 15-min: does the price already know who is buying harder? `spot_flow/test.mjs` (Dec 30, v13.60) — no edge, new days counted every night
 `PAST=1 DIR=research/kalshi_lead/data node research/spot_flow/test.mjs` (past block, written once and frozen) · nightly: `node research/spot_flow/fetch.mjs; node research/spot_flow/test.mjs`
 -> data/spot_flow.json + data/spot_flow_ledger.json (learn.yml; rules in scripts/spot_flow_lib.mjs). The "order flow" confluence on the T3 list, never tested before.
