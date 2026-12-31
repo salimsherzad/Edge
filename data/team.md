@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2026-12-31 · Ultron (Fable) · Report · Kalshi 15-min: the one live lead tested three other ways (none passed) + a live "Cancel check" (v13.64, PR #134)
+Status: done (shadow; no robot or bet rule changed)
+- **Verified (past test, research/mg_var/test.mjs, data/mg_var.json):** the lead lab's stream MG (order waiting at the bid with the leader gap) replayed on Dec 19-30, all 1,144 windows, OKX 1-second prices + every Coinbase trade + Kalshi trades around each gap moment; rows and bar fixed before the run, one run, frozen. 0 of 4 pass. Plain rule 252 fills -3.0c (other side +0.9c, t -1.1); wait 20 s -3.9c; cancel when the leader turns -1.8c (vs plain, per order: +1.2c, t 1.47); bigger gaps +2.1c on 42 fills (t 0.28). All inside luck.
+- **Verified (the replay is not the live stream):** same 12 days, live MG left 1,242 orders (1,142 fills, +1.5c; other side -2.6c); the replay found 323. Measured today, 40 reads: the Coinbase ticker the live lab reads is served from a web cache (every read a HIT), last trade 1.25 s old at the median (max 2.3 s); OKX 0.8 s.
+- **Theory:** part of MG's live "gap" is OKX's own move of the last second that the cached Coinbase read has not shown yet, not a true gap between exchanges. Not tested yet (idea: a second gap signal from uncached Coinbase trades, counted next to the old one).
+- **Built, runs by itself:** live "Cancel check" inside the lead lab (Kalshi 15-min > Lead test): a paper copy of every leader-gap order, cancelled when the leader moves 3/10000 against it, set against the plain copy on whole days. Rule fixed first: 7+ days, 300+ fills each, better per order overall and on 70%+ of days. Measurement only. First whole day Jan 1, verdict about Jan 8.
+- MG itself today: 1,870 fills +1.9c (t 1.84), follow stage +1.1c (t 0.84, second half -0.4c): still not confirmed. NO BET stays.
+
 ### 2026-12-30 · Ultron (Fable) · Report · College head-to-head: every "what changed" note tested on past games; colors only when found (v13.63, PR #133)
 Status: done (display only, no pick / bet rule changed; counted again by the robot every sports run)
 - **Verified:** the college notes were rules of thumb. Now `scripts/cbb_notes_lib.mjs` replays each note on the 2,736 college games on file (16,560 player-games, earlier games only, same condition code as the card). Rule fixed before the one run: 4 date periods, 300 random draws; REAL = 4 of 4 periods, 2%+, beyond 95%; LIKELY = 3 of 4.

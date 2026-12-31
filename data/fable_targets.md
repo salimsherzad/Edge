@@ -1186,6 +1186,28 @@
      answer; the only live lead is still MG (order waiting at the bid with the leader gap: follow stage +1.9c, t 1.37, confirming).
      Ideas (each a new frozen id, past test first with this same data: research/kalshi_lead/data ticks + bn are NOT committed, re-fetch ~35 min):
      MG variants from NEXT 0b (cancel when the leader jumps against the order; 10-20 s life); flow + leader gap together only if MG confirms.
+  7. DONE Dec 31 (v13.64, PR #134): MG VARIANTS, PAST TEST + LIVE CANCEL CHECK (was the idea above / NEXT 0b). scripts/mg_var_lib.mjs + research/mg_var
+     (fetch.mjs: OKX 1-second candles history-candles bar=1s 300 a page; Coinbase api.coinbase.com/api/v3/brokerage/market/products/BTC-USD/ticker
+     ?start&end&limit=1000 in 60 s pieces, ~1,700 pages a day at ~4.5 a second sustained (api.exchange.coinbase.com trades by id: ~3.5 a second); Kalshi
+     trades only 3 s before to 61 s after each gap moment; load.mjs; test.mjs) -> data/mg_var.json, app Strategy lab box mgvHTML / MGVJ, selftest.
+     Rows + bar fixed first: MG (live rule replayed), L20 (20 s life), C3 (cancel when the leader moved 3/10000 against, 1 s to cancel), G5 (gap 5+).
+     PAST Dec 19-30, 1,144 windows, 666 gap moments, one run, frozen: 0 of 4 PASS. MG 323 orders / 252 fills -3.0c (other side +0.9c, t -1.1);
+     L20 -3.9c (vs MG per order -0.2c, t -0.22); C3 -1.8c (vs MG per order +1.2c, t 1.47); G5 42 fills +2.1c (t 0.28).
+     THE REPLAY IS NOT THE LIVE STREAM: live MG on the same days 1,242 orders, 1,142 fills, +1.5c (MGx -2.6c). Measured (40 reads): the Coinbase REST
+     ticker the live lab reads is cached (every read HIT), last trade 1.25 s old at the median (max 2.3 s), OKX 0.8 s -> the live "gap" is partly OKX's
+     last-second move that the cached Coinbase read has not shown. NOT in the nightly job (8 min a day; learn job is already 33 of 45 min).
+     LIVE: scripts/rest_lab.mjs CANCEL CHECK (CXL 3, CXLLAT 1 s, cxlId 'MG~C' / 'MGx~C', cancelDue, cancelVerdict) + scripts/lead_lab.mjs (copy pushed
+     with the MG order: ref = leader price, rsrc = leader source; each tick: cancelled copy stops taking fills 1 s later; day row counts cx) ->
+     lead_lab.json 'cancel' {rows MG / MGx: cancel vs plain (MG+0) on whole days after cstarted, ready, helps, verdict} + 'cstarted'. App: Kalshi
+     15-min > Lead test > "Cancel check". Rule fixed first: 7+ whole days, 300+ fills each, more per order left overall AND on 70%+ of days = HELPS.
+     Measurement only (not in STREAMS). Dry run here (node scripts/lead_lab.mjs 900): one gap moment -> MG~C copy made, graded, day row written.
+     NEXT check: git show origin/live:data/lead_lab.json -> has 'cancel' and 'cstarted' (Dec 31, after the server redeploys; if missing the server did
+     not pick up the new code), mstats has 'MG~C' day rows with o close to MG+0's o on whole days, cx > 0 on some days (if cx stays 0 for days the
+     cancel never triggers: look at o.ref / rsrc); first whole day Jan 1, verdict possible ~Jan 8. If HELPS: a new frozen stream 'MGC' in STREAMS
+     (own PROVEN bar + follow stage), never a change to MG. Do NOT change CXL / CXLLAT / CXLMIN / CXLDAYS / CXLSHARE or mg_var VARS / BAR.
+     Ideas (each its own fixed rule first): read Coinbase without the cache (websocket or the trades list) as a SECOND gap signal 'GT' next to the
+     old one, to see which part of MG is a true gap and which is OKX's own last-second move (the J jump signals lost as takers; resting with the
+     jump MJ lost too, so the cached-gap part may be what carries MG: worth measuring before trusting MG).
 
 ## T8 Simple 15-minute page (Salim, Dec 21 live message)
 - Salim: which coins follow Bitcoin / are opposite / individual; add gold, silver, USD-euro, Brent, WTI; a SEPARATE, VERY SIMPLE place: only UP or
@@ -1532,3 +1554,4 @@
 - Dec 30 (run at 18:15 UTC): all alive (kalshi_flow 18:13 UTC, robot.json 18:00 UTC, sports robot 17:46 UTC OK: h2h + prob + tickets + prices for Dec 30 (6 NBA games), news 17:57 UTC, learn OK, health.json 1 of 7 = Vision silent since Dec 13 (Salim's call)). Old PRs #2 / #6 / #7 (Dec 7-8) left alone. Work: T1 shot attempts (see 2d).
 - Dec 30 (run at 22:14 UTC): all alive (kalshi_flow 22:13 UTC, robot.json 22:11 UTC, sports robot 21:51 UTC OK: h2h + prob + book_pick (fresh day 2) + nhl_price (2 days) for Dec 30 (6 NBA games), news 22:11 UTC, h2h_wo 'back' survived the learn run (verdict real), prob_inputs 17:27 UTC, tracker shots 491 of 491 games filled, selftest PASS 394 before / 395 after). Old PRs #2 / #6 / #7 left. Work: T2 player page 'Shots he took' card (v13.62, PR #132, see T2 NEXT 5). Next run: check player_pages.json has 'sh' after a sports run; then T3 or T0 upkeep (not T1 / T2 display again unless a trial ended: trials.wo first graded day Dec 31).
 - Dec 30 (run at 02:14 UTC Dec 31): all alive (kalshi_flow 02:13 UTC, robot.json 01:59 UTC, sports robot 01:41 UTC OK: h2h + prob + player_pages ('sh' on 127 of 127) for Dec 30 (6 NBA games), news 01:51 UTC, health open = only Vision, spot_flow fresh.days 1 (second night due after today's learn run: still to check), lead lab MG +1.95c t 1.89 at 996 windows (testing; follow stage +1.2c, 2nd half -0.25c), selftest PASS 396 before / 397 after). Old PRs #2 / #6 / #7 left. Work: T0 college notes tested (v13.63, PR #133, see T0). Next run: check cbb_h2h.json 'measured' after a sports run + spot_flow fresh.days 2; then T3 (MG variants: past test first) or T1 if trials.wo graded its first day (Dec 31); not T0 again.
+- Dec 31 (run at 06:14 UTC): all alive (kalshi_flow 06:13 UTC, robot.json 06:01 UTC, sports robot 04:18 UTC OK: h2h + prob for Dec 30 (Dec 31 game day not started), cbb_h2h Dec 31 with 'measured', news 06:07 UTC, health open = only Vision, spot_flow fresh.days 1 (Dec 30's night run is due ~17:00 UTC: still to check), trials.wo days 0 (first graded day comes with the next sports run), selftest PASS 399 before / 401 after). Old PRs #2 / #6 / #7 left. Work: T3 MG variants past test (0 of 4, replay not the live stream) + live Cancel check (v13.64, PR #134, see T3 item 7). Next run: check lead_lab.json on 'live' has 'cancel' + MG~C rows; then T1 if trials.wo graded a day, or T2 / T0 upkeep; not T3 again.
