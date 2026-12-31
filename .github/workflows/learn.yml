@@ -55,6 +55,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 30
         run: node research/nba_prob/inputs_test.mjs
+      - name: Player model - "recent league level" correction + listed-or-not count (fixed rule LV1, past test only; nothing in the model changes)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node research/nba_prob/level_test.mjs
       - name: Player model - third season + playoffs / season-start inputs (weekly - only when data/sports/prob_third.json is 6+ days old; fixed rule, past test only)
         continue-on-error: true
         timeout-minutes: 14

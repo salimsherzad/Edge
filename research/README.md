@@ -2,6 +2,18 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## Player model: "recent league level" correction + listed-or-not count `nba_prob/level_test.mjs` (Dec 31, v13.68) — 0 of 3 versions passed; nothing changed
+`node research/nba_prob/level_test.mjs` (~100 s, nightly in learn.yml) -> data/sports/prob_level_test.json (rules in scripts/prob_level_lib.mjs, id LV1, fixed before the first run)
+Idea (level-alarm work list, item c): multiply tonight's expected number by (what all players got) / (what the walk-forward model forecast) over the 7 or 14
+calendar days before (300+ player-games, capped 0.90-1.10). Versions L7, L14, L7h (half of the gap). Same walk and rule as inputs_test.mjs (Dec 1 2025 -> now,
+refit every 7 test days, 6 periods, both errors lower in every period, best 20% of board legs not worse by 0.5 pt).
+Result (237 days, 602,831 lines, base 0.17022): L7 0.17028 (1 of 6), L14 0.17026 (2 of 6), L7h 0.17018 (4 of 6). NONE PASSED. Day level vs the 7 days before
+(PRA, 172 days): slope 0.64, correlation 0.39; after a low week the next day got 0.978 of forecast, after a high week 1.008, in between 1.010. On Dec 25-30 the
+prior-week level was 0.993-1.008, so no version would have moved the forecast (said 46.3% -> 46.3%, hit 47.6%).
+Listed or not (item b; 17 price days, model lines split by Kalshi's list): listed line said 48.9% / hit 49.9%; listed player, other line 51.0 / 51.6; player NOT
+listed 40.0 / 36.0 (model too high on 16 of 17 days). Said - hit before Dec 25 vs Dec 25-30: A -0.002 -> -0.027, B +0.001 -> -0.021, C +0.046 -> +0.028: the
+~2-point shift is in all three groups, so it is not Kalshi choosing lines. Do NOT add versions (W, S, cap) to make one pass.
+
 ## Player model vs Kalshi's price: where is the gap? `scripts/prob_gap.mjs` + `nba_prob/level_probe.mjs` (Dec 31, v13.66) — counting only; ALARM: model ~3 points too low since Dec 25
 `node scripts/prob_gap.mjs` (0.4 s, every sports run) -> data/sports/prob_gap.json | `node research/nba_prob/level_probe.mjs` (~90 s, by hand, writes nothing)
 Data: every graded Kalshi NBA player line (data/sports/prob_prices/DATE.json.gz: model chance, ask, bid, result; Dec 13-30 2026, 17 days, 29,823 lines,
