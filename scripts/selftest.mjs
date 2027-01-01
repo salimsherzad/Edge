@@ -2259,4 +2259,26 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     if ((src.match(/writeFileSync/g) || []).length !== 1 || !src.includes("OUT = 'data/sports/kalshi_list.json'") || /kalshi_list/.test(eng)) throw new Error('counting only: it writes its own file and the live model / tickets must not read it');
     const j = JSON.parse(fs.readFileSync('data/sports/kalshi_list.json', 'utf8')); if (j.id !== 'KL1' || j.mode !== 'counting' || !(j.days >= 17) || Object.keys(j.ledger).length !== j.days || j.all.E.length !== 4 || j.all.notEarly.length !== 4 || !['testing', 'passed', 'failed'].includes(j.forward.stage) || !(j.time.share3 > 0 && j.time.share3 <= 1) || !j.upper) throw new Error('data file shape');
     if (j.forward.stage === 'passed' && !(j.forward.fresh.days >= 10 && j.forward.all.t >= 2)) throw new Error('passed without the fixed bar'); }); }
+{ const fs = await import('node:fs'), E = await import('./espn_inj.mjs'); // v13.72: ESPN's game summary shows only the 5 newest injury entries per team; the league page fills the rest
+  t('full injury list: summary wins, cut-off players added with their id, stale entries dropped, no league page = unchanged, wired', () => {
+    const ath = (id, n) => ({ id, displayName: n }), lath = (id, n) => ({ displayName: n, links: [{ href: 'https://www.espn.com/nba/player/_/id/' + id + '/x' }] });
+    const summ = { header: { competitions: [{ competitors: [{ team: { id: '6', abbreviation: 'DAL', displayName: 'Dallas' } }, { team: { id: '10', abbreviation: 'HOU', displayName: 'Houston' } }] }] }, pickcenter: [1],
+      injuries: [{ team: { id: '6', abbreviation: 'DAL' }, injuries: [{ status: 'Day-To-Day', date: '2026-12-31T22:54Z', athlete: ath('1', 'Al One') }, { status: 'Out', date: '2026-12-31T18:00Z', athlete: ath('2', 'Bo Two') }] }] };
+    const league = { injuries: [{ id: '6', injuries: [{ status: 'Out', date: '2026-12-31T22:54Z', athlete: lath('1', 'Al One') }, { status: 'Out', date: '2026-12-28T22:51Z', athlete: lath('3', 'Cy Three Jr.') }, { status: 'Out', date: '2026-12-20T10:00Z', athlete: lath('4', 'Di Four') }, { status: 'Out', date: '2026-12-20T10:00Z', athlete: { displayName: 'No Id' } }, { status: 'Out', date: '2026-12-01T10:00Z', athlete: lath('9', 'Bo Two') }] },
+      { id: '10', injuries: [{ status: 'Out', date: '2026-12-25T10:00Z', athlete: lath('5', 'Ed Five') }] }, { id: '99', injuries: [{ status: 'Out', date: '2026-12-25T10:00Z', athlete: lath('6', 'Other Team') }] }] };
+    const played = E.lastPlayedFrom([{ p: 'Di Four', d: '2026-12-29', min: 20 }, { p: 'Cy Three', d: '2026-12-14', min: 30 }, { p: 'Cy Three', d: '2026-12-30', dnp: 1 }, { p: 'Ed Five', d: '2026-12-25', min: 12 }]);
+    if (played.get('cy three') !== '2026-12-14' || played.get('di four') !== '2026-12-29') throw new Error('last played: a did-not-play row must not count');
+    const m = E.mergeInjuries(summ, league, played), dal = m.injuries.find(b => b.team.id === '6'), hou = m.injuries.find(b => b.team.id === '10');
+    if (dal.injuries.length !== 3 || dal.injuries[0].status !== 'Day-To-Day' || dal.injuries[0].extra) throw new Error('the game summary wins for a player on both lists; same name twice is not added');
+    const cy = dal.injuries[2]; if (cy.athlete.id !== '3' || cy.status !== 'Out' || cy.extra !== 1) throw new Error('a cut-off player is added with the id from his player link');
+    if (dal.injuries.some(i => i.athlete.displayName === 'Di Four' || i.athlete.displayName === 'No Id')) throw new Error('stale entry (he played on a later day) and entries without an id are left out');
+    if (!hou || hou.injuries.length !== 1 || hou.injuries[0].athlete.id !== '5') throw new Error('a team with no entry in the summary gets its league entries (same-day game does not make it stale)');
+    if (m.injuries.length !== 2 || m.info.added !== 2 || m.info.stale !== 1 || m.info.league !== true) throw new Error('counts: ' + JSON.stringify(m.info));
+    if (summ.injuries[0].injuries.length !== 2) throw new Error('the summary itself must not be changed');
+    const none = E.mergeInjuries(summ, null, played); if (none.info.league !== false || none.injuries.length !== 1 || none.injuries[0].injuries.length !== 2) throw new Error('no league page = the summary list unchanged');
+    if (E.idOf({ id: 7 }) !== '7' || E.idOf({ links: [{ href: 'a/b' }] }) !== '' || E.LEAGUE_URL !== 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries') throw new Error('id / url');
+    const rd = f => fs.readFileSync(f, 'utf8'), h = rd('scripts/h2h.mjs'), app = rd('index.html');
+    if (!h.includes("fullInjuries(await gj(`${SITE}/summary?event=${ev.id}`), gj)") || !h.includes('injFull: INJ, games')) throw new Error('head-to-head does not read the full list');
+    for (const f of ['scripts/injury_log.mjs', 'scripts/nba.mjs', 'scripts/nba_players.mjs', 'scripts/winners.mjs']) if (!/import \{ fullInjuries \} from '.\/espn_inj.mjs'/.test(rd(f)) || !rd(f).includes('await fullInjuries(')) throw new Error(f + ' not wired');
+    if (!app.includes('function h2hInjLine(J)') || !app.includes('${h2hInjLine(J)}')) throw new Error('app line missing'); }); }
 console.log('PASS', ok.length, ok.join(' | ')); if (fail.length) { console.log('FAIL', fail.join(' | ')); process.exit(1); }
