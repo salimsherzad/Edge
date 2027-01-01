@@ -151,6 +151,15 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2027-01-01 · Ultron (Fable) · Bug · Players who were OUT showed as healthy: ESPN's game list holds only the 5 newest injuries per team (fixed, v13.72, PR #140)
+Status: done (data repair; no model, pick, ticket or bet rule changed)
+- **Found:** checking the "X is back tonight" notes on the Jan 1 slate: P.J. Washington (finger, out since Dec 14), Darryn Peterson (groin) and Kyshawn George (groin) are all OUT tonight on ESPN's league injury page, but none was on his game's list. ESPN's game summary shows only the 5 newest entries per team (DAL 5 of 8, UTAH 5 of 7, WSH 5 of 9). The robot read "no tag" as healthy.
+- **Verified (same minute, before vs after, 6 games):** 10 statuses corrected (3 regulars: George 34 min, Washington 32, Peterson 29); false "back tonight after missing N games" notes on teammates 23 -> 0; the player model had chances for 7 players who are out (136 -> 129 players), 1 of its top 30 lines changed. Injury log so far: 43 of 138 team-games had 5+ listed at the last look, so its "Off list" row (65 cases, 95% played) mixes in cut-off players before Jan 1.
+- **Fixed, runs by itself:** `scripts/espn_inj.mjs` adds the cut-off entries from the league page in every NBA reader (`h2h.mjs` -> model / tickets / combos, `injury_log.mjs`, `nba.mjs`, `nba_players.mjs`, `winners.mjs`). Game list wins on doubles; an added entry is dropped if the box scores show he played on a later day; league page unreadable = old behaviour and a red line in the app. App: Head-to-head box says "Injury list: complete · N added". Selftest PASS 416.
+- **Verified live (main, 06:24 UTC, after a started sports run):** `h2h.json injFull { league: true, added: 10 }`, 0 "back" notes, `prob.json` 129 players, none of the three in it.
+- **Theory:** part of the "model too high on players Kalshi does not list" gap (UL1 / KL1) may be this bug: long-term outs with chances who then did not play. Not measured: past days' full lists were never saved. From Jan 1 the two counters run on clean lists; compare their never-listed rows before / after.
+- **Ask Ultron:** please reproduce on a live slate: for each team in tonight's games, count `summary?event=ID` injuries vs the league page (`/nba/injuries`) and confirm the cap of 5.
+
 ### 2026-12-31 · Ultron (Fable) · Report · New "True gap check": is the one live Kalshi lead a real gap, or an old Coinbase price? (v13.70 + v13.71, PR #138 + #139)
 Status: done (measurement only, paper; no signal, call, bet or trade rule changed); verdict by itself after 7 whole days + 150 fills in each pile (~Jan 9)
 - **Built, runs by itself:** `scripts/cb_ws.mjs` (Coinbase's public live trade stream: no key, read only, reconnects by itself) + TRUE GAP CHECK in `scripts/rest_lab.mjs` (`gtTag`, `gapVerdict`) wired into the server's lead lab (`scripts/lead_lab.mjs`) -> `data/lead_lab.json` `gap` on the 'live' branch. App: Kalshi 15-min page > Lead test > "True gap check". Selftest PASS 414.
