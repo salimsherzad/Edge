@@ -16,7 +16,9 @@ import { unproven } from './h2h_factors_lib.mjs';
 import { restNote } from '../research/nba_h2h/rest_test.mjs';
 import { noteOf, sgn } from '../research/nba_h2h/notes_test.mjs';
 import { woIndex, woSplit, woNote, woBackNote, BACKLONG } from './h2h_wo_lib.mjs';
+import { shotGap, shotNote } from './h2h_shot_lib.mjs'; // Jan 1: did his shots fall more / less than usual over the last 5 games
 import { fullInjuries } from './espn_inj.mjs'; // v13.72: the game summary shows only the 5 newest injury entries per team
+const SJ = readJSON('data/sports/h2h_shot.json', null); // nightly shot test: after a run where his shots fell more / less than usual, does he come back to his level
 const WJ = readJSON('data/sports/h2h_wo.json', null); // nightly with / without test: may a player's own gap without a teammate be colored green
 const RJ = readJSON('data/sports/h2h_rest.json', null); // nightly rest test: how often regulars sit the second night of a back-to-back, each player's own record
 const NJ = readJSON('data/sports/h2h_notes.json', null); // nightly notes test: what really happened in past games when a note like "X out -> more shots" fired
@@ -54,6 +56,7 @@ const pg = p => /C/.test(p) ? 'C' : /F/.test(p) ? 'F' : 'G';
 
 const track = readJSON('data/sports/tracker/games.json', { rows: [] }).rows.filter(r => !r.dnp && r.min);
 const recentOf = name => track.filter(r => r.p === name).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 10).map(r => ({ d: r.d, tm: r.tm, opp: r.opp, ha: r.ha, st: r.st, pos: r.pos, min: r.min, pts: r.pts, reb: r.reb, ast: r.ast, tpm: r.tpm, role: role(r.pts, r.reb, r.ast) }));
+const gamesOf = name => track.filter(r => r.p === name && r.d < today).sort((a, b) => a.d.localeCompare(b.d)); // oldest first, with shot numbers (for the shot read)
 const WIX = woIndex(track); // who played each team game: a player's own games with / without a teammate
 const teamDates = new Map(); for (const r of track) { if (!teamDates.has(r.tm)) teamDates.set(r.tm, new Set()); teamDates.get(r.tm).add(r.d); }
 // OPPONENT DEFENSE VS POSITION (season so far, from the tracker box scores): points / rebounds / assists per 36 minutes each team allows
@@ -159,6 +162,9 @@ for (const ev of (sb && sb.events) || []) {
       // Dec 30: the other direction, a regular teammate who is BACK tonight after missing games (up to 2, biggest minutes first). Red only when the nightly test allows it.
       if (playing && mins >= 12) { const B = []; for (const o of mineBack.slice().sort((x, y) => y.min - x.min)) { if (o.name === p.name || B.length >= 2) continue; const sp = woSplit(WIX, p.name, S.abbr, o.name, today); if (!sp) continue;
         ch.push(woBackNote(WJ, o.name, sp, o.missed, o.status)); B.push({ name: o.name, missed: o.missed, ...sp }); } if (B.length) p.wback = B; }
+      // Jan 1 (scripts/h2h_shot_lib.mjs + research/nba_h2h/shot_note_test.mjs, nightly): points per shot tried over his last 5 games vs his own usual.
+      // A note only when the gap is 15%+; red / green only when the nightly test allows it. Same player rule as the test (12+ min, 5+ recent games).
+      if (playing && mins >= 12 && r10.length >= 5) { const sp = shotGap(gamesOf(p.name), today), sn = shotNote(SJ, sp); if (sn) { ch.push(sn); p.shot = sp; } }
       if (playing && mins >= 18) {
         for (const o of mineOut) { if (o.name === p.name) continue;
           if (o.role === 'assists' && myPg === 'G') { meas('passOut', `${o.name} out (main passer, ${o.ast} ast)`, 'more ball in his hands', up, o.missed); if (exp !== 'assists' && avg(r, 'ast') >= 4) { exp = 'assists'; why.push(`${o.name} out`); } }
