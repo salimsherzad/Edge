@@ -1,0 +1,1288 @@
+{
+ "updated": "2027-01-01T11:24:38.022Z",
+ "money": {
+  "proven": 0,
+  "testing": 49,
+  "failed": 84
+ },
+ "accuracy": {
+  "proven": 2,
+  "testing": 8,
+  "failed": 1
+ },
+ "total": 144,
+ "words": "No money test is proven yet (0 of 133): 49 still running, 84 failed. Forecast tests: 2 passed, 8 running, 1 failed.",
+ "next": [
+  {
+   "key": "blend/B1",
+   "label": "Buy the side the price + sportsbook mix puts 1+ point above its cost",
+   "area": "NBA",
+   "kind": "money",
+   "have": 286,
+   "need": 300,
+   "res": "286 paper bets on new days: -16% per $1"
+  },
+  {
+   "key": "nhlprice/V5",
+   "label": "Model 5+ points above the full cost",
+   "area": "NHL",
+   "kind": "money",
+   "have": 273,
+   "need": 300,
+   "res": "273 paper bets: -2.1¢ per $1 bet after the fee"
+  },
+  {
+   "key": "inputs/last1",
+   "label": "last game vs his level",
+   "area": "NBA",
+   "kind": "accuracy",
+   "have": 8,
+   "need": 10,
+   "res": "day 8 of 10: behind the live model so far"
+  },
+  {
+   "key": "tickets/3-strong",
+   "label": "3 legs · Strong (70-80% legs)",
+   "area": "NBA",
+   "kind": "money",
+   "have": 12,
+   "need": 15,
+   "res": "won 28 of 59; 12 with a real price: -6.4% per $1"
+  },
+  {
+   "key": "tickets/2-safe",
+   "label": "2 legs · Safe (80-90% legs)",
+   "area": "NBA",
+   "kind": "money",
+   "have": 11,
+   "need": 15,
+   "res": "won 52 of 60; 11 with a real price: -1.3% per $1"
+  },
+  {
+   "key": "tickets/4-strong",
+   "label": "4 legs · Strong (70-80% legs)",
+   "area": "NBA",
+   "kind": "money",
+   "have": 10,
+   "need": 15,
+   "res": "won 25 of 59; 10 with a real price: -6.4% per $1"
+  }
+ ],
+ "proven": [
+  {
+   "key": "prob/T1",
+   "label": "Model's best picks vs the counting rule (new days)",
+   "area": "NBA",
+   "kind": "accuracy",
+   "res": "Test 1 PASSED: on 20 new days the model's best picks hit 87.2%, the counting rule's 76.5%. Better on 14 days, worse on 3, same on 3. Chance of a lead this big by luck: about less than 1 in 100."
+  },
+  {
+   "key": "anchor/slide",
+   "label": "Our chance moved toward the sportsbook's line vs our chance alone",
+   "area": "NBA",
+   "kind": "accuracy",
+   "res": "closer on 10 of 10 new days"
+  }
+ ],
+ "families": [
+  {
+   "id": "prob",
+   "area": "NBA",
+   "kind": "accuracy",
+   "name": "Player model: does it pick better than counting his last 10 games?",
+   "updated": "2027-01-01T09:25:39.835Z",
+   "proven": 1,
+   "testing": 0,
+   "failed": 0,
+   "rows": [
+    {
+     "id": "T1",
+     "label": "Model's best picks vs the counting rule (new days)",
+     "state": "proven",
+     "res": "Test 1 PASSED: on 20 new days the model's best picks hit 87.2%, the counting rule's 76.5%. Better on 14 days, worse on 3, same on 3. Chance of a lead this big by luck: about less than 1 in 100."
+    }
+   ]
+  },
+  {
+   "id": "inputs",
+   "area": "NBA",
+   "kind": "accuracy",
+   "name": "New inputs for the player model (each on trial next to the live model)",
+   "updated": "2027-01-01T09:26:06.446Z",
+   "proven": 0,
+   "testing": 4,
+   "failed": 0,
+   "rows": [
+    {
+     "id": "shot+vol",
+     "label": "his shots: shooting luck + shot volume, together",
+     "state": "testing",
+     "res": "no graded day yet",
+     "have": 0,
+     "need": 10
+    },
+    {
+     "id": "wo",
+     "label": "his own record with / without the teammates out tonight",
+     "state": "testing",
+     "res": "day 2 of 10: ahead of the live model so far",
+     "have": 2,
+     "need": 10
+    },
+    {
+     "id": "last1",
+     "label": "last game vs his level",
+     "state": "testing",
+     "res": "day 8 of 10: behind the live model so far",
+     "have": 8,
+     "need": 10
+    },
+    {
+     "id": "older",
+     "label": "One more past season to learn from",
+     "state": "testing",
+     "res": "day 5 of 10: behind the live model so far",
+     "have": 5,
+     "need": 10
+    }
+   ]
+  },
+  {
+   "id": "board",
+   "area": "NBA",
+   "kind": "accuracy",
+   "name": "Model chance vs Claude's chance on the daily board picks",
+   "updated": "2027-01-01T09:27:48.914Z",
+   "proven": 0,
+   "testing": 0,
+   "failed": 1,
+   "rows": [
+    {
+     "id": "B2",
+     "label": "Is the model the better forecast on the board's own picks?",
+     "state": "failed",
+     "res": "Claude's chance stays in charge: the model is not the better forecast (forecast, halves, top, luck not met).",
+     "have": 11,
+     "need": 10
+    }
+   ]
+  },
+  {
+   "id": "anchor",
+   "area": "NBA",
+   "kind": "accuracy",
+   "name": "Does the sportsbook's line make our chance more exact?",
+   "updated": "2027-01-01T09:28:11.609Z",
+   "proven": 1,
+   "testing": 1,
+   "failed": 0,
+   "rows": [
+    {
+     "id": "slide",
+     "label": "Our chance moved toward the sportsbook's line vs our chance alone",
+     "state": "proven",
+     "res": "closer on 10 of 10 new days"
+    },
+    {
+     "id": "BP1",
+     "label": "Safest picks chosen with the sportsbook's line vs by the model alone",
+     "state": "testing",
+     "res": "In test: 4 of 10 new game days. Nothing uses it yet.",
+     "have": 4,
+     "need": 10
+    }
+   ]
+  },
+  {
+   "id": "tickets",
+   "area": "NBA",
+   "kind": "money",
+   "name": "Model tickets (1 to 4 legs) at Kalshi's real prices",
+   "updated": "2027-01-01T09:28:07.870Z",
+   "proven": 0,
+   "testing": 15,
+   "failed": 0,
+   "rows": [
+    {
+     "id": "1-safest",
+     "label": "Single · Safest (90%+ legs)",
+     "state": "testing",
+     "res": "won 56 of 57; 17 with a real price: -1.3% per $1",
+     "have": 17,
+     "need": 15
+    },
+    {
+     "id": "1-safe",
+     "label": "Single · Safe (80-90% legs)",
+     "state": "testing",
+     "res": "won 54 of 57; 22 with a real price: +0.8% per $1",
+     "have": 22,
+     "need": 15
+    },
+    {
+     "id": "1-strong",
+     "label": "Single · Strong (70-80% legs)",
+     "state": "testing",
+     "res": "won 42 of 57; 25 with a real price: -9.2% per $1",
+     "have": 25,
+     "need": 15
+    },
+    {
+     "id": "2-safest",
+     "label": "2 legs · Safest (90%+ legs)",
+     "state": "testing",
+     "res": "won 56 of 59; 1 with a real price: +11% per $1",
+     "have": 1,
+     "need": 15
+    },
+    {
+     "id": "2-safe",
+     "label": "2 legs · Safe (80-90% legs)",
+     "state": "testing",
+     "res": "won 52 of 60; 11 with a real price: -1.3% per $1",
+     "have": 11,
+     "need": 15
+    },
+    {
+     "id": "2-strong",
+     "label": "2 legs · Strong (70-80% legs)",
+     "state": "testing",
+     "res": "won 35 of 60; 22 with a real price: -31% per $1",
+     "have": 22,
+     "need": 15
+    },
+    {
+     "id": "3-safest",
+     "label": "3 legs · Safest (90%+ legs)",
+     "state": "testing",
+     "res": "won 50 of 57; no real price yet",
+     "have": 0,
+     "need": 15
+    },
+    {
+     "id": "3-safe",
+     "label": "3 legs · Safe (80-90% legs)",
+     "state": "testing",
+     "res": "won 47 of 60; 5 with a real price: +25% per $1",
+     "have": 5,
+     "need": 15
+    },
+    {
+     "id": "3-strong",
+     "label": "3 legs · Strong (70-80% legs)",
+     "state": "testing",
+     "res": "won 28 of 59; 12 with a real price: -6.4% per $1",
+     "have": 12,
+     "need": 15
+    },
+    {
+     "id": "4-safest",
+     "label": "4 legs · Safest (90%+ legs)",
+     "state": "testing",
+     "res": "won 48 of 56; no real price yet",
+     "have": 0,
+     "need": 15
+    },
+    {
+     "id": "4-safe",
+     "label": "4 legs · Safe (80-90% legs)",
+     "state": "testing",
+     "res": "won 42 of 59; no real price yet",
+     "have": 0,
+     "need": 15
+    },
+    {
+     "id": "4-strong",
+     "label": "4 legs · Strong (70-80% legs)",
+     "state": "testing",
+     "res": "won 25 of 59; 10 with a real price: -6.4% per $1",
+     "have": 10,
+     "need": 15
+    },
+    {
+     "id": "6-safest",
+     "label": "6 legs · Safest (90%+ legs)",
+     "state": "testing",
+     "res": "won 38 of 51; no real price yet",
+     "have": 0,
+     "need": 15
+    },
+    {
+     "id": "6-safe",
+     "label": "6 legs · Safe (80-90% legs)",
+     "state": "testing",
+     "res": "won 37 of 58; no real price yet",
+     "have": 0,
+     "need": 15
+    },
+    {
+     "id": "6-strong",
+     "label": "6 legs · Strong (70-80% legs)",
+     "state": "testing",
+     "res": "won 18 of 58; 3 with a real price: -100% per $1",
+     "have": 3,
+     "need": 15
+    }
+   ]
+  },
+  {
+   "id": "price",
+   "area": "NBA",
+   "kind": "money",
+   "name": "Buy on Kalshi where the model disagrees with the price",
+   "updated": "2027-01-01T09:28:08.653Z",
+   "proven": 0,
+   "testing": 2,
+   "failed": 2,
+   "rows": [
+    {
+     "id": "Y5",
+     "label": "Buy YES: model 5+ points above the price",
+     "state": "failed",
+     "res": "1,830 paper bets on new days: -16% per $1",
+     "have": 1830,
+     "need": 300
+    },
+    {
+     "id": "Y10",
+     "label": "Buy YES: model 10+ points above the price",
+     "state": "failed",
+     "res": "515 paper bets on new days: -20% per $1",
+     "have": 515,
+     "need": 300
+    },
+    {
+     "id": "N5",
+     "label": "Buy NO: model 5+ points below the price",
+     "state": "testing",
+     "res": "4,701 paper bets on new days: -4.5% per $1",
+     "have": 4701,
+     "need": 300
+    },
+    {
+     "id": "N10",
+     "label": "Buy NO: model 10+ points below the price",
+     "state": "testing",
+     "res": "1,897 paper bets on new days: -4.8% per $1",
+     "have": 1897,
+     "need": 300
+    }
+   ]
+  },
+  {
+   "id": "moves",
+   "area": "NBA",
+   "kind": "money",
+   "name": "Buy early, or follow a price that moved during the day",
+   "updated": "2027-01-01T09:28:08.413Z",
+   "proven": 0,
+   "testing": 4,
+   "failed": 0,
+   "rows": [
+    {
+     "id": "OY10",
+     "label": "Buy YES early: model 10+ points above the morning price",
+     "state": "testing",
+     "res": "337 paper bets on new days: -9.4% per $1",
+     "have": 337,
+     "need": 300
+    },
+    {
+     "id": "ON10",
+     "label": "Buy NO early: model 10+ points below the morning price",
+     "state": "testing",
+     "res": "1,758 paper bets on new days: -4.6% per $1",
+     "have": 1758,
+     "need": 300
+    },
+    {
+     "id": "MU5",
+     "label": "Price went UP 5+ points during the day: buy YES late",
+     "state": "testing",
+     "res": "1,610 paper bets on new days: -6.2% per $1",
+     "have": 1610,
+     "need": 300
+    },
+    {
+     "id": "MD5",
+     "label": "Price went DOWN 5+ points during the day: buy NO late",
+     "state": "testing",
+     "res": "1,238 paper bets on new days: -4.2% per $1",
+     "have": 1238,
+     "need": 300
+    }
+   ]
+  },
+  {
+   "id": "blend",
+   "area": "NBA",
+   "kind": "money",
+   "name": "Buy where a mix of model + price (+ sportsbook) sees value",
+   "updated": "2027-01-01T09:28:09.356Z",
+   "proven": 0,
+   "testing": 4,
+   "failed": 0,
+   "rows": [
+    {
+     "id": "M1",
+     "label": "Buy the side the mix puts 1+ point above its cost",
+     "state": "testing",
+     "res": "53 paper bets on new days: -21% per $1",
+     "have": 53,
+     "need": 300
+    },
+    {
+     "id": "M3",
+     "label": "Buy the side the mix puts 3+ points above its cost",
+     "state": "testing",
+     "res": "no paper bet yet",
+     "have": 0,
+     "need": 300
+    },
+    {
+     "id": "B1",
+     "label": "Buy the side the price + sportsbook mix puts 1+ point above its cost",
+     "state": "testing",
+     "res": "286 paper bets on new days: -16% per $1",
+     "have": 286,
+     "need": 300
+    },
+    {
+     "id": "B3",
+     "label": "Buy the side the price + sportsbook mix puts 3+ points above its cost",
+     "state": "testing",
+     "res": "10 paper bets on new days: -47% per $1",
+     "have": 10,
+     "need": 300
+    }
+   ]
+  },
+  {
+   "id": "book",
+   "area": "NBA",
+   "kind": "money",
+   "name": "Bets at the sportsbook's own prices (DraftKings lines)",
+   "updated": "2027-01-01T09:28:10.989Z",
+   "proven": 0,
+   "testing": 3,
+   "failed": 2,
+   "rows": [
+    {
+     "id": "LEAN55",
+     "label": "The side the sportsbook leans to (55%+ lean)",
+     "state": "failed",
+     "res": "2,029 paper bets on new days: -4% per $1",
+     "have": 2029,
+     "need": 300
+    },
+    {
+     "id": "E5",
+     "label": "Model is 5+ points more sure than the sportsbook",
+     "state": "failed",
+     "res": "4,069 paper bets on new days: -5.4% per $1",
+     "have": 4069,
+     "need": 300
+    },
+    {
+     "id": "E10",
+     "label": "Model is 10+ points more sure than the sportsbook",
+     "state": "testing",
+     "res": "1,904 paper bets on new days: -5.4% per $1",
+     "have": 1904,
+     "need": 300
+    },
+    {
+     "id": "V2",
+     "label": "Sportsbook bet that Kalshi's price says pays 2%+ too much",
+     "state": "testing",
+     "res": "85 paper bets on new days: +9.8% per $1",
+     "have": 85,
+     "need": 300
+    },
+    {
+     "id": "V5",
+     "label": "Sportsbook bet that Kalshi's price says pays 5%+ too much",
+     "state": "testing",
+     "res": "17 paper bets on new days: +17% per $1",
+     "have": 17,
+     "need": 300
+    }
+   ]
+  },
+  {
+   "id": "rest",
+   "area": "NBA",
+   "kind": "money",
+   "name": "Orders waiting at the buyers' price on player lines (past season)",
+   "updated": "2026-12-31T17:51:36.431Z",
+   "proven": 0,
+   "testing": 0,
+   "failed": 12,
+   "rows": [
+    {
+     "id": "no:1-10c",
+     "label": "NO priced 1-10c",
+     "state": "failed",
+     "res": "1,139 filled orders: -1¢ each"
+    },
+    {
+     "id": "no:10-25c",
+     "label": "NO priced 10-25c",
+     "state": "failed",
+     "res": "5,658 filled orders: -1.8¢ each"
+    },
+    {
+     "id": "no:25-50c",
+     "label": "NO priced 25-50c",
+     "state": "failed",
+     "res": "9,800 filled orders: -2.2¢ each"
+    },
+    {
+     "id": "no:50-75c",
+     "label": "NO priced 50-75c",
+     "state": "failed",
+     "res": "11,076 filled orders: -1.3¢ each"
+    },
+    {
+     "id": "no:75-90c",
+     "label": "NO priced 75-90c",
+     "state": "failed",
+     "res": "8,446 filled orders: -0.8¢ each"
+    },
+    {
+     "id": "no:90-99c",
+     "label": "NO priced 90-99c",
+     "state": "failed",
+     "res": "4,029 filled orders: -0.3¢ each"
+    },
+    {
+     "id": "yes:1-10c",
+     "label": "YES priced 1-10c",
+     "state": "failed",
+     "res": "5,100 filled orders: -0.2¢ each"
+    },
+    {
+     "id": "yes:10-25c",
+     "label": "YES priced 10-25c",
+     "state": "failed",
+     "res": "10,226 filled orders: -0.5¢ each"
+    },
+    {
+     "id": "yes:25-50c",
+     "label": "YES priced 25-50c",
+     "state": "failed",
+     "res": "12,491 filled orders: -0.8¢ each"
+    },
+    {
+     "id": "yes:50-75c",
+     "label": "YES priced 50-75c",
+     "state": "failed",
+     "res": "11,491 filled orders: -0.6¢ each"
+    },
+    {
+     "id": "yes:75-90c",
+     "label": "YES priced 75-90c",
+     "state": "failed",
+     "res": "5,965 filled orders: +0.9¢ each"
+    },
+    {
+     "id": "yes:90-99c",
+     "label": "YES priced 90-99c",
+     "state": "failed",
+     "res": "1,373 filled orders: +1.7¢ each"
+    }
+   ]
+  },
+  {
+   "id": "nhl",
+   "area": "NHL",
+   "kind": "accuracy",
+   "name": "NHL skater + goalie models vs counting",
+   "updated": "2027-01-01T09:25:23.307Z",
+   "proven": 0,
+   "testing": 2,
+   "failed": 0,
+   "rows": [
+    {
+     "id": "skaters",
+     "label": "Skaters: model's best picks vs counting his last 10 games",
+     "state": "testing",
+     "res": "5 new days: the model's best 20 a day hit 86.0% (86 of 100), counting his last 10 games 79.0% (79 of 100). Too early to say: the bar is 10 game days."
+    },
+    {
+     "id": "goalies",
+     "label": "Goalie saves: model's best picks vs counting his last 10 starts",
+     "state": "testing",
+     "res": "5 new days: the model's best 10 a day hit 76.0% (38 of 50), counting his last 10 starts 68.0% (34 of 50). Too early to say: the bar is 10 game days."
+    }
+   ]
+  },
+  {
+   "id": "nhlprice",
+   "area": "NHL",
+   "kind": "money",
+   "name": "NHL: buy on Kalshi where the model sees value",
+   "updated": "2027-01-01T09:25:24.686Z",
+   "proven": 0,
+   "testing": 2,
+   "failed": 0,
+   "rows": [
+    {
+     "id": "V5",
+     "label": "Model 5+ points above the full cost",
+     "state": "testing",
+     "res": "273 paper bets: -2.1¢ per $1 bet after the fee",
+     "have": 273,
+     "need": 300
+    },
+    {
+     "id": "V10",
+     "label": "Model 10+ points above the full cost",
+     "state": "testing",
+     "res": "40 paper bets: -2.5¢ per $1 bet after the fee",
+     "have": 40,
+     "need": 300
+    }
+   ]
+  },
+  {
+   "id": "nfl",
+   "area": "NFL",
+   "kind": "accuracy",
+   "name": "NFL player model vs counting",
+   "updated": "2027-01-01T09:25:15.986Z",
+   "proven": 0,
+   "testing": 1,
+   "failed": 0,
+   "rows": [
+    {
+     "id": "players",
+     "label": "Model's best picks vs counting his last games",
+     "state": "testing",
+     "res": "3 new game days: the model's best 20 a day hit 91.7% (55 of 60), counting his last 10 games 85.0% (51 of 60). Too early to say: the bar is 10 game days."
+    }
+   ]
+  },
+  {
+   "id": "nflprice",
+   "area": "NFL",
+   "kind": "money",
+   "name": "NFL: buy on Kalshi where the model sees value",
+   "updated": "2027-01-01T09:25:19.363Z",
+   "proven": 0,
+   "testing": 2,
+   "failed": 0,
+   "rows": [
+    {
+     "id": "V5",
+     "label": "Model 5+ points above the full cost",
+     "state": "testing",
+     "res": "21 paper bets: -0.9¢ per $1 bet after the fee",
+     "have": 21,
+     "need": 300
+    },
+    {
+     "id": "V10",
+     "label": "Model 10+ points above the full cost",
+     "state": "testing",
+     "res": "12 paper bets: -7.4¢ per $1 bet after the fee",
+     "have": 12,
+     "need": 300
+    }
+   ]
+  },
+  {
+   "id": "lead",
+   "area": "Kalshi 15-min",
+   "kind": "money",
+   "name": "Live lab: jumps, waiting buyers and the \"big exchange is ahead\" gap",
+   "updated": "2027-01-01T11:19:27.116Z",
+   "proven": 0,
+   "testing": 2,
+   "failed": 8,
+   "rows": [
+    {
+     "id": "J20-5",
+     "label": "Jump of $25+ in 20 seconds",
+     "state": "failed",
+     "res": "8,502 paper bets in 1,853 rounds: -2.7¢ a bet after fees",
+     "have": 1853,
+     "need": 150
+    },
+    {
+     "id": "B10-15",
+     "label": "Kalshi buyers waiting: one side 15%+ heavier (top 10 prices)",
+     "state": "failed",
+     "res": "6,796 paper bets in 1,664 rounds: -3.8¢ a bet after fees",
+     "have": 1664,
+     "need": 150
+    },
+    {
+     "id": "J10-5",
+     "label": "Jump of $25+ in 10 seconds",
+     "state": "failed",
+     "res": "6,371 paper bets in 1,733 rounds: -3¢ a bet after fees",
+     "have": 1733,
+     "need": 150
+    },
+    {
+     "id": "B3-33",
+     "label": "Kalshi buyers waiting: one side 33%+ heavier (top 3 prices)",
+     "state": "failed",
+     "res": "4,132 paper bets in 1,537 rounds: -2.9¢ a bet after fees",
+     "have": 1537,
+     "need": 150
+    },
+    {
+     "id": "B1-60",
+     "label": "Kalshi buyers waiting: one side 60%+ heavier (best price)",
+     "state": "failed",
+     "res": "3,941 paper bets in 1,522 rounds: -2.6¢ a bet after fees",
+     "have": 1522,
+     "need": 150
+    },
+    {
+     "id": "G3",
+     "label": "Leader $15+ ahead of Coinbase",
+     "state": "failed",
+     "res": "2,500 paper bets in 1,260 rounds: -0.5¢ a bet after fees",
+     "have": 1260,
+     "need": 150
+    },
+    {
+     "id": "J5-8",
+     "label": "Jump of $40+ in 5 seconds",
+     "state": "failed",
+     "res": "1,439 paper bets in 783 rounds: -1.3¢ a bet after fees",
+     "have": 783,
+     "need": 150
+    },
+    {
+     "id": "J3-8",
+     "label": "Jump of $40+ in 3 seconds",
+     "state": "failed",
+     "res": "990 paper bets in 629 rounds: -1.7¢ a bet after fees",
+     "have": 629,
+     "need": 150
+    },
+    {
+     "id": "G5",
+     "label": "Leader $25+ ahead of Coinbase",
+     "state": "testing",
+     "res": "653 paper bets in 488 rounds: +0.6¢ a bet after fees",
+     "have": 488,
+     "need": 150
+    },
+    {
+     "id": "MG:follow",
+     "label": "With the leader gap (order waiting at the bid) (second look on new rounds)",
+     "state": "testing",
+     "res": "1,278 filled orders in 716 rounds: +0.4¢ each",
+     "have": 716,
+     "need": 150
+    }
+   ]
+  },
+  {
+   "id": "mg",
+   "area": "Kalshi 15-min",
+   "kind": "money",
+   "name": "Other ways to play the gap, order flow, futures vs spot",
+   "updated": "2026-12-31T07:08:49.999Z",
+   "proven": 0,
+   "testing": 15,
+   "failed": 29,
+   "rows": [
+    {
+     "id": "MG",
+     "label": "Live rule: order waits 60 seconds",
+     "state": "failed",
+     "res": "past test -3¢ a bet"
+    },
+    {
+     "id": "L20",
+     "label": "Order waits only 20 seconds",
+     "state": "failed",
+     "res": "past test -3.9¢ a bet"
+    },
+    {
+     "id": "C3",
+     "label": "Order cancelled when the leader turns against it",
+     "state": "failed",
+     "res": "past test -1.8¢ a bet"
+    },
+    {
+     "id": "G5",
+     "label": "Only bigger gaps",
+     "state": "failed",
+     "res": "past test +2.1¢ a bet"
+    },
+    {
+     "id": "F10-50:T",
+     "label": "Paying the ask · one side 50%+ heavier over 10 seconds",
+     "state": "failed",
+     "res": "past test -4.3¢ a bet, 252 new bets +1.1¢"
+    },
+    {
+     "id": "F10-50:M",
+     "label": "Order waiting at the bid · one side 50%+ heavier over 10 seconds",
+     "state": "failed",
+     "res": "past test -2.1¢ a bet, 150 new bets +1.8¢"
+    },
+    {
+     "id": "F10-70:T",
+     "label": "Paying the ask · one side 70%+ heavier over 10 seconds",
+     "state": "failed",
+     "res": "past test -3.3¢ a bet, 233 new bets -0.1¢"
+    },
+    {
+     "id": "F10-70:M",
+     "label": "Order waiting at the bid · one side 70%+ heavier over 10 seconds",
+     "state": "failed",
+     "res": "past test -1.3¢ a bet, 147 new bets +1.2¢"
+    },
+    {
+     "id": "F30-50:T",
+     "label": "Paying the ask · one side 50%+ heavier over 30 seconds",
+     "state": "failed",
+     "res": "past test -2.7¢ a bet, 166 new bets -1.5¢"
+    },
+    {
+     "id": "F30-50:M",
+     "label": "Order waiting at the bid · one side 50%+ heavier over 30 seconds",
+     "state": "failed",
+     "res": "past test -0.8¢ a bet, 115 new bets +0.6¢"
+    },
+    {
+     "id": "F30-70:T",
+     "label": "Paying the ask · one side 70%+ heavier over 30 seconds",
+     "state": "failed",
+     "res": "past test -2.8¢ a bet, 114 new bets -3.2¢"
+    },
+    {
+     "id": "F30-70:M",
+     "label": "Order waiting at the bid · one side 70%+ heavier over 30 seconds",
+     "state": "failed",
+     "res": "past test +0.6¢ a bet, 73 new bets -1.4¢"
+    },
+    {
+     "id": "F60-40:T",
+     "label": "Paying the ask · one side 40%+ heavier over 60 seconds",
+     "state": "failed",
+     "res": "past test -3¢ a bet, 133 new bets -1.8¢"
+    },
+    {
+     "id": "F60-40:M",
+     "label": "Order waiting at the bid · one side 40%+ heavier over 60 seconds",
+     "state": "failed",
+     "res": "past test +0.7¢ a bet, 87 new bets +1.4¢"
+    },
+    {
+     "id": "F60-60:T",
+     "label": "Paying the ask · one side 60%+ heavier over 60 seconds",
+     "state": "failed",
+     "res": "past test -3.5¢ a bet, 94 new bets -1.9¢"
+    },
+    {
+     "id": "F60-60:M",
+     "label": "Order waiting at the bid · one side 60%+ heavier over 60 seconds",
+     "state": "failed",
+     "res": "past test -0.7¢ a bet, 63 new bets +2.6¢"
+    },
+    {
+     "id": "PZ-10:with",
+     "label": "Futures pulled ahead of the normal price (bet with it)",
+     "state": "failed",
+     "res": "1,725 new bets: -2.57¢ each"
+    },
+    {
+     "id": "PZ-10:against",
+     "label": "Futures pulled ahead of the normal price (bet against it)",
+     "state": "failed",
+     "res": "1,724 new bets: -2.06¢ each"
+    },
+    {
+     "id": "PZ-15:with",
+     "label": "Futures pulled far ahead of the normal price (bet with it)",
+     "state": "failed",
+     "res": "437 new bets: -2.06¢ each"
+    },
+    {
+     "id": "PZ-15:against",
+     "label": "Futures pulled far ahead of the normal price (bet against it)",
+     "state": "failed",
+     "res": "436 new bets: -2.66¢ each"
+    },
+    {
+     "id": "DP-12:with",
+     "label": "Futures gained on the normal price in 5 minutes (bet with it)",
+     "state": "failed",
+     "res": "1,686 new bets: -3.98¢ each"
+    },
+    {
+     "id": "DP-12:against",
+     "label": "Futures gained on the normal price in 5 minutes (bet against it)",
+     "state": "failed",
+     "res": "1,682 new bets: -0.65¢ each"
+    },
+    {
+     "id": "DP-18:with",
+     "label": "Futures gained a lot on the normal price in 5 minutes (bet with it)",
+     "state": "failed",
+     "res": "436 new bets: -3.46¢ each"
+    },
+    {
+     "id": "DP-18:against",
+     "label": "Futures gained a lot on the normal price in 5 minutes (bet against it)",
+     "state": "failed",
+     "res": "434 new bets: -1.26¢ each"
+    },
+    {
+     "id": "V1-35:with",
+     "label": "Futures volume burst in 1 minute (3.5x usual) (bet with it)",
+     "state": "failed",
+     "res": "714 new bets: -4.3¢ each"
+    },
+    {
+     "id": "V1-35:against",
+     "label": "Futures volume burst in 1 minute (3.5x usual) (bet against it)",
+     "state": "failed",
+     "res": "717 new bets: -0.16¢ each"
+    },
+    {
+     "id": "V1-70:with",
+     "label": "Futures volume burst in 1 minute (7x usual) (bet with it)",
+     "state": "testing",
+     "res": "169 new bets: -4.33¢ each"
+    },
+    {
+     "id": "V1-70:against",
+     "label": "Futures volume burst in 1 minute (7x usual) (bet against it)",
+     "state": "testing",
+     "res": "170 new bets: +0.04¢ each"
+    },
+    {
+     "id": "V5-30:with",
+     "label": "Futures volume high for 5 minutes (3x usual) (bet with it)",
+     "state": "failed",
+     "res": "843 new bets: -3.25¢ each"
+    },
+    {
+     "id": "V5-30:against",
+     "label": "Futures volume high for 5 minutes (3x usual) (bet against it)",
+     "state": "failed",
+     "res": "846 new bets: -1.29¢ each"
+    },
+    {
+     "id": "V5-60:with",
+     "label": "Futures volume high for 5 minutes (6x usual) (bet with it)",
+     "state": "testing",
+     "res": "170 new bets: +6.56¢ each"
+    },
+    {
+     "id": "V5-60:against",
+     "label": "Futures volume high for 5 minutes (6x usual) (bet against it)",
+     "state": "testing",
+     "res": "172 new bets: -10.85¢ each"
+    },
+    {
+     "id": "OU-14:with",
+     "label": "New futures positions opened (0.14%+ in 5 min), bet the move (bet with it)",
+     "state": "testing",
+     "res": "83 new bets: -2.75¢ each"
+    },
+    {
+     "id": "OU-14:against",
+     "label": "New futures positions opened (0.14%+ in 5 min), bet the move (bet against it)",
+     "state": "testing",
+     "res": "83 new bets: -1.94¢ each"
+    },
+    {
+     "id": "OU-30:with",
+     "label": "Many new futures positions opened (0.3%+ in 5 min), bet the move (bet with it)",
+     "state": "testing",
+     "res": "27 new bets: -8.07¢ each"
+    },
+    {
+     "id": "OU-30:against",
+     "label": "Many new futures positions opened (0.3%+ in 5 min), bet the move (bet against it)",
+     "state": "testing",
+     "res": "27 new bets: +3.44¢ each"
+    },
+    {
+     "id": "OD-14:with",
+     "label": "Futures positions closed (0.14%+ in 5 min), bet the move (bet with it)",
+     "state": "testing",
+     "res": "73 new bets: -6.51¢ each"
+    },
+    {
+     "id": "OD-14:against",
+     "label": "Futures positions closed (0.14%+ in 5 min), bet the move (bet against it)",
+     "state": "testing",
+     "res": "73 new bets: +2¢ each"
+    },
+    {
+     "id": "OD-30:with",
+     "label": "Many futures positions closed (0.3%+ in 5 min), bet the move (bet with it)",
+     "state": "testing",
+     "res": "15 new bets: -2.27¢ each"
+    },
+    {
+     "id": "OD-30:against",
+     "label": "Many futures positions closed (0.3%+ in 5 min), bet the move (bet against it)",
+     "state": "testing",
+     "res": "15 new bets: -2.47¢ each"
+    },
+    {
+     "id": "TK-20:with",
+     "label": "Futures takers 2x heavier on one side (5 min) (bet with it)",
+     "state": "testing",
+     "res": "193 new bets: +2.32¢ each"
+    },
+    {
+     "id": "TK-20:against",
+     "label": "Futures takers 2x heavier on one side (5 min) (bet against it)",
+     "state": "failed",
+     "res": "193 new bets: -6.92¢ each"
+    },
+    {
+     "id": "TK-27:with",
+     "label": "Futures takers 2.7x heavier on one side (5 min) (bet with it)",
+     "state": "testing",
+     "res": "35 new bets: -1.03¢ each"
+    },
+    {
+     "id": "TK-27:against",
+     "label": "Futures takers 2.7x heavier on one side (5 min) (bet against it)",
+     "state": "testing",
+     "res": "35 new bets: -3.74¢ each"
+    }
+   ]
+  },
+  {
+   "id": "calls15",
+   "area": "Kalshi 15-min",
+   "kind": "money",
+   "name": "The 15-minute page's own calls, paid for at Kalshi's price",
+   "updated": "2026-12-31T17:57:51.997Z",
+   "proven": 0,
+   "testing": 0,
+   "failed": 4,
+   "rows": [
+    {
+     "id": "live · every call",
+     "label": "Every call",
+     "state": "failed",
+     "res": "20,818 paper bets at Kalshi's price: -2.6¢ per $1 bet after the fee"
+    },
+    {
+     "id": "live · commodities",
+     "label": "Commodities",
+     "state": "failed",
+     "res": "10,690 paper bets at Kalshi's price: -3.1¢ per $1 bet after the fee"
+    },
+    {
+     "id": "live · currencies",
+     "label": "Currencies",
+     "state": "failed",
+     "res": "9,770 paper bets at Kalshi's price: -2.1¢ per $1 bet after the fee"
+    },
+    {
+     "id": "live · big move (grade A)",
+     "label": "Big move (grade A)",
+     "state": "failed",
+     "res": "2,350 paper bets at Kalshi's price: -0.5¢ per $1 bet after the fee"
+    }
+   ]
+  },
+  {
+   "id": "crowd",
+   "area": "Coinbase",
+   "kind": "money",
+   "name": "Crowd signal: 24 conditions that could filter its trades",
+   "updated": "2026-12-31T17:52:17.737Z",
+   "proven": 0,
+   "testing": 0,
+   "failed": 24,
+   "rows": [
+    {
+     "id": "t4:y",
+     "label": "With the 4-hour trend",
+     "state": "failed",
+     "res": "489 older trades: -$70 a trade after cost"
+    },
+    {
+     "id": "t4:n",
+     "label": "Against the 4-hour trend",
+     "state": "failed",
+     "res": "724 older trades: -$18 a trade after cost"
+    },
+    {
+     "id": "t1:y",
+     "label": "With the 1-hour trend",
+     "state": "failed",
+     "res": "460 older trades: -$1 a trade after cost"
+    },
+    {
+     "id": "t1:n",
+     "label": "Against the 1-hour trend",
+     "state": "failed",
+     "res": "753 older trades: -$62 a trade after cost"
+    },
+    {
+     "id": "d30:y",
+     "label": "With the last 30 days (price above / below a month ago)",
+     "state": "failed",
+     "res": "456 older trades: -$45 a trade after cost"
+    },
+    {
+     "id": "d30:n",
+     "label": "Against the last 30 days",
+     "state": "failed",
+     "res": "757 older trades: -$35 a trade after cost"
+    },
+    {
+     "id": "vol:y",
+     "label": "Heavy volume on the flip (1.5x the last 20 bars)",
+     "state": "failed",
+     "res": "641 older trades: -$50 a trade after cost"
+    },
+    {
+     "id": "vol:n",
+     "label": "Normal volume on the flip",
+     "state": "failed",
+     "res": "572 older trades: -$26 a trade after cost"
+    },
+    {
+     "id": "calm:y",
+     "label": "Quiet market (hourly swings below their 30-day middle)",
+     "state": "failed",
+     "res": "696 older trades: -$2 a trade after cost"
+    },
+    {
+     "id": "calm:n",
+     "label": "Busy market (hourly swings above their 30-day middle)",
+     "state": "failed",
+     "res": "517 older trades: -$88 a trade after cost"
+    },
+    {
+     "id": "ny:y",
+     "label": "New York hours (13-21 UTC)",
+     "state": "failed",
+     "res": "494 older trades: -$74 a trade after cost"
+    },
+    {
+     "id": "ny:n",
+     "label": "Outside New York hours",
+     "state": "failed",
+     "res": "719 older trades: -$14 a trade after cost"
+    },
+    {
+     "id": "asia:y",
+     "label": "Asia hours (0-7 UTC)",
+     "state": "failed",
+     "res": "301 older trades: -$4 a trade after cost"
+    },
+    {
+     "id": "asia:n",
+     "label": "Outside Asia hours",
+     "state": "failed",
+     "res": "912 older trades: -$50 a trade after cost"
+    },
+    {
+     "id": "wknd:y",
+     "label": "Weekend",
+     "state": "failed",
+     "res": "350 older trades: +$21 a trade after cost"
+    },
+    {
+     "id": "wknd:n",
+     "label": "Weekday",
+     "state": "failed",
+     "res": "863 older trades: -$63 a trade after cost"
+    },
+    {
+     "id": "fext:y",
+     "label": "Crowd fee very one-sided (most extreme 20%)",
+     "state": "failed",
+     "res": "627 older trades: -$17 a trade after cost"
+    },
+    {
+     "id": "fext:n",
+     "label": "Crowd fee only mildly one-sided",
+     "state": "failed",
+     "res": "586 older trades: -$62 a trade after cost"
+    },
+    {
+     "id": "age:y",
+     "label": "The old trend had lasted 4+ hours",
+     "state": "failed",
+     "res": "955 older trades: -$42 a trade after cost"
+    },
+    {
+     "id": "age:n",
+     "label": "The old trend was shorter than 4 hours (choppy)",
+     "state": "failed",
+     "res": "258 older trades: -$27 a trade after cost"
+    },
+    {
+     "id": "long:y",
+     "label": "Buys (LONG)",
+     "state": "failed",
+     "res": "762 older trades: -$29 a trade after cost"
+    },
+    {
+     "id": "long:n",
+     "label": "Sells (SHORT)",
+     "state": "failed",
+     "res": "451 older trades: -$56 a trade after cost"
+    },
+    {
+     "id": "edge:y",
+     "label": "Price in the outer third of the last 24 hours, on the trade's side",
+     "state": "failed",
+     "res": "474 older trades: -$58 a trade after cost"
+    },
+    {
+     "id": "edge:n",
+     "label": "Price not in that outer third",
+     "state": "failed",
+     "res": "739 older trades: -$27 a trade after cost"
+    }
+   ]
+  },
+  {
+   "id": "second",
+   "area": "Coinbase",
+   "kind": "money",
+   "name": "Search for a second trading signal",
+   "updated": "2026-12-31T17:51:49.857Z",
+   "proven": 0,
+   "testing": 0,
+   "failed": 3,
+   "rows": [
+    {
+     "id": "premium",
+     "label": "Follow the US buyers (Coinbase price above Binance)",
+     "state": "failed",
+     "res": "NO EDGE: following the US buyers is -35.4% over 772 trades after cost (not up in every third, too close to luck, not ahead of random days)."
+    },
+    {
+     "id": "funding",
+     "label": "Bet against the futures fee",
+     "state": "failed",
+     "res": "NO EDGE: betting against the fee is -1041.6% over 5643 trades after cost and fails its bar (not up in every third, down in the last year, too close to luck, not ahead of random days)."
+    },
+    {
+     "id": "xsmom",
+     "label": "Hold the coins that rose most over 3 weeks",
+     "state": "failed",
+     "res": "NO EDGE: the 3-week rule is +114.4% over 387 weeks after cost, but fails its bar (not up in every third, down in the last 2 years, too close to luck, not ahead of random picks)."
+    }
+   ]
+  }
+ ],
+ "unread": [],
+ "changes": [],
+ "note": "Made by scripts/tests_board.mjs at the end of the Sports and News robots. It only repeats the verdict each test wrote itself. Money test = a paper bet at a real price after fees. Forecast test = is a chance more exact, no price involved. Paper only."
+}

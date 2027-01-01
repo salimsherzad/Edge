@@ -118,6 +118,9 @@ jobs:
       # so the watch also rides here. It does its work only when data/watch.json is 5+ hours old.
       - name: Stock and coin watch (buy and hold; also runs in the News robot)
         run: timeout 240 node scripts/watch.mjs || echo "watch failed (kept the last report)"
+      # v13.74 (T4 + money rule): every paper test on one list (repeats each test's own verdict; logs every change of state; read only)
+      - name: Every test in one place
+        run: timeout 90 node scripts/tests_board.mjs || echo "tests board failed (kept the last list)"
       # v13.44 (target T4): robot check - is every robot's file fresh? (reads times only; plain words for the app; problems logged with start and end)
       - name: Robot check (is everything running)
         run: timeout 120 node scripts/health.mjs || echo "robot check failed (kept the last report)"
