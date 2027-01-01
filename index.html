@@ -386,7 +386,7 @@ const IC = {
 };
 document.querySelectorAll('nav button').forEach(b => { const k = { chart: 'chart', bets: 'bet', trade: 'trade', ai: 'ai', sports: 'sports', more: 'score', team: 'team' }[b.dataset.v]; b.innerHTML = IC[k] + '<span>' + b.textContent + '</span>'; });
 document.querySelectorAll('.hero .ic[data-i]').forEach(x => x.innerHTML = IC[x.dataset.i]);
-const VERSION = '13.72';
+const VERSION = '13.73';
 // v13.72: ESPN's game page lists only the 5 newest injury entries per team; the robot now adds the rest from the league list (scripts/espn_inj.mjs). One plain line on the head-to-head box.
 function h2hInjLine(J) { const F = J && J.injFull; if (!F) return ''; if (!F.league) return '<div class="sm" style="margin-top:4px;color:#ff4d5e">Injury list tonight: short list only (the full league list could not be read). A player who has been out for a while can show as healthy: check before using him.</div>'; return '<div class="sm" style="margin-top:4px">Injury list: <b style="color:#3ddc84">complete</b>' + (F.added ? ' · ' + F.added + ' injured player' + (F.added === 1 ? '' : 's') + ' added that the short game list had left off' : '') + '</div>'; }
 // Kalshi taker fee = 7% x price x (1 - price) per contract (about 1.75¢ at 50¢). A study of 313,972 Kalshi prices

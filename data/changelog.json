@@ -1,6 +1,15 @@
 [
  {
   "date": "Jan 1",
+  "title": "Self-check fixed + 1-hour \"under supply\" skip tested (v13.73)",
+  "items": [
+   "Fixed: the self-check could fail for no reason if it ran in the exact second a 15-minute round starts (3 board tests used a rounded clock). Nothing in the app changed.",
+   "Tested the Dec 31 idea \"don’t buy a 1-hour breakout right under a supply zone\" on 2.5 years of Bitcoin prices: the trades it would skip actually did BETTER (+$40 vs +$13 a trade). Rejected, nothing changed.",
+   "Checked Fable’s injury fix on tonight’s games: ESPN’s game page really stops at 5 injuries per team (4 teams cut off, 10 players), and the robot now adds all 10."
+  ]
+ },
+ {
+  "date": "Jan 1",
   "title": "Fixed: players who were OUT could show as healthy (v13.72)",
   "items": [
    "Found: ESPN’s game page lists only the 5 newest injuries per team. A player out for a while fell off that list, and the robot then treated him as playing.",
@@ -188,14 +197,6 @@
    "Trials now run side by side (up to 3). Before, this input would have waited behind the “last game” input, which is on day 5 of up to 60 and behind so far. The pass bar is unchanged.",
    "Also reported: the 1-hour Bitcoin “leader gap” paper test reached 150 hours. Paying the ask lost 3.0¢ per $1 (dropped by itself); resting orders -1.7¢. No edge there.",
    "Where: Sports > NBA > Model chances > “New inputs being tested”."
-  ]
- },
- {
-  "date": "Dec 29",
-  "title": "Robot check: no more false alarms from the 1-hour lab; Crowd \"wait one bar\" tested and rejected (v13.53)",
-  "items": [
-   "The robot check called the Kalshi 1-hour lab late 44 times in 4 days, but it was never broken: it only saves after a new paper bet, and quiet evenings go up to 89 minutes while the server keeps running. Its limit is now 95 minutes; a real server stop is still caught in 20 minutes by the other server files.",
-   "Tested a common trader rule on the Crowd signal: wait for one more 15-minute bar before entering. On the 3 earlier years it loses more (-$51 vs -$39 a trade, better in only 2 of 6 half-years), so it was not added. The Crowd card lists it with the other tested filters."
   ]
  }
 ]

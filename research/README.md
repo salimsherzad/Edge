@@ -2,6 +2,15 @@
 
 Everything Ultron reports on the Team board can be re-run from here. Node 20+, no keys needed.
 
+## 1-hour lab: skip a breakout right under near supply? `lab1h_supply_veto.mjs` (Jan 1 2027, v13.73) — REJECTED; nothing changed
+`node research/lab1h_supply_veto.mjs` (~50 s, fetches Coinbase BTC-USD 15m + 1h from 2024-07-01) -> research/lab1h_supply_veto_results.json
+Idea: Dec 31 market watch (three 1h lab longs bought just under the held 51,000-51,250 supply, all stopped). Rules fixed before the run: lab rules1h + bos1h
+copied from scripts/lab.mjs; strict fill = next 1h open, stop first, $30/BTC; V1 = engine keyZones nearest supply within 0.5 x 1h ATR above a long (demand below a
+short); V2 = V1 + last 3 closed 1h highs falling (lows rising). Bar: better overall, 2 of 3 thirds, no third worse by $50+, beats random skips in 95% of 2,000.
+Result (2024-07-01 -> 2027-01-01, 21,938 1h candles): rules1h 521 trades +$13.4 a trade (thirds -104 / +116 / +38); V1 skips 118 that made +$40 a trade ->
+kept +$5.6 (1 of 3 thirds, worst -$67, beats random 37%). V2 never fires on rules1h (a 20-hour breakout cannot have falling highs). bos1h 1,249 trades -$8.4;
+V1 skips 540 that made +$14.6 -> -$25.8 (beats random 27%); V2 skips 8. FAILED: trades under near supply did BETTER, not worse.
+
 ## Player model: Kalshi's early list `nba_prob/kalshi_list.mjs` (Dec 31, v13.69) — counting + forward check; no gain so far; nothing changed
 `node research/nba_prob/kalshi_list.mjs` (~15 s first run, nightly in learn.yml; counted days are kept in the file) -> data/sports/kalshi_list.json (rules in scripts/kalshi_list_lib.mjs, id KL1, fixed before the first run)
 Question (from UL1 below / Ultron Dec 31): is Kalshi's player list known early enough to be a model input, and does the EARLY list still split the players?
