@@ -1,6 +1,15 @@
 [
  {
   "date": "Dec 31",
+  "title": "True gap check: the live Coinbase line now works on the robot’s server (v13.71)",
+  "items": [
+   "Right after v13.70 went live the new box said NO LIVE LINE: the server runs an older version of its engine (Node 20) that cannot open a live stream by itself.",
+   "Fixed without touching the server set-up: the robot now carries its own very small, read-only stream reader. Tested on the same Node version as the server: live Coinbase trades arrive.",
+   "Nothing else changed. Paper only."
+  ]
+ },
+ {
+  "date": "Dec 31",
   "title": "Is the robot’s one live Kalshi lead a real gap, or an old price? New “True gap check” (v13.70)",
   "items": [
    "The only Kalshi 15-minute idea still alive is the order that waits at the buyers’ price when the big exchange is ahead of Coinbase. But the robot reads Coinbase from a page that is about a second old. So “ahead of Coinbase” can be a true gap, or just Coinbase’s own move that we saw late.",
@@ -187,16 +196,6 @@
    "First look (Thursday's and Saturday's games): 136 targets matched in 3 games; the model and the price are about 1 point apart on average; 15 targets are 5+ points apart. No result yet: the first graded day is Friday morning (Jan 1).",
    "Paper only: no order is sent, nothing is bought. The rules are the same as the NHL check and were fixed before the first result (10 game days and 300 paper bets before any verdict). \"No edge\" is a possible answer.",
    "Fix: the NFL tab was empty from Monday night until ESPN moved to the new week (Tuesday or Wednesday). The robot now reads next week's games itself as soon as the last game of the week is over: 16 games and 208 players are showing now."
-  ]
- },
- {
-  "date": "Dec 28",
-  "title": "Gold, oil and currency calls tested at Kalshi's real price: no edge as a bet (v13.51)",
-  "items": [
-   "The 15-minute board shows an UP / DOWN call for gold, silver, oil, gas, copper, 6 currencies and the 10-year rate. Until now it was only checked on the free price feed. New: every call is bought (on paper) at Kalshi's real price after the round's first minute and graded on Kalshi's own result.",
-   "Result, 2026-12-06 to 2026-12-29, 18,856 calls: right 51 of 100, needed 54 to break even, -2.8¢ per $1 bet after the fee. Commodities -3.2¢, currencies -2.3¢. The other side of every call loses more, so there is nothing to flip either.",
-   "The free price for gold, silver, oil, gas and copper is 10 minutes late. Tested the same rule with to-the-minute prices: commodities -2.9¢ instead of -3.2¢. A faster feed would not fix it.",
-   "The red box is on the 15-minute board under the commodity / currency calls. These calls stay a lean, not a bet. The test re-counts by itself every night with the new day, and turns green by itself if it ever passes."
   ]
  }
 ]
