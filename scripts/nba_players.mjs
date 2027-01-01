@@ -10,6 +10,7 @@
 // marked confirmed once ESPN posts the game's starting lineup. Writes data/sports/nba_players.json. Usage: node scripts/nba_players.mjs
 import { getJSON, sleep, writeJSON } from './lib.mjs';
 import { roster, lastGames } from './nba.mjs';
+import { fullInjuries } from './espn_inj.mjs';
 
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
@@ -44,7 +45,7 @@ function grade(p, teamIds) {
 const ev = (await getJSON(`${SITE}/scoreboard`)).events || [];
 const out = { updated: new Date().toISOString(), date: ev[0] ? ev[0].date.slice(0, 10) : null, rules: 'Stars = top 2 scorers per team (15+) or 22+ a game. Steady = not a star, played 8+ of last 10, 12+ min with small swing, clears a line 8+/10 (DNP = miss). Shaky = the rest. Out = out/doubtful tonight.', games: [] };
 for (const e of ev) {
-  const comp = e.competitions[0], st = comp.status.type; let summ = null; try { summ = await getJSON(`${SITE}/summary?event=${e.id}`); await sleep(120); } catch { }
+  const comp = e.competitions[0], st = comp.status.type; let summ = null; try { summ = await fullInjuries(await getJSON(`${SITE}/summary?event=${e.id}`), async u => { try { return await getJSON(u); } catch (x) { return null; } }); await sleep(120); } catch { }
   const inj = {}; for (const t of (summ && summ.injuries) || []) for (const x of t.injuries || []) { const id = x.athlete && String(x.athlete.id); if (id) inj[id] = x.status || 'injured'; }
   const game = { id: e.id, name: e.name, short: e.shortName, start: e.date, state: st.state, teams: [] };
   for (const c of comp.competitors.sort((a, b) => (a.homeAway === 'away' ? -1 : 1))) {

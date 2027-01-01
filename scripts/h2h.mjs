@@ -16,6 +16,7 @@ import { unproven } from './h2h_factors_lib.mjs';
 import { restNote } from '../research/nba_h2h/rest_test.mjs';
 import { noteOf, sgn } from '../research/nba_h2h/notes_test.mjs';
 import { woIndex, woSplit, woNote, woBackNote, BACKLONG } from './h2h_wo_lib.mjs';
+import { fullInjuries } from './espn_inj.mjs'; // v13.72: the game summary shows only the 5 newest injury entries per team
 const WJ = readJSON('data/sports/h2h_wo.json', null); // nightly with / without test: may a player's own gap without a teammate be colored green
 const RJ = readJSON('data/sports/h2h_rest.json', null); // nightly rest test: how often regulars sit the second night of a back-to-back, each player's own record
 const NJ = readJSON('data/sports/h2h_notes.json', null); // nightly notes test: what really happened in past games when a note like "X out -> more shots" fired
@@ -77,10 +78,10 @@ const MSC = (dr, tr) => { let s = 0; if (dr && dr.of >= 20) s += dr.r <= 6 ? 2 :
 const tierTxt = d => !d ? '' : d.r <= 6 ? 'one of the easiest' : d.r <= 10 ? 'easier than most' : d.r > d.of - 6 ? 'one of the toughest' : d.r > d.of - 10 ? 'tougher than most' : 'about average';
 
 const yday = new Date(Date.parse(today + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
-const sb = await gj(`${SITE}/scoreboard?dates=${today.replace(/-/g, '')}`); const games = [];
+const sb = await gj(`${SITE}/scoreboard?dates=${today.replace(/-/g, '')}`); const games = [], INJ = { league: true, added: 0, stale: 0 }; // INJ: players the league injury page added to the games' short lists (espn_inj.mjs)
 for (const ev of (sb && sb.events) || []) {
   const comp = ev.competitions[0], cs = comp.competitors; if (cs.length !== 2) continue;
-  const summ = await gj(`${SITE}/summary?event=${ev.id}`); const inj = {}; for (const t of (summ && summ.injuries) || []) for (const i of t.injuries || []) inj[i.athlete.id] = i.status || 'Out';
+  const summ = await fullInjuries(await gj(`${SITE}/summary?event=${ev.id}`), gj); const inj = {}; for (const t of (summ && summ.injuries) || []) for (const i of t.injuries || []) inj[i.athlete.id] = i.status || 'Out'; if (summ && summ.injFull) { INJ.league = INJ.league && summ.injFull.league; INJ.added += summ.injFull.added; INJ.stale += summ.injFull.stale; }
   const pc = ((summ && summ.pickcenter) || [])[0]; const odds = pc ? { line: pc.details || '', total: pc.overUnder || null, spread: Math.abs(+pc.spread || 0), fav: pc.homeTeamOdds && pc.homeTeamOdds.favorite ? 'home' : 'away' } : null;
   const sides = [];
   for (const c of cs) { const me = c.team.id, them = cs.find(x => x !== c).team.id, sched = await schedule(them), ros = await gj(`${SITE}/teams/${me}/roster`);
@@ -300,7 +301,7 @@ for (const ev of (sb && sb.events) || []) {
   games.push({ id: ev.id, name: ev.name, time: ev.date, odds, series, teams: sides, bestMax, picks: allPicks, unders });
   console.log('h2h:', ev.name, sides.map(s => s.players.filter(p => p.h2h.length).length + ' players with h2h').join(' / '));
 }
-writeJSON(OUTF, { updated: new Date().toISOString(), date: today, note: 'Last 5 games vs tonight\'s opponent (any team he was on), last 10 games overall, targets reached in most meetings, main role, and what changed. ESPN box scores.', games });
+writeJSON(OUTF, { updated: new Date().toISOString(), date: today, note: 'Last 5 games vs tonight\'s opponent (any team he was on), last 10 games overall, targets reached in most meetings, main role, and what changed. ESPN box scores.', injFull: INJ, games });
 { const ids = Object.keys(C.box); if (ids.length > 6000) for (const k of ids.sort((a, b) => C.box[a].d.localeCompare(C.box[b].d)).slice(0, ids.length - 6000)) delete C.box[k]; } // keep the cache bounded
 writeJSON('data/sports/h2h_cache.json', C);
 console.log('h2h: wrote', games.length, 'games; cached boxes', Object.keys(C.box).length);

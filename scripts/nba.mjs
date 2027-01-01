@@ -1,6 +1,7 @@
 // Real box scores for NBA picks: rosters + last-10 game logs from ESPN, hit rates computed in code.
 // The AI is only allowed to choose targets these numbers support (it can go lower, never higher).
 import { getJSON, sleep, readJSON } from './lib.mjs';
+import { fullInjuries } from './espn_inj.mjs';
 // Player tracker (scripts/tracker.mjs): season average, own-target record and miss reasons per player+stat, and recent unexplained drops.
 let TRK = null; const trk = () => { if (!TRK) { const a = readJSON('data/sports/tracker/players.json', { rec: {} }), b = readJSON('data/sports/tracker/report.json', { unexplained: [] }); TRK = { rec: a.rec || {}, avgs: a.avgs || {}, odd: b.unexplained || [] }; } return TRK; };
 
@@ -17,7 +18,7 @@ export async function roster(teamId) {
 
 export async function injuries(eventId) {
   try {
-    const j = await cached(`${SITE}/summary?event=${eventId}`);
+    const j = await fullInjuries(await cached(`${SITE}/summary?event=${eventId}`), async u => { try { return await getJSON(u); } catch (e) { return null; } }); // v13.72: full list, not only the 5 newest per team
     const out = {};
     for (const t of j.injuries || []) for (const x of t.injuries || []) { const n = x.athlete && x.athlete.displayName; if (n) out[n] = x.status || (x.type && x.type.description) || 'injured'; }
     return out;

@@ -1,5 +1,15 @@
 [
  {
+  "date": "Jan 1",
+  "title": "Fixed: players who were OUT could show as healthy (v13.72)",
+  "items": [
+   "Found: ESPN’s game page lists only the 5 newest injuries per team. A player out for a while fell off that list, and the robot then treated him as playing.",
+   "Tonight that hit 10 players, 3 of them regulars (P.J. Washington, Darryn Peterson, Kyshawn George): the head-to-head box said they were “back tonight” (23 wrong notes) and the model gave chances to 7 players who are out.",
+   "Now the robot also reads ESPN’s full league injury list and adds everyone the short list left off. Head-to-head, the player model, tickets and the injury log all use the full list. The head-to-head box shows “Injury list: complete”.",
+   "No pick or bet rule changed. This is a data repair."
+  ]
+ },
+ {
   "date": "Dec 31",
   "title": "True gap check: the live Coinbase line now works on the robot’s server (v13.71)",
   "items": [
@@ -186,16 +196,6 @@
   "items": [
    "The robot check called the Kalshi 1-hour lab late 44 times in 4 days, but it was never broken: it only saves after a new paper bet, and quiet evenings go up to 89 minutes while the server keeps running. Its limit is now 95 minutes; a real server stop is still caught in 20 minutes by the other server files.",
    "Tested a common trader rule on the Crowd signal: wait for one more 15-minute bar before entering. On the 3 earlier years it loses more (-$51 vs -$39 a trade, better in only 2 of 6 half-years), so it was not added. The Crowd card lists it with the other tested filters."
-  ]
- },
- {
-  "date": "Dec 29",
-  "title": "NFL: the model is now checked against Kalshi's real prices, and next week's games show from Monday night (v13.52)",
-  "items": [
-   "New box in Sports > NFL: \"Model vs Kalshi price · NFL\". Kalshi sells targets like 200+ passing yards, 50+ rushing yards or 4+ catches at a real price. Before every game the robot puts the model's chance next to that price, keeps the last look before kick-off, and after the game checks with Kalshi's own result: who was closer, and would buying the gaps have made money after the fee?",
-   "First look (Thursday's and Saturday's games): 136 targets matched in 3 games; the model and the price are about 1 point apart on average; 15 targets are 5+ points apart. No result yet: the first graded day is Friday morning (Jan 1).",
-   "Paper only: no order is sent, nothing is bought. The rules are the same as the NHL check and were fixed before the first result (10 game days and 300 paper bets before any verdict). \"No edge\" is a possible answer.",
-   "Fix: the NFL tab was empty from Monday night until ESPN moved to the new week (Tuesday or Wednesday). The robot now reads next week's games itself as soon as the last game of the week is over: 16 games and 208 players are showing now."
   ]
  }
 ]

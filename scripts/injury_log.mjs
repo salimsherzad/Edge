@@ -10,6 +10,7 @@
 // Run: node scripts/injury_log.mjs   (INJ_DIR / INJ_OUT / INJ_NOW for tests)
 import fs from 'node:fs';
 import { readList, mergeGame, gradeGame, summarize, todayView, etDate, norm } from './injury_log_lib.mjs';
+import { fullInjuries } from './espn_inj.mjs'; // v13.72 (Jan 1 2027): the game summary shows only the 5 newest entries per team, so long-term outs fell to 'Off list'
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
 const DIR = process.env.INJ_DIR || 'data/sports/injury_log', OUT = process.env.INJ_OUT || 'data/sports/injury_log.json', now = +process.env.INJ_NOW || Date.now(), nowIso = new Date(now).toISOString();
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
@@ -21,7 +22,7 @@ const today = etDate(nowIso), tomorrow = etDate(new Date(now + 864e5).toISOStrin
 let looked = 0, failed = 0;
 for (const d of [today, tomorrow]) { const sb = await gj(`${SITE}/scoreboard?dates=${d.replace(/-/g, '')}`); if (!sb) { failed++; continue; }
   for (const ev of sb.events || []) { const c = ev.competitions && ev.competitions[0]; if (!c || !c.status || c.status.type.state !== 'pre' || Date.parse(ev.date) <= now) continue; // started = the last look before tip stays
-    const day = load(etDate(ev.date)); if (day.graded) continue; const summ = await gj(`${SITE}/summary?event=${ev.id}`); if (!summ || !Array.isArray(summ.injuries)) { failed++; continue; }
+    const day = load(etDate(ev.date)); if (day.graded) continue; const summ = await fullInjuries(await gj(`${SITE}/summary?event=${ev.id}`), gj); if (summ && summ.injFull && summ.injFull.league && !day.full) day.full = nowIso; // day.full = first look that used the full list if (!summ || !Array.isArray(summ.injuries)) { failed++; continue; }
     day.games[ev.id] = mergeGame(day.games[ev.id], readList(summ), nowIso, { name: ev.shortName, start: ev.date, teams: c.competitors.map(x => x.team.abbreviation) }); looked++; } }
 for (const [d, day] of Object.entries(files)) if (Object.keys(day.games).length) fs.writeFileSync(`${DIR}/${d}.json`, JSON.stringify(day));
 

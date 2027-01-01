@@ -8,6 +8,7 @@
 // calibration are published, and every day's picks go into data/sports/winners_ledger.json and are graded the next day.
 // The betting market's own chance (no-vig moneyline) is shown next to ours: when they disagree, the market is usually the better guess.
 import { readJSON, writeJSON, getJSON, sleep } from './lib.mjs';
+import { fullInjuries } from './espn_inj.mjs';
 const LG = { nba: { path: 'basketball/nba', name: 'NBA', hca: 2.5, sd: 17.5, start: [10, 15], end: [6, 20], q: '' },
   ncaab: { path: 'basketball/mens-college-basketball', name: 'College basketball', hca: 3.5, sd: 15.5, start: [11, 1], end: [4, 10], q: '&groups=50&limit=500' } };
 const ymd = d => d.toISOString().slice(0, 10);
@@ -51,7 +52,7 @@ for (const key of Object.keys(LG)) { const L = LG[key]; const games = await hist
   const sb = await gj(`https://site.api.espn.com/apis/site/v2/sports/${L.path}/scoreboard?dates=${today.replace(/-/g, '')}${L.q}`), list = [];
   for (const e of (sb && sb.events) || []) { const cp = e.competitions[0], h = cp.competitors.find(x => x.homeAway === 'home'), a = cp.competitors.find(x => x.homeAway === 'away'); if (!h || !a) continue;
     const Rh = rating(T.get(h.team.id) || [], today, L), Ra = rating(T.get(a.team.id) || [], today, L);
-    const summ = await gj(`https://site.api.espn.com/apis/site/v2/sports/${L.path}/summary?event=${e.id}`); const pc = ((summ && summ.pickcenter) || [])[0];
+    const summ0 = await gj(`https://site.api.espn.com/apis/site/v2/sports/${L.path}/summary?event=${e.id}`), summ = L.path === 'basketball/nba' ? await fullInjuries(summ0, gj) : summ0; const pc = ((summ && summ.pickcenter) || [])[0];
     let market = null; if (pc && pc.homeTeamOdds && pc.awayTeamOdds && pc.homeTeamOdds.moneyLine && pc.awayTeamOdds.moneyLine) { const imp = ml => ml < 0 ? -ml / (-ml + 100) : 100 / (ml + 100); const ph = imp(pc.homeTeamOdds.moneyLine), pa = imp(pc.awayTeamOdds.moneyLine); market = { home: +(ph / (ph + pa)).toFixed(3), line: pc.details || '' }; }
     const outs = {}; for (const t of (summ && summ.injuries) || []) outs[t.team.id] = (t.injuries || []).filter(i => /out/i.test(i.status || '')).map(i => i.athlete.displayName);
     const meet = (T.get(h.team.id) || []).filter(x => x.opp === a.team.id).slice(-5).reverse().map(x => ({ d: x.d, s: x.s, w: x.w ? h.team.abbreviation : a.team.abbreviation }));
