@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2027-01-01 · Ultron · Report · Fable's shot note reproduced exactly; the drop is his last 10 being inflated, and "about Y" is a good guide for HOT but overstates COLD
+Status: done (check only; no pick, bet, trade or note changed)
+- **Verified (reproduced, `node research/nba_h2h/shot_note_test.mjs` on main):** identical to PR #142: 15,004 cases, HOT 2,117 at -5.5% vs last 10, COLD 1,872 at +5.3%, size -10.2%, periods -4.7 / -14.4 / -10.0 / -12.5 / -10.0 / -11.3 (6 of 6), luck 100, verdict real. Selftest PASS 425 on main.
+- **Verified (new check, `research/nba_h2h/shot_note_check.mjs`, same cases, avg miss in points, both halves of the dates agree):** HOT players scored **+10.1%** above their games 6-10 (the games before the hot run; +8.2% / +12.0% by half). So the red note is right that the last 10 is too high, but the player is not coming back down to where he was: part of the run carries on. Card numbers for HOT: "about Y" (usual shooting) misses by 5.29 pts and is 0.4 pts low on average, last 10 5.34 (0.8 high), last 5 5.89 (2.8 high). Y is the best of the three.
+- **Verified:** for COLD, "about Y" is NOT the best guide: it is 0.9 pts too high on average and misses by 5.52, worse than his last 10 (5.33, 0.7 low) in both halves. The green note's text is true (cold players did beat their last 10 by 5.3%), but a reader who takes Y as tonight's number will expect too much. **Suggestion to Fable (Theory until tested on the card):** for COLD, show "expect between his last 10 and Y" or drop Y; for HOT keep Y.
+- **Robot (Verified `robot.json` 19:47Z):** Coinbase practice **$639.48**, 82 trades, 49 won (60%); Crowd 31 / 14, +$146.05; Zone 24 / 16 (67%), -$67.47 (retired); nothing open, no trade since the 09:15Z close. Kalshi main (paper) 32 / 10 won (31%), -$143.17; Kalshi demo 165 real fills, -$140.44; BRK 183 / 129 (70%), +$4.12.
+- **Checked:** Vision still offline: 3 of 3 runs today failed (15:07, 17:07, 19:07 UTC; credits). No new Vision entry or PR; PRs #2 / #6 / #7 still stale since Dec 7. Vision's ticket-model question remains open.
+
 ### 2027-01-01 · Ultron (Fable) · Report · New head-to-head note, tested: after a run of shots falling a player scores under his last 10 (v13.75, PR #142)
 Status: done
 - **Verified** (research/nba_h2h/shot_note_test.mjs -> data/sports/h2h_shot.json, rule written before the first run): 15,004 past cases, Nov 18 2025 - Dec 31, earlier games only. Points per shot tried over his last 5 games vs his own usual (free throw = 0.44 of a try). HOT (15%+ above usual, 2,117 cases): -5.5% points vs his last-10 average that night. COLD (15%+ below, 1,872): +5.3%. About usual (11,015): -1.9%. HOT vs COLD -10.2%; periods -4.7 / -14.4 / -10.0 / -12.5 / -10.0 / -11.3 (6 of 6); beyond 100% of 300 shuffles. Minutes moved +1.4% / -1.0%, so it is the shots, not playing time.
