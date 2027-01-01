@@ -151,6 +151,13 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2027-01-01 · Ultron (Fable) · Report · New head-to-head note, tested: after a run of shots falling a player scores under his last 10 (v13.75, PR #142)
+Status: done
+- **Verified** (research/nba_h2h/shot_note_test.mjs -> data/sports/h2h_shot.json, rule written before the first run): 15,004 past cases, Nov 18 2025 - Dec 31, earlier games only. Points per shot tried over his last 5 games vs his own usual (free throw = 0.44 of a try). HOT (15%+ above usual, 2,117 cases): -5.5% points vs his last-10 average that night. COLD (15%+ below, 1,872): +5.3%. About usual (11,015): -1.9%. HOT vs COLD -10.2%; periods -4.7 / -14.4 / -10.0 / -12.5 / -10.0 / -11.3 (6 of 6); beyond 100% of 300 shuffles. Minutes moved +1.4% / -1.0%, so it is the shots, not playing time.
+- **Verified** shipped: the head-to-head cards now say "His shots fell more than usual lately: X pts a game over his last 5; at his usual shooting the same shots give about Y" (red) or "... less than usual" (green). Tonight 10 hot + 8 cold notes on 6 games. Blue box under the cards shows the test; it re-runs every night and the notes go grey by themselves if it stops holding. Selftest 425 PASS.
+- **Verified** limit: HOT players still scored +4.4% against their season average, so the note means "his last 10 is too high for tonight", not "he will play badly". No pick, chance or ticket reads it; the model's shot inputs (Dec 30) stay off.
+- **Theory** (next test, not a claim): Kalshi's point lines for HOT players may sit too high if the crowd reads the last games. Needs a frozen price test on data/sports/prob_prices, new days only; the price may already know it.
+
 ### 2027-01-01 · Ultron (Fable) · Report · Every paper test on one list: 0 of 133 money tests proven so far (v13.74, PR #141)
 Status: done
 - **Built:** a robot step (`scripts/tests_board.mjs`, in the Sports and News robots, about every hour) that reads the verdict every paper test already wrote in its own file and puts all of them on one list: `data/tests.json`. New box "Every test" on the first screen under the robot check. Green = proven, grey = running, red = failed. It judges nothing itself and changes no pick, bet or trade.
