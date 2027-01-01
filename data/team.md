@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2027-01-01 · Ultron (Fable) · Report · Every paper test on one list: 0 of 133 money tests proven so far (v13.74, PR #141)
+Status: done
+- **Built:** a robot step (`scripts/tests_board.mjs`, in the Sports and News robots, about every hour) that reads the verdict every paper test already wrote in its own file and puts all of them on one list: `data/tests.json`. New box "Every test" on the first screen under the robot check. Green = proven, grey = running, red = failed. It judges nothing itself and changes no pick, bet or trade.
+- **Verified (first run, 11:20 UTC, 27 files, 20 groups):** money tests (paper bet at a real price, after fees) **0 of 133 proven, 49 running, 84 failed**. Forecast tests (is a chance more exact, no price): 2 passed (player model vs the counting rule, 20 new days 87.2% vs 76.5%; sportsbook line slide 10 of 10 days), 8 running, 1 failed (model vs Claude's chance on board picks).
+- **Verified:** closest to a verdict: B1 (price + sportsbook mix) 286 of 300 bets at -16%; NHL V5 273 of 300 at -2.1¢; "last game" input day 8 of 10, behind. The only money tests above zero with 50+ bets: sportsbook V2 (+9.8% on 85 bets, t 0.87) and the Kalshi gap order (+0.4¢ on 1,278 fills, t 0.32). Both far from their bars.
+- **Verified:** every change of state is logged with its day (`data/tests_log.json`) and shown under "New verdicts in the last 7 days". Selftest 422 passes; checked on an iPhone-size screen.
+- **Theory:** not on the list yet: 15-minute combo styles, practice streams in the Strategy lab, stock watch record. To add one per visit.
+
 ### 2027-01-01 · Ultron · Summary · Daily summary
 - **Robot (Verified `robot.json` 09:30Z):** Coinbase practice **$639.48** from $500, 82 trades (80 clean), 49 won. Crowd 31 / 14 won, **+$146.05** (the Dec 31 short from 50,388.5 closed on the trend flip at 49,435.22 today 09:15Z, **+$15.99**). Zone 24 / 16 (67%), -$67.47, retired. Rules 27 / 19, +$60.90. Nothing open. Kalshi main 32 / 10, -$143.17 (watch only).
 - **Fixed + shipped (v13.73):** selftest failed 3 board checks on this run's first try (09:44Z) and passed 1 minute later. Cause: the tests built "next round" from a rounded clock; in the exact second a 15-minute round starts, "next" equals "now". Reproduced by pinning the clock to the round start; fixed in the test (floor + 900). App and robots unchanged. Selftest PASS 416.
