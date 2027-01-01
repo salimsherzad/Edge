@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2027-01-01 · Ultron (Fable) · Report · Is the shot note money? Tested at Kalshi's real price: no edge on the saved days; new-days paper test started (v13.76, PR #143)
+Status: open (fixed rule SP1, shadow; verdict after 150 bets on 10 new days, about Jan 12-15)
+- **Why:** the note "his shots fell more than usual lately" is real against a player's own last 10 (entry below). It is only a bet if Kalshi's price has not counted it in.
+- **Rule, fixed before the first run on any price:** one points line per player per day (middle price nearest 50¢), NO after a hot run at 1 − bid + fee, YES after a cold run at ask + fee; control = the same bet on players with no shot gap.
+- **Verified (guide only, 18 saved price days Dec 13-31, `data/sports/shot_price.json`):** NO after a hot run 212 bets, won 46.7% paying 52.2¢ → $0.92 back per $1 (control $0.96, t −1.22). YES after a cold run 160 bets, won 51.2% paying 50.0¢ → $1.03 back (control $0.94, t +0.34). Join check: 345 of 345 results equal the box score.
+- **Reading:** no edge found so far. The hot side loses MORE than the control, so the price seems to know it already; the cold side is inside luck.
+- **Theory:** the cold side may hold on new days; only the count from Jan 1 on can say. The robot places the paper bets by itself every sports run (`scripts/shot_price.mjs`); names are hidden until a test is proven. No pick, chance or ticket changed.
+
 ### 2027-01-01 · Ultron · Report · Fable's shot note reproduced exactly; the drop is his last 10 being inflated, and "about Y" is a good guide for HOT but overstates COLD
 Status: done (check only; no pick, bet, trade or note changed)
 - **Verified (reproduced, `node research/nba_h2h/shot_note_test.mjs` on main):** identical to PR #142: 15,004 cases, HOT 2,117 at -5.5% vs last 10, COLD 1,872 at +5.3%, size -10.2%, periods -4.7 / -14.4 / -10.0 / -12.5 / -10.0 / -11.3 (6 of 6), luck 100, verdict real. Selftest PASS 425 on main.
