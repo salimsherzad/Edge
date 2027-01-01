@@ -116,3 +116,41 @@ export function linkVerdict(days, race) { const T = { n: 0, f: 0, s: 0, b: LINKB
       else { fits = false; text += ` At a delay like that the speed check did not keep the result (${c(cover.ev)} a fill at ${s(cover.lateS)} late): paper only, it would need a faster connection than ours.`; } }
     text += ' This times a read; no order is ever sent, and a real order can take a little longer.'; }
   return { ...out, fits, verdict: text }; }
+
+// TRUE GAP CHECK (v13.70, Jan 1, Fable builder, T3): is the "leader gap" a real gap, or Coinbase's own move that we saw late?
+// The one live lead (MG: an order waiting at the bid when the big exchange is ahead of Coinbase) reads Coinbase from a page that is a
+// saved copy, about a second old (measured Dec 31). So the "gap" is a mix of two different things: (T) the big exchange really moved and
+// Coinbase had NOT followed yet, and (S) Coinbase HAD already moved and only our copy of its price was old. They mean different things:
+// T is a lead that the Kalshi price may not know yet; S is a move every robot with a live feed has already seen.
+// So at every leader-gap moment the lab also reads Coinbase's newest trade from its live stream (scripts/cb_ws.mjs) and keeps one more
+// paper copy of the MG / MGx order, filed under the part the moment belongs to: 'MG=T' / 'MGx=T' when the gap is still GT/10000 or more
+// on the signal's side with the live price, 'MG=S' / 'MGx=S' when it is not. Same moment, same price, same place in line, same fills and
+// grading as the MG order itself. No live price at that moment (line down, or heard nothing for GTALIVE seconds) = no copy, never a guess.
+// Rule fixed before the first order: whole days only (the start day is left out); a verdict needs GTDAYS+ whole days and GTMIN+ fills in
+// EACH part. A part "makes money" = +1c or more a fill after fees AND more than its other side ('x'). Verdict: TRUE GAP (only T makes
+// money), SEEN LATE (only S), BOTH, NEITHER. Measurement only: these ids are not in STREAMS, so they can never be PROVEN, followed or
+// called, and MG's own record is not touched. If TRUE GAP: the next step is a new frozen stream on the live-price gap, with its own bar.
+export const GT = 3, GTALIVE = 3, GTOF = ['MG', 'MGx'], GTPARTS = ['T', 'S'], GTMIN = 150, GTDAYS = 7, gtId = (v, part) => `${v}=${part}`;
+// d = side of the signal (+1 leader above Coinbase, -1 below), g = the gap the lab saw (1/10000s, its usual gap already taken off),
+// cached = the Coinbase price the lab read from the page, fresh = Coinbase's newest trade from the live stream.
+export const gtGap = (g, cached, fresh) => g + Math.log(cached / fresh) * 1e4; // the same gap, measured against the live Coinbase price
+export const gtTag = (d, g, cached, fresh) => g == null || !(cached > 0) || !(fresh > 0) || !d ? null : (d > 0 ? 1 : -1) * gtGap(g, cached, fresh) >= GT ? 'T' : 'S';
+// Extra columns on a true-gap day row: lg = how far the page was from the live price (sum, 1/10000s), ag = age of Coinbase's newest trade (sum, s).
+export function addGt(r, orders) { for (const o of orders) { r.lg = r4((r.lg || 0) + (o.lg || 0)); r.ag = r4((r.ag || 0) + (o.ag || 0)); } return r; }
+export function gapVerdict(stats, started, feed) { const c = v => (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '¢', d0 = started ? String(started).slice(0, 10) : null;
+  const whole = id => { const D = (stats || {})[id] || {}, out = {}; for (const d of Object.keys(D)) if (d0 && d > d0) out[d] = D[d]; return out; };
+  const one = id => { const D = whole(id), v = verdict(D), T = Object.values(D).reduce((a, r) => (a.o += r.o || 0, a.lg += r.lg || 0, a.ag += r.ag || 0, a), { o: 0, lg: 0, ag: 0 });
+    return { posted: T.o, n: v.n, fill: T.o ? r4(v.n / T.o) : null, won: v.won, price: v.price, ev: v.ev, t: v.t, days: Object.keys(D).length, lag: T.o ? +(T.lg / T.o).toFixed(2) : null, age: T.o ? +(T.ag / T.o).toFixed(2) : null }; };
+  const rows = GTPARTS.map(part => { const a = one(gtId(GTOF[0], part)), x = one(gtId(GTOF[1], part)); return { part, ...a, other: { posted: x.posted, n: x.n, ev: x.ev }, good: a.ev >= 0.01 && a.ev > x.ev }; });
+  const [T, S] = rows, days = new Set(GTPARTS.flatMap(p => Object.keys(whole(gtId(GTOF[0], p))))).size, posted = T.posted + S.posted, share = posted ? r4(T.posted / posted) : null;
+  const ready = days >= GTDAYS && T.n >= GTMIN && S.n >= GTMIN, result = !ready ? null : T.good && S.good ? 'both' : T.good ? 'true' : S.good ? 'late' : 'neither';
+  const pc = share == null ? null : Math.round(share * 100), mix = pc == null ? '' : `${pc}% of the gap moments were a true gap (Coinbase had not moved yet); in the other ${100 - pc}% Coinbase had already moved and only our copy of its price was old.`;
+  const luck = r => r.t >= 2 ? '' : ' (not yet more than luck)';
+  const text = feed && feed.ok === false ? 'This server cannot open Coinbase\'s live stream, so nothing is counted here.'
+    : !posted ? (started ? 'No whole day counted yet. The first one is the day after this check started.' : 'Not started yet. The first copy comes with the next leader gap while the live Coinbase line is up.')
+    : !ready ? `Still collecting: ${days} of ${GTDAYS} whole days, ${T.n} / ${S.n} filled orders (true gap / seen late; ${GTMIN} of each needed). ${mix} So far ${c(T.ev)} a fill on true gaps, ${c(S.ev)} when Coinbase had already moved.`
+    : result === 'true' ? `TRUE GAP: the order made ${c(T.ev)} a fill when Coinbase really had not moved yet${luck(T)} and ${c(S.ev)} when it already had. ${mix} The lead is the real gap.`
+    : result === 'late' ? `SEEN LATE: the order made ${c(S.ev)} a fill when Coinbase had already moved${luck(S)} and only ${c(T.ev)} on true gaps. ${mix} So what pays is a move every robot with a live feed has seen, not a lead.`
+    : result === 'both' ? `BOTH parts made money: ${c(T.ev)} a fill on true gaps${luck(T)}, ${c(S.ev)} when Coinbase had already moved${luck(S)}. ${mix}`
+    : `NEITHER part made money: ${c(T.ev)} a fill on true gaps, ${c(S.ev)} when Coinbase had already moved (each must make +1¢ and beat its other side). ${mix}`;
+  return { started: started || null, need: { fills: GTMIN, days: GTDAYS }, fixed: { gap: GT, alive: GTALIVE }, rows, days, share, ready, result, feed: feed || null, verdict: text }; }

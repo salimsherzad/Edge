@@ -2135,6 +2135,40 @@ t('calibration shrinks only when too sure', () => { E.setLearn({ calib: { 15: { 
     const src = fs.readFileSync('scripts/lead_lab.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8');
     if (!src.includes("S.mpend.push({ ...o, v: cxlId(o.v), ref: a, rsrc: src })") || !src.includes('o.until = +Math.min(o.until, t + CXLLAT).toFixed(2)') || !src.includes('cancel: cancelVerdict(S.mstats, S.cstarted), cstarted: S.cstarted') || !src.includes('cstarted: prev.cstarted || null') || !src.includes("if (v.includes('~')) st[d].cx")) throw new Error('cancel check not wired in the lead lab');
     if (!app.includes('Cancel check · pull the order when the leader turns?') || !app.includes('${linkHtml}</div>${cxHtml}')) throw new Error('cancel check box missing in the app'); }); }
+{ const R = await import('./rest_lab.mjs'), W = await import('./cb_ws.mjs'), fs = await import('node:fs'); // v13.70 (Jan 1): true gap check - the leader-gap order sorted by Coinbase's LIVE price at that moment
+  t('true gap check: fixed rule, gap re-measured with the live price, no live price = no copy, whole days only, each pile judged against its other side, measurement only, wired', () => {
+    if (R.GT !== 3 || R.GTALIVE !== 3 || R.GTMIN !== 150 || R.GTDAYS !== 7 || R.gtId('MG', 'T') !== 'MG=T' || R.gtId('MGx', 'S') !== 'MGx=S' || R.STREAMS.some(x => x.id.includes('='))) throw new Error('the fixed true-gap rule was changed, or a true-gap row became a stream');
+    const up = bp => 50000 * Math.exp(bp / 1e4);
+    if (R.gtTag(1, 4, 50000, 50000) !== 'T' || R.gtTag(1, 4, 50000, up(3)) !== 'S' || R.gtTag(1, 4, 50000, up(0.9)) !== 'T' || R.gtTag(1, 3.2, 50000, up(-2)) !== 'T') throw new Error('true-gap tag, leader above');
+    if (R.gtTag(-1, -4, 50000, 50000) !== 'T' || R.gtTag(-1, -4, 50000, up(-2)) !== 'S' || R.gtTag(-1, -4, 50000, up(2)) !== 'T' || R.gtTag(1, -4, 50000, 50000) !== 'S') throw new Error('true-gap tag, leader below');
+    if (R.gtTag(1, null, 50000, 50000) !== null || R.gtTag(1, 4, 50000, null) !== null || R.gtTag(1, 4, 0, 50000) !== null || R.gtTag(0, 4, 50000, 50000) !== null) throw new Error('a missing price must give no tag');
+    if (Math.abs(R.gtGap(4, 50000, up(3)) - 1) > 1e-9) throw new Error('gap against the live price');
+    // day rows made by the lab's own adding code: w winners + l losers, all filled at 50c, no fee
+    const row = (w, l, lg) => { const os = []; for (let i = 0; i < w + l; i++) os.push({ side: i < w ? 'yes' : 'no', p: 0.5, q0: 10, s: 1, e: 1, lg, ag: 0.4 }); return R.addGt(R.addOrders(R.newRow(), os, 'yes', () => 0), os); };
+    const mk = (tw, txw, sw, sxw, n = 8) => { const st = { 'MG=T': {}, 'MGx=T': {}, 'MG=S': {}, 'MGx=S': {} }; for (let i = 1; i <= n; i++) { const d = '2027-01-0' + i; st['MG=T'][d] = row(tw, 30 - tw, 0.2); st['MGx=T'][d] = row(txw, 30 - txw, 0.2); st['MG=S'][d] = row(sw, 30 - sw, 3); st['MGx=S'][d] = row(sxw, 30 - sxw, 3); } return st; };
+    const V = R.gapVerdict(mk(18, 12, 15, 15), '2027-01-01T05:00:00Z', { ok: true }), T = V.rows[0], S = V.rows[1]; // the start day is not a whole day: 7 days, 210 fills each
+    if (V.days !== 7 || T.posted !== 210 || T.n !== 210 || T.ev !== 0.1 || T.other.ev !== -0.1 || S.ev !== 0 || T.lag !== 0.2 || S.lag !== 3 || T.age !== 0.4 || V.share !== 0.5 || !V.ready || V.result !== 'true' || !T.good || S.good || !/^TRUE GAP/.test(V.verdict) || !/50% of the gap moments were a true gap/.test(V.verdict)) throw new Error('true-gap verdict ' + JSON.stringify(V));
+    if (R.gapVerdict(mk(15, 15, 18, 12), '2027-01-01T05:00:00Z').result !== 'late' || R.gapVerdict(mk(18, 12, 18, 12), '2027-01-01T05:00:00Z').result !== 'both' || R.gapVerdict(mk(15, 15, 14, 16), '2027-01-01T05:00:00Z').result !== 'neither') throw new Error('true-gap results');
+    const V2 = R.gapVerdict(mk(18, 20, 15, 15), '2027-01-01T05:00:00Z'); if (V2.result !== 'neither' || V2.rows[0].good) throw new Error('a pile that makes less than its other side must not count as paying');
+    const V3 = R.gapVerdict(mk(18, 12, 15, 15, 5), '2027-01-01T05:00:00Z'); if (V3.ready || V3.result !== null || !/^Still collecting: 4 of 7 whole days, 120 \/ 120/.test(V3.verdict)) throw new Error('young true-gap check ' + V3.verdict);
+    if (!/^Not started yet/.test(R.gapVerdict({}, null).verdict) || !/^No whole day/.test(R.gapVerdict(mk(18, 12, 15, 15, 1), '2027-01-01T05:00:00Z').verdict) || !/cannot open/.test(R.gapVerdict({}, null, { ok: false }).verdict)) throw new Error('empty true-gap check');
+    // the live Coinbase line, with a fake socket and a fake clock
+    let clock = 1000; const socks = []; class Fake { constructor(u) { this.u = u; this.sent = []; socks.push(this); } send(x) { this.sent.push(x); } close() { this.closed = 1; } }
+    const F = W.createCbFeed({ WebSocket: Fake, now: () => clock }); if (socks.length || !F.ok) throw new Error('the line must not open before the first read');
+    if (F.read() !== null || socks.length !== 1 || socks[0].u !== W.CBWS_URL) throw new Error('first read opens the line and gives nothing yet');
+    socks[0].onopen(); const sub = JSON.parse(socks[0].sent[0]); if (sub.type !== 'subscribe' || sub.product_ids[0] !== 'BTC-USD' || !sub.channels.includes('ticker') || !sub.channels.includes('heartbeat')) throw new Error('subscribe message');
+    socks[0].onmessage({ data: JSON.stringify({ type: 'heartbeat' }) }); if (F.read() !== null) throw new Error('a heartbeat alone is no price');
+    socks[0].onmessage({ data: JSON.stringify({ type: 'ticker', product_id: 'BTC-USD', price: '50010.5', time: new Date(999.5 * 1000).toISOString() }) });
+    const r1 = F.read(); if (!r1 || r1.p !== 50010.5 || Math.abs(r1.age - 0.5) > 1e-6) throw new Error('live price read ' + JSON.stringify(r1));
+    socks[0].onmessage({ data: JSON.stringify({ type: 'ticker', product_id: 'ETH-USD', price: '1', time: new Date().toISOString() }) }); socks[0].onmessage({ data: 'not json' }); if (F.read().p !== 50010.5) throw new Error('another coin or a broken message must change nothing');
+    clock += 2; socks[0].onmessage({ data: JSON.stringify({ type: 'heartbeat' }) }); clock += 2; const r2 = F.read(); if (!r2 || Math.abs(r2.age - 4.5) > 1e-6) throw new Error('a quiet market with a live line still gives the newest trade');
+    clock += 2; if (F.read() !== null) throw new Error('a line silent for over 3 s must give no price');
+    clock += 12; F.read(); if (socks.length !== 1 || !socks[0].closed) throw new Error('a silent line is closed first, then a short wait'); clock += 3; F.read(); if (socks.length !== 2) throw new Error('a silent line is reopened after the wait');
+    const N = W.createCbFeed({ WebSocket: undefined }); if (N.ok || N.read() !== null || N.status().ok !== false) throw new Error('no WebSocket = no price, no crash');
+    const src = fs.readFileSync('scripts/lead_lab.mjs', 'utf8'), app = fs.readFileSync('index.html', 'utf8'), ws = fs.readFileSync('scripts/cb_ws.mjs', 'utf8');
+    if (!src.includes("const part = fr && b ? gtTag(f.d, g, b, fr.p) : null; if (part) {") || !src.includes('S.mpend.push({ ...o, v: gtId(o.v, part),') || !src.includes('fr = cbF.read(GTALIVE)') || !src.includes('gap: gapVerdict(S.mstats, S.gstarted, cbF.status()), gstarted: S.gstarted') || !src.includes('S.gstarted = (prev && prev.gstarted) || null') || !src.includes("if (v.includes('=')) addGt(st[d], mineV)")) throw new Error('true gap check not wired in the lead lab');
+    if (/place_?order|api[_-]?key|secret|authorization/i.test(ws)) throw new Error('the live line must stay a public read');
+    if (!app.includes('True gap check · had Coinbase really not moved yet?') || !app.includes('${linkHtml}</div>${cxHtml}${gpHtml}')) throw new Error('true gap box missing in the app'); }); }
 { const Gp = await import('./prob_gap_lib.mjs');
   t('price gap: box-score reads use earlier games only, groups fixed, marks need both halves, level alarm ignores results', () => {
     // one team, 6 games on Jan 1-6 2027 (+ Jan 8 and Jan 9): A, B, C are regulars (30 min); D plays 10 min

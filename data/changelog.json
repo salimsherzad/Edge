@@ -1,6 +1,17 @@
 [
  {
   "date": "Dec 31",
+  "title": "Is the robot’s one live Kalshi lead a real gap, or an old price? New “True gap check” (v13.70)",
+  "items": [
+   "The only Kalshi 15-minute idea still alive is the order that waits at the buyers’ price when the big exchange is ahead of Coinbase. But the robot reads Coinbase from a page that is about a second old. So “ahead of Coinbase” can be a true gap, or just Coinbase’s own move that we saw late.",
+   "The robot now also listens to Coinbase’s live trades (free, public, no account; a trade reaches us about 0.01 seconds after it happens) and sorts every such order into two piles: “true gap” (Coinbase really had not moved yet) and “seen late” (it already had). Each pile is graded by itself with Kalshi’s own results.",
+   "New box: Kalshi 15-min page > Lead test > “True gap check”. It shows how many of the gap moments were true gaps and what each pile made. The rule was fixed before the first order: 7 whole days and 150 filled orders in each pile.",
+   "First look while building: in 25 reads the old page was up to 1.6 parts in 10,000 (about $8) away from the live price; the robot’s gap signal fires at 3 parts. So the mix matters.",
+   "This only measures. No call, paper bet, ticket or trade rule changed. Paper only."
+  ]
+ },
+ {
+  "date": "Dec 31",
   "title": "Kalshi’s player list is known hours before the game; does it tell our model anything? (v13.69)",
   "items": [
    "New box in Sports > NBA > Kalshi safest combos > “Where does the price know more?”: “Kalshi’s list, known hours before the game”. The robot now counts, every night by itself, when each player first shows up on Kalshi’s list and whether our model is right for players on it and off it.",
@@ -186,17 +197,6 @@
    "Result, 2026-12-06 to 2026-12-29, 18,856 calls: right 51 of 100, needed 54 to break even, -2.8¢ per $1 bet after the fee. Commodities -3.2¢, currencies -2.3¢. The other side of every call loses more, so there is nothing to flip either.",
    "The free price for gold, silver, oil, gas and copper is 10 minutes late. Tested the same rule with to-the-minute prices: commodities -2.9¢ instead of -3.2¢. A faster feed would not fix it.",
    "The red box is on the 15-minute board under the commodity / currency calls. These calls stay a lean, not a bet. The test re-counts by itself every night with the new day, and turns green by itself if it ever passes."
-  ]
- },
- {
-  "date": "Dec 28",
-  "title": "NHL: the model is now checked against Kalshi's real prices, by itself (v13.50)",
-  "items": [
-   "Until now the NHL model only had a hit-rate record. Kalshi sells \"1+ point\", \"1+ goal\" and \"1+ assist\" for each skater at a real price, so the robot now saves that price next to the model's chance before every game (tonight: 380 markets in 6 games).",
-   "The next morning it grades the day with Kalshi's own results and answers two things: who was closer to what happened, the model or the price? And would buying where they disagree by 5+ points have made money after Kalshi's fee?",
-   "The rules were fixed before the first result: one $1 paper contract per market at the shown price, verdict only after 10 game days and 300 bets. If it loses, the box will say NO EDGE in red.",
-   "First look tonight: 54 markets are 5+ points apart, and in almost all of them the model says LESS likely than the price. Either Kalshi's YES prices are too high or the model is missing something. The test will tell; nothing is proven yet.",
-   "Paper only: no order is sent, no key is used, no pick changed. Where: Sports > NHL > \"Model vs Kalshi price\"."
   ]
  }
 ]
