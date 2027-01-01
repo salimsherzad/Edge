@@ -1,62 +1,95 @@
 {
- "updated": "2027-01-01T21:50:00Z",
- "price": 47587,
- "priceSource": "Coinbase BTC-USD 21:45Z (4:45 PM ET Fri Jan 1). Lines from closed Coinbase candles via engine.js supertrend(10,3): 4h built from 1h, UTC-aligned (last closed 4h = 11 AM-3 PM ET bar, close 49,026; the 3-7 PM bar closes at 7:00 PM ET); 1h = 3-4 PM ET bar (close 48,801); 15m = 4:15 PM ET bar (close 47,865).",
+ "updated": "2027-01-01T23:50:00Z",
+ "price": 47272,
+ "priceSource": "Coinbase BTC-USD 23:44Z (6:44 PM ET Fri Jan 1). Lines from closed Coinbase candles via engine.js supertrend(10,3): 4h built from 1h, UTC-aligned (last CLOSED 4h = 11 AM-3 PM ET bar, close 49,026; the 3-7 PM bar closes at 7:00 PM ET); 1h = 5-6 PM ET bar (close 47,519); 15m = 6:15 PM ET bar (close 47,060).",
  "bias": {
-  "4h": "up",
+  "4h": "down",
   "1h": "down",
   "15m": "down"
  },
  "structure": {
-  "4h": "Supertrend still UP on the last CLOSED bar (since Dec 30 7 PM ET) but price is now ~800 BELOW the line: lower highs 51,170 -> 49,720 -> 49,656 -> 49,596 -> 49,344, and the open 3-7 PM bar broke the 48,629 sweep low. A 7 PM ET close under 48,385 flips it DOWN.",
-  "1h": "DOWN since Dec 31 10 AM ET. Lower highs 49,344 -> 49,152 -> 49,109 -> 49,080, then the 4 PM ET hour broke 48,629 and fell to 47,645 (new low).",
-  "15m": "DOWN since 9:15 AM ET. Flush 4:00-4:30 PM ET: 48,801 -> 47,645 in two candles (about -2.4%), bounce to ~47,590 so far."
+  "4h": "Supertrend still UP on the last closed bar, but the open 3-7 PM ET bar trades ~1,100 under the 48,384 line after lower highs 51,170 -> 49,720 -> 49,596 -> 49,344; a 7 PM ET close below 48,384 (near-certain now) flips it DOWN. Treated as down.",
+  "1h": "DOWN since Dec 31 10 AM ET. Lower highs 49,344 -> 49,152 -> 49,109 -> 49,080 -> 48,801 -> 47,916; lower lows 48,625 -> 47,400 -> 47,106.",
+  "15m": "DOWN since 9:15 AM ET. Lower highs 48,061 -> 47,916 -> 47,820 -> 47,604 -> 47,539 -> 47,443; new low 46,975 at 6:15 PM ET, now testing 1h demand 47,040-47,117."
  },
  "trendLines": {
   "4h": {
-   "price": 48385,
+   "price": 48384,
    "side": "below",
    "trend": "up",
-   "flipsIf": "a 4-hour close BELOW 48,385 turns it down; price 47,587 is ~800 under it now, so the 7:00 PM ET close will very likely flip it unless BTC reclaims 48,385 first."
+   "flipsIf": "a 4-hour close BELOW 48,384 turns it down; price 47,272 is ~1,100 under it, so the 7:00 PM ET close will flip it DOWN unless BTC reclaims 48,384 in the next minutes."
   },
   "1h": {
-   "price": 49772,
+   "price": 48877,
    "side": "below",
    "trend": "down",
-   "flipsIf": "a 1-hour close ABOVE 49,772 turns it back up (~2,200 above)."
+   "flipsIf": "a 1-hour close ABOVE 48,877 turns it back up (~1,600 above)."
   },
   "15m": {
-   "price": 48759,
+   "price": 48186,
    "side": "below",
    "trend": "down",
-   "flipsIf": "a 15-minute close ABOVE 48,759 turns it up (~1,170 above)."
+   "flipsIf": "a 15-minute close ABOVE 48,186 turns it back up (~900 above)."
   }
  },
- "trendLinesText": "4h: UP on the last closed bar but price 47,587 is BELOW the 4h line 48,385 (a 7 PM ET 4h close below 48,385 flips it down) | 1h: DOWN, price BELOW the 1h line 49,772 (1h close above 49,772 flips up) | 15m: DOWN, price BELOW the 15m line 48,759 (15m close above 48,759 flips up)",
+ "trendLinesText": "4h: UP on the last closed bar but price 47,272 is BELOW the 4h line 48,384 (7 PM ET close below 48,384 flips it down) | 1h: DOWN, price BELOW the 1h line 48,877 (1h close above 48,877 flips up) | 15m: DOWN, price BELOW the 15m line 48,186 (15m close above 48,186 flips up)",
  "zones": {
-  "demand": [47072, 47142],
-  "supply": [48856, 48915]
+  "demand": [
+   47040,
+   47117
+  ],
+  "supply": [
+   47706,
+   47916
+  ]
  },
- "zonesMore": "Demand below: 47,072-47,142 (1h base before a strong move) -> STRONG 46,850-46,965 (1h, held 5x, sharp move away) -> 46,073-46,586 (6-hour) -> 45,129-45,297 (1h). Supply above: broken demand 48,629-48,956 now acts as supply, 48,856-48,915 (15m base) -> 49,077-49,109 (15m) -> 49,176-49,344 (1h) -> STRONG 49,515-49,596 (1h, held 9x). engine.js keyZones on closed 15m + 1h (+4h) candles.",
- "otherMarkets": "US stocks/bonds/FX closed for New Year's Day (futures reopen Sun ~6 PM ET); last session S&P -0.9%, Nasdaq -1.0%, dollar and 10-yr (~5.21%) near highs, Brent +7% to ~$90 on Iran strike fears = DOWN for BTC. ETH/BTC 0.03279 (+1.5% 24h) = mild UP inside crypto. Gold (PAXG) $3,547 flat = no signal. OKX funding +0.002%/8h with perp under spot and OI 33.78k BTC (down from 35.17k two hours ago) = longs were flushed; fewer longs left to liquidate, no fresh short build yet = neutral.",
+ "zonesMore": "Demand below: 47,040-47,117 (1h base, held 2x, being tested now) -> 46,850-46,965 (1h) -> STRONG 46,073-46,326 (1h, sharp move away) -> 44,888-45,140 (1h). Supply above: 47,706-47,916 (15m base) -> 48,801-48,912 (15m) -> STRONG 48,952-49,109 (1h base, held 1x) -> 49,338-49,517 (15m). engine.js keyZones on closed 15m + 1h candles.",
+ "otherMarkets": "US stocks/bonds/FX closed for the holiday (futures reopen Sun ~6 PM ET); last close S&P -0.9%, 10-yr ~5.20%, oil (USO +4.6%) up on Iran = DOWN for BTC. ETH/BTC 0.03274 flat = no signal. Gold (PAXG) $3,546 flat = no safe-haven bid yet. OKX BTC funding -0.004%/8h (turned negative) and OI 33.49k BTC (down from 33.78k at 4:45 PM ET) = longs flushed, shorts starting to lean in = neutral-to-down, squeeze risk on any de-escalation headline.",
  "events": [
-  {"time": "Fri Jan 1 7:00 PM ET", "what": "4h BTC close: flips the 4h trend DOWN if below 48,385"},
-  {"time": "Fri Jan 1-Sun Jan 3", "what": "US holiday/weekend: thin liquidity, spot BTC ETFs closed until Mon Jan 4; Iran headlines can hit with no warning"},
-  {"time": "Sun Jan 3", "what": "Iran says it hosts Saudi, Egypt, Turkey, Qatar, Pakistan foreign ministers (attendance unconfirmed)"},
-  {"time": "Sun Jan 3 ~6:00 PM ET", "what": "US stock futures reopen (first read on oil/yields/dollar after the holiday)"},
-  {"time": "Tue Jan 5 10:00 AM ET", "what": "ISM Manufacturing + JOLTS (high)"},
-  {"time": "Wed Jan 6 8:15 AM ET", "what": "ADP employment"},
-  {"time": "Thu Jan 7 8:30 / 10:00 AM ET", "what": "Jobless claims + trade balance / ISM Services (high)"},
-  {"time": "Fri Jan 8 8:30 AM ET", "what": "December jobs report (big: pause window 8:00-9:45 AM ET then)"},
-  {"time": "Jan 26-27", "what": "FOMC (another hike widely expected)"}
+  {
+   "time": "Fri Jan 1 ~5-6 PM ET (ongoing)",
+   "what": "US (with Israel) strikes on Iran reported underway; Iranian retaliation (missiles at Israel/Gulf bases, Hormuz) possible at any hour tonight"
+  },
+  {
+   "time": "Fri Jan 1 7:00 PM ET",
+   "what": "4h BTC close: flips the 4h trend DOWN if below 48,384"
+  },
+  {
+   "time": "Fri Jan 1-Sun Jan 3",
+   "what": "Holiday/weekend: thin liquidity, spot BTC ETFs closed until Mon Jan 4"
+  },
+  {
+   "time": "Sun Jan 3 ~6:00 PM ET",
+   "what": "US stock futures reopen (first read on oil/yields/dollar after the strikes)"
+  },
+  {
+   "time": "Tue Jan 5 10:00 AM ET",
+   "what": "ISM Manufacturing + JOLTS (high)"
+  },
+  {
+   "time": "Wed Jan 6 8:15 AM ET",
+   "what": "ADP employment"
+  },
+  {
+   "time": "Thu Jan 7 8:30 / 10:00 AM ET",
+   "what": "Jobless claims / ISM Services (high)"
+  },
+  {
+   "time": "Fri Jan 8 8:30 AM ET",
+   "what": "December jobs report (pause window 8:00-9:45 AM ET)"
+  },
+  {
+   "time": "Jan 26-27",
+   "what": "FOMC (another hike widely expected)"
+  }
  ],
  "news": [
-  "PANews/OKX (Jan 1, 21:18 UTC = 4:18 PM ET): BTC broke below $48,000, -2.33% intraday; no cause given. Coinbase low 47,645 at ~4:20 PM ET",
-  "Around Prague (Jan 1, 9:25 AM ET): blasts reported in Bandar Abbas/Qeshm/Isfahan overnight; US CENTCOM and Iran deny strikes; Iran says two tankers hit sea mines in the Strait of Hormuz; Trump: 'no decision yet' on Iran",
-  "Bitbase/CryptoTicker (Jan 1): Brent +7% to ~$90, 10-yr ~5.21%; $102.5M BTC futures liquidated in 24h (88% longs); Trump raised Canada car tariffs 25% -> 35% (Dec 31, BTC barely reacted)",
-  "No confirmed single trigger found for the 4 PM ET flush (searched hacks/liquidations/Iran); treat as a thin-holiday long flush on Iran/oil/rates worries"
+  "Fox News (Jan 1, 5:59 PM ET): US officials say joint US-Israeli airstrikes on Iran are underway on Trump's order; no official Pentagon readout or targets yet",
+  "USA TODAY via Yahoo (Jan 1, 6:24 PM ET): US launched strikes on Iran; Iranian state media report explosions across the country incl. Tehran and Mashhad; Trump announced on Truth Social; sirens across Israel, IDF 'proactive alert' for possible Iranian missiles",
+  "GlobalEye24 (Jan 1, 22:09-23:27 UTC): BTC slid toward $47,000 and ETH below $1,550 on the Iran strike reports; >$100M longs liquidated in 15 min, OI down ~$760M",
+  "Context: Brent +7% to ~$90 and 10-yr ~5.2% on Iran fears since Dec 31 (Capwolf/Bitbase); earlier Jan 1 blasts in southern Iran were denied by CENTCOM (JPost) - tonight's strikes are confirmed by US officials"
  ],
- "pauseUntil": null,
- "pauseWhy": "No scheduled big event within 4 hours (US holiday; first major data Tue Jan 5 10 AM ET). The 4 PM ET drop (~2.4% in 30 min) has no confirmed news trigger, so no shock pause; stops and the 4h flip rule handle it.",
- "notes": "Sharp flush through 48,629 support to 47,645; 4h trend will likely flip DOWN at the 7 PM ET close (needs a close under 48,385). Shorts fit all three trends on bounces into broken demand 48,629-48,956 (15m line 48,759 sits inside); longs only after a 15m close above 48,759. Next demand 47,072-47,142 then strong 46,850-46,965. Robot and lab flat, so no trade is at risk."
+ "pauseUntil": "2027-01-02T03:00:00Z",
+ "pauseWhy": "MAJOR SHOCK NOW: US-Israeli strikes on Iran confirmed by US officials around 5-6 PM ET; Iranian retaliation and headline whipsaws likely over the next hours in thin holiday liquidity. No NEW trades or Kalshi lab bets until 10:00 PM ET; the next watch (~8:45 PM ET) will extend or lift it.",
+ "notes": "War shock: BTC 47,272, all three trends down (4h flips at the 7 PM ET close), sitting on 1h demand 47,040-47,117; below that 46,850 then 46,073-46,326. No open robot trades. After the pause, shorts only on bounces into 47,706-47,916 or the 15m line 48,186; longs only after a 15m close above 48,186. A de-escalation headline can squeeze shorts hard (funding turned negative)."
 }
