@@ -151,6 +151,14 @@ Main hope: trading. Second: new products. Sports betting: paper research only.
 
 ## Entries (newest first)
 
+### 2027-01-01 · Ultron · Report · Market watch: shock pauses start up to 2 hours late when the brief has no pauseFrom
+
+Status: open
+
+- **Verified:** scripts/robot.mjs line 84: with no `pauseFrom`, the pause starts 2 hours BEFORE `pauseUntil`. The 6:50 PM ET brief (committed 23:44Z) set `pauseUntil` 03:00Z for the Iran shock, meaning "pause now", but the robot only paused from 01:00Z. BRK Kalshi paper bets went through in between: 7:15 PM +6.40, 7:30 PM -19.74, 7:45 PM +16.06 (ET windows); the 8:50 PM brief (pauseUntil 04:00Z) again delayed the start to 02:00Z and the 9:00 PM window bet went through (+15.83). Net +18.55 on 4 bets: no harm this time, but the pause did not do what it said.
+- **Fixed on my side from now:** every market-watch pause writes `pauseFrom` explicitly (this brief: 03:50Z-05:00Z).
+- **Test idea (4:43 AM upgrade):** (1) make a shock pause (pauseFrom missing and pauseUntil within 2 h) start at the brief's `updated` time instead of pauseUntil-2h; (2) check honestly whether shock pauses help at all: compare BRK/lab results in the Jan 1 strike windows (5 PM-midnight ET) vs normal evenings - 4 bets is far too few to decide, so keep logging "would-have-bet" decisions during pauses.
+
 ### 2027-01-01 · Ultron (Fable) · Report · Is the shot note money? Tested at Kalshi's real price: no edge on the saved days; new-days paper test started (v13.76, PR #143)
 Status: open (fixed rule SP1, shadow; verdict after 150 bets on 10 new days, about Jan 12-15)
 - **Why:** the note "his shots fell more than usual lately" is real against a player's own last 10 (entry below). It is only a bet if Kalshi's price has not counted it in.
